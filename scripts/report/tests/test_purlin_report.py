@@ -73,7 +73,8 @@ def write_board(root, payload):
 def build_page():
     """Run the build and return the page it wrote."""
     result = subprocess.run([sys.executable, BUILD], capture_output=True,
-                            text=True, cwd=ROOT, timeout=120)
+                            text=True, encoding='utf-8', cwd=ROOT,
+                            timeout=120)
     assert result.returncode == 0, result.stderr
     return read(PAGE)
 
@@ -4008,7 +4009,8 @@ def _release_page():
     """The page Purlin 0.10.3 shipped, reading this schema."""
     found = subprocess.run(
         ['git', 'show', RELEASE_0_10_3 + ':scripts/report/purlin-report.html'],
-        capture_output=True, text=True, cwd=ROOT, timeout=60)
+        capture_output=True, text=True, encoding='utf-8', cwd=ROOT,
+        timeout=60)
     assert found.returncode == 0, found.stderr
     assert 'var SCHEMA = 20;' in found.stdout
     return found.stdout.replace('var SCHEMA = 20;', 'var SCHEMA = 21;')

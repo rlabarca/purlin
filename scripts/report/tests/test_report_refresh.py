@@ -73,7 +73,8 @@ def _stamp(root, name=PAGE):
 
 def _git(root, *args):
     result = subprocess.run(['git'] + list(args), cwd=str(root),
-                            capture_output=True, text=True, check=True)
+                            capture_output=True, text=True, encoding='utf-8',
+                            check=True)
     return result.stdout.strip()
 
 
