@@ -369,3 +369,40 @@ def test_the_marketplace_lists_one_plugin_from_the_repository_root():
         {'name': 'purlin', 'plugins': [{'name': 'purlin',
                                         'source': './plugin'}]}
     ) == ["the source is './plugin'"]
+
+
+# --- RULE-17: the dashboard project follows the repository's version ------
+
+DASHBOARD_VERSION_REL = 'scripts/report/VERSION'
+DASHBOARD_CONFIG_REL = 'scripts/report/.purlin/config.json'
+
+
+# purlin: purlin_version PROOF-40
+def test_the_dashboard_project_carries_the_version_file():
+    with open(os.path.join(PROJECT_ROOT, *DASHBOARD_VERSION_REL.split('/')),
+              encoding='utf-8') as f:
+        assert f.read().strip() == version_file_text()
+    assert_matches_version_file(
+        os.path.join(PROJECT_ROOT, *DASHBOARD_CONFIG_REL.split('/')),
+        DASHBOARD_CONFIG_REL)
+
+
+# purlin: purlin_version PROOF-41
+def test_the_bump_moves_the_dashboard_project_and_the_check_names_it(
+        tmp_path):
+    root, script = fake_project(tmp_path, '1.2.3')
+    child_version = root / 'scripts' / 'report' / 'VERSION'
+    child_version.parent.mkdir(parents=True)
+    child_version.write_text('1.2.3\n', encoding='utf-8')
+    write_version(root, DASHBOARD_CONFIG_REL, '1.2.3')
+    bump = run_script(script, '9.8.7')
+    assert bump.returncode == 0, bump.stdout + bump.stderr
+    assert child_version.read_text(encoding='utf-8') == '9.8.7\n'
+    assert read_version(root, DASHBOARD_CONFIG_REL) == '9.8.7'
+    child_version.write_text('1.2.3\n', encoding='utf-8')
+    bad = run_script(script, '--check')
+    assert bad.returncode == 1, bad.stdout
+    assert check_line(bad.stdout, DASHBOARD_VERSION_REL) == \
+        ['DRIFT', '1.2.3', '(expected', '9.8.7)'], bad.stdout
+    assert check_line(bad.stdout, DASHBOARD_CONFIG_REL) == ['ok', '9.8.7'], \
+        bad.stdout

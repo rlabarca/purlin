@@ -15,6 +15,9 @@
 #   .claude-plugin/plugin.json   .version   what the Claude plugin loader reports
 #   .purlin/config.json          .version   this repo's own project stamp (optional)
 #   docs/running-and-evidence.md   the tag `signed/<version>` its example clones at
+#   scripts/report/VERSION       the whole file: the dashboard project's version,
+#                                which follows this repository's
+#   scripts/report/.purlin/config.json  .version  the dashboard project's stamp
 #
 # NOT derived, and deliberately absent from that list:
 #   scripts/mcp/purlin/__init__.py  reads VERSION at runtime via _read_version()
@@ -28,11 +31,13 @@ ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 VERSION_FILE="$ROOT/VERSION"
 
 # Derived locations. A `.json` file's `version` key is rewritten; a `.md` page's
-# `--branch signed/<version>` is.
+# `--branch signed/<version>` is; a file named `VERSION` is rewritten whole.
 DERIVED=(
   ".claude-plugin/plugin.json"
   ".purlin/config.json"
   "docs/running-and-evidence.md"
+  "scripts/report/VERSION"
+  "scripts/report/.purlin/config.json"
 )
 
 usage() {
@@ -44,6 +49,8 @@ Derived locations (see the header comment for the authoritative list):
   .claude-plugin/plugin.json   .version
   .purlin/config.json          .version   (optional: only if the repo is itself a Purlin project)
   docs/running-and-evidence.md   the tag signed/<version> its example clones at
+  scripts/report/VERSION         the dashboard project's version, the whole file
+  scripts/report/.purlin/config.json  .version   the dashboard project's stamp
 EOF
 }
 
@@ -54,7 +61,9 @@ read_json_version() {
 import json, re, sys
 try:
     with open(sys.argv[1], encoding="utf-8") as f:
-        if sys.argv[1].endswith(".md"):
+        if sys.argv[1].endswith("/VERSION"):
+            print(f.read().strip())
+        elif sys.argv[1].endswith(".md"):
             found = re.search(r"--branch signed/(\S+)", f.read())
             print(found.group(1) if found else "")
         else:
@@ -70,6 +79,13 @@ write_json_version() {
   python3 -c '
 import json, os, re, sys
 path, new = sys.argv[1], sys.argv[2]
+if path.endswith("/VERSION"):
+    with open(path, encoding="utf-8") as f:
+        if f.read().strip() == new:
+            sys.exit(0)
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(new + "\n")
+    sys.exit(0)
 if path.endswith(".md"):
     with open(path, encoding="utf-8", newline="") as f:
         text = f.read()
@@ -111,17 +127,17 @@ case "$1" in
       if [[ ! -f "$abs" ]]; then
         # .purlin/config.json only exists when the repo is itself a Purlin
         # project. A consumer checkout of the framework has no such file.
-        printf '  %-30s absent (this repository only)\n' "$rel"
+        printf '  %-36s absent (this repository only)\n' "$rel"
         continue
       fi
       got="$(read_json_version "$abs")"
       if [[ -z "$got" ]]; then
-        printf '  %-30s FAIL  no version found\n' "$rel"
+        printf '  %-36s FAIL  no version found\n' "$rel"
         DRIFT=1
       elif [[ "$got" == "$CURRENT" ]]; then
-        printf '  %-30s ok    %s\n' "$rel" "$got"
+        printf '  %-36s ok    %s\n' "$rel" "$got"
       else
-        printf '  %-30s DRIFT %s (expected %s)\n' "$rel" "$got" "$CURRENT"
+        printf '  %-36s DRIFT %s (expected %s)\n' "$rel" "$got" "$CURRENT"
         DRIFT=1
       fi
     done
@@ -149,15 +165,15 @@ case "$1" in
     for rel in "${DERIVED[@]}"; do
       abs="$ROOT/$rel"
       if [[ ! -f "$abs" ]]; then
-        printf '  %-30s skipped (absent)\n' "$rel"
+        printf '  %-36s skipped (absent)\n' "$rel"
         continue
       fi
       before="$(read_json_version "$abs")"
       write_json_version "$abs" "$NEW"
       if [[ "$before" == "$NEW" ]]; then
-        printf '  %-30s already %s\n' "$rel" "$NEW"
+        printf '  %-36s already %s\n' "$rel" "$NEW"
       else
-        printf '  %-30s %s -> %s\n' "$rel" "$before" "$NEW"
+        printf '  %-36s %s -> %s\n' "$rel" "$before" "$NEW"
       fi
     done
     echo ""
