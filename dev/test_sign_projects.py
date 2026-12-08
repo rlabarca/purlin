@@ -36,8 +36,9 @@ import package as package_module  # noqa: E402
 import sign as sign_module  # noqa: E402
 from purlin import facts as purlin_facts  # noqa: E402
 from purlin import signatures as purlin_signatures  # noqa: E402
-from sign_project import (Project, Tree, _Out, commit_all, git,  # noqa: E402
-                          sign_answers, signing_key, signing_project,
+from purlin.evidence import host_os  # noqa: E402
+from sign_project import (SPEC, Project, Tree, _Out, commit_all,  # noqa: E402
+                          git, sign_answers, signing_key, signing_project,
                           write)
 
 EMAIL = 'jane@acme.com'
@@ -551,6 +552,40 @@ class TestStaleness:
             'components/b/.purlin/config.json']
         assert fact(tree.folder('beta'))['word'] == \
             'signed 1.0.0, 1 commit since'
+        refused = NOT_SIGNED_HERE % ('components/b', 'beta')
+        assert sign_module.refusal(tree.root)[:2] == ([refused], 1)
+        code, lines, _asked = walked(tree.root, ['no'])
+        assert (code, lines) == (1, [refused])
+
+    # purlin: package PROOF-135
+    def test_a_shared_scope_commit_stales_the_child_and_refuses_the_root(
+            self, tree):
+        beta = tree['beta']
+        beta.spec(SPEC.replace('> Scope: src/login.py',
+                              '> Scope: src/login.py, /lib/shared.py'))
+        write(os.path.join(tree.root, 'lib', 'shared.py'), 'SHARED = 1\n')
+        commit_all(tree.root, 'beta: feat(login): a shared file')
+        tree.rerun('beta')
+        tree.rerun('root')
+        code, lines = sign(tree.folder('beta'))
+        assert code == 0, lines
+        code, lines = sign(tree.folder('alpha'), projects=('sub',))
+        assert code == 0, lines
+        assert sign_module.refusal(tree.root)[0] == []
+        at = tag_commit(tree.root, 'signed/alpha/1.0.0')
+        write(os.path.join(tree.root, 'lib', 'shared.py'), 'SHARED = 2\n')
+        commit_all(tree.root, 'fix(lib): change the shared file')
+        changed = git(tree.root, 'rev-parse', 'HEAD').stdout.strip()
+        assert git(tree.root, 'diff-tree', '--no-commit-id', '--name-only',
+                   '-r', 'HEAD').stdout.split() == ['lib/shared.py']
+        folder = tree.folder('beta')
+        assert fact(folder)['word'] == 'signed 1.0.0, 1 commit since'
+        features = beta.payload().get('features')
+        assert purlin_facts.results_to_retake(folder, features) == (
+            'code', [('ci', host_os())])
+        assert package_module.evidence_commit(folder) == changed
+        assert fact(tree.folder('alpha'))['word'] == \
+            'signed 1.0.0 at %s' % at[:7]
         refused = NOT_SIGNED_HERE % ('components/b', 'beta')
         assert sign_module.refusal(tree.root)[:2] == ([refused], 1)
         code, lines, _asked = walked(tree.root, ['no'])

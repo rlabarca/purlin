@@ -156,23 +156,29 @@ def _commit_of(project_root, ref):
                     '%s^{commit}' % ref) or None
 
 
-def _changed_paths(project_root, sha, relative=True):
+def _changed_paths(project_root, sha, relative=True, pathspecs=()):
     """The paths the commit `sha` changed, from the project folder and in it
-    alone, or, with `relative` false, every path from the git top folder."""
+    alone, or, with `relative` false, every path from the git top folder;
+    with `pathspecs`, only those they reach."""
     listed = _git(project_root, 'diff-tree', '--no-commit-id', '--name-only',
                   '-r', '--root', *(('--relative',) if relative else ()),
-                  '--end-of-options', sha)
+                  '--end-of-options', sha, *(('--',) + tuple(pathspecs)
+                                             if pathspecs else ()))
     if listed.returncode != 0:
         return None
     return [line.strip() for line in listed.stdout.splitlines() if line.strip()]
 
 
-def _elsewhere_only(project_root, sha):
+def _elsewhere_only(project_root, sha, reach=None):
     """True where the commit `sha` changed files of the checkout and none in
     the project's folder: another project's commit, which adds no evidence
-    to this one. Always False at the git top folder, where the two readings
-    are the same."""
+    to this one. False where it changed a file a shared scope entry of the
+    project reaches, `reach` being `code_pathspecs`' answer. Always False at
+    the git top folder, where the two readings are the same."""
     if not projects_module.git_prefix(project_root):
+        return False
+    if reach and _changed_paths(project_root, sha, relative=False,
+                                pathspecs=reach):
         return False
     return bool(_changed_paths(project_root, sha, relative=False))
 
@@ -185,15 +191,17 @@ def evidence_commit(project_root, start='HEAD'):
     therefore names the commit beneath it, and building the package at the
     tag again reads the same commit. In a repository of several projects, a
     commit that changed files elsewhere and none in the project's folder, a
-    sibling's or the root's own, adds none either and is stepped over too.
+    sibling's or the root's own, adds none either and is stepped over too,
+    unless it changed a file a shared scope entry of the project reaches.
     None where there is no commit.
     """
     sha = _commit_of(project_root, start)
     if sha is None:
         return None
+    reach = code_pathspecs(project_root)
     while True:
         paths = _changed_paths(project_root, sha)
-        if paths == [] and _elsewhere_only(project_root, sha):
+        if paths == [] and _elsewhere_only(project_root, sha, reach):
             pass
         elif not paths or not all(path.startswith(PACKAGE_DIR + '/')
                                   for path in paths):
@@ -204,11 +212,25 @@ def evidence_commit(project_root, start='HEAD'):
         sha = parent
 
 
+def code_pathspecs(project_root):
+    """The pathspecs that reach the project's code where a spec of it names
+    a shared path, `/<path>` in its `> Scope:`: its folder and each such
+    path (`projects.shared_pathspecs`). None where none does, or at the git
+    top folder: the project's folder alone then reaches its code."""
+    if not projects_module.git_prefix(project_root):
+        return None
+    entries = [entry for info in specs_module.scan_specs(project_root).values()
+               for entry in info.get('scope') or ()]
+    return projects_module.shared_pathspecs(project_root, entries)
+
+
 def only_records_between(project_root, older, newer):
     """True when `older` is `newer`, or an ancestor of it from which every commit up
     to `newer` changes only Purlin's records, the paths under `.purlin/evidence/`
     and `.purlin/runtime/` at any depth (`projects.is_record`). A commit changing
-    `.purlin/config.json`, any key of it, changes the code."""
+    `.purlin/config.json`, any key of it, changes the code. A commit changing a
+    file a shared scope entry of the project reaches (`code_pathspecs`) changes
+    the code too, though the file lies outside the project's folder."""
     older = _commit_of(project_root, older)
     newer = _commit_of(project_root, newer)
     if older is None or newer is None:
@@ -218,9 +240,11 @@ def only_records_between(project_root, older, newer):
     if _git(project_root, 'merge-base', '--is-ancestor', older,
             newer).returncode != 0:
         return False
+    reach = code_pathspecs(project_root)
     listed = _git(project_root, 'log', '-m', '--format=', '--name-only',
-                  '--relative', '--end-of-options', '%s..%s' % (older, newer),
-                  '--')
+                  *(('--relative',) if reach is None else ()),
+                  '--end-of-options', '%s..%s' % (older, newer),
+                  '--', *(reach or ()))
     if listed.returncode != 0:
         return False
     paths = {line.strip() for line in listed.stdout.splitlines()

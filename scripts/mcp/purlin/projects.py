@@ -521,6 +521,33 @@ def scope_reach(root, entry, prunes=None):
     return os.path.join(top, *found.split('/')) if found else top
 
 
+def shared_pathspecs(root, entries):
+    """The git pathspecs that reach `root`'s code where its specs name
+    shared paths: `.`, each shared entry of `entries` written from the git
+    top folder, and an exclusion of each project folder other than
+    `root`, its ancestors and its descendants, whose files a shared entry
+    does not reach (`shared_files`). None where `entries` holds no shared
+    entry that stays out of another project (`scope_reach`), or where
+    `root` is the git top folder, whose `.` already reaches every path."""
+    prefix = git_prefix(root).rstrip('/')
+    top = toplevel(root)
+    if not prefix or not top:
+        return None
+    prunes = prune_dirs(root)
+    shared = sorted({entry.strip() for entry in entries or ()
+                     if entry.strip() and is_shared(entry)
+                     and not scope_reach(root, entry, prunes)})
+    if not shared:
+        return None
+    from purlin import fingerprint
+    allowed = _own_and_above(root)
+    others = sorted(folder for folder in _top_projects(top)
+                    if folder and folder not in allowed
+                    and not folder.startswith(prefix + '/'))
+    return (['.'] + [fingerprint.pathspec(entry, top=True) for entry in shared]
+            + [':(top,exclude,literal)' + folder for folder in others])
+
+
 def shared_files(root, paths):
     """`paths`, those a shared entry reached, each from `root`'s folder as
     git names it there, less each that a project other than `root` and its

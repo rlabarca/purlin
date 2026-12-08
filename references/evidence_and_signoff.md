@@ -40,8 +40,10 @@ run `purlin:sign` whenever it chooses.
 **Over the project's folder.** "The code has changed" means a commit changed a file in the
 project's folder, the folders of the projects below it included, other than Purlin's records
 under `.purlin/evidence/` and `.purlin/runtime/` at any depth. A change to `.purlin/config.json`,
-any key of it, is a change to the code. A commit that changes only files outside the folder, a
-sibling project's among them, is no commit since, and is not counted.
+any key of it, is a change to the code. So is a commit changing a file a shared scope entry of
+the project, `/<path>` in a spec's `> Scope:`, reaches, though the file lies outside the folder.
+Any other commit that changes only files outside the folder, a sibling project's among them, is
+no commit since, and is not counted.
 
 **Every rule has two cells.** The passed cell says whether every test tied to the rule ran and
 passed, and the strong cell says what the audit found; `references/glossary.md` lists the words

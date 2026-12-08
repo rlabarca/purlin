@@ -11,8 +11,8 @@
 >   system of record; Purlin makes no claim of compliance.
 > Scope: scripts/export/package.py, scripts/mcp/purlin/outputs.py
 > Stack: python/stdlib (json, hashlib, subprocess), git worktree
-> Highest-Rule: 58
-> Highest-Proof: 134
+> Highest-Rule: 59
+> Highest-Proof: 135
 
 ## Rules
 
@@ -58,8 +58,9 @@
 - RULE-54: The package's `projects` lists one entry per direct child project, by path, each `{name, path, version, tag, package_fingerprint, commit}`: the child's name, its path from the git top folder, and the version, tag, package fingerprint and signed commit of its sign-off where it is signed at its code, each null where it is not; a project with no child holds `[]`
 - RULE-55: `purlin:sign --check` reads a package written in `purlin-package/4`, which holds no `projects`, as it reads one in `purlin-package/5`: one that matches its fingerprint still matches
 - RULE-56: `purlin:sign` refuses while a direct child project is not signed at its code, never signed or changed by a commit since its sign-off, printing only `No sign-off: the project at <path> is not signed at this code. Run purlin:sign --project <name>.`, writing nothing and exiting 1; the rule holds at every depth
-- RULE-57: A sign-off, and a result for a sign-off, are out of date after a commit changing any file in the project's folder, the folders of the projects below it included, `.purlin/config.json` among them whatever key changes, except Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` at any depth; a commit changing only files outside the folder, a sibling project's among them, leaves them current
+- RULE-57: A sign-off, and a result for a sign-off, are out of date after a commit changing any file in the project's folder, the folders of the projects below it included, `.purlin/config.json` among them whatever key changes, except Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` at any depth; a commit changing only files outside the folder, a sibling project's among them, leaves them current unless a shared scope entry of the project reaches one of those files (RULE-59)
 - RULE-58: In a project below the git top folder, the step back to the commit the evidence was taken at also passes over each commit that changed files elsewhere in the checkout and none in the project's folder, the folders of the projects below it included, so `commit`, and the `Signing <version> at <sha7>.` line, never name a commit that changed only another project's files
+- RULE-59: In a project below the git top folder whose spec names a shared path, `/<path>` in its `> Scope:`, a commit changing a file that entry reaches is a change to the project's code though the file lies outside its folder: its sign-off reads `signed <version>, <n> commits since`, counting that commit, a result taken before it is not on this version of the code, the step back to the commit the evidence was taken at stops at it, and the parent's walk refuses the project as not signed at its code
 
 ## Proof
 
@@ -159,3 +160,4 @@
 - PROOF-133 (RULE-57): `beta`, `sub` and `alpha` are signed `1.0.0`, then one commit changes only `beta`'s `.purlin/config.json`, adding `"runs": 5`; `beta`'s status reads `signed 1.0.0, 1 commit since`, and the root's walk refuses with only `No sign-off: the project at components/b is not signed at this code. Run purlin:sign --project beta.`
 - PROOF-134 (RULE-57): A project with no parent and no child is signed `1.0.0`, then one commit changes only its `.purlin/config.json`, adding `"runs": 5`; its status reads `signed 1.0.0, 1 commit since`, `purlin:sign` prints only one line beginning `No sign-off: these results are not recorded on this version of the code` and exits 1, and in the package built at `HEAD` every result reads `same_code` `false`
 - PROOF-132 (RULE-58): In the tree, with every project's evidence committed at `<c>`, a commit changing only `beta`'s code, then one changing only the root's code; `alpha`'s package names `<c>` as its `commit`, and `purlin:sign --show` in `alpha` prints `Signing 1.0.0 at <c7>.`
+- PROOF-135 (RULE-59): `beta`'s spec adds the shared entry `/lib/shared.py`, a file of the root's own, and `alpha` and `beta` are signed `1.0.0`; one commit changes only `lib/shared.py`; `beta`'s status reads `signed 1.0.0, 1 commit since`, its results to retake are `code` for `ci`, the step back to the evidence commit stops at that commit, `alpha`'s status still reads `signed 1.0.0 at <sha7>`, and the root's walk prints only `No sign-off: the project at components/b is not signed at this code. Run purlin:sign --project beta.` and exits 1

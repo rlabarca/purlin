@@ -247,9 +247,15 @@ def results_to_retake(project_root, features):
 def commits_since(project_root, commit):
     """How many commits HEAD holds that `commit` does not."""
     # A project in a folder of a bigger checkout counts only the commits that
-    # change its folder: a sibling's commit is no commit since.
+    # change its folder, or a file a shared scope entry of it reaches: a
+    # sibling's commit is no commit since.
     from purlin import projects
-    scoped = ['--', '.'] if projects.git_prefix(project_root) else []
+    scoped = []
+    if projects.git_prefix(project_root):
+        if _EXPORT_DIR not in sys.path:
+            sys.path.insert(0, _EXPORT_DIR)
+        import package
+        scoped = ['--'] + (package.code_pathspecs(project_root) or ['.'])
     counted = git_line(project_root, 'rev-list', '--count', '%s..HEAD' % commit,
                        *scoped)
     return int(counted) if counted.isdigit() else 0

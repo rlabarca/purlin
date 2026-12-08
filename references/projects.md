@@ -141,7 +141,8 @@ A feature's `> Scope:` covers files of its own project. Two forms reach further:
 - **A shared path**, written from the git top folder with a leading `/`, such as
   `/libs/common/**`. It names code no project other than this one or one of its ancestors
   owns: code in no project, or in an ancestor's own files, such as the root's `libs/`. A
-  change there puts the feature's results out of date.
+  commit changing a file there puts the feature's results, and the project's sign-off, out of
+  date, and the parent's sign-off is refused until the project signs again.
 - **An entry reaching into another project** is warned and dropped, naming the owner: an
   entry whose path lies in a descendant's folder, and a shared path owned by a sibling, a
   sibling's descendant or this project's own descendant. A root feature's scope never covers
