@@ -42,6 +42,7 @@ if _MCP not in sys.path:
 
 import config_engine                                          # noqa: E402
 from purlin import (console as console_module,                # noqa: E402
+                    projects as projects_module,
                     status as status_module)
 
 EXIT_OK = 0
@@ -271,8 +272,9 @@ def to_commit(root, named):
         ['git', 'status', '--porcelain', '-z', '--untracked-files=all',
          '--'] + [rel for rel in named if rel not in skip],
         cwd=root, capture_output=True)
-    seen = {entry[3:].decode('utf-8', 'replace')
-            for entry in status.stdout.split(b'\0') if len(entry) > 3}
+    seen = set(projects_module.to_project_paths(
+        root, [entry[3:].decode('utf-8', 'replace')
+               for entry in status.stdout.split(b'\0') if len(entry) > 3]))
     return [rel for rel in named if rel not in skip and rel in seen]
 
 

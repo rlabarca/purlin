@@ -75,6 +75,7 @@ from purlin import (PURLIN_VERSION,                            # noqa: E402
                     outputs as outputs_module,
                     payload as payload_module,
                     project as project_module,
+                    projects as projects_module,
                     signatures as signatures_module,
                     specs as specs_module,
                     states as states_module,
@@ -138,7 +139,7 @@ def _commit_of(project_root, ref):
 
 def _changed_paths(project_root, sha):
     listed = _git(project_root, 'diff-tree', '--no-commit-id', '--name-only',
-                  '-r', '--root', sha)
+                  '-r', '--root', '--relative', '--end-of-options', sha)
     if listed.returncode != 0:
         return None
     return [line.strip() for line in listed.stdout.splitlines() if line.strip()]
@@ -173,7 +174,8 @@ def _tests_setting(project_root, ref):
     no settings file or the file holds no such key. A file that cannot be
     parsed answers with its own text, so two that differ read as different.
     """
-    held = _git(project_root, 'show', '%s:%s' % (ref, CONFIG_PATH))
+    held = _git(project_root, 'show', '--end-of-options',
+                projects_module.show_spec(ref, CONFIG_PATH))
     if held.returncode != 0:
         return None
     try:
@@ -197,12 +199,14 @@ def only_records_between(project_root, older, newer):
             newer).returncode != 0:
         return False
     listed = _git(project_root, 'log', '-m', '--format=', '--name-only',
-                  '%s..%s' % (older, newer))
+                  '--relative', '--end-of-options', '%s..%s' % (older, newer),
+                  '--')
     if listed.returncode != 0:
         return False
     paths = {line.strip() for line in listed.stdout.splitlines()
              if line.strip()}
-    if not all(path.startswith(RECORDS_DIR) for path in paths):
+    if not all(path.startswith(RECORDS_DIR) or projects_module.is_record(path)
+               for path in paths):
         return False
     if CONFIG_PATH not in paths:
         return True
@@ -223,11 +227,15 @@ def uncommitted_evidence(project_root):
                   '--', evidence_module.EVIDENCE_DIR)
     if listed.returncode != 0:
         return []
+    prefix = projects_module.git_prefix(project_root)
     found = set()
     for line in listed.stdout.splitlines():
         if len(line) <= 3:
             continue
-        path = line[3:].strip('"').split(' -> ')[-1]
+        path = projects_module.strip_prefix(
+            prefix, line[3:].strip('"').split(' -> ')[-1])
+        if not path:
+            continue
         if not path.endswith('.json'):
             continue
         if any(path.startswith('%s/%s/' % (evidence_module.EVIDENCE_DIR, source))
@@ -240,23 +248,29 @@ class _Checkout(object):
     """A checkout of one commit in a temporary folder, removed on close.
 
     Its folder carries the project's own folder name, so the project name a
-    reader works out from it is the project's.
+    reader works out from it is the project's. Where the project sits in a
+    folder of a bigger checkout, the whole checkout is checked out and `root`
+    is the same folder inside it.
     """
 
     def __init__(self, project_root, sha):
         self.project_root = project_root
         self.parent = tempfile.mkdtemp(prefix='purlin-package-')
+        prefix = projects_module.git_prefix(project_root).rstrip('/')
         name = os.path.basename(os.path.abspath(project_root)) or 'project'
-        self.root = os.path.join(self.parent, name)
+        self.top = os.path.join(self.parent, 'checkout' if prefix else name)
+        self.root = (os.path.join(self.top, *prefix.split('/')) if prefix
+                     else self.top)
         added = _git(project_root, 'worktree', 'add', '--detach', '--quiet',
-                     self.root, sha)
+                     '--', self.top, sha)
         if added.returncode != 0:
             shutil.rmtree(self.parent, ignore_errors=True)
             raise PackageError('the commit %s could not be checked out: %s'
                                % (sha[:7], added.stderr.strip()))
 
     def close(self):
-        _git(self.project_root, 'worktree', 'remove', '--force', self.root)
+        _git(self.project_root, 'worktree', 'remove', '--force', '--',
+             self.top)
         shutil.rmtree(self.parent, ignore_errors=True)
         _git(self.project_root, 'worktree', 'prune')
 

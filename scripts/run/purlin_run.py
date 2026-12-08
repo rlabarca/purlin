@@ -225,6 +225,7 @@ from purlin import (console as console_module,                # noqa: E402
                     notices,
                     payload as payload_module,
                     project as project_module,
+                    projects as projects_module,
                     specs as specs_module,
                     status as status_module,
                     wording as wording_module)
@@ -1495,19 +1496,10 @@ def uncommitted_paths(project_root):
     a sign-off refuses. A folder nothing of which is tracked is listed once,
     as git lists it.
     """
-    try:
-        result = subprocess.run(['git', 'status', '--porcelain', '-z',
-                                 '--no-renames'],
-                                capture_output=True, text=True,
-                                encoding='utf-8', errors='replace',
-                                cwd=project_root, timeout=30)
-    except (OSError, subprocess.SubprocessError):
-        return []
-    if result.returncode != 0:
-        return []
-    return sorted({entry[3:] for entry in result.stdout.split('\0')
-                   if len(entry) > 3
-                   and not entry[3:].startswith('.purlin/')})
+    entries = projects_module.status_entries(project_root, '--no-renames')
+    return sorted({path for _code, path in entries or ()
+                   if not path.startswith('.purlin/')
+                   and not projects_module.is_record(path)})
 
 
 def uncommitted_lines(project_root):
@@ -1533,19 +1525,10 @@ def working_tree_dirty(project_root):
 
     What Purlin writes about a project is not a change to the project, so
     the evidence a run has just written does not make the next run's tree
-    read as dirty.
+    read as dirty. A change outside the project's folder, in a bigger
+    checkout, is not one of its own.
     """
-    try:
-        result = subprocess.run(['git', 'status', '--porcelain'],
-                                capture_output=True, text=True,
-                                encoding='utf-8', errors='replace',
-                                cwd=project_root, timeout=30)
-    except (OSError, subprocess.SubprocessError):
-        return False
-    for line in result.stdout.splitlines():
-        if len(line) > 3 and not line[3:].strip('"').startswith('.purlin/'):
-            return True
-    return False
+    return bool(uncommitted_paths(project_root))
 
 
 # ---------------------------------------------------------------------------
@@ -1832,18 +1815,9 @@ def changed_paths(project_root, paths):
     """Those of `paths` git sees a change in, sorted; none outside git."""
     if not paths:
         return []
-    try:
-        result = subprocess.run(
-            ['git', 'status', '--porcelain', '-z', '--no-renames',
-             '--untracked-files=all', '--'] + list(paths),
-            capture_output=True, text=True,
-            encoding='utf-8', errors='replace', cwd=project_root, timeout=60)
-    except (OSError, subprocess.SubprocessError):
-        return []
-    if result.returncode != 0:
-        return []
-    return sorted({entry[3:] for entry in result.stdout.split('\0')
-                   if len(entry) > 3})
+    entries = projects_module.status_entries(
+        project_root, '--no-renames', '--untracked-files=all', paths=paths)
+    return sorted({path for _code, path in entries or ()})
 
 
 def commit_the_evidence(project_root, work, removed=(), carried=()):

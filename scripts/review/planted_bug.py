@@ -80,6 +80,7 @@ for _path in (os.path.join(_SCRIPTS, 'mcp'), os.path.join(_SCRIPTS, 'run')):
         sys.path.insert(0, _path)
 
 from purlin import outputs as outputs_module                    # noqa: E402
+from purlin import projects as projects_module                  # noqa: E402
 
 STOPPED = ('The audit stopped: %s changed while the audit ran. Nothing in the '
            'project was written by the audit.')
@@ -572,10 +573,12 @@ def _copy_project(project_root, copy):
 # ---------------------------------------------------------------------------
 
 def snapshot(project_root):
-    """`(git status --porcelain -z, {path: hash of its bytes})` for every path it lists."""
-    done = subprocess.run(['git', 'status', '--porcelain', '-z'], capture_output=True,
-                          cwd=project_root, timeout=120)
+    """`(git status --porcelain -z, {path: hash of its bytes})` for every path it lists
+    in the project's folder, each path from that folder."""
+    done = subprocess.run(['git', 'status', '--porcelain', '-z', '--', '.'],
+                          capture_output=True, cwd=project_root, timeout=120)
     status = done.stdout
+    prefix = projects_module.git_prefix(project_root)
     paths = []
     parts = os.fsdecode(status).split('\0')
     index = 0
@@ -588,6 +591,7 @@ def snapshot(project_root):
         if entry[0] in 'RC':
             paths.append(parts[index])
             index += 1
+    paths = projects_module.to_project_paths(project_root, paths, prefix)
     return status, {path: _hash(os.path.join(project_root, *path.rstrip('/').split('/')))
                     for path in paths}
 

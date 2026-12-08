@@ -32,6 +32,7 @@ if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
 from purlin import notices                                     # noqa: E402
+from purlin import projects                                    # noqa: E402
 
 # What follows what changed in the proof's wording, in the sentence that says
 # what is wrong (`notices.change_sentence`): the test's file and line, the
@@ -256,7 +257,8 @@ class _Reader(object):
         wanted = sorted(key for key in keys if key not in self.specs)
         if not wanted:
             return
-        request = ''.join('%s:%s\n' % key for key in wanted).encode('utf-8')
+        request = ''.join('%s\n' % projects.show_spec(*key)
+                          for key in wanted).encode('utf-8')
         try:
             result = subprocess.run(['git', 'cat-file', '--batch'], input=request,
                                     capture_output=True, cwd=self.root, timeout=60)
@@ -278,7 +280,8 @@ class _Reader(object):
     def words_at(self, sha, spec_path):
         key = (sha, spec_path)
         if key not in self.specs:
-            text = self._git('show', '--end-of-options', '%s:%s' % (sha, spec_path))
+            text = self._git('show', '--end-of-options',
+                             projects.show_spec(sha, spec_path))
             if text is None:
                 text = self._moved(sha, spec_path)
             self.specs[key] = proof_words(text)
@@ -290,7 +293,8 @@ class _Reader(object):
         name = spec_path.rsplit('/', 1)[-1]
         for path in (listed or '').splitlines():
             if path.rsplit('/', 1)[-1] == name:
-                return self._git('show', '--end-of-options', '%s:%s' % (sha, path))
+                return self._git('show', '--end-of-options',
+                                 projects.show_spec(sha, path))
         return None
 
 

@@ -35,7 +35,7 @@ if _MCP_DIR not in sys.path:
 
 from config_engine import config_problem
 from purlin import (markers as markers_module, notices,
-                    specs as specs_module,
+                    projects as projects_module, specs as specs_module,
                     wording as wording_module)
 
 # The view's keys, the facts its lines are built from.
@@ -419,8 +419,9 @@ def _changed_files(project_root, rng, paths):
         return []
     base = rng['from'] or _empty_tree(project_root)
     return sorted(_lines(_git(project_root, [
-        'diff', '--name-only', '--no-renames', '--end-of-options',
-        base, rng['to'], '--'] + list(paths), timeout=30)))
+        'diff', '--name-only', '--no-renames', '--relative',
+        '--end-of-options', base, rng['to'], '--'] + list(paths),
+        timeout=30)))
 
 
 # ---------------------------------------------------------------------------
@@ -466,7 +467,7 @@ def _spec_map(project_root, ref, paths):
         return found
     for path in paths:
         content = _git(project_root, ['show', '--end-of-options',
-                                      '%s:%s' % (ref, path)])
+                                      projects_module.show_spec(ref, path)])
         if not content:
             continue
         name = os.path.splitext(os.path.basename(path))[0]
@@ -776,7 +777,8 @@ def _follows(project_root, ref, info, rule_id, lines):
     """`[{'proof', 'line'}]`: each proof line of `lines` that names
     `rule_id` and is not on `ref`'s copy of the spec, in file order."""
     on_default = set(_lines(_git(project_root, [
-        'show', '--end-of-options', '%s:%s' % (ref, info['spec_path'])])))
+        'show', '--end-of-options',
+        projects_module.show_spec(ref, info['spec_path'])])))
     found = []
     for number, text in enumerate(lines, 1):
         match = specs_module._PROOF_LINE_RE.match(text.strip())
@@ -859,7 +861,8 @@ def default_spec(project_root, ref, info):
     if not ref:
         return None
     content = _git(project_root, ['show', '--end-of-options',
-                                  '%s:%s' % (ref, info['spec_path'])])
+                                  projects_module.show_spec(
+                                      ref, info['spec_path'])])
     return (specs_module._parse_spec(info['name'], info['spec_path'], content)
             if content else {})
 
@@ -870,7 +873,7 @@ def spec_at(project_root, sha, feature, spec_path, cache):
     key = (sha, spec_path)
     if key not in cache:
         content = _git(project_root, ['show', '--end-of-options',
-                                      '%s:%s' % key])
+                                      projects_module.show_spec(*key)])
         cache[key] = (specs_module._parse_spec(feature, spec_path, content)
                       if content else {})
     return cache[key]

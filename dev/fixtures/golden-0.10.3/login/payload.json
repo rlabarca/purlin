@@ -1,0 +1,310 @@
+{
+  "branch": "main",
+  "commit": "<sha>",
+  "dirty": false,
+  "evidence": {
+    "login": {
+      "local": {
+        "macos": {
+          "at": "<time>",
+          "commit": "<sha>",
+          "current": true,
+          "path": ".purlin/evidence/local/login.json",
+          "result": "fail"
+        }
+      }
+    }
+  },
+  "features": [
+    {
+      "broken": [],
+      "category": "auth",
+      "current": true,
+      "description": "Signing in with an email and a password.",
+      "evidence": {
+        "ci": null,
+        "local": {
+          "committed": true,
+          "path": ".purlin/evidence/local/login.json",
+          "platforms": {
+            "macos": {
+              "at": "<time>",
+              "commit": "<sha>",
+              "current": true
+            }
+          }
+        }
+      },
+      "incomplete": false,
+      "incomplete_reason": null,
+      "is_anchor": false,
+      "name": "login",
+      "pinned": null,
+      "rollup": {
+        "audit_out_of_date": 0,
+        "by_hand": 0,
+        "failing": 1,
+        "incomplete": false,
+        "manual": 0,
+        "not_audited": 0,
+        "partial": 0,
+        "passed": 1,
+        "proofs": 2,
+        "proofs_without_test": 0,
+        "proofs_without_test_ids": [],
+        "rules": 2,
+        "spot_checked": 0,
+        "strong": 1,
+        "untested": 0,
+        "weak": 0
+      },
+      "rules": [
+        {
+          "audit": {
+            "at": "<time>",
+            "bugs": {},
+            "commit": "<sha>",
+            "explanation": [],
+            "findings": [],
+            "model": "unknown",
+            "no_bug": [],
+            "notes": [],
+            "out_of_date": [],
+            "path": ".purlin/evidence/local/login.json",
+            "verdict": "strong"
+          },
+          "bucket": "passed",
+          "carried": {},
+          "cells": {
+            "passed": {
+              "counts": true,
+              "current": true,
+              "missing_env": [],
+              "missing_models": [],
+              "nothing_to_check": [],
+              "platforms": {
+                "macos": {
+                  "at": "<time>",
+                  "source": "local",
+                  "word": "passed"
+                }
+              },
+              "reasons": [],
+              "source": "local",
+              "word": "passed"
+            },
+            "strong": {
+              "evidence": ".purlin/evidence/local/login.json",
+              "findings": [],
+              "reasons": [],
+              "word": "strong"
+            }
+          },
+          "feature": "login",
+          "flags": {
+            "audit_out_of_date": false,
+            "by_hand": false,
+            "failing": false,
+            "manual": false,
+            "no_proof": false,
+            "not_audited": false,
+            "out_of_date": false,
+            "partial": false,
+            "spot_checked": false,
+            "strong": true,
+            "weak": false
+          },
+          "id": "RULE-1",
+          "left": null,
+          "machines": {
+            "macos": "dev-machine"
+          },
+          "proof_hash": "269512b8ec11e12e73dd4319cfa8be9dfe4b2c9f0e895c9e880c5e9d18d232f4",
+          "proofs": [
+            {
+              "ai": [],
+              "carried": {},
+              "env": null,
+              "graded": null,
+              "id": "PROOF-1",
+              "manual": false,
+              "models": [],
+              "result": "passed",
+              "runs": null,
+              "slow": false,
+              "tests": [
+                {
+                  "file": "tests/test_login.py",
+                  "name": "test_proof_1",
+                  "result": "pass"
+                }
+              ],
+              "text": "POST /login with valid credentials; verify 200 and a token"
+            }
+          ],
+          "rule_hash": "5715a62fcf2ff912bc368b6561c3e8d0d5afb7c46c84bb7ceeb81bf94267d625",
+          "test_hash": "eadf0e828ba5d1cf9a5554ee8f55b62b4b8c669f5ca904639c8b866a4dc3c67c",
+          "test_hash_kind": "test",
+          "tests": [],
+          "text": "Valid credentials return 200 with a session token"
+        },
+        {
+          "audit": null,
+          "bucket": "failing",
+          "carried": {},
+          "cells": {
+            "passed": {
+              "counts": true,
+              "current": true,
+              "missing_env": [],
+              "missing_models": [],
+              "nothing_to_check": [],
+              "platforms": {
+                "macos": {
+                  "at": "<time>",
+                  "source": "local",
+                  "word": "failed"
+                }
+              },
+              "reasons": [
+                "failing: macOS, local"
+              ],
+              "source": "local",
+              "word": "failed"
+            },
+            "strong": {
+              "evidence": null,
+              "findings": [],
+              "reasons": [
+                "waiting for its tests to pass"
+              ],
+              "word": "waiting"
+            }
+          },
+          "feature": "login",
+          "flags": {
+            "audit_out_of_date": false,
+            "by_hand": false,
+            "failing": true,
+            "manual": false,
+            "no_proof": false,
+            "not_audited": false,
+            "out_of_date": false,
+            "partial": false,
+            "spot_checked": false,
+            "strong": false,
+            "weak": false
+          },
+          "id": "RULE-2",
+          "left": "to_fix",
+          "machines": {
+            "macos": "dev-machine"
+          },
+          "proof_hash": "71912ba54c727f4585177698adbddff19bec48765017a8d14cf5347acc35001a",
+          "proofs": [
+            {
+              "ai": [],
+              "carried": {},
+              "env": null,
+              "graded": null,
+              "id": "PROOF-2",
+              "manual": false,
+              "models": [],
+              "result": "failed",
+              "runs": null,
+              "slow": false,
+              "tests": [
+                {
+                  "file": "tests/test_login.py",
+                  "name": "test_proof_2",
+                  "result": "fail"
+                }
+              ],
+              "text": "POST /login with a bad password; verify 401 and the body \"denied\""
+            }
+          ],
+          "rule_hash": "9e88916d00cd8518bc86bd912f6ebc78f399a902e0be1ea3bd74ec5ff20f1981",
+          "test_hash": "4f333f224237bd77f8aae797f0832bb793caf7be4144abafe0ed3ff4aa420a5d",
+          "test_hash_kind": "test",
+          "tests": [],
+          "text": "Invalid credentials return 401 and the body \"denied\""
+        }
+      ],
+      "scope": [
+        "src/login.py"
+      ],
+      "source": null,
+      "source_path": null,
+      "spec_path": "specs/auth/login.md"
+    }
+  ],
+  "generated_at": "<time>",
+  "generated_by": "sync_status",
+  "information": [],
+  "last_line": null,
+  "left": [
+    {
+      "command": "purlin:build",
+      "count": 1,
+      "kind": "to_fix",
+      "text": "1 rule to fix"
+    }
+  ],
+  "met": false,
+  "notices": [],
+  "os_words": {
+    "linux": {
+      "short": "Lin",
+      "word": "Linux/Unix"
+    },
+    "macos": {
+      "short": "Mac",
+      "word": "macOS"
+    },
+    "windows": {
+      "short": "Win",
+      "word": "Windows"
+    }
+  },
+  "project": "dir",
+  "signoff": {
+    "commit": null,
+    "since": null,
+    "version": null,
+    "word": "not signed"
+  },
+  "summary": {
+    "audit": {
+      "not_audited": 0,
+      "out_of_date": 0,
+      "spot_checked": 0,
+      "strong": 1,
+      "weak": 0
+    },
+    "audit_out_of_date": 0,
+    "by_hand": 0,
+    "failing": 1,
+    "features": 1,
+    "incomplete": 0,
+    "manual": 0,
+    "not_audited": 0,
+    "partial": 0,
+    "passed": 1,
+    "proofs": 2,
+    "proofs_without_test": 0,
+    "proofs_without_test_ids": [],
+    "rules": 2,
+    "sentence": "2 rules. 1 passes its tests. The audit found 1 of 1 rules strong (100%): 1 strong.",
+    "spot_checked": 0,
+    "steps": {
+      "by_hand": 0,
+      "graded": 0,
+      "passed": 1
+    },
+    "strong": 1,
+    "untested": 0,
+    "weak": 0
+  },
+  "version": "<version>",
+  "warnings": []
+}
