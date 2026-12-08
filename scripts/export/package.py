@@ -158,12 +158,25 @@ def _commit_of(project_root, ref):
                     '%s^{commit}' % ref) or None
 
 
-def _changed_paths(project_root, sha):
+def _changed_paths(project_root, sha, relative=True):
+    """The paths the commit `sha` changed, from the project folder and in it
+    alone, or, with `relative` false, every path from the git top folder."""
     listed = _git(project_root, 'diff-tree', '--no-commit-id', '--name-only',
-                  '-r', '--root', '--relative', '--end-of-options', sha)
+                  '-r', '--root', *(('--relative',) if relative else ()),
+                  '--end-of-options', sha)
     if listed.returncode != 0:
         return None
     return [line.strip() for line in listed.stdout.splitlines() if line.strip()]
+
+
+def _elsewhere_only(project_root, sha):
+    """True where the commit `sha` changed files of the checkout and none in
+    the project's folder: another project's commit, which adds no evidence
+    to this one. Always False at the git top folder, where the two readings
+    are the same."""
+    if not projects_module.git_prefix(project_root):
+        return False
+    return bool(_changed_paths(project_root, sha, relative=False))
 
 
 def evidence_commit(project_root, start='HEAD'):
@@ -172,15 +185,20 @@ def evidence_commit(project_root, start='HEAD'):
     A commit that changed nothing but files under the package folder adds no
     evidence, so the walk steps to its parent. The package a tag carries
     therefore names the commit beneath it, and building the package at the
-    tag again reads the same commit. None where there is no commit.
+    tag again reads the same commit. In a repository of several projects, a
+    commit that changed files elsewhere and none in the project's folder, a
+    sibling's or the root's own, adds none either and is stepped over too.
+    None where there is no commit.
     """
     sha = _commit_of(project_root, start)
     if sha is None:
         return None
     while True:
         paths = _changed_paths(project_root, sha)
-        if not paths or not all(path.startswith(PACKAGE_DIR + '/')
-                                for path in paths):
+        if paths == [] and _elsewhere_only(project_root, sha):
+            pass
+        elif not paths or not all(path.startswith(PACKAGE_DIR + '/')
+                                  for path in paths):
             return sha
         parent = _commit_of(project_root, '%s^' % sha)
         if parent is None:
