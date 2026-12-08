@@ -34,6 +34,7 @@ the script with its input empty, `< /dev/null`, so the question takes its defaul
 | `--project-root <dir>` | The top folder of the git checkout to set up |
 | `--yes` | Commits setup's files that are not committed yet, without asking |
 | `--update` | Brings a project Purlin 0.9.5 set up to the installed version, and restores a file setup writes to any other project that lacks one. See below |
+| `--split <folder>` | Makes the folder a project of its own, as a dry run until `--apply`. **Stop and ask** about the plan it prints; `references/projects.md` says how |
 
 A second run writes no file: what is there is kept. With `--yes` it commits what the first run
 wrote.

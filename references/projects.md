@@ -232,22 +232,58 @@ Each project signs at its own pace. A parent's sign-off is strict:
 
 ## Splitting a project
 
-`purlin:init --split <folder>` makes a folder of a project into a child:
+`purlin:init --split <folder>` makes a folder of a project into a child. `<folder>` is a path
+from the project folder.
 
-1. It writes the child's `.purlin/config.json` with `name` set to the folder's name.
-2. It moves each spec whose `> Scope:` lies wholly inside the folder into
-   `<folder>/specs/<category>/`, rewriting each scope path from the child's folder. An entry
-   outside the folder becomes a shared path, `/...`, or is refused where another project owns
-   it.
-3. It moves the marked test files inside the folder, and lists those outside with the specs they
-   cite: `move these into <folder>, or keep them as root integration tests`.
-4. It proposes the child's `tests` entry, with a `cwd` where the parent's test configuration is
-   a workspace.
-5. A spec whose scope straddles the folder's edge is split only on your confirmation.
+```bash
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/init/scaffold.py" --project-root . --split <folder> [--include <spec>]... [--move-tests <glob>]... [--apply]
+```
 
-It shows all of this as a dry run first, then makes one commit,
-`chore(init): split <folder> into project <name>`. The moved evidence is not carried: it ends on
-`Run purlin:test --all --project <name>`.
+Without `--apply` it is a dry run: it prints the plan and changes nothing. Show the plan to the
+person, ask about each spec it lists as straddling and each test it lists outside the folder,
+and run it again with their answers as flags and `--apply`. The plan, in the order it prints it:
+
+1. **The child's setup**, as `purlin:init` writes it in the folder: `.purlin/config.json` with
+   `name` set to the folder's own name, `version` and `tests`; the `.gitignore` block;
+   `.purlin/evidence/` with its README; `specs/`.
+2. **Specs to move.** Each spec whose every `> Scope:` entry lies inside the folder moves to
+   `<folder>/specs/<its category>/`, each entry rewritten from the child's folder:
+   `components/vision/src/detect.py` becomes `src/detect.py`, and the folder itself becomes
+   `**`. No other line of the spec changes.
+3. **Specs across the edge**, scoped both inside and outside the folder, are listed with their
+   entries outside and stay. `--include <spec>` moves one, each entry outside written as a
+   shared path, `/<path from the git top folder>`. A glob that reaches both sides is never
+   moved: split the entry with `purlin:spec` first.
+4. **Specs refused**: one whose scope reaches into another project stays, even with
+   `--include`, with the line `<spec>: scope reaches into the project at <path>.` from
+   "Messages".
+5. **Tests that move with the folder**: the marked test files inside it stay where they are. One
+   citing a spec that does not move is named; its marker names nothing in the child.
+6. **Tests outside the folder** that cite a moved spec are listed with the specs they cite, then
+   `move these into <folder>, or keep them as root integration tests`. `--move-tests <glob>`,
+   matched against their paths from the project folder, moves those it matches into
+   `<folder>/tests/` with `git mv`, their markers unchanged.
+7. **The child's `tests` setting**, from the parent's entries: a glob inside the folder is
+   rewritten from it, a glob of the parent's own folders keeps its last part in each folder of
+   the child that holds a matching test (`qa/test_*.py` becomes `tests/test_*.py` for a test
+   moved into `tests/`), and an entry that matches no test of the child is left out. Where the
+   parent's folder holds a workspace test configuration (the files "The `tests` setting in a
+   child" lists, or `pnpm-workspace.yaml`), each entry carries `cwd`, the parent's path from the
+   git top folder.
+
+Anchors never move, nor does a spec with no `> Scope:` line or one wholly outside the folder.
+No evidence moves: the moved features read `not run` in the child until it runs.
+
+With `--apply` it makes one commit, `chore(init): split <folder> into project <name>`, holding
+exactly the setup files and the moves, and ends on `Run purlin:test --all --project <name>.`
+It refuses, exits 1 and changes nothing for:
+
+- a folder outside the project, or the project's own folder or one holding it;
+- a folder that is already a project, or lies in one below this project;
+- uncommitted changes anywhere in the project;
+- with `--apply`, a move landing on a file that is already there, two tests landing on one path
+  under `<folder>/tests/`, or a tracked `<folder>/purlin-report.html`, which the child's
+  dashboard would overwrite.
 
 `purlin:init` in a folder below a project sets a child up and says
 `Nested project under <parent>. Its status lists this project from its next run.`
