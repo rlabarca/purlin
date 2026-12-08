@@ -71,7 +71,7 @@
   "platforms": {
     "macos": {
       "at": "2026-12-08T06:45:04Z",
-      "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+      "commit": "0963ae644871043cf2be5b2fee639d00395da192",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
@@ -82,6 +82,12 @@
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
         {
+          "carried": {
+            "at": "2026-12-08T06:45:04Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-167",
           "manual": false,
@@ -104,6 +110,12 @@
           "test": "dev/test_skill_spec_from_code.py::test_the_spec_from_code_skill_holds_each_command_and_file"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:04Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-168",
           "manual": false,

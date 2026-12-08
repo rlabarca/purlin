@@ -3,7 +3,7 @@
   "platforms": {
     "windows": {
       "at": "2026-11-18T14:06:12Z",
-      "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+      "commit": "0963ae644871043cf2be5b2fee639d00395da192",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {

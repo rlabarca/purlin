@@ -50,7 +50,7 @@
   "platforms": {
     "macos": {
       "at": "2026-12-08T06:45:04Z",
-      "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+      "commit": "0963ae644871043cf2be5b2fee639d00395da192",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
@@ -61,6 +61,12 @@
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
         {
+          "carried": {
+            "at": "2026-12-08T06:45:04Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-46",
           "manual": false,
@@ -83,6 +89,12 @@
           "test": "dev/test_skill_drift.py::test_the_drift_skill_names_its_commands_its_criteria_and_its_script"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:04Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-43",
           "manual": false,

@@ -367,12 +367,12 @@
   "feature": "purlin_agent",
   "platforms": {
     "macos": {
-      "at": "2026-12-08T06:45:04Z",
-      "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+      "at": "2026-12-08T06:52:59Z",
+      "commit": "0963ae644871043cf2be5b2fee639d00395da192",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
-        "code": "7526f64d95ee157e92fea5d909558f7c39251969b8190d63ec332e2d91b9e875",
+        "code": "d0a8411470dff57414e9419d4b4aaca1df38659ec3f0f7f740590099027d4e71",
         "spec": "7da72771e9a670701338b12ac2c7f58935204ff238c9f4efa8a74a5ee032f0f6",
         "tests": "33429783c5140a7e3b0a0c03af0a5b26edae6e6a25aa880d7a014a0b89778485"
       },
@@ -386,14 +386,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_agent",
-                "duration": 0.003,
+                "duration": 0.001,
                 "name": "test_the_agent_definition_holds_each_command_and_file",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
           "result": "pass",
@@ -408,14 +408,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_agent",
-                "duration": 0.0,
+                "duration": 0.001,
                 "name": "test_a_name_is_held_whole_with_each_space_as_written",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
           "result": "pass",
@@ -437,7 +437,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
           "result": "pass",
@@ -452,14 +452,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_agent",
-                "duration": 0.027,
+                "duration": 0.013,
                 "name": "test_every_path_a_skill_or_the_agent_definition_names_exists",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
           "result": "pass",
@@ -481,7 +481,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
           "result": "pass",
@@ -496,14 +496,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_agent",
-                "duration": 0.574,
+                "duration": 0.526,
                 "name": "test_every_flag_a_skill_passes_is_one_its_script_takes",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
           "result": "pass",
@@ -518,14 +518,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_agent",
-                "duration": 2.582,
+                "duration": 2.557,
                 "name": "test_the_answers_file_the_sign_skill_shows_is_walked",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
           "result": "pass",
@@ -540,14 +540,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_agent",
-                "duration": 0.054,
+                "duration": 0.006,
                 "name": "test_no_skill_agent_definition_or_reference_names_a_path_under_dev",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
           "result": "pass",
@@ -562,14 +562,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_agent",
-                "duration": 0.002,
+                "duration": 0.001,
                 "name": "test_every_skill_naming_the_status_names_the_tool_and_the_script",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
           "result": "pass",
@@ -591,7 +591,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
           "result": "pass",
@@ -613,7 +613,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
           "result": "pass",
@@ -635,7 +635,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
           "result": "pass",
@@ -657,7 +657,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
           "result": "pass",
@@ -672,18 +672,17 @@
             "cases": [
               {
                 "class": "dev.test_purlin_agent",
-                "duration": 0.113,
+                "duration": 0.088,
                 "name": "test_each_skill_holds_the_cue_once_and_grows_by_40_words_at_most",
-                "outcome": "fail",
-                "text": "AssertionError: {'skills/anchor/SKILL.md': 20, 'skills/audit/SKILL.md': 20, 'skills/build/SKILL.md': 20, 'skills/drift/SKILL.md': 35, ...}\nassert {'skills/init/SKILL.md': 112} == {}\n  \n  Left contains 1 more item:\n  {'skills/init/SKILL.md': 112}\n  Use -v to get more diff\n\ndef test_each_skill_holds_the_cue_once_and_grows_by_40_words_at_most():\n        skills = skill_files()\n        assert len(skills) == 10, skills\n        once = {rel: read(rel).splitlines().count(CUE) for rel in skills}\n        assert once == {rel: 1 for rel in skills}\n        grown = {rel: len(read(rel).split()) - len(_released(rel).split())\n                 for rel in skills}\n>       assert {rel: words for rel, words in grown.items()\n                if words > GROWTH} == {}, grown\nE       AssertionError: {'skills/anchor/SKILL.md': 20, 'skills/audit/SKILL.md': 20, 'skills/build/SKILL.md': 20, 'skills/drift/SKILL.md': 35, ...}\nE       assert {'skills/init/SKILL.md': 112} == {}\nE         \nE         Left contains 1 more item:\nE         {'skills/init/SKILL.md': 112}\nE         Use -v to get more diff\n\ndev/test_purlin_agent.py:318: AssertionError"
+                "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
-          "result": "fail",
+          "result": "pass",
           "rule": "RULE-28",
           "test": "dev/test_purlin_agent.py::test_each_skill_holds_the_cue_once_and_grows_by_40_words_at_most"
         },
@@ -697,16 +696,15 @@
                 "class": "dev.test_purlin_agent",
                 "duration": 0.003,
                 "name": "test_only_the_cue_names_a_child_a_parent_or_all_projects",
-                "outcome": "fail",
-                "text": "assert {'skills/init..., and names']} == {}\n  \n  Left contains 1 more item:\n  {'skills/init/SKILL.md': ['The settings file of a project with no parent holds '\n                            \"two keys and no other; `version` is the plugin's \"\n                            '`VERSION` file:',\n                            '`Nested project under <parent>. Its status lists '\n                            'this project from its next run.`, and names']}\n  Use -v to get more diff\n\ndef test_only_the_cue_names_a_child_a_parent_or_all_projects():\n>       assert _found(skill_files(), tree_lines) == {}\nE       assert {'skills/init..., and names']} == {}\nE         \nE         Left contains 1 more item:\nE         {'skills/init/SKILL.md': ['The settings file of a project with no parent holds '\nE                                   \"two keys and no other; `version` is the plugin's \"\nE                                   '`VERSION` file:',\nE                                   '`Nested project under <parent>. Its status lists '\nE                                   'this project from its next run.`, and names']}\nE         Use -v to get more diff\n\ndev/test_purlin_agent.py:324: AssertionError"
+                "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
-          "result": "fail",
+          "result": "pass",
           "rule": "RULE-28",
           "test": "dev/test_purlin_agent.py::test_only_the_cue_names_a_child_a_parent_or_all_projects"
         },
@@ -725,7 +723,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
           "result": "pass",
@@ -740,14 +738,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_agent",
-                "duration": 0.025,
+                "duration": 0.012,
                 "name": "test_project_root_is_the_project_folder_everywhere_an_agent_reads",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
             }
           },
           "result": "pass",
@@ -766,7 +764,7 @@
         "RULE-25": "passed",
         "RULE-26": "passed",
         "RULE-27": "passed",
-        "RULE-28": "failed",
+        "RULE-28": "passed",
         "RULE-29": "passed",
         "RULE-30": "passed"
       },

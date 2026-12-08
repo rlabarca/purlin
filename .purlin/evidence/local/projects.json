@@ -3,7 +3,7 @@
   "platforms": {
     "macos": {
       "at": "2026-12-08T06:45:03Z",
-      "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+      "commit": "0963ae644871043cf2be5b2fee639d00395da192",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
@@ -14,6 +14,12 @@
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-1",
           "manual": false,
@@ -36,6 +42,12 @@
           "test": "dev/test_projects.py::test_the_git_prefix_is_the_path_from_the_top"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-2",
           "manual": false,
@@ -58,6 +70,12 @@
           "test": "dev/test_projects.py::test_a_file_at_a_commit_is_read_from_the_project_folder"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-3",
           "manual": false,
@@ -80,6 +98,12 @@
           "test": "dev/test_projects.py::test_paths_from_the_top_become_paths_from_the_project"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-19",
           "manual": false,
@@ -102,6 +126,12 @@
           "test": "dev/test_projects.py::test_paths_at_the_top_are_kept"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-4",
           "manual": false,
@@ -124,6 +154,12 @@
           "test": "dev/test_projects.py::test_projects_below_are_found_at_any_depth"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-21",
           "manual": false,
@@ -146,6 +182,12 @@
           "test": "dev/test_monorepo_boundary.py::test_the_root_reads_its_own_files_alone"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-5",
           "manual": false,
@@ -168,6 +210,12 @@
           "test": "dev/test_projects.py::test_parent_and_owner_are_the_nearest_project"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-6",
           "manual": false,
@@ -190,6 +238,12 @@
           "test": "dev/test_projects.py::test_a_project_above_the_checkout_is_no_parent"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-7",
           "manual": false,
@@ -212,6 +266,12 @@
           "test": "dev/test_projects.py::test_a_project_is_labelled_by_name_manifest_or_path"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-8",
           "manual": false,
@@ -234,6 +294,12 @@
           "test": "dev/test_projects.py::test_the_sample_lab_reads_as_on_0_10_3"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-9",
           "manual": false,
@@ -256,6 +322,12 @@
           "test": "dev/test_projects.py::test_the_login_project_reads_as_on_0_10_3"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-10",
           "manual": false,
@@ -284,6 +356,12 @@
           "test": "dev/test_projects.py::test_a_project_in_a_subfolder_reads_as_at_the_top"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-11",
           "manual": false,
@@ -306,6 +384,12 @@
           "test": "dev/test_projects.py::test_a_subfolder_gives_the_same_fingerprints"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-12",
           "manual": false,
@@ -328,6 +412,12 @@
           "test": "dev/test_projects.py::test_a_change_beside_the_project_is_not_its_own"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-13",
           "manual": false,
@@ -350,6 +440,12 @@
           "test": "dev/test_projects.py::test_a_change_in_the_project_is_its_own"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-20",
           "manual": false,
@@ -372,6 +468,12 @@
           "test": "dev/test_projects.py::test_records_below_the_project_are_not_changes"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-14",
           "manual": false,
@@ -394,6 +496,12 @@
           "test": "dev/test_projects.py::test_a_committed_run_in_a_subfolder_matches_the_top"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-15",
           "manual": false,
@@ -416,6 +524,12 @@
           "test": "dev/test_projects.py::test_a_change_selects_the_same_features_in_a_subfolder"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-16",
           "manual": false,
@@ -438,6 +552,12 @@
           "test": "dev/test_projects.py::test_a_project_in_a_subfolder_signs"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-17",
           "manual": false,
@@ -460,6 +580,12 @@
           "test": "dev/test_projects.py::test_drift_in_a_subfolder_names_the_same_rules"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-18",
           "manual": false,
@@ -482,6 +608,12 @@
           "test": "dev/test_projects.py::test_the_old_pre_push_hook_is_found_from_a_subfolder"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-24",
           "manual": false,
@@ -504,6 +636,12 @@
           "test": "dev/test_monorepo_boundary.py::test_settings_in_the_records_mark_no_project"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-22",
           "manual": false,
@@ -526,6 +664,12 @@
           "test": "dev/test_monorepo_boundary.py::test_a_new_project_is_found_with_nothing_wired"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-23",
           "manual": false,
@@ -548,6 +692,12 @@
           "test": "dev/test_monorepo_boundary.py::test_a_child_without_its_settings_folds_back"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-21",
           "manual": false,
@@ -570,6 +720,12 @@
           "test": "dev/test_monorepo_boundary.py::test_the_root_reads_its_own_files_alone"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-25",
           "manual": false,
@@ -592,6 +748,12 @@
           "test": "dev/test_monorepo_boundary.py::test_the_test_files_from_disk_leave_the_children_out"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-26",
           "manual": false,
@@ -614,6 +776,12 @@
           "test": "dev/test_monorepo_boundary.py::test_the_test_files_git_lists_leave_the_children_out"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-27",
           "manual": false,
@@ -636,6 +804,12 @@
           "test": "dev/test_monorepo_boundary.py::test_frameworks_are_read_from_the_project_alone"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-28",
           "manual": false,
@@ -658,6 +832,12 @@
           "test": "dev/test_monorepo_boundary.py::test_code_in_a_child_is_not_the_roots"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-29",
           "manual": false,
@@ -680,6 +860,12 @@
           "test": "dev/test_monorepo_boundary.py::test_old_markers_in_a_child_are_the_childs"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-30",
           "manual": false,
@@ -702,6 +888,12 @@
           "test": "dev/test_monorepo_boundary.py::test_the_update_walks_leave_the_children_out"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-31",
           "manual": false,
@@ -724,6 +916,12 @@
           "test": "dev/test_monorepo_boundary.py::test_the_helper_search_reads_the_projects_own_files"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-32",
           "manual": false,
@@ -746,6 +944,12 @@
           "test": "dev/test_monorepo_boundary.py::test_two_children_with_one_name_are_warned"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-33",
           "manual": false,
@@ -768,6 +972,12 @@
           "test": "dev/test_monorepo_boundary.py::test_a_name_that_is_no_name_is_not_used"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-34",
           "manual": false,
@@ -790,6 +1000,12 @@
           "test": "dev/test_monorepo_boundary.py::test_a_name_one_child_holds_goes_there"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-35",
           "manual": false,
@@ -812,6 +1028,12 @@
           "test": "dev/test_monorepo_boundary.py::test_a_name_two_children_hold_is_refused"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-36",
           "manual": false,
@@ -834,6 +1056,12 @@
           "test": "dev/test_monorepo_boundary.py::test_a_qualified_name_names_the_project"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-37",
           "manual": false,
@@ -856,6 +1084,12 @@
           "test": "dev/test_monorepo_boundary.py::test_a_folder_above_projects_names_them"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-38",
           "manual": false,
@@ -878,6 +1112,12 @@
           "test": "dev/test_monorepo_boundary.py::test_an_empty_folder_still_reads_no_project_root"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-39",
           "manual": false,
@@ -900,6 +1140,12 @@
           "test": "dev/test_projects_cli.py::test_owner_names_the_project_a_path_is_in"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-40",
           "manual": false,
@@ -922,6 +1168,12 @@
           "test": "dev/test_projects_cli.py::test_owner_of_a_path_no_project_holds"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-41",
           "manual": false,
@@ -944,6 +1196,12 @@
           "test": "dev/test_projects_cli.py::test_tree_starts_at_the_project_of_the_working_folder"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-42",
           "manual": false,
@@ -966,6 +1224,12 @@
           "test": "dev/test_projects_cli.py::test_tree_from_the_top_lists_every_project_in_order"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-43",
           "manual": false,
@@ -988,6 +1252,12 @@
           "test": "dev/test_monorepo_status.py::test_the_root_reuses_each_unchanged_childs_summary"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-49",
           "manual": false,
@@ -1010,6 +1280,12 @@
           "test": "dev/test_monorepo_status.py::test_a_child_reading_shared_files_is_built_every_time"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-44",
           "manual": false,
@@ -1032,6 +1308,12 @@
           "test": "dev/test_monorepo_status.py::test_a_child_commit_rebuilds_that_child_alone"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-45",
           "manual": false,
@@ -1054,6 +1336,12 @@
           "test": "dev/test_monorepo_status.py::test_an_uncommitted_edit_rebuilds_the_child"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-46",
           "manual": false,
@@ -1076,6 +1364,12 @@
           "test": "dev/test_monorepo_status.py::test_a_config_change_rebuilds_the_child"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-47",
           "manual": false,
@@ -1098,6 +1392,12 @@
           "test": "dev/test_monorepo_status.py::test_a_new_tag_of_the_childs_own_rebuilds_it"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-48",
           "manual": false,
@@ -1120,6 +1420,12 @@
           "test": "dev/test_monorepo_status.py::test_another_plugin_version_rebuilds_every_child"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-50",
           "manual": false,
@@ -1142,6 +1448,12 @@
           "test": "dev/test_monorepo_status.py::test_a_child_is_reached_from_the_root"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:45:03Z",
+            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-51",
           "manual": false,
