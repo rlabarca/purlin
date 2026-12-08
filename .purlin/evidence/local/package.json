@@ -2154,9 +2154,9 @@
   "feature": "package",
   "platforms": {
     "macos": {
-      "at": "2026-12-08T10:31:27Z",
-      "commit": "147cbcdf12aad8322ddbb5f73960a8c36bb1ada5",
-      "dirty": true,
+      "at": "2026-12-08T11:41:45Z",
+      "commit": "ca0cb20ef135f7759239248732b086afb60b610c",
+      "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
         "code": "6f21abb0e1922dba524bd27e2834eb8f2b51ae6b092970f16a11aefbb1d4c5a3",
@@ -2173,14 +2173,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheFile",
-                "duration": 2.016,
+                "duration": 2.021,
                 "name": "test_the_signed_commit_carries_the_package_and_no_worktree_is_left",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2195,14 +2195,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheFile",
-                "duration": 1.976,
+                "duration": 1.962,
                 "name": "test_version_names_the_file_and_the_tag",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2217,14 +2217,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheFile",
-                "duration": 1.938,
+                "duration": 1.881,
                 "name": "test_version_names_one_where_the_project_states_none",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2239,14 +2239,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheFile",
-                "duration": 1.994,
+                "duration": 1.943,
                 "name": "test_the_eighteen_top_level_keys_come_in_order",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2261,14 +2261,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheFile",
-                "duration": 3.344,
+                "duration": 3.301,
                 "name": "test_a_later_version_names_the_code_not_the_sign_off",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2283,14 +2283,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestMet",
-                "duration": 1.602,
+                "duration": 1.542,
                 "name": "test_a_rule_with_no_proof_is_left_to_write_one_for",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2305,14 +2305,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheModelsOfAnAIProof",
-                "duration": 0.758,
+                "duration": 0.754,
                 "name": "test_a_model_with_no_result_is_left_to_test",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2327,14 +2327,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestMet",
-                "duration": 1.985,
+                "duration": 1.933,
                 "name": "test_two_rules_that_pass_are_met",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2349,14 +2349,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestMet",
-                "duration": 1.95,
+                "duration": 1.927,
                 "name": "test_a_rule_left_only_to_strengthen_leaves_it_met",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2371,14 +2371,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheContent",
-                "duration": 1.97,
+                "duration": 1.948,
                 "name": "test_one_rule_carries_its_words_its_proof_and_its_test",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2393,14 +2393,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheContent",
-                "duration": 1.522,
+                "duration": 1.546,
                 "name": "test_a_rule_with_no_proof_carries_the_tests_marked_with_its_id",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2415,14 +2415,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheBytes",
-                "duration": 3.562,
+                "duration": 3.489,
                 "name": "test_two_clones_at_one_commit_give_the_same_bytes",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2445,14 +2445,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheBytes",
-                "duration": 3.485,
+                "duration": 3.476,
                 "name": "test_a_stray_tag_in_one_clone_leaves_the_bytes_the_same",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2467,14 +2467,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheFingerprint",
-                "duration": 2.004,
+                "duration": 1.971,
                 "name": "test_the_fingerprint_is_the_sha256_with_it_emptied",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2489,14 +2489,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheFingerprint",
-                "duration": 1.98,
+                "duration": 1.936,
                 "name": "test_check_names_an_edit_made_after",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2511,14 +2511,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheContent",
-                "duration": 1.531,
+                "duration": 1.511,
                 "name": "test_a_result_under_ci_names_its_machine",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2533,14 +2533,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheContent",
-                "duration": 1.695,
+                "duration": 1.572,
                 "name": "test_a_rule_checked_by_hand_alone_never_reads_passed",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2555,14 +2555,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheContent",
-                "duration": 1.952,
+                "duration": 1.97,
                 "name": "test_one_rule_carries_what_the_audit_found",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2577,14 +2577,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheContent",
-                "duration": 1.958,
+                "duration": 1.989,
                 "name": "test_a_strong_rule_carries_passed_and_strong",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2599,14 +2599,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheContent",
-                "duration": 1.502,
+                "duration": 1.465,
                 "name": "test_a_rule_no_audit_read_carries_passed_and_not_audited",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2621,14 +2621,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheContent",
-                "duration": 2.454,
+                "duration": 2.501,
                 "name": "test_every_time_is_utc",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2650,7 +2650,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2665,14 +2665,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheFingerprint",
-                "duration": 2.012,
+                "duration": 1.966,
                 "name": "test_check_names_another_schema",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2694,7 +2694,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2709,14 +2709,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheFile",
-                "duration": 1.447,
+                "duration": 1.482,
                 "name": "test_a_package_folder_that_is_a_file_ends_on_one_line_no_commit_no_tag",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2731,14 +2731,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestMet",
-                "duration": 1.965,
+                "duration": 1.948,
                 "name": "test_it_states_met_and_claims_no_compliance",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2753,14 +2753,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestAnchors",
-                "duration": 2.26,
+                "duration": 1.932,
                 "name": "test_a_feature_entry_holds_five_fields",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2775,14 +2775,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestAnchors",
-                "duration": 2.159,
+                "duration": 2.129,
                 "name": "test_an_anchors_scope_is_empty",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2797,14 +2797,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheContent",
-                "duration": 1.992,
+                "duration": 1.987,
                 "name": "test_the_package_counts_what_the_audit_found",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2819,14 +2819,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheContent",
-                "duration": 1.581,
+                "duration": 1.537,
                 "name": "test_a_hand_check_is_listed_in_the_sign_offs",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2841,14 +2841,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheContent",
-                "duration": 2.069,
+                "duration": 2.076,
                 "name": "test_the_audit_counts_only_rules_that_pass_and_have_a_tested_proof",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2863,14 +2863,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheRuns",
-                "duration": 1.985,
+                "duration": 1.998,
                 "name": "test_one_local_run_is_one_entry",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2885,14 +2885,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheRuns",
-                "duration": 1.605,
+                "duration": 1.623,
                 "name": "test_a_run_under_ci_follows_the_local_one",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2907,14 +2907,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheRuns",
-                "duration": 2.512,
+                "duration": 2.498,
                 "name": "test_carried_results_are_a_run_of_their_own",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2929,14 +2929,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheRuns",
-                "duration": 2.131,
+                "duration": 2.076,
                 "name": "test_results_pulled_home_after_are_the_same_code",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2951,14 +2951,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheRuns",
-                "duration": 1.427,
+                "duration": 1.387,
                 "name": "test_a_change_outside_the_records_after_the_run_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2973,14 +2973,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheRuns",
-                "duration": 1.423,
+                "duration": 1.405,
                 "name": "test_a_changed_test_command_after_the_run_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -2995,14 +2995,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheRuns",
-                "duration": 1.561,
+                "duration": 1.538,
                 "name": "test_results_from_a_commit_head_does_not_hold_are_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3017,14 +3017,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheRuns",
-                "duration": 2.136,
+                "duration": 2.126,
                 "name": "test_a_result_carried_from_an_earlier_run_counts",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3039,14 +3039,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheRuns",
-                "duration": 2.455,
+                "duration": 2.44,
                 "name": "test_a_result_names_each_proof_carried_and_the_run_that_took_it",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3061,14 +3061,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheRuns",
-                "duration": 1.624,
+                "duration": 1.548,
                 "name": "test_the_project_is_named_by_its_own_files",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3083,14 +3083,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheFile",
-                "duration": 1.464,
+                "duration": 1.487,
                 "name": "test_the_version_file_comes_before_package_json",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3105,14 +3105,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheFile",
-                "duration": 1.476,
+                "duration": 1.835,
                 "name": "test_pyproject_states_the_version_where_nothing_before_it_does",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3127,14 +3127,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestAnchors",
-                "duration": 2.373,
+                "duration": 2.315,
                 "name": "test_a_proof_with_nothing_to_check_carries_its_reason",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3149,14 +3149,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheAuthors",
-                "duration": 1.596,
+                "duration": 1.68,
                 "name": "test_a_reworded_proof_names_who_wrote_it_and_who_changed_it",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3171,14 +3171,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheAuthors",
-                "duration": 1.64,
+                "duration": 1.568,
                 "name": "test_a_test_names_who_last_changed_it",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3193,14 +3193,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheAuthors",
-                "duration": 1.673,
+                "duration": 1.695,
                 "name": "test_a_renumbered_rule_names_who_first_wrote_its_words",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3215,14 +3215,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheCoAuthors",
-                "duration": 1.581,
+                "duration": 1.575,
                 "name": "test_a_proofs_last_change_names_its_commits_co_authors",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3237,14 +3237,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheCoAuthors",
-                "duration": 1.584,
+                "duration": 1.555,
                 "name": "test_a_tests_last_change_names_its_commits_co_authors",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3259,14 +3259,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheCoAuthors",
-                "duration": 0.715,
+                "duration": 0.768,
                 "name": "test_a_rule_names_the_co_authors_of_the_commit_that_wrote_it",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3281,14 +3281,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestWhatTheTestToolReported",
-                "duration": 1.534,
+                "duration": 1.472,
                 "name": "test_each_result_lists_its_tests_with_what_the_report_held",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3303,14 +3303,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestWhatTheTestToolReported",
-                "duration": 2.025,
+                "duration": 1.982,
                 "name": "test_a_result_the_evidence_keeps_no_report_for_reads_null",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3325,14 +3325,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestWhatTheTestToolReported",
-                "duration": 1.492,
+                "duration": 1.528,
                 "name": "test_outputs_lists_each_report_the_results_name",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3347,14 +3347,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestWhatTheTestToolReported",
-                "duration": 3.039,
+                "duration": 3.114,
                 "name": "test_a_clone_with_no_report_builds_the_same_bytes",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3369,14 +3369,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestCheckingTheKeptReports",
-                "duration": 1.502,
+                "duration": 1.5,
                 "name": "test_check_counts_the_reports_that_match",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3391,14 +3391,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestCheckingTheKeptReports",
-                "duration": 1.508,
+                "duration": 1.538,
                 "name": "test_check_names_a_report_changed_after",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3413,14 +3413,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestCheckingTheKeptReports",
-                "duration": 1.499,
+                "duration": 1.47,
                 "name": "test_check_passes_a_package_whose_report_is_not_beside_it",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3442,7 +3442,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3464,7 +3464,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3479,14 +3479,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestAiOutputs",
-                "duration": 0.004,
+                "duration": 0.003,
                 "name": "test_a_folders_sha256_is_taken_over_one_line_per_file",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3501,14 +3501,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestAiOutputs",
-                "duration": 0.005,
+                "duration": 0.004,
                 "name": "test_the_record_is_outside_the_sha256_and_the_reply_inside",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3530,7 +3530,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3545,14 +3545,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestAiOutputs",
-                "duration": 0.006,
+                "duration": 0.005,
                 "name": "test_a_record_is_read_back_and_a_missing_one_reads_empty",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3574,7 +3574,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3596,7 +3596,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3611,14 +3611,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestAiOutputs",
-                "duration": 0.013,
+                "duration": 0.009,
                 "name": "test_a_prune_removes_the_folder_no_evidence_names",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3633,14 +3633,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestAiOutputs",
-                "duration": 0.003,
+                "duration": 0.002,
                 "name": "test_a_prune_removes_the_folders_it_left_empty",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3655,14 +3655,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestAiOutputs",
-                "duration": 0.004,
+                "duration": 0.005,
                 "name": "test_the_proofs_own_runs_win_over_the_setting",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3677,14 +3677,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheModelsOfAnAIProof",
-                "duration": 1.82,
+                "duration": 1.706,
                 "name": "test_a_graded_proof_carries_its_models_and_every_run",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3699,14 +3699,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheModelsOfAnAIProof",
-                "duration": 1.634,
+                "duration": 1.66,
                 "name": "test_an_ai_proof_no_model_grades_reads_passed_on_its_model",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3721,14 +3721,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheModelsOfAnAIProof",
-                "duration": 1.653,
+                "duration": 1.604,
                 "name": "test_a_result_carries_the_models_as_the_evidence_keeps_them",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3743,14 +3743,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheModelsOfAnAIProof",
-                "duration": 1.931,
+                "duration": 1.906,
                 "name": "test_a_graded_rule_is_counted_as_one_that_passes",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3765,14 +3765,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheAIOutputsListed",
-                "duration": 1.639,
+                "duration": 1.651,
                 "name": "test_outputs_lists_each_folder_and_each_report_a_run_names",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3787,14 +3787,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheAIOutputsListed",
-                "duration": 1.644,
+                "duration": 1.607,
                 "name": "test_two_runs_that_name_one_folder_are_listed_once",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3809,14 +3809,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestCheckingTheKeptAIOutputs",
-                "duration": 1.705,
+                "duration": 1.658,
                 "name": "test_check_counts_the_folders_that_match",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3831,14 +3831,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestCheckingTheKeptAIOutputs",
-                "duration": 1.618,
+                "duration": 1.695,
                 "name": "test_check_names_a_folder_with_one_file_changed",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3853,14 +3853,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestCheckingTheKeptAIOutputs",
-                "duration": 1.649,
+                "duration": 1.611,
                 "name": "test_check_names_a_folder_with_one_file_missing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3875,14 +3875,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestCheckingTheKeptAIOutputs",
-                "duration": 1.714,
+                "duration": 1.682,
                 "name": "test_check_names_a_folder_with_one_file_added",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3897,14 +3897,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestCheckingTheKeptAIOutputs",
-                "duration": 1.63,
+                "duration": 1.657,
                 "name": "test_the_record_is_no_part_of_a_folders_sha256",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3919,14 +3919,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestCheckingTheKeptAIOutputs",
-                "duration": 1.67,
+                "duration": 1.617,
                 "name": "test_check_passes_a_package_whose_folders_are_not_beside_it",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3941,14 +3941,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestCheckingTheKeptAIOutputs",
-                "duration": 1.704,
+                "duration": 1.672,
                 "name": "test_check_counts_the_reports_then_the_folders",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3963,14 +3963,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestPackage",
-                "duration": 0.02,
+                "duration": 0.019,
                 "name": "test_the_roots_package_records_each_direct_child",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -3992,7 +3992,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -4007,14 +4007,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestPackage",
-                "duration": 0.52,
+                "duration": 0.5,
                 "name": "test_the_package_purlin_0_10_3_signed_still_matches",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -4036,7 +4036,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -4051,14 +4051,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestStrict",
-                "duration": 7.92,
+                "duration": 7.906,
                 "name": "test_the_root_is_refused_naming_the_unsigned_child",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -4073,14 +4073,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestStrict",
-                "duration": 11.338,
+                "duration": 11.335,
                 "name": "test_a_code_commit_in_a_signed_child_refuses_the_root",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -4095,14 +4095,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestStrict",
-                "duration": 3.463,
+                "duration": 3.447,
                 "name": "test_a_child_is_refused_while_its_own_child_is_unsigned",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -4117,14 +4117,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestStrict",
-                "duration": 13.925,
+                "duration": 13.608,
                 "name": "test_a_records_commit_in_a_child_refuses_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -4139,14 +4139,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestStaleness",
-                "duration": 13.428,
+                "duration": 13.369,
                 "name": "test_a_grandchilds_code_commit_stales_the_root",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -4161,14 +4161,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestStaleness",
-                "duration": 8.049,
+                "duration": 7.815,
                 "name": "test_a_siblings_or_the_roots_commit_leaves_a_child_current",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -4183,14 +4183,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestStaleness",
-                "duration": 13.706,
+                "duration": 13.333,
                 "name": "test_records_alone_in_a_grandchild_leave_the_root_current",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
@@ -4205,14 +4205,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestStaleness",
-                "duration": 5.592,
+                "duration": 5.512,
                 "name": "test_another_projects_commit_is_not_where_the_evidence_was_taken",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "272639ff5aa9437167caa868c58cd00b4c6ead190bcdf1dc919104f4db9dfa30"
+              "sha256": "82c71da166890040136dfd6c91341061173f7fa47d4e7e95af142bcce79cccf3"
             }
           },
           "result": "pass",
