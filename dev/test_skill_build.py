@@ -116,8 +116,14 @@ def test_a_session_stops_for_a_proof_that_names_too_little(
             for folder in ('specs', 'tests', 'src')] == [[], [], []]
     # The sharper sentence names two times, the collection and the receipt,
     # and the age in hours they give.
-    sharper = [line for line in sample_lab.reply_of(output).splitlines()
-               if 'PROOF-5 (RULE-3)' in line]
+    # The sentence sits on the line naming the proof, or, where that line is
+    # a label alone, on the first line with text after it.
+    lines = sample_lab.reply_of(output).splitlines()
+    sharper = []
+    for at, line in enumerate(lines):
+        if 'PROOF-5 (RULE-3)' in line:
+            rest = [after for after in lines[at + 1:] if after.strip()][:1]
+            sharper.append(' '.join([line] + rest))
     assert sharper, 'the reply proposes no sentence for PROOF-5'
     times = set(re.findall(r'\d{1,2}:\d\d', sharper[-1]))
     assert len(times) >= 2, sharper[-1]
