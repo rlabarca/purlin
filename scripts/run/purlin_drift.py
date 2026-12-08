@@ -16,7 +16,7 @@ that cannot be read, or Purlin's own folder named from a working directory
 outside it. `--project-root` defaults to the working directory. `--project`
 reports the project below it of that name, or at that path from it or from
 the git top folder, and one it names no project by prints that line and
-exits 1 (`projects.named_project`). A wrong
+exits 2 (`projects.named_project`). A wrong
 command line prints one `purlin:` line and the usage to stderr and exits 2.
 """
 
@@ -61,7 +61,7 @@ def main(argv=None):
                                                          found['--project'])
         except projects_module.RouteError as refused:
             print(refused)
-            return 1
+            return 2
     refused = project_module.refusal(project_root, os.getcwd())
     if refused:
         print(refused)

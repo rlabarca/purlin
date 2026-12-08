@@ -286,6 +286,48 @@ def test_project_naming_nothing_is_refused(repo):
     assert _evidence_files(repo) == []
 
 
+# purlin: run_script PROOF-391
+def test_a_feature_of_a_project_below_runs_there(repo):
+    for feature in ('alpha', 'a:alpha'):
+        done = repo.run('', '--test', '--feature', feature)
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert 'alpha is in the project components/a.' in \
+            done.stdout.splitlines(), done.stdout
+        assert _evidence_files(repo) == ['components/a:alpha.json']
+        shutil.rmtree(repo.path('components/a', '.purlin/evidence'))
+
+
+# purlin: run_script PROOF-392
+def test_a_feature_two_projects_below_hold_is_refused(repo):
+    repo.write('components/b/sub', 'specs/core/alpha.md',
+               monorepo_project.spec('alpha', 'src/**'))
+    repo.commit('feat: sub holds alpha too')
+    done = repo.run('', '--test', '--feature', 'alpha')
+    assert done.returncode == 2, done.stdout + done.stderr
+    assert 'components/a and components/b/sub' in done.stderr
+    assert 'a:alpha or sub:alpha' in done.stderr
+    assert _evidence_files(repo) == []
+
+
+# purlin: run_script PROOF-393
+def test_features_of_two_projects_are_refused(repo):
+    done = repo.run('', '--test', '--feature', 'alpha', '--feature', 'beta')
+    assert done.returncode == 2, done.stdout + done.stderr
+    assert ('purlin: the features named are in the projects components/a '
+            'and components/b. Run the features of each project on their '
+            'own.') in done.stderr.splitlines()
+    assert _evidence_files(repo) == []
+
+
+# purlin: run_script PROOF-394
+def test_a_feature_of_no_project_below_is_refused(repo):
+    done = repo.run('', '--test', '--feature', 'nope:alpha')
+    assert done.returncode == 2
+    assert ('nope: no project below this one has that name or path. Run '
+            'purlin:status to see the projects.') in done.stderr
+    assert _evidence_files(repo) == []
+
+
 # purlin: run_script PROOF-379
 def test_all_projects_records_evidence_in_each_project(fanned):
     repo, _done = fanned

@@ -178,7 +178,7 @@ def test_project_names_a_project_below(repo):
         assert done.returncode == 0, done.stdout + done.stderr
         assert '1 rule changed: gamma RULE-1.' in done.stdout.splitlines()
     done = _script(repo, '--project', 'nowhere')
-    assert (done.returncode, done.stdout) == (1, NO_SUCH + '\n')
+    assert (done.returncode, done.stdout) == (2, NO_SUCH + '\n')
 
 
 # purlin: drift PROOF-100

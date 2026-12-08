@@ -244,7 +244,6 @@ SIGN_FIRST_ASK = SIGN_FIRST + ' '
 # says of it.
 CHECKED_AT = '%s: %s'
 NO_PACKAGE_HERE = 'No evidence package in the project at %s or below it.'
-NO_PROJECT = 'sign.py: no project named %s below %s.'
 MATCHES = 'The package matches its fingerprint.'
 # What `--check` says of the reports the package lists: how many are beside
 # it with the sha256 it records, of how many it lists.
@@ -1805,7 +1804,8 @@ def main(argv=None):
     if args.project is not None:
         found = project_named(project_root, args.project)
         if found is None:
-            print(NO_PROJECT % (args.project, project_root), file=sys.stderr)
+            print(projects_module.NO_SUCH_PROJECT % args.project,
+                  file=sys.stderr)
             return EXIT_BAD_INVOCATION
         project_root = found
 

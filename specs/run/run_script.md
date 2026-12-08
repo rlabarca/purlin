@@ -15,12 +15,12 @@
 >   tool it knows.
 > Scope: scripts/run/purlin_run.py, scripts/mcp/purlin/frameworks.py, references/supported_frameworks.md
 > Stack: python/stdlib (subprocess, re, hashlib), bash, pytest, sqlite3
-> Highest-Rule: 147
-> Highest-Proof: 390
+> Highest-Rule: 148
+> Highest-Proof: 394
 
 ## Rules
 
-- RULE-98: The command line names exactly one of `--test`, `--audit` and `--ci`, at most one of `--all` and `--feature`, only features a spec under `specs/` has, and a `--project-root` that is a directory. Each refusal exits 2 and prints one `purlin:` line naming what is wrong and, where there is one, the command to run instead, and a command line of the wrong shape also prints the usage line; `--help` or `-h` prints the usage line and exits 0
+- RULE-98: The command line names exactly one of `--test`, `--audit` and `--ci`, at most one of `--all` and `--feature`, only features a spec under `specs/` has or RULE-148 routes to a project below, and a `--project-root` that is a directory. Each refusal exits 2 and prints one `purlin:` line naming what is wrong and, where there is one, the command to run instead, and a command line of the wrong shape also prints the usage line; `--help` or `-h` prints the usage line and exits 0
 - RULE-103: Before any test the run stops, writes nothing and exits 1, printing one line naming the cause and its fix, when the project has no `.purlin/config.json`, when that file cannot be read, and when an older Purlin set the project up and it was not upgraded
 - RULE-102: With the `tests` setting empty the run prints `No test command is set`; for each test tool Purlin knows that it finds in the project it prints `Suggested for <name>: <run>`, then what that tool needs added where it needs something, then `Suggested tests setting: ` and the entries as one JSON array; where it finds none it says so and that the agent proposes a command for the person to confirm; and unless the question of RULE-107 is answered yes it writes nothing and exits 1
 - RULE-107: After a suggested `tests` setting the run asks `Write this tests setting to .purlin/config.json and commit that file? [y/N] `: `y`, `yes` or `--write-tests` writes the suggested entries as the `tests` setting, prints `Wrote the tests setting to .purlin/config.json.` and runs the tests; any other answer, an empty one or the end of input writes nothing
@@ -95,6 +95,7 @@
 - RULE-145: In a project with children, a run over every feature records an anchor's results over every part, so a commit in one child puts only that child's part out of date and the child's own run over every feature makes the anchor current again
 - RULE-146: In the whole output `--all-projects` prints of a project below, each command its lines name ends ` --project <name>`, the project's name as the parent's `Next` column gives it, unless it names a project already or is followed by `in <project>`; the lines a test tool printed and the project's own `.purlin/runtime/run.log` keep its commands as that project runs them
 - RULE-147: A run at a project with no spec of its own and projects below it runs nothing there, prints its status, the projects' table, and exits 0
+- RULE-148: A `--feature` written `<name>:<spec>` or `<path>:<spec>`, or a spec name this project does not have and exactly one project below holds, runs in that project as `--project` would with the bare spec name, after the line `<spec> is in the project <path>.`; a spec name two or more projects below hold is refused with exit 2 and the line naming each and the qualified form to give, and features that fall in two or more projects are refused with exit 2 and `purlin: the features named are in the projects <paths>. Run the features of each project on their own.`; in each refusal nothing runs and nothing is written
 
 
 ## Proof
@@ -274,3 +275,7 @@
 - PROOF-388 (RULE-145): After `--all --test --commit --all-projects`, a commit changing `components/b/src/beta.py` leaves the root's `security` part `components/a` and its own part `.` as recorded and changes only `components/b`; the cell reads `out of date in b`, and a commit in `components/b/sub` reads `out of date in b` too
 - PROOF-389 (RULE-146): With `beta`'s PROOF-2 failing, `--all --test --commit --all-projects` at the root prints `beta RULE-2: rule to fix. tests/test_beta.py::test_two fails. Run purlin:build beta --project b.` and `  1 rule to fix: purlin:build --project b`, and no line ending `Run purlin:build beta.` or `: purlin:build`; `components/b/.purlin/runtime/run.log` holds `Run purlin:build beta.`
 - PROOF-390 (RULE-147): With the root's `specs/` removed and committed, `--all --test --commit --all-projects` at the root exits 0, prints `Projects: 2 · 2 met · 0 signed` and no `No specs found` line
+- PROOF-391 (RULE-148): At the root of a repository of four projects, `--test --feature alpha` and `--test --feature a:alpha` each exit 0, print `alpha is in the project components/a.`, and write `components/a/.purlin/evidence/local/alpha.json` and no evidence file of the root, `b` or `sub`
+- PROOF-392 (RULE-148): With `components/b/sub` also holding a spec `alpha`, `--test --feature alpha` at the root exits 2, prints a line naming `components/a and components/b/sub` and `a:alpha or sub:alpha`, and writes no evidence file
+- PROOF-393 (RULE-148): `--test --feature alpha --feature beta` at the root exits 2, prints `purlin: the features named are in the projects components/a and components/b. Run the features of each project on their own.` and writes no evidence file
+- PROOF-394 (RULE-148): `--test --feature nope:alpha` at the root exits 2 with `nope: no project below this one has that name or path. Run purlin:status to see the projects.` and writes nothing

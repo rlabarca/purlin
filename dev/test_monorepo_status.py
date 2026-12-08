@@ -632,6 +632,27 @@ def test_the_rules_of_one_spec_alone(built):
         'purlin:status to see its specs.\n')
 
 
+NO_SUCH_PROJECT = ('nowhere: no project below this one has that name or '
+                   'path. Run purlin:status to see the projects.')
+
+
+# purlin: projects PROOF-53
+def test_status_of_no_project_below_is_refused(built):
+    done = _script(built.top, '--project', 'nowhere')
+    assert (done.returncode, done.stdout) == (2, NO_SUCH_PROJECT + '\n')
+
+
+# purlin: projects PROOF-54
+def test_sign_of_no_project_below_is_refused(built):
+    done = subprocess.run(
+        [sys.executable, os.path.join(ROOT, 'scripts', 'review', 'sign.py'),
+         '--show', '--project', 'nowhere', '--project-root', built.top],
+        capture_output=True, text=True, encoding='utf-8', cwd=built.top)
+    assert done.returncode == 2, done.stdout + done.stderr
+    assert done.stderr.splitlines() == [NO_SUCH_PROJECT]
+    assert git(built.top, 'status', '--porcelain').strip() == ''
+
+
 # ---------------------------------------------------------------------------
 # The status skill
 # ---------------------------------------------------------------------------

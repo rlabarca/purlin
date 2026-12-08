@@ -68,7 +68,7 @@ nowhere is said so, and exits 1.
 
 `--project NAME` runs in the project below of that name, or at that path from
 this project or from the git top folder; a name no project below carries is
-said so, and exits 1. `--projects` shows every row of the project table,
+said so, and exits 2. `--projects` shows every row of the project table,
 none folded.
 
 A wrong command line prints one `purlin:` line and the usage to stderr and
@@ -294,7 +294,7 @@ def main(argv=None):
                                                          found['--project'])
         except projects_module.RouteError as error:
             print(str(error))
-            return 1
+            return 2
     refused = project_module.refusal(project_root, os.getcwd())
     if refused:
         print(refused)

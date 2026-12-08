@@ -10,8 +10,8 @@
 >   project below it reads exactly as it did on Purlin 0.10.3.
 > Scope: scripts/mcp/purlin/projects.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/signatures.py, scripts/mcp/purlin/drift.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/status.py, scripts/run/purlin_run.py, scripts/run/evidence.py, scripts/review/sign.py, scripts/review/planted_bug.py, scripts/export/package.py, scripts/spec/renumber.py, scripts/init/update.py, scripts/init/scaffold.py, scripts/mcp/purlin/markers.py, scripts/mcp/purlin/frameworks.py, scripts/mcp/purlin/project.py, scripts/mcp/purlin/specs.py, scripts/review/plain_checks.py, scripts/run/purlin_status.py, scripts/mcp/purlin/nested.py
 > Stack: python/stdlib (subprocess, json), git plumbing (rev-parse --show-prefix, <rev>:./<path>, --relative, -- .)
-> Highest-Rule: 26
-> Highest-Proof: 52
+> Highest-Rule: 27
+> Highest-Proof: 54
 
 ## Rules
 
@@ -41,6 +41,7 @@
 - RULE-24: A child's key changes, and its parent builds its payload again, on each of: a commit changing the child's folder, an uncommitted edit in it, a second uncommitted edit to the same file, a change to its `.purlin/config.json`, a new tag of its own, and another plugin version; a sibling's commit or tag leaves its key as it is
 - RULE-25: The status of a child is reached from its root by naming the child's folder as `project_root` to the `sync_status` tool, or `--project <name>` or `--project <path>` to the status script, and reads as the status taken in the child's own folder
 - RULE-26: `purlin_status.py --rules <spec>` prints the spec's rule lines alone, `- RULE-<n>: <text>` in the order written, routed as `--spec` is; in a child it also finds an anchor of a project above; a name found nowhere is said so and exits 1
+- RULE-27: `--project <name|path>` naming no project below, given to the status script or to `sign.py`, prints the one line `<given>: no project below this one has that name or path. Run purlin:status to see the projects.`, writes nothing and exits 2, as the run and the drift script do
 
 ## Proof
 
@@ -96,3 +97,5 @@
 - PROOF-50 (RULE-25): The MCP server started at the root answers `sync_status` with `project_root` naming `components/a` with a status opening `Purlin status: a, plugin <version>` and holding `Part of: the root`, the text `sync_status` gives at `components/a`; `purlin_status.py --project a` and `--project components/a` at the root print what it prints at `components/a`
 - PROOF-51 (RULE-26): `purlin_status.py --rules security` in `components/a` prints exactly `- RULE-1: No source file holds the word password` and exits 0; `--rules gamma` at the root prints exactly gamma's two rule lines; `--rules nothing` prints `nothing: no spec of this checkout has that name. Run purlin:status to see its specs.` and exits 1
 - PROOF-52 (RULE-10): The sample lab inside `sub/dir/` with its `.purlin/config.json` changed and not committed reads dirty, and its next test run records an uncommitted change
+- PROOF-53 (RULE-27): `purlin_status.py --project nowhere` at the root of the four-project repository prints exactly `nowhere: no project below this one has that name or path. Run purlin:status to see the projects.` and exits 2
+- PROOF-54 (RULE-27): `sign.py --show --project nowhere` at that root prints that same line to stderr, exits 2 and leaves `git status --porcelain` empty

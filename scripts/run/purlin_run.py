@@ -163,7 +163,11 @@ runs the command in the project below of that name or path, as if started
 there. `--all-projects` runs it in each project below, deepest first, each
 in its own process with its own commits, then here, and prints one line per
 project below (`project_line`), the whole output of each that is not met,
-then this project's own; its exit code is the highest. A suite's `cwd` is
+then this project's own; its exit code is the highest. A `--feature`
+`<name>:<spec>`, or a spec name this project lacks and one project below
+holds, runs there as `--project` would, after the line `<spec> is in the
+project <path>.`; a name two projects below hold, or features of two
+projects, are refused with exit 2. A suite's `cwd` is
 the folder its command runs in, a path from the git top folder; the paths
 it is handed and its report's names are then from that folder
 (`suite_folder`, `reports.from_folder`). In a child, `--test --all` also
@@ -305,6 +309,10 @@ NO_TEST_TOOL = ('No test command is set and no test tool Purlin knows was '
 # A spec named on the command line that the project does not have.
 NO_SUCH_SPEC = ('purlin: no spec named %s under specs/. Run purlin:status to '
                 'see the specs this project has.')
+
+# Features named on the command line that live in more than one project.
+FEATURES_APART = ('purlin: the features named are in the projects %s. Run '
+                  'the features of each project on their own.')
 
 # A problem in the `tests` setting, then the step that puts it right.
 SUITE_PROBLEM = ('purlin: %s. Fix the tests setting in .purlin/config.json, '
@@ -1955,6 +1963,27 @@ def main(argv=None):
         return main(project_argv(argv, project_root))
     if args.all_projects:
         return all_projects(project_root, argv)
+    if args.features:
+        # A feature `<name>:<spec>`, or a spec name this project lacks and
+        # one project below holds, runs in that project (`projects.route`).
+        try:
+            homes = [projects_module.route(project_root, name)
+                     for name in args.features]
+        except projects_module.RouteError as error:
+            print(str(error), file=sys.stderr)
+            return 2
+        folders = sorted({folder for folder, _name in homes})
+        if folders != [project_root]:
+            if len(folders) > 1:
+                print(FEATURES_APART % projects_module._joined(
+                    [projects_module.place(folder) for folder in folders]),
+                    file=sys.stderr)
+                return 2
+            for name in dict.fromkeys(name for _folder, name in homes):
+                print(projects_module.routed_line(project_root, folders[0],
+                                                  name))
+            return main(feature_argv(project_argv(argv, folders[0]),
+                                     [name for _folder, name in homes]))
 
     stopped = settings_stop(project_root)
     if stopped:
@@ -2353,6 +2382,16 @@ def project_argv(argv, folder):
             out.append(token)
         index += 1
     return out + ['--project-root', folder]
+
+
+def feature_argv(argv, names):
+    """`argv` with each `--feature` value replaced, in order, by `names`."""
+    out = list(argv)
+    names = list(names)
+    for index, token in enumerate(out[:-1]):
+        if token == '--feature' and names:
+            out[index + 1] = names.pop(0)
+    return out
 
 
 def run_counts(text):
