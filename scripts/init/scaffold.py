@@ -10,7 +10,10 @@
 
 `--project` sets up one folder of the checkout from a session above it,
 as `--project-root <that folder>` would: a project's name below the
-project root first, else a folder's path from it. One folder per run.
+project root first, else a folder's path from it. Where no folder is at a
+relative path, setup creates it first and says `wrote <path>/`, as long as
+the path stays inside the project root's folder of the checkout
+(`folder_to_create`). One folder per run.
 `--split` makes a folder of the project into a project of its own; it
 belongs to scripts/init/split.py, and references/projects.md, "Splitting a
 project", says what it does.
@@ -37,7 +40,8 @@ checkout under `--plugin-dir`, and the marketplace copy under the plugin cache.
 
 Exit codes: 0 the project is set up, 1 the settings file cannot be read, 2
 the invocation was wrong, the directory is not a git repository, the
-project root does not exist, or `--project` names no folder of the checkout.
+project root does not exist, or `--project` names no folder of the checkout
+and no folder setup may create.
 """
 
 import argparse
@@ -63,10 +67,14 @@ EXIT_BAD_INVOCATION = 2
 
 NOT_A_REPOSITORY = ('This is not a git repository. Run git init, then '
                     'purlin:init.')
-# A `--project` that names no folder of this checkout.
-NO_FOLDER = ('%s: no folder to set up. No folder in this git checkout has '
-             'that path and no project below this one has that name. Run '
-             'purlin:init --project with a folder of this checkout.')
+# A `--project` that names no project, no folder of this checkout and no
+# folder setup may create.
+NO_FOLDER = ('%s: no folder to set up. No project below this one has that '
+             'name, and setup creates a folder only at a relative path inside '
+             'this project, with no .., .purlin or .git part. Run purlin:init '
+             '--project with a path below this project.')
+# The parts of a path setup never creates a folder through.
+NOT_CREATED = ('', '.', '..', '.purlin', '.git')
 
 # Setup asks whether it may commit its own files, and commits only those.
 COMMIT_QUESTION = 'Commit the files setup wrote?'
@@ -474,20 +482,58 @@ def _existing_config(root):
 
 
 def project_folder(root, wanted):
-    """The folder `--project` names from `root`: a project below `root` by
-    its name or path (`projects.named_project`), else the folder at that
-    path from `root`, when it is in the same git checkout; None otherwise."""
+    """`(folder, created)` for the folder `--project` names from `root`: a
+    project below `root` by its name or path (`projects.named_project`),
+    else the folder at that path from `root` when it is in the same git
+    checkout, else the folder `folder_to_create` allows, `created` True;
+    `(None, False)` otherwise."""
     try:
-        return projects_module.named_project(root, wanted)
+        return projects_module.named_project(root, wanted), False
     except projects_module.RouteError:
         pass
     folder = os.path.normpath(os.path.join(root, wanted))
+    if not os.path.lexists(folder):
+        return folder_to_create(root, wanted), True
     if not os.path.isdir(folder) or not is_repository(folder):
-        return None
+        return None, False
+    if not _same_checkout(root, folder):
+        return None, False
+    return folder, False
+
+
+def _same_checkout(root, folder):
     top = projects_module.toplevel(root)
-    if top is None or (os.path.normcase(os.path.realpath(
-            projects_module.toplevel(folder) or '')) !=
-            os.path.normcase(os.path.realpath(top))):
+    return top is not None and (os.path.normcase(os.path.realpath(
+        projects_module.toplevel(folder) or '')) ==
+        os.path.normcase(os.path.realpath(top)))
+
+
+def folder_to_create(root, wanted):
+    """The folder setup may create for a `--project` that names nothing yet,
+    else None.
+
+    Only a relative path whose every part is a plain name, no `..`, no `.`,
+    no `.purlin` and no `.git`, so a bare name that matches no project is a
+    folder of that name below `root`. Its nearest folder that exists must be
+    inside `root` once links are followed, and in the same git checkout, so
+    the new project's nearest project above is `root` or one below it.
+    """
+    path = wanted.replace('\\', '/').rstrip('/')
+    if not path or os.path.isabs(wanted) or os.path.splitdrive(wanted)[0]:
+        return None
+    if any(part in NOT_CREATED or ':' in part for part in path.split('/')):
+        return None
+    folder = os.path.join(root, *path.split('/'))
+    above = os.path.dirname(folder)
+    while not os.path.lexists(above):
+        above = os.path.dirname(above)
+    if not os.path.isdir(above) or not is_repository(above):
+        return None
+    inside = os.path.normcase(os.path.realpath(above))
+    base = os.path.normcase(os.path.realpath(root))
+    if os.path.commonpath([inside, base]) != base:
+        return None
+    if not _same_checkout(root, above):
         return None
     return folder
 
@@ -509,11 +555,16 @@ def main(argv=None):
         print(NOT_A_REPOSITORY, file=sys.stderr)
         return EXIT_BAD_INVOCATION
 
+    created = None
     if args.project:
-        folder = project_folder(root, args.project)
+        folder, create = project_folder(root, args.project)
         if folder is None:
             print(NO_FOLDER % args.project, file=sys.stderr)
             return EXIT_BAD_INVOCATION
+        if create:
+            os.makedirs(folder)
+            created = 'wrote %s/' % os.path.relpath(
+                folder, root).replace(os.sep, '/')
         root = folder
 
     # A settings file that cannot be read stops setup before anything is
@@ -533,6 +584,8 @@ def main(argv=None):
     write_evidence(plan)
     plan.copy(os.path.join(PLUGIN_ROOT, 'scripts', 'report', 'dist',
                            'purlin-report.html'), 'purlin-report.html')
+    if created:
+        print(created)
     for line in plan.lines:
         print(line)
     if nested:

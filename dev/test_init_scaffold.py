@@ -659,9 +659,22 @@ def subjects(root):
     return git(root, 'log', '--format=%s').stdout.splitlines()
 
 
-NO_FOLDER = ('%s: no folder to set up. No folder in this git checkout has '
-             'that path and no project below this one has that name. Run '
-             'purlin:init --project with a folder of this checkout.\n')
+NO_FOLDER = ('%s: no folder to set up. No project below this one has that '
+             'name, and setup creates a folder only at a relative path inside '
+             'this project, with no .., .purlin or .git part. Run purlin:init '
+             '--project with a path below this project.\n')
+
+
+def status_rows(root):
+    """The first two words of each line `purlin:status` prints at `root`."""
+    done = subprocess.run(
+        [sys.executable, os.path.join(ROOT, 'scripts', 'run',
+                                      'purlin_status.py'),
+         '--project-root', root], capture_output=True,
+        encoding='utf-8', cwd=root, timeout=300)
+    assert done.returncode == 0, done.stdout + done.stderr
+    return [line.split()[:2] for line in done.stdout.splitlines()], \
+        done.stdout
 
 
 class TestAChildSetUpFromTheRoot:
@@ -736,14 +749,72 @@ class TestAChildSetUpFromTheRoot:
         assert kept() == before
 
     # purlin: scaffold PROOF-186
-    def test_a_missing_folder_is_refused(self, project):
+    def test_a_folder_outside_the_project_is_refused(self, project):
         project.run()
-        before = tree(project.root)
+        beside = os.path.basename(project.root) + '-beside'
+        outside = tempfile.mkdtemp(prefix='purlin-outside-')
+        try:
+            values = ['../' + beside, 'components/../../' + beside,
+                      '.purlin/c', os.path.join(outside, 'c')]
+            try:
+                os.symlink(outside, project.path('link'))
+                git(project.root, 'add', 'link')
+                git(project.root, 'commit', '-q', '-m', 'a link out')
+                values.append('link/c')
+            except (OSError, NotImplementedError):
+                pass
+            before = tree(project.root)
+            for value in values:
+                code, out, err = from_the_root(project, '--project', value,
+                                               '--yes')
+                assert code == 2, (value, out + err)
+                assert err == NO_FOLDER % value, err
+                assert out == '', out
+                assert tree(project.root) == before, value
+                assert not os.path.lexists(os.path.join(
+                    os.path.dirname(project.root), beside)), value
+                assert os.listdir(outside) == [], value
+        finally:
+            shutil.rmtree(outside, ignore_errors=True)
+
+    # purlin: scaffold PROOF-189
+    def test_two_folders_that_do_not_exist_are_created(self, project):
+        project.run()
+        assert not os.path.exists(project.path('components'))
+        for name in ('c1', 'c2'):
+            code, out, err = from_the_root(
+                project, '--project', 'components/%s' % name, '--yes')
+            assert code == 0, out + err
+            lines = out.splitlines()
+            assert lines[:2] == ['wrote components/%s/' % name,
+                                 'wrote .purlin/'], lines
+            config = json.loads(read(project.path(
+                'components/%s/.purlin/config.json' % name)))
+            assert config['name'] == name, config
+            assert subjects(project.root)[0] == (
+                '%s: chore(init): set up Purlin' % name)
+        rows, said = status_rows(project.root)
+        assert ['c1', 'components/c1'] in rows, said
+        assert ['c2', 'components/c2'] in rows, said
+
+    # purlin: scaffold PROOF-190
+    def test_a_grandchild_and_a_bare_name_are_created(self, project):
+        project.run()
+        code, out, err = from_the_root(project, '--project', 'components/c1',
+                                       '--yes')
+        assert code == 0, out + err
         code, out, err = from_the_root(
-            project, '--project', 'components/c', '--yes')
-        assert code == 2, out + err
-        assert err == NO_FOLDER % 'components/c', err
-        assert tree(project.root) == before
+            project, '--project', 'components/c1/sub', '--yes')
+        assert code == 0, out + err
+        assert out.splitlines()[0] == 'wrote components/c1/sub/', out
+        assert NESTED % 'c1' in out.splitlines(), out
+        assert subjects(project.root)[0] == 'sub: chore(init): set up Purlin'
+        code, out, err = from_the_root(project, '--project', 'c3', '--yes')
+        assert code == 0, out + err
+        assert out.splitlines()[0] == 'wrote c3/', out
+        assert json.loads(read(project.path('c3/.purlin/config.json')))[
+            'name'] == 'c3'
+        assert subjects(project.root)[0] == 'c3: chore(init): set up Purlin'
 
     # purlin: scaffold PROOF-187
     def test_a_folder_of_another_checkout_is_refused(self, project):

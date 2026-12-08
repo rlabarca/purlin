@@ -314,9 +314,14 @@ Each project signs at its own pace. A parent's sign-off is strict:
 Every step runs in one session at the root: no `cd`, no second session.
 `purlin:init --project <path|name>` sets up the one folder it names as `--project-root <folder>`
 would, with the same files, nested line and commit subject, `<name>: chore(init): set up Purlin`.
-It reads a project's name or path below the root first, then a folder's path from the root; the
-folder must exist in the same git checkout, or it is refused with exit 2 and nothing written. One
-folder per run.
+It reads a project's name or path below the root first, then a folder's path from the root, in
+the same git checkout. Where nothing is at that path, setup creates the folder and prints
+`wrote <path>/` before its other lines, as long as the path is relative, every part of it a plain
+name, none of them `..`, `.`, `.purlin` or `.git`, and the folder lies inside the root's folder,
+links followed, so the new project's nearest project above is the root or one below it. A bare
+name no project and no folder has is such a path: `--project c1` creates `c1` at the root.
+Setting up a folder inside a child, `--project components/a/sub`, makes a project of that child's.
+Any other value is refused with exit 2 and nothing written. One folder per run.
 
 ```bash
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/init/scaffold.py" --project-root . --project <folder> [--yes]
@@ -418,7 +423,7 @@ Each line Purlin prints about projects, and what to do.
 | `<feature> <ID>: test comment to correct. <anchor> is an anchor of the project at <path>; its tests belong there. Run purlin:build.` | Move the test to the project that owns the anchor, or take the marker off |
 | `<spec>: spec name in several projects. <path> and <path> each have one. Name it as <name>:<spec> or <name>:<spec>.` | Run the command again with one of the forms named |
 | `<name>: no project below this one has that name or path. Run purlin:status to see the projects.` | Name the project as its `name` or its path |
-| `<folder>: no folder to set up. No folder in this git checkout has that path and no project below this one has that name. Run purlin:init --project with a folder of this checkout.` | Create the folder, or name it by its path from the root, then run `purlin:init --project <folder>` again |
+| `<value>: no folder to set up. No project below this one has that name, and setup creates a folder only at a relative path inside this project, with no .., .purlin or .git part. Run purlin:init --project with a path below this project.` | Name the folder by its path from the root, below the root, or run setup from the project above it |
 | `<spec> is in the project <path>.` | Nothing: the command ran in that project |
 | `<path>: in the project at <owner>. Its code and rules are that project's. Run purlin:build --project <owner>.` | Make the change in the owning project, in its own session or with `--project` |
 | `→ purlin:init --update --project <name>` | Run it to bring the child up to the plugin's version |

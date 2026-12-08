@@ -63,12 +63,13 @@ No specs found under specs/.
 → Run: purlin:spec <name> to write the first spec.
 ```
 
-**2. Set up each component.** The folder must already be there; create it first if it is not.
-Run `purlin:init --project components/cart`, then `purlin:init --project components/search`.
-Each sets its folder up as `purlin:init` run in that folder would, and commits with the child's
-name in front:
+**2. Set up each component.** Run `purlin:init --project components/cart`, then
+`purlin:init --project components/search`. A folder that is not there yet is created first,
+and the output opens on `wrote <folder>/`. Each sets its folder up as `purlin:init` run in that
+folder would, and commits with the child's name in front:
 
 ```text
+wrote components/cart/
 wrote .purlin/
 wrote specs/
 wrote .purlin/config.json
@@ -77,7 +78,7 @@ wrote .purlin/evidence/
 wrote .purlin/evidence/README.md
 copied scripts/report/dist/purlin-report.html to purlin-report.html
 Nested project under the root. Its status lists this project from its next run.
-Committed 6d64179, the files setup wrote:
+Committed 93f78f6, the files setup wrote:
   .purlin/config.json
   .gitignore
   .purlin/evidence/README.md
@@ -93,10 +94,12 @@ chore(init): set up Purlin
 ```
 
 `--project` takes one folder per run, as a path from the root or, for a project already set up,
-its name. A folder that is not there is refused, and nothing is written:
+its name. Setup creates a missing folder only at a relative path inside the root's folder, with
+no `..`, `.purlin` or `.git` part; a bare name no project has, such as `cart`, is the folder
+`cart` at the root. Any other path is refused, and nothing is written:
 
 ```text
-components/c: no folder to set up. No folder in this git checkout has that path and no project below this one has that name. Run purlin:init --project with a folder of this checkout.
+../elsewhere: no folder to set up. No project below this one has that name, and setup creates a folder only at a relative path inside this project, with no .., .purlin or .git part. Run purlin:init --project with a path below this project.
 ```
 
 **3. Write the specs.** `<name>:<spec>` names a spec of one project from the root:
@@ -309,6 +312,43 @@ ship    components/ship    met    not signed  1 of 1  purlin:sign --project ship
 ```
 
 `purlin:test --all --commit --project ship` runs the new project alone.
+
+A component with no code yet is set up the same way, and its folder need not exist. From the
+root of the shop, `purlin:init --project components/c1`, answered yes, creates the folder first:
+
+```text
+wrote components/c1/
+wrote .purlin/
+wrote specs/
+wrote .purlin/config.json
+wrote .gitignore
+wrote .purlin/evidence/
+wrote .purlin/evidence/README.md
+copied scripts/report/dist/purlin-report.html to purlin-report.html
+Nested project under the root. Its status lists this project from its next run.
+Committed d0e07d2, the files setup wrote:
+  .purlin/config.json
+  .gitignore
+  .purlin/evidence/README.md
+
+No specs found under specs/.
+→ Run: purlin:spec <name> to write the first spec.
+```
+
+With `components/c2` set up the same way, the root's `Next` names each new project's first
+spec, the same command its own status names, and no sign-off until it has a rule:
+
+```text
+Project                    Tests  Sign-off    Rules   Next
+─────────────────────────────────────────────────────────────────────────────────────
+c1      components/c1      met    not signed  0 of 0  purlin:spec <name> --project c1
+c2      components/c2      met    not signed  0 of 0  purlin:spec <name> --project c2
+cart    components/cart    met    not signed  1 of 1  purlin:sign --project cart
+search  components/search  met    not signed  1 of 1  purlin:sign --project search
+─────────────────────────────────────────────────────────────────────────────────────
+```
+
+A folder that holds code reads `purlin:spec-from-code --project <name>` there instead.
 
 ### A child's name
 
@@ -772,7 +812,7 @@ holds every one.
 | `security PROOF-1: test comment to correct. security is an anchor of the project at the root; its tests belong there. Run purlin:build.` | Move the test to the root, or take its marker off. |
 | `alpha: spec name in several projects. components/a and components/b each have one. Name it as a:alpha or b:alpha.` | Type the command again with `<name>:<spec>`. |
 | `zed: no project below this one has that name or path. Run purlin:status to see the projects.` | Name the project by its `name` or its path. |
-| `components/c: no folder to set up. No folder in this git checkout has that path and no project below this one has that name. Run purlin:init --project with a folder of this checkout.` | Create the folder, or name it by its path from the root. |
+| `../elsewhere: no folder to set up. No project below this one has that name, and setup creates a folder only at a relative path inside this project, with no .., .purlin or .git part. Run purlin:init --project with a path below this project.` | Name the folder by its path from the root, below the root, or run setup from the project above it. |
 | `→ purlin:init --update --project billing` | Run it: the child was set up by another version of Purlin. |
 | `No sign-off: the project at components/a is not signed at this code. Run purlin:sign --project a.` | Sign the child, or answer yes where `purlin:sign` offers to. |
 
