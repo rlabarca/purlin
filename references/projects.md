@@ -195,7 +195,7 @@ and a table above its anchors and specs, one row per direct child:
 | `Tests` | `met` or `not met` |
 | `Sign-off` | the child's sign-off fact |
 | `Rules` | `<passing> of <n>` |
-| `Next` | the child's first `Left to do` line, its command ending `--project <name>` |
+| `Next` | `purlin:sign --project <name>` where the child's tests are met, nothing of a blocking kind is left and it is not signed at its code; else its first `Left to do` line, its command ending `--project <name>` |
 
 - A child with children of its own appends `· <k> projects, <j> not met` to its row.
 - A child whose `.purlin/config.json` `version` differs from the plugin's shows

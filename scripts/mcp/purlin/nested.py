@@ -9,8 +9,10 @@ project does:
   name. Each is `{name, path, report, report_exists, met, signoff,
   rules: {total, passing}, next, stamp_drift, descendants}`: `path` from
   the git top folder; `report` the child's page as a link from this
-  project's own; `next` the child's first line of `Left to do`, its
-  command ending ` --project <name>`, or None; `stamp_drift` true where
+  project's own; `next` `purlin:sign --project <name>` where the child's
+  tests are met, nothing of a blocking kind is left and its code is not
+  signed, else its first line of `Left to do`, its command ending
+  ` --project <name>`, else None (`next_line`); `stamp_drift` true where
   the child's settings name another version than the plugin's;
   `descendants` `{count, not_met}` over the child's own descendants, or
   None where it has none.
@@ -221,11 +223,27 @@ def summary_from(root, payload):
         'signoff': signoff,
         'rules': {'total': summary.get('rules') or 0,
                   'passing': (summary.get('steps') or {}).get('passed') or 0},
-        'next': ('%s: %s --project %s' % (left[0]['text'], left[0]['command'],
-                                          name) if left else None),
+        'next': next_line(name, payload.get('met'), left, signoff),
         'stamp_drift': stamp_drift(root),
         'descendants': descendants(payload.get('projects')),
     }
+
+
+def next_line(name, met, left, signoff):
+    """A child's `next`: `summary.SIGN_NEXT` where its tests are met, no line
+    of `left` is of a blocking kind and its sign-off is not at its code;
+    else its first line of `left`, its command ending ` --project <name>`;
+    else None."""
+    from purlin import facts
+    from purlin import summary as summary_module
+    blocking = any(item.get('kind') in summary_module.BLOCKING
+                   for item in left or ())
+    if met and not blocking and not facts.is_signed_here(signoff):
+        return summary_module.SIGN_NEXT % name
+    if left:
+        return '%s: %s --project %s' % (left[0]['text'], left[0]['command'],
+                                        name)
+    return None
 
 
 def stamp_drift(root):

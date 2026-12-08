@@ -135,7 +135,8 @@ def test_the_root_lists_both_children_with_their_cells(repo):
     assert _cells(lines[header]) == ['Project', 'Tests', 'Sign-off', 'Rules',
                                      'Next']
     a, b = lines[header + 2], lines[header + 3]
-    assert _cells(a) == ['a', 'components/a', 'met', 'not signed', '2 of 2']
+    assert _cells(a) == ['a', 'components/a', 'met', 'not signed', '2 of 2',
+                         'purlin:sign --project a']
     assert _cells(b) == ['b', 'components/b', 'not met', 'not signed',
                          '0 of 2 · 1 project, 0 not met',
                          '2 rules to test: purlin:test --project b']
@@ -344,7 +345,8 @@ def test_the_root_payload_lists_its_children(built):
          'report': 'components/a/' + PAGE,
          'report_exists': os.path.isfile(built.path('components/a', PAGE)),
          'met': True, 'signoff': _no_signoff(),
-         'rules': {'total': 2, 'passing': 2}, 'next': None,
+         'rules': {'total': 2, 'passing': 2},
+         'next': 'purlin:sign --project a',
          'stamp_drift': False, 'descendants': None},
         {'name': 'b', 'path': 'components/b',
          'report': 'components/b/' + PAGE,
@@ -354,6 +356,29 @@ def test_the_root_payload_lists_its_children(built):
          'next': '2 rules to test: purlin:test --project b',
          'stamp_drift': False, 'descendants': {'count': 1, 'not_met': 0}},
     ]
+
+
+# purlin: states PROOF-360
+def test_a_child_met_and_not_signed_at_its_code_is_next_to_sign():
+    strengthen = [{'kind': 'to_strengthen', 'count': 1,
+                   'text': '1 rule to strengthen', 'command': 'purlin:build'}]
+    test = [{'kind': 'to_test', 'count': 2, 'text': '2 rules to test',
+             'command': 'purlin:test'}]
+    unsigned = {'word': 'not signed', 'version': None, 'commit': None,
+                'since': None}
+    since = {'word': 'signed 1.0.0, 2 commits since', 'version': '1.0.0',
+             'commit': 'abcdef0' + '0' * 33, 'since': 2}
+    here = {'word': 'signed 1.0.0 at abcdef0', 'version': '1.0.0',
+            'commit': 'abcdef0' + '0' * 33, 'since': 0}
+    assert nested.next_line('a', True, [], unsigned) == \
+        'purlin:sign --project a'
+    assert nested.next_line('a', True, strengthen, since) == \
+        'purlin:sign --project a'
+    assert nested.next_line('a', True, strengthen, here) == \
+        '1 rule to strengthen: purlin:build --project a'
+    assert nested.next_line('a', True, [], here) is None
+    assert nested.next_line('a', False, test, unsigned) == \
+        '2 rules to test: purlin:test --project a'
 
 
 # purlin: states PROOF-356

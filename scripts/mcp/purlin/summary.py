@@ -133,6 +133,10 @@ GRADED_MANY = ', %d of them graded by an AI'
 BY_HAND_ONE = '1 is checked at sign-off.'
 BY_HAND_MANY = '%d are checked at sign-off.'
 LAST_LINE = 'Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign'
+# A child's `next` in its parent's `Projects` table where its tests are met,
+# nothing of a blocking kind is left and its code is not signed: `%s` its
+# name.
+SIGN_NEXT = 'purlin:sign --project %s'
 # The last line where the sign-off would refuse the results as they stand:
 # the run to make first, then why. `%s` is `run_again`'s commands.
 LAST_LINE_RUN_FIRST = ('Every rule passes its tests on the committed evidence. Before a '

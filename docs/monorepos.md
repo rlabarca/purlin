@@ -353,7 +353,7 @@ Here one commit changed `components/a/src/alpha.py` after every project was sign
 | `Tests:`, `Sign-off:` | the root's own facts, about its own rules |
 | `Projects: 2 · 1 met · 1 signed` | its direct children: how many, how many met, how many signed at their code |
 | `Rules` | how many of the child's rules pass, of its total |
-| `Next` | the child's first line of `Left to do`, its command carrying `--project` |
+| `Next` | `purlin:sign --project <name>` where the child is met and not signed at its code; else its first line of `Left to do`, its command carrying `--project` |
 | `· 1 project, 0 not met` | a child with children of its own: how many it has, and how many of those are not met |
 
 - **Work comes first.** Rows not both met and signed at their code are listed first, then the
@@ -376,9 +376,9 @@ Part of: the root
 Dashboard: purlin-report.html (purlin:status --open opens it)
 
 Project                Tests  Sign-off    Rules   Next
-──────────────────────────────────────────────────────
-sub  components/b/sub  met    not signed  2 of 2
-──────────────────────────────────────────────────────
+───────────────────────────────────────────────────────────────────────────
+sub  components/b/sub  met    not signed  2 of 2  purlin:sign --project sub
+───────────────────────────────────────────────────────────────────────────
 ...
 ```
 
