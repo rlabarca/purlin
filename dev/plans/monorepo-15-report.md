@@ -5,7 +5,7 @@ Branch `monorepo-15`, not pushed. Version 0.10.4. The plan is
 
 ## Your commands
 
-1. `purlin:sign` at the root. It asks `Sign scripts/report first?`. Answer yes, and it signs
+1. `purlin:sign` at the root. It asks `Sign dashboard (scripts/report) first?`. Answer yes, and it signs
    `dashboard` (tag `signed/dashboard/0.10.4`), then the root (tag `signed/0.10.4`).
 2. `git push origin monorepo-15 signed/dashboard/0.10.4 signed/0.10.4`, then merge and close #15.
 
@@ -36,7 +36,7 @@ Branch `monorepo-15`, not pushed. Version 0.10.4. The plan is
 - `dev/windows_run.py`: green.
 - `bash dev/bump_version.sh --check`: clean.
 - Status at the root: `Tests: met`, `Projects: 1 · 1 met · 0 signed`.
-- `purlin:sign --show` at the root asks `Sign scripts/report first?` and shows the dashboard's walk
+- `purlin:sign --show` at the root asks `Sign dashboard (scripts/report) first?` and shows the dashboard's walk
   first.
 
 ## Risk-based audit
@@ -69,10 +69,13 @@ treats any path under `.purlin/evidence/` or `.purlin/runtime/` as records. The 
 tightened to assert the evidence-only commit and an empty refusal, and round 2's planted bug was
 caught.
 
-**A gap worth a look.** `RECORDS_DIR = '.purlin/'` counts every `.purlin/` path as records,
-`config.json` included (outside its `tests` setting). This is unchanged from 0.10.3. RULE-57 names
-only `evidence/` and `runtime/`, so a strict reading says a child's `config.json` edit should stale
-its sign-off. The code was not changed; decide whether the rule or the code is right.
+**Config edits now stale (decided in the morning).** A commit to `.purlin/config.json` now puts
+a sign-off and its results out of date, in a child and in a single project alike. Only
+`.purlin/evidence/` and `.purlin/runtime/` count as records. A run, and the board's `dirty` flag,
+read an uncommitted config edit as a change. New proofs: package PROOF-133 and 134,
+evidence_writer PROOF-115, projects PROOF-52. RELEASE_NOTES tells single-project users upgrading
+from 0.10.3 to run `purlin:test --all --commit` before their next sign-off, because
+`init --update` stamps `version` in the config.
 
 **Older weak rules, reported and not chased:**
 - package RULE-26, 29
@@ -91,15 +94,22 @@ These predate #15.
   `cwd` with `{project}` (pytest only, not pnpm, Cargo or Gradle), sparse checkouts, and renamed
   child folders.
 
+## Fixed after the morning questions
+
+- `purlin:init`'s commit in a child, and `--split`'s commit in a child, open on `<name>: `
+  (scaffold RULE-87, split RULE-15).
+- The sign-first question reads `Sign dashboard (scripts/report) first? yes / no`, or the path once
+  where a child has no name (signatures PROOF-333).
+- A child that is met and not signed at its code shows `purlin:sign --project <name>` in `Next`,
+  in the CLI and on the board (states PROOF-360). A command-only next line on the board is set in
+  Courier New (dashboard PROOF-331).
+- Dashboard PROOF-328 fetches the commit it needs on a shallow clone, or skips with a reason where
+  it cannot.
+- `purlin_output`'s scope names the root's own script folders instead of `scripts/**`.
+
 ## Known leftovers
 
-- `purlin:init`'s own commit subject in a child lacks the `<name>: ` prefix.
-- A child with `/shared/**` scope entries always misses the `summary.json` cache, which is correct
-  but slow.
-- The root table's `Next` cell is empty for a child that is met but unsigned. It could name
-  `purlin:sign --project <name>`.
-- `sign --show` names the child by path (`scripts/report`) where the docs say name. Both are
-  accepted.
-- Dashboard PROOF-328 needs full git history; a shallow CI clone fails it.
-- `purlin_output`'s `scripts/**` scope straddles into the child (warned and dropped). Narrowing it to
-  exclude `scripts/report/**` would silence the warning.
+- A child with `/shared/**` scope entries always misses the `summary.json` cache. The result is
+  correct but slow.
+- A `summary.json` written before the `Next` change shows the old `next` until that child changes.
+  This checkout holds none.
