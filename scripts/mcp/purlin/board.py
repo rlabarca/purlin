@@ -202,3 +202,79 @@ def row_cells(name, rollup, proofs=1, audited=False, anchor=False,
     if audited:
         cells.append(strong_cell(rollup, anchor))
     return tuple(cells)
+
+
+# ---------------------------------------------------------------------------
+# The projects below, and the anchors from above
+# ---------------------------------------------------------------------------
+
+# The project table's columns, left to right: the child's name with its path
+# beside it, its two facts, its rules that pass, and its next step.
+PROJECT_COLUMNS = ('Project', 'Tests', 'Sign-off', 'Rules', 'Next')
+# A row's `Rules` cell where the child has projects of its own.
+DESCENDANTS_ONE = '%d project, %d not met'
+DESCENDANTS_MANY = '%d projects, %d not met'
+# A row's step where the child's settings name another version of Purlin.
+STAMP_DRIFT = '→ purlin:init --update --project %s'
+# More than FOLD_OVER children fold those met and signed at their code into
+# one line.
+FOLD_OVER = 5
+FOLDED_ONE = '1 more project: met and signed. purlin:status --projects lists it.'
+FOLDED_MANY = ('%d more projects: met and signed. purlin:status --projects '
+               'lists them.')
+# The heading of the anchors a child inherits, and the line the ones that
+# pass fold into; `%s` is the project they come from, by its path from the
+# git top folder or `the root`.
+ANCHORS_FROM = 'Anchors from %s'
+ANCHORS_PASS = 'Anchors from %s: %d, all pass'
+
+
+def project_rules_cell(row):
+    """`<passing> of <n>`, then `· <k> projects, <j> not met` where the
+    child has projects of its own."""
+    rules = row.get('rules') or {}
+    text = '%d of %d' % (rules.get('passing') or 0, rules.get('total') or 0)
+    below = row.get('descendants')
+    if below:
+        words = DESCENDANTS_ONE if below.get('count') == 1 else DESCENDANTS_MANY
+        text += DOT + words % (below.get('count') or 0,
+                               below.get('not_met') or 0)
+    return text
+
+
+def project_next_cell(row):
+    """The child's next step, then the update its settings wait for."""
+    parts = [row['next']] if row.get('next') else []
+    if row.get('stamp_drift'):
+        parts.append(STAMP_DRIFT % row.get('name'))
+    return '  '.join(parts)
+
+
+def project_cells(row, name_width=0):
+    """One child's row, as the tuple PROJECT_COLUMNS describes: the name
+    set to `name_width`, then its path where the path is not its name."""
+    from purlin import facts
+    name = row.get('name') or row.get('path') or ''
+    path = row.get('path') or ''
+    project = (name.ljust(name_width) + '  ' + path) if path != name else name
+    return (project.rstrip(),
+            facts.TESTS_MET if row.get('met') else facts.TESTS_NOT_MET,
+            (row.get('signoff') or {}).get('word') or facts.NOT_SIGNED,
+            project_rules_cell(row), project_next_cell(row))
+
+
+def folded_projects(rows, every=False):
+    """`(shown, folded)`: the rows to show, and how many fold into
+    FOLDED_ONE or FOLDED_MANY. With more than FOLD_OVER rows, those met
+    and signed at their code fold, unless `every`."""
+    from purlin import nested
+    rows = list(rows or ())
+    if every or len(rows) <= FOLD_OVER:
+        return rows, 0
+    shown = [row for row in rows
+             if not (nested.settled(row) and not row.get('stamp_drift'))]
+    return shown, len(rows) - len(shown)
+
+
+def folded_line(count):
+    return FOLDED_ONE if count == 1 else FOLDED_MANY % count

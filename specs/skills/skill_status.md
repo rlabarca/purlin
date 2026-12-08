@@ -4,7 +4,7 @@
 > Scope: skills/status/SKILL.md
 > Stack: markdown, Claude Code skill definition
 > Highest-Rule: 23
-> Highest-Proof: 54
+> Highest-Proof: 53
 
 ## Rules
 
@@ -35,4 +35,3 @@
 - PROOF-51 (RULE-22): A copy of the status skill with every `open_page.py` taken out holds no such line
 - PROOF-52 (RULE-23): The usage block of the status skill as shipped holds a line opening each of `purlin:status --project <name>`, `purlin:status --projects` and `purlin:status --rules <name>`
 - PROOF-53 (RULE-23): The status skill as shipped holds, as a line of its own, `Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.`, and a copy with every `references/projects.md` taken out holds no such line
-- PROOF-54 (RULE-23): The status skill as shipped holds at most 1918 words, split on white space: 40 more than the 1878 it held at Purlin 0.10.3

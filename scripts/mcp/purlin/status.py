@@ -20,6 +20,15 @@ as the dashboard lists anchors above the spec table. Where any rule has an
 audit entry, the row adds how many rules the audit found strong. A project is
 shown a proof count only where it writes a proof line.
 
+A project with projects below it shows, above that table, one row per
+direct child, `Project`, `Tests`, `Sign-off`, `Rules` and `Next`, the rows
+with work left first; with more than five, the children met and signed at
+their code fold into one line (`project_table`). A child's own table ends on
+the anchors it inherits that have work left, under `Anchors from <parent>`,
+and the rest fold into one line below it (`inherited_folds`). A project with
+projects below it and no spec gets its status all the same.
+`references/projects.md` is the behaviour.
+
 Below the table come each anchor rule that passes with nothing to check here,
 the specs that name no files, one line per spec whose `> Scope:` names files
 not written yet, and the anchors whose pin is not current, then the warnings,
@@ -60,6 +69,7 @@ from config_engine import config_problem
 from purlin import (board as board_module, drift as drift_module,
                     fingerprint as fingerprint_module,
                     markers as markers_module,
+                    nested as nested_module,
                     payload as payload_module,
                     notices,
                     project as project_module,
@@ -173,11 +183,12 @@ DASHBOARD_LINE = ('Dashboard: purlin-report.html (purlin:status --open opens '
                   'it)')
 
 
-def sync_status(project_root):
+def sync_status(project_root, every_project=False):
     """The whole status report for a project root, as text.
 
     A settings file that cannot be read stops it before anything is read or
-    written: the report is that one sentence.
+    written: the report is that one sentence. `every_project` shows every
+    row of the project table, none folded (`--projects`).
     """
     problem = config_problem(project_root)
     if problem:
@@ -197,7 +208,10 @@ def sync_status(project_root):
     # The dashboard reads what the table reads: every command that ends on
     # this table writes the page with the same payload in it.
     page = report_data.refresh(project_root, data)
-    if not data['features']:
+    if projects_module.is_child(project_root):
+        # What a parent reads of this project, kept until it changes.
+        nested_module.write_summary(project_root, data)
+    if not data['features'] and not data.get('projects'):
         return '\n'.join(no_spec_lines(project_root))
 
     lines = summary_module.opening(data)
@@ -205,8 +219,14 @@ def sync_status(project_root):
         # Straight after the two facts, so whoever reads the status learns
         # the board is there and how to show it.
         lines.append(DASHBOARD_LINE)
-    lines.append('')
-    lines.extend(_table(data))
+    if data.get('projects'):
+        lines.append('')
+        lines.extend(project_table(data, every_project))
+    if data['features']:
+        lines.append('')
+        lines.extend(_table(data))
+    inherited_pass = inherited_folds(data)
+    lines.extend(inherited_pass)
     # Three or more lines of one kind fold into one, as on the dashboard
     # (`notices.folded`); `purlin:status <name>` prints each of a spec whole.
     nothing = nothing_lines(data)
@@ -510,7 +530,12 @@ def _table(data):
                for f in features if f.get('is_anchor')]
     specs = [_row(f, proofs, audited)
              for f in features if not f.get('is_anchor')]
-    rows = anchors + specs
+    # The anchors from above that have work left, by the project they come
+    # from, below every spec of this project's own.
+    from_above = [(label, [_row(f, proofs, audited) for f in group])
+                  for label, group in inherited_groups(data, shown=True)]
+    rows = anchors + specs + [row for _label, group in from_above
+                              for row in group]
     widths = [max(len(columns[i]), max((len(r[i]) for r in rows), default=0))
               for i in range(len(columns))]
     rule = '─' * (sum(widths) + 2 * (len(widths) - 1))
@@ -520,9 +545,57 @@ def _table(data):
         # under its own; with no anchor there is no label line.
         lines.append(ANCHORS)
         lines.extend(_line(row, widths, columns) for row in anchors)
+    if anchors or from_above:
         lines.append(SPECS)
     lines.extend(_line(row, widths, columns) for row in specs)
+    for label, group in from_above:
+        lines.append(board_module.ANCHORS_FROM % label)
+        lines.extend(_line(row, widths, columns) for row in group)
     lines.append(rule)
+    return lines
+
+
+def inherited_groups(data, shown=True):
+    """`[(place, [feature])]`: the inherited anchors, by the project they
+    come from, nearest first, `place` its path from the git top folder or
+    `the root`. `shown` keeps those with a rule that does not pass; else
+    those whose every rule passes."""
+    groups = []
+    for feature in data.get('inherited') or ():
+        if nested_module.passes_all(feature) == shown:
+            continue
+        where = nested_module.place((feature.get('from') or {}).get('path'))
+        if not groups or groups[-1][0] != where:
+            groups.append((where, []))
+        groups[-1][1].append(feature)
+    return groups
+
+
+def inherited_folds(data):
+    """`Anchors from <parent>: <n>, all pass` for each project above whose
+    anchors pass, nearest first."""
+    return [board_module.ANCHORS_PASS % (where, len(group))
+            for where, group in inherited_groups(data, shown=False)]
+
+
+def project_table(data, every=False):
+    """The table of the projects below: one row per direct child, the rows
+    with work left first, those met and signed folded with more than five
+    unless `every`, then the line they fold into."""
+    shown, folded = board_module.folded_projects(data.get('projects'), every)
+    lines = []
+    if shown:
+        columns = board_module.PROJECT_COLUMNS
+        name_width = max(len(row.get('name') or '') for row in shown)
+        rows = [board_module.project_cells(row, name_width) for row in shown]
+        widths = [max(len(columns[i]), max(len(r[i]) for r in rows))
+                  for i in range(len(columns))]
+        rule = '─' * (sum(widths) + 2 * (len(widths) - 1))
+        lines = [_line(columns, widths, columns), rule]
+        lines.extend(_line(row, widths, columns) for row in rows)
+        lines.append(rule)
+    if folded:
+        lines.append(board_module.folded_line(folded))
     return lines
 
 

@@ -1,4 +1,4 @@
-"""The structured project payload, schema 20.
+"""The structured project payload, schema 21.
 
 One reader assembles specs and evidence into the cells of every rule, and
 every surface renders that: the status table, the dashboard, the evidence
@@ -6,7 +6,7 @@ package and the drift report. A surface that parsed the rendered table would
 be coupled to a layout; this is the shape they all read instead.
 
     {
-      "schema_version": 20,
+      "schema_version": 21,
       "generated_at": "2026-10-01T12:00:00Z",
       "generated_by": "sync_status",
       "project": "labconnect",
@@ -196,6 +196,13 @@ kind; and `text`, the whole line. Three or more entries of one kind that
 each name a spec are one entry, which opens on the kind, carries `names`,
 every spec it counts, and null for `about`, `feature` and `rule`.
 
+A project with projects above or below it carries three more keys, each
+left out where it would be empty, so a single project's payload is the one
+0.10.3 wrote: `projects`, one row per direct child; `parent`, the project
+above; and `inherited`, the anchors of the projects above, read only.
+`scripts/mcp/purlin/nested.py` gives their shape and fills them. A child's
+`project` is its label (`projects.project_label`).
+
 `page_with_data` writes the payload into the dashboard page, in its one
 data script, as `const PURLIN_DATA = {...};`, and `page_data` reads it back.
 The page `report_data.refresh` writes is gitignored. The payload it hands
@@ -220,9 +227,9 @@ from purlin import (PURLIN_VERSION,
                     facts as facts_module,
                     fingerprint as fingerprint_module,
                     markers as markers_module,
+                    nested as nested_module,
                     notices as notices_module,
                     outputs as outputs_module,
-                    project as project_module,
                     projects as projects_module,
                     signatures as signatures_module,
                     specs as specs_module, states,
@@ -265,40 +272,9 @@ def build_payload(project_root, generated_by='sync_status', config=None,
     for line in specs_module.spec_mistakes(project_root, features):
         warnings.append(line)
 
-    # Every feature's evidence, checked against a fingerprint taken now. A
-    # section decides a cell only while it is current, so this is read once
-    # here rather than once per rule.
-    evidence = _read_evidence(project_root, features, warnings)
-    incomplete = {name: fingerprint_module.incomplete_reason(
-        project_root, name, features) for name in sorted(features)}
+    (feature_entries, own_results, incomplete, tied, corrections, here_os,
+     evidence) = _entries(project_root, config, features, warnings)
     head = head_sha(project_root)
-    here_os = evidence_module.host_os()
-    notes = signatures_module.hand_notes(project_root, features)
-
-    # Which proofs have a test is read from the markers in the test files,
-    # not from the evidence: a marked test that has not run yet is a test.
-    suites = markers_module.read_suites(project_root, config)[0]
-    scanned = markers_module.scan(project_root, suites)
-    tied = markers_module.tied_ids(project_root, scanned)
-    # Every comment above a test that names nothing a spec has, names a rule
-    # that has proofs, or names a proof reworded since the test last changed
-    # is counted under `to_correct`; the reworded ones are warned of here.
-    stale = wording_module.stale_comments(project_root, features, scanned)
-    warnings.extend(entry['text'] for entry in stale)
-    corrections = (len(markers_module.marker_problems(scanned, features,
-                                                      project_root))
-                   + len(stale))
-    # `runs` is the `runs` setting, which a proof's own `runs=` wins over.
-    sources = {'suites': suites, 'tests': {}, 'blobs': {},
-               'runs': outputs_module.runs_setting(project_root, config)}
-
-    feature_entries = []
-    own_results = {}
-    for name in sorted(features):
-        entry, _rollup = _feature_entry(
-            project_root, name, features[name], evidence, sources,
-            own_results, incomplete, tied, here_os, notes)
-        feature_entries.append(entry)
 
     # A model that gave no answer stays in the warnings, in the words the
     # run printed, until a later run reaches it.
@@ -328,7 +304,7 @@ def build_payload(project_root, generated_by='sync_status', config=None,
         'schema_version': SCHEMA_VERSION,
         'generated_at': now_iso(),
         'generated_by': generated_by,
-        'project': project_module.project_name(project_root),
+        'project': nested_module.display_name(project_root),
         'version': PURLIN_VERSION,
         'branch': branch_name(project_root),
         'commit': head,
@@ -362,7 +338,64 @@ def build_payload(project_root, generated_by='sync_status', config=None,
             payload['last_line'] = (
                 summary_module.LAST_LINE_OLD_ONE if old == 1
                 else summary_module.LAST_LINE_OLD_MANY % old)
-    return payload
+    # The projects below, the one above and its anchors, each key left out
+    # where it would be empty (`nested`).
+    return nested_module.add_to(payload, project_root)
+
+
+def _entries(project_root, config, features, warnings, names=None):
+    """`(feature entries, own results, incomplete, tied, corrections,
+    here_os, evidence)` for the features `names` gives, every feature where it gives
+    none, each read as `build_payload` reads it. Lines to warn of are added
+    to `warnings`."""
+    names = sorted(features) if names is None else sorted(names)
+    # Every feature's evidence, checked against a fingerprint taken now. A
+    # section decides a cell only while it is current, so this is read once
+    # here rather than once per rule.
+    evidence = _read_evidence(project_root, features, warnings, names)
+    incomplete = {name: fingerprint_module.incomplete_reason(
+        project_root, name, features) for name in names}
+    here_os = evidence_module.host_os()
+    notes = signatures_module.hand_notes(project_root, features)
+
+    # Which proofs have a test is read from the markers in the test files,
+    # not from the evidence: a marked test that has not run yet is a test.
+    suites = markers_module.read_suites(project_root, config)[0]
+    scanned = markers_module.scan(project_root, suites)
+    tied = markers_module.tied_ids(project_root, scanned)
+    # Every comment above a test that names nothing a spec has, names a rule
+    # that has proofs, or names a proof reworded since the test last changed
+    # is counted under `to_correct`; the reworded ones are warned of here.
+    stale = wording_module.stale_comments(project_root, features, scanned)
+    warnings.extend(entry['text'] for entry in stale)
+    corrections = (len(markers_module.marker_problems(scanned, features,
+                                                      project_root))
+                   + len(stale))
+    # `runs` is the `runs` setting, which a proof's own `runs=` wins over.
+    sources = {'suites': suites, 'tests': {}, 'blobs': {},
+               'runs': outputs_module.runs_setting(project_root, config)}
+
+    feature_entries = []
+    own_results = {}
+    for name in names:
+        entry, _rollup = _feature_entry(
+            project_root, name, features[name], evidence, sources,
+            own_results, incomplete, tied, here_os, notes)
+        feature_entries.append(entry)
+    return (feature_entries, own_results, incomplete, tied, corrections,
+            here_os, evidence)
+
+
+def anchor_entries(project_root):
+    """The feature entries of `project_root`'s anchors, each as its own
+    payload holds it, `[]` where it has none. A project below reads them as
+    the anchors it inherits (`nested.inherited`)."""
+    features = specs_module.scan_specs(project_root)
+    names = [name for name in features if features[name].get('is_anchor')]
+    if not names:
+        return []
+    return _entries(project_root, resolve_config(project_root), features,
+                    [], names)[0]
 
 
 def notice_entries(payload):
@@ -463,7 +496,7 @@ def spec_broken(info):
 # The evidence
 # ---------------------------------------------------------------------------
 
-def _read_evidence(project_root, features, warnings):
+def _read_evidence(project_root, features, warnings, names=None):
     """`{feature: {loaded, sections, code, current, summary}}` for every spec.
 
     `code` is the `code` part of the fingerprint taken now, which an audit
@@ -475,7 +508,7 @@ def _read_evidence(project_root, features, warnings):
     markers = fingerprint_module.marker_index(project_root)
     uncommitted = _uncommitted_evidence(project_root)
     out = {}
-    for name in sorted(features):
+    for name in sorted(features) if names is None else names:
         loaded = evidence_module.load(project_root, name)
         for warning in loaded['warnings']:
             if warning not in warnings:
