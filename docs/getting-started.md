@@ -74,9 +74,11 @@ Every rule passes its tests on the committed evidence. Optional: sign this versi
 In a project that already holds code, run `purlin:spec-from-code` once after step 2. It reads
 the code and writes the specs that code already implies.
 
-In a repository with several components, run the steps in the component's folder. It becomes a
-project of its own, and a `purlin:init` at the top folder lists it with the others.
-[monorepos.md](monorepos.md) covers that setup.
+In a repository with several components, run `purlin:init` at the top folder, then
+`purlin:init --project <folder>` for each component, from the same session. Each component
+becomes a project of its own, and the top folder's status lists them together.
+[monorepos.md](monorepos.md#set-it-up) walks a new repository, one with code and one that is
+already a project.
 
 ## Every run ends on what to do next
 

@@ -19,7 +19,7 @@ flowchart TD
 ```
 
 - **The `.purlin/` folder is the boundary.** There is no list of projects to keep. A folder
-  becomes a child when `purlin:init` runs there, and its parent lists it from its next run.
+  becomes a child when `purlin:init` sets it up, and its parent lists it from its next run.
 - **Each file belongs to one project**: the nearest project folder above it. The root's specs,
   tests and fingerprint leave its children's folders out.
 - **A project summarizes its direct children.** The root above shows a row for `components/a`
@@ -28,16 +28,45 @@ flowchart TD
 
 ## Set it up
 
+Every project of a monorepo is set up from one session at the root. `purlin:init` sets up the
+root, `purlin:init --project <folder>` sets up a folder below it, and `--project` and
+`--all-projects` reach the projects below for every step after that. No `cd` and no second
+session is needed. Pick the case that matches the repository:
+
+| The repository | Steps |
+|---|---|
+| New, no code yet | `purlin:init`, `purlin:init --project <folder>` for each component, specs, then the first test run |
+| Code, no Purlin yet | The same, with `purlin:spec-from-code --project <folder>` writing each component's specs |
+| One Purlin project already | `purlin:init --split <folder>` for each component; `purlin:init --project <folder>` for one added later |
+
+The examples below are a shop with two components, `components/cart` and
+`components/search`, each a Python module with a pytest test.
+
 ### A new repository
 
-Run `purlin:init` at the root, then in each component:
+**1. Set up the root.** Run `purlin:init` and answer yes to its one question:
 
-```
-purlin:init
+```text
+wrote .purlin/
+wrote specs/
+wrote .purlin/config.json
+wrote .gitignore
+wrote .purlin/evidence/
+wrote .purlin/evidence/README.md
+copied scripts/report/dist/purlin-report.html to purlin-report.html
+Committed 719907a, the files setup wrote:
+  .purlin/config.json
+  .gitignore
+  .purlin/evidence/README.md
+
+No specs found under specs/.
+→ Run: purlin:spec <name> to write the first spec.
 ```
 
-It sets the child up as it sets up any project, writes the folder's name as the child's `name`,
-and says the root's status lists the child from its next run. In `components/a`:
+**2. Set up each component.** The folder must already be there; create it first if it is not.
+Run `purlin:init --project components/cart`, then `purlin:init --project components/search`.
+Each sets its folder up as `purlin:init` run in that folder would, and commits with the child's
+name in front:
 
 ```text
 wrote .purlin/
@@ -48,34 +77,132 @@ wrote .purlin/evidence/
 wrote .purlin/evidence/README.md
 copied scripts/report/dist/purlin-report.html to purlin-report.html
 Nested project under the root. Its status lists this project from its next run.
+Committed 6d64179, the files setup wrote:
+  .purlin/config.json
+  .gitignore
+  .purlin/evidence/README.md
+
+No specs found under specs/.
+→ Run: purlin:spec <name> to write the first spec.
 ```
-
-and the child's `.purlin/config.json` reads:
-
-```json
-{
-  "version": "0.10.3",
-  "name": "a",
-  "tests": []
-}
-```
-
-The name is used in the child's tags, its commit subjects and its row at the root. Where another
-project below the root already goes by the folder's name, the child takes the folder path's
-last two parts joined by `-`, and the line says so:
 
 ```text
-Nested project under the root. Its status lists this project from its next run. Named b-sub: sub is already the name of the project at components/a/sub.
+search: chore(init): set up Purlin
+cart: chore(init): set up Purlin
+chore(init): set up Purlin
 ```
 
-A child set up below another child names that parent: `Nested project under a.` Change the
-name in `.purlin/config.json`; "Moving, renaming, removing" below says what a rename keeps.
+`--project` takes one folder per run, as a path from the root or, for a project already set up,
+its name. A folder that is not there is refused, and nothing is written:
+
+```text
+components/c: no folder to set up. No folder in this git checkout has that path and no project below this one has that name. Run purlin:init --project with a folder of this checkout.
+```
+
+**3. Write the specs.** `<name>:<spec>` names a spec of one project from the root:
+`purlin:spec cart:total` writes `components/cart/specs/`, and `purlin:build cart:total` writes
+the code and its marked tests in `components/cart`.
+
+**4. Run every project's tests.** `purlin:test --all --commit --all-projects` runs each project
+below, then the root. A project with no `tests` setting suggests one and asks before writing
+it:
+
+```text
+cart: not met, 0 features run, 0 carried
+search: not met, 0 features run, 0 carried
+
+No test command is set in .purlin/config.json, so nothing ran.
+Suggested for pytest: python3 -m pytest {files} --junitxml={report}
+Suggested tests setting: [{"name": "pytest", "run": "python3 -m pytest {files} --junitxml={report}", "report": ".purlin/runtime/reports/pytest.xml", "format": "junit", "files": ["**/test_*.py", "**/*_test.py"]}]
+Write this tests setting to .purlin/config.json and commit that file? [y/N]
+...
+```
+
+On a yes the run writes each project's setting, commits it in that project and runs:
+
+```text
+cart: met, 1 feature run, 0 carried
+search: met, 1 feature run, 0 carried
+
+No specs found under specs/.
+→ Run: purlin:spec <name> to write the first spec.
+```
+
+The root has no spec of its own yet, so its part ends on `No specs found` and the run exits 1.
+Its anchors and integration tests come later ("Rules across the repo").
+
+**5. Read the root.** `purlin:status` lists each project below:
+
+```text
+Purlin status: shop, plugin 0.10.4
+Tests: met
+Sign-off: not signed
+Projects: 2 · 2 met · 0 signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Project                    Tests  Sign-off    Rules   Next
+──────────────────────────────────────────────────────────────────────────────────
+cart    components/cart    met    not signed  1 of 1  purlin:sign --project cart
+search  components/search  met    not signed  1 of 1  purlin:sign --project search
+──────────────────────────────────────────────────────────────────────────────────
+
+0 rules. 0 pass their tests.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
+```
+
+Each project made its own commits, its name in front:
+
+```text
+search: purlin: evidence at 53c7ab5
+search: purlin: specs, tests and settings for matches
+search: purlin: specs, tests and settings
+cart: purlin: evidence at 31463a2
+cart: purlin: specs, tests and settings for total
+cart: purlin: specs, tests and settings
+```
+
+### A repository with code and no Purlin
+
+The same shop, its code and tests already committed, with a `pytest.ini` at the top folder that
+runs every test from there.
+
+**1. Set up the root, then each component.** `purlin:init`, then
+`purlin:init --project components/cart` and `purlin:init --project components/search`, each
+answered yes. The output is the one above; where a folder holds code, it ends on:
+
+```text
+No specs found under specs/.
+→ Run: purlin:spec-from-code to write the specs this code already implies.
+```
+
+**2. Write each component's specs from its code.** `purlin:spec-from-code --project components/cart`,
+then `purlin:spec-from-code --project components/search`. Each reads the code and tests of its
+own folder and writes that project's specs and test markers. At the root, `purlin:spec-from-code`
+reads the root's own folders alone, and names each project below that holds no spec yet.
+
+**3. Run every project's tests.** `purlin:test --all --commit --all-projects`. The suggested
+setting carries `"cwd": "."`, because the test setup is at the top folder:
+
+```text
+cart: not met, 0 features run, 0 carried
+search: not met, 0 features run, 0 carried
+
+No test command is set in .purlin/config.json, so nothing ran.
+Suggested for pytest: python3 -m pytest {files} --junitxml={report}
+Suggested tests setting: [{"name": "pytest", "run": "python3 -m pytest {files} --junitxml={report}", "report": ".purlin/runtime/reports/pytest.xml", "format": "junit", "files": ["**/test_*.py", "**/*_test.py"], "cwd": "."}]
+Write this tests setting to .purlin/config.json and commit that file? [y/N]
+...
+```
+
+On a yes each project's tests run from the top folder, and the root's status reads as in
+step 5 above. A workspace tool that runs one package by its path takes `{project}`, the child's
+path, in its command: "Tests that run from the top folder" below has the setting.
 
 ### A repository that is already one project
 
-`purlin:init --split <folder>` makes a folder into a child. It shows a dry run first. Here
-`frames` is scoped both inside the folder and in `libs/common/`, and `--include frames` moves it
-anyway:
+`purlin:init --split <folder>` makes a folder into a child, moving the specs whose scope lies
+inside it. It shows a dry run first. Here `frames` is scoped both inside the folder and in
+`libs/common/`, and `--include frames` moves it anyway:
 
 ```text
 purlin:init --split components/vision --include frames
@@ -135,6 +262,73 @@ Run purlin:test --all --project vision.
 
 The evidence is not carried across.
 `references/projects.md`, "Splitting a project", has every case and refusal.
+
+Split each component the same way, one `--split` per run, then run
+`purlin:test --all --commit --all-projects` at the root.
+
+### Adding a component to a monorepo
+
+A new folder becomes a project the same way, from the root. Here `components/ship` holds its
+code, a test and a spec, committed. `purlin:init --project components/ship`, answered yes, keeps
+the `specs/` folder it finds:
+
+```text
+wrote .purlin/
+kept specs/
+wrote .purlin/config.json
+wrote .gitignore
+wrote .purlin/evidence/
+wrote .purlin/evidence/README.md
+copied scripts/report/dist/purlin-report.html to purlin-report.html
+Nested project under the root. Its status lists this project from its next run.
+Committed 7f71da7, the files setup wrote:
+  .purlin/config.json
+  .gitignore
+  .purlin/evidence/README.md
+
+1 rule. 0 pass their tests.
+Left to do:
+  1 rule to test: purlin:test
+```
+
+`purlin:test --all --commit --all-projects` then carries forward what has not changed, suggests
+the new project's setting and, on a yes, runs it. The root ends on:
+
+```text
+search: met, 0 features run, 1 carried
+ship: met, 1 feature run, 0 carried
+...
+Project                    Tests  Sign-off    Rules   Next
+──────────────────────────────────────────────────────────────────────────────────
+search  components/search  met    not signed  1 of 1  purlin:sign --project search
+ship    components/ship    met    not signed  1 of 1  purlin:sign --project ship
+──────────────────────────────────────────────────────────────────────────────────
+```
+
+`purlin:test --all --commit --project ship` runs the new project alone.
+
+### A child's name
+
+`purlin:init` writes the folder's name as the child's `name`, in `.purlin/config.json`:
+
+```json
+{
+  "version": "0.10.3",
+  "name": "a",
+  "tests": []
+}
+```
+
+The name is used in the child's tags, its commit subjects and its row at the root. Where another
+project below the root already goes by the folder's name, the child takes the folder path's
+last two parts joined by `-`, and the line says so:
+
+```text
+Nested project under the root. Its status lists this project from its next run. Named b-sub: sub is already the name of the project at components/a/sub.
+```
+
+A child set up below another child names that parent: `Nested project under a.` Change the
+name in `.purlin/config.json`; "Moving, renaming, removing" below says what a rename keeps.
 
 ### Tests that run from the top folder
 
@@ -575,6 +769,7 @@ holds every one.
 | `security PROOF-1: test comment to correct. security is an anchor of the project at the root; its tests belong there. Run purlin:build.` | Move the test to the root, or take its marker off. |
 | `alpha: spec name in several projects. components/a and components/b each have one. Name it as a:alpha or b:alpha.` | Type the command again with `<name>:<spec>`. |
 | `zed: no project below this one has that name or path. Run purlin:status to see the projects.` | Name the project by its `name` or its path. |
+| `components/c: no folder to set up. No folder in this git checkout has that path and no project below this one has that name. Run purlin:init --project with a folder of this checkout.` | Create the folder, or name it by its path from the root. |
 | `→ purlin:init --update --project billing` | Run it: the child was set up by another version of Purlin. |
 | `No sign-off: the project at components/a is not signed at this code. Run purlin:sign --project a.` | Sign the child, or answer yes where `purlin:sign` offers to. |
 

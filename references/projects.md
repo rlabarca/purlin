@@ -267,7 +267,8 @@ for one with work pending, asking its questions as any update does, with one com
 
 `--project <name|path>` runs one command in the project below of that name or path instead:
 `purlin:test`, `purlin:audit`, `purlin:init --update` and `scripts/run/purlin_run.py --ci` take
-it. A name or path no project below has is refused with exit 2.
+it. A name or path no project below has is refused with exit 2. `purlin:init` takes it to set a
+folder up ("Setting up every project from the root").
 
 ## Commits and tags in a child
 
@@ -306,6 +307,30 @@ Each project signs at its own pace. A parent's sign-off is strict:
   from the folder checked, such as `components/a/.purlin/evidence/package/1.4.0.json`, then its
   `Reports beside the package` line.
 - `purlin:sign --project <name>` runs in the child of that name, or the folder named.
+
+## Setting up every project from the root
+
+Every step runs in one session at the root: no `cd`, no second session.
+`purlin:init --project <path|name>` sets up the one folder it names as `--project-root <folder>`
+would, with the same files, nested line and commit subject, `<name>: chore(init): set up Purlin`.
+It reads a project's name or path below the root first, then a folder's path from the root; the
+folder must exist in the same git checkout, or it is refused with exit 2 and nothing written. One
+folder per run.
+
+```bash
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/init/scaffold.py" --project-root . --project <folder> [--yes]
+```
+
+| The repository | The commands, in order, at the root |
+|---|---|
+| New | `purlin:init`; `purlin:init --project <folder>` for each component; `purlin:spec <name>:<spec>` for each spec; `purlin:test --all --commit --all-projects`; `purlin:status` |
+| Code, no Purlin | `purlin:init`; `purlin:init --project <folder>` for each component; `purlin:spec-from-code --project <folder>` for each; `purlin:test --all --commit --all-projects`; `purlin:status` |
+| One Purlin project | `purlin:init --split <folder>` for each component ("Splitting a project"); `purlin:test --all --commit --all-projects` |
+| A component added later | `purlin:init --project <folder>`; `purlin:test --all --commit --all-projects` |
+
+The first test run in a project with an empty `tests` setting suggests one and asks, per project;
+where the test setup is at the git top folder the suggestion carries `"cwd": "."` ("The `tests`
+setting in a child"). `docs/monorepos.md`, "Set it up", shows each case's output.
 
 ## Splitting a project
 
@@ -392,6 +417,7 @@ Each line Purlin prints about projects, and what to do.
 | `<feature> <ID>: test comment to correct. <anchor> is an anchor of the project at <path>; its tests belong there. Run purlin:build.` | Move the test to the project that owns the anchor, or take the marker off |
 | `<spec>: spec name in several projects. <path> and <path> each have one. Name it as <name>:<spec> or <name>:<spec>.` | Run the command again with one of the forms named |
 | `<name>: no project below this one has that name or path. Run purlin:status to see the projects.` | Name the project as its `name` or its path |
+| `<folder>: no folder to set up. No folder in this git checkout has that path and no project below this one has that name. Run purlin:init --project with a folder of this checkout.` | Create the folder, or name it by its path from the root, then run `purlin:init --project <folder>` again |
 | `<spec> is in the project <path>.` | Nothing: the command ran in that project |
 | `<path>: in the project at <owner>. Its code and rules are that project's. Run purlin:build --project <owner>.` | Make the change in the owning project, in its own session or with `--project` |
 | `→ purlin:init --update --project <name>` | Run it to bring the child up to the plugin's version |
