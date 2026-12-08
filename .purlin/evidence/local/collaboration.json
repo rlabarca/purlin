@@ -34,7 +34,7 @@
   "platforms": {
     "macos": {
       "at": "2026-12-08T16:52:28Z",
-      "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+      "commit": "af5a88bfdf14c01fc90d17ca37645e29c0b070e0",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
@@ -45,6 +45,12 @@
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
         {
+          "carried": {
+            "at": "2026-12-08T16:52:28Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-1",
           "manual": false,

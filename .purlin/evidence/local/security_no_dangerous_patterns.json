@@ -2,10 +2,10 @@
   "audit": {
     "rules": {
       "RULE-1": {
-        "at": "2026-12-08T16:52:45Z",
+        "at": "2026-12-08T17:01:56Z",
         "bugs": {},
-        "code_hash": "c9fe2ec37b73798fc50ec7d8887ab14a7146f35915da6b59a294d385ade47548",
-        "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+        "code_hash": "d87e78e74070e4b98f8dcf6db73cd48807bb14fc2989eb16906a65e751582633",
+        "commit": "af5a88bfdf14c01fc90d17ca37645e29c0b070e0",
         "criteria": "5c0b9e8671c41a9a4f23e199b3c93ab6363f1594f3544270f745ffa20bad3bc9",
         "explanation": [
           "PROOF-1: the test gathers every `.py`, `.sh` and `.js` file under `scripts/`, asserts the list is not empty and asserts the scan returns no hits, which matches the proof's `0` found over every file and not a sample.",
@@ -26,10 +26,10 @@
         "verdict": "spot-checked"
       },
       "RULE-2": {
-        "at": "2026-12-08T16:52:45Z",
+        "at": "2026-12-08T17:01:56Z",
         "bugs": {},
-        "code_hash": "c9fe2ec37b73798fc50ec7d8887ab14a7146f35915da6b59a294d385ade47548",
-        "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+        "code_hash": "d87e78e74070e4b98f8dcf6db73cd48807bb14fc2989eb16906a65e751582633",
+        "commit": "af5a88bfdf14c01fc90d17ca37645e29c0b070e0",
         "criteria": "5c0b9e8671c41a9a4f23e199b3c93ab6363f1594f3544270f745ffa20bad3bc9",
         "explanation": [
           "PROOF-2: the test gathers every `.py` and `.js` file under `scripts/`, asserts the list is not empty, and asserts the scan with comments kept returns no hits, which matches the `0` the proof names.",
@@ -51,10 +51,10 @@
         "verdict": "spot-checked"
       },
       "RULE-3": {
-        "at": "2026-12-08T16:52:45Z",
+        "at": "2026-12-08T17:01:56Z",
         "bugs": {},
-        "code_hash": "c9fe2ec37b73798fc50ec7d8887ab14a7146f35915da6b59a294d385ade47548",
-        "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+        "code_hash": "d87e78e74070e4b98f8dcf6db73cd48807bb14fc2989eb16906a65e751582633",
+        "commit": "af5a88bfdf14c01fc90d17ca37645e29c0b070e0",
         "criteria": "5c0b9e8671c41a9a4f23e199b3c93ab6363f1594f3544270f745ffa20bad3bc9",
         "explanation": [
           "PROOF-3: the test gathers every `.py` file under `scripts/`, asserts the list is not empty, asserts the Python pattern matches `os.system (cmd)` with a space, and asserts the scan gives no hits, which is the `0` the proof names.",
@@ -74,10 +74,10 @@
         "verdict": "spot-checked"
       },
       "RULE-4": {
-        "at": "2026-12-08T16:52:45Z",
+        "at": "2026-12-08T17:01:56Z",
         "bugs": {},
-        "code_hash": "c9fe2ec37b73798fc50ec7d8887ab14a7146f35915da6b59a294d385ade47548",
-        "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+        "code_hash": "d87e78e74070e4b98f8dcf6db73cd48807bb14fc2989eb16906a65e751582633",
+        "commit": "af5a88bfdf14c01fc90d17ca37645e29c0b070e0",
         "criteria": "5c0b9e8671c41a9a4f23e199b3c93ab6363f1594f3544270f745ffa20bad3bc9",
         "explanation": [
           "PROOF-4: the test gathers every `.py`, `.sh` and `.js` file under `scripts/`, fails if there are none, and asserts the list of credential hits is empty, which matches the `0` the proof names.",
@@ -101,10 +101,10 @@
         "verdict": "spot-checked"
       },
       "RULE-5": {
-        "at": "2026-12-08T16:52:45Z",
+        "at": "2026-12-08T17:01:56Z",
         "bugs": {},
-        "code_hash": "c9fe2ec37b73798fc50ec7d8887ab14a7146f35915da6b59a294d385ade47548",
-        "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+        "code_hash": "d87e78e74070e4b98f8dcf6db73cd48807bb14fc2989eb16906a65e751582633",
+        "commit": "af5a88bfdf14c01fc90d17ca37645e29c0b070e0",
         "criteria": "5c0b9e8671c41a9a4f23e199b3c93ab6363f1594f3544270f745ffa20bad3bc9",
         "explanation": [
           "PROOF-5: the test gathers every `.py` and `.js` file under `scripts/`, asserts the list is not empty, and asserts that `_launch_faults` returns nothing, which matches the `0` the proof names.",
@@ -128,10 +128,10 @@
         "verdict": "spot-checked"
       },
       "RULE-6": {
-        "at": "2026-12-08T16:52:45Z",
+        "at": "2026-12-08T17:01:56Z",
         "bugs": {},
-        "code_hash": "c9fe2ec37b73798fc50ec7d8887ab14a7146f35915da6b59a294d385ade47548",
-        "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+        "code_hash": "d87e78e74070e4b98f8dcf6db73cd48807bb14fc2989eb16906a65e751582633",
+        "commit": "af5a88bfdf14c01fc90d17ca37645e29c0b070e0",
         "criteria": "5c0b9e8671c41a9a4f23e199b3c93ab6363f1594f3544270f745ffa20bad3bc9",
         "explanation": [
           "PROOF-9: the test reads a project whose anchor's source is a local one-commit repository, captures the git commands the status launches, requires at least one `ls-remote`, and asserts for each that the repository's path is present with `--end-of-options` immediately before it, which is what the proof names.",
@@ -153,10 +153,10 @@
         "verdict": "spot-checked"
       },
       "RULE-7": {
-        "at": "2026-12-08T16:52:45Z",
+        "at": "2026-12-08T17:01:56Z",
         "bugs": {},
-        "code_hash": "c9fe2ec37b73798fc50ec7d8887ab14a7146f35915da6b59a294d385ade47548",
-        "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+        "code_hash": "d87e78e74070e4b98f8dcf6db73cd48807bb14fc2989eb16906a65e751582633",
+        "commit": "af5a88bfdf14c01fc90d17ca37645e29c0b070e0",
         "criteria": "5c0b9e8671c41a9a4f23e199b3c93ab6363f1594f3544270f745ffa20bad3bc9",
         "explanation": [
           "PROOF-11: the test builds a project on a branch whose commits change a spec, reads its drift, and records every git command launched, which is the case the proof names.",
@@ -177,10 +177,10 @@
         "verdict": "spot-checked"
       },
       "RULE-8": {
-        "at": "2026-12-08T16:52:45Z",
+        "at": "2026-12-08T17:01:56Z",
         "bugs": {},
-        "code_hash": "c9fe2ec37b73798fc50ec7d8887ab14a7146f35915da6b59a294d385ade47548",
-        "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+        "code_hash": "d87e78e74070e4b98f8dcf6db73cd48807bb14fc2989eb16906a65e751582633",
+        "commit": "af5a88bfdf14c01fc90d17ca37645e29c0b070e0",
         "criteria": "5c0b9e8671c41a9a4f23e199b3c93ab6363f1594f3544270f745ffa20bad3bc9",
         "explanation": [],
         "findings": [],
@@ -198,14 +198,14 @@
   "feature": "security_no_dangerous_patterns",
   "platforms": {
     "macos": {
-      "at": "2026-12-08T16:52:29Z",
-      "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+      "at": "2026-12-08T17:01:42Z",
+      "commit": "af5a88bfdf14c01fc90d17ca37645e29c0b070e0",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
-        "code": "c9fe2ec37b73798fc50ec7d8887ab14a7146f35915da6b59a294d385ade47548",
+        "code": "d87e78e74070e4b98f8dcf6db73cd48807bb14fc2989eb16906a65e751582633",
         "parts": {
-          ".": "e2b3bc89aeb118aef6641ae042ad6f85ff38c3133c2285b016d280f92860917e",
+          ".": "70bf42b22946db4328e993bda0b80911e291bc2b4b1274b25022f8a93cccb91c",
           "scripts/report": "tree:bf91e8dfbaf1a080e60e2dd1be8b74c9dc33cebfdb8dbe1e3bf8bd73270008f9"
         },
         "spec": "8a6b5bb7c4563e54f230c67146cc15ab6160c0171036b61b0179cbafbcaa6bf6",
@@ -221,14 +221,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestRule1RunsNoStringAsCode",
-                "duration": 0.042,
+                "duration": 0.043,
                 "name": "test_no_py_sh_or_js_file_under_scripts_runs_a_string_as_code",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -243,14 +243,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestRule1RunsNoStringAsCode",
-                "duration": 0.005,
+                "duration": 0.002,
                 "name": "test_python_eval_is_found",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -265,14 +265,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestRule1RunsNoStringAsCode",
-                "duration": 0.004,
+                "duration": 0.002,
                 "name": "test_a_python_comment_naming_eval_is_not_counted",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -287,14 +287,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestRule2OptsNoSubprocessIntoAShell",
-                "duration": 0.004,
+                "duration": 0.006,
                 "name": "test_no_py_or_js_file_under_scripts_asks_for_a_shell",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -309,14 +309,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestRule2OptsNoSubprocessIntoAShell",
-                "duration": 0.005,
+                "duration": 0.003,
                 "name": "test_python_shell_true_is_found",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -331,14 +331,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestRule2OptsNoSubprocessIntoAShell",
-                "duration": 0.005,
+                "duration": 0.002,
                 "name": "test_python_shell_false_is_not_counted",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -353,14 +353,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestRule3CallsNoShellBuiltin",
-                "duration": 0.007,
+                "duration": 0.008,
                 "name": "test_no_py_file_under_scripts_calls_os_system",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -375,14 +375,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestRule3CallsNoShellBuiltin",
-                "duration": 0.004,
+                "duration": 0.002,
                 "name": "test_python_os_system_is_found",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -397,14 +397,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestRule3CallsNoShellBuiltin",
-                "duration": 0.004,
+                "duration": 0.002,
                 "name": "test_a_python_comment_naming_os_system_is_not_counted",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -419,14 +419,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestRule4AssignsNoCredential",
-                "duration": 0.119,
+                "duration": 0.125,
                 "name": "test_no_py_sh_or_js_file_under_scripts_assigns_a_credential",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -441,14 +441,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestRule4AssignsNoCredential",
-                "duration": 0.005,
+                "duration": 0.002,
                 "name": "test_an_api_key_given_with_an_equals_sign_is_found",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -470,7 +470,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -492,7 +492,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -507,14 +507,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestRule5LaunchesWithAnArgumentVector",
-                "duration": 0.009,
+                "duration": 0.003,
                 "name": "test_python_run_given_a_string_is_found",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -529,14 +529,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestRule5LaunchesWithAnArgumentVector",
-                "duration": 0.009,
+                "duration": 0.002,
                 "name": "test_python_run_given_a_list_is_not_counted",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -551,14 +551,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestGitArgvHardening",
-                "duration": 0.762,
+                "duration": 0.606,
                 "name": "test_a_source_reaches_ls_remote_after_end_of_options",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -573,14 +573,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestGitArgvHardening",
-                "duration": 0.454,
+                "duration": 0.329,
                 "name": "test_drift_hands_rev_list_diff_and_show_each_commit_after_end_of_options",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -595,14 +595,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestGitArgvHardening",
-                "duration": 0.358,
+                "duration": 0.336,
                 "name": "test_every_path_follows_a_double_dash",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -617,14 +617,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestGitArgvHardening",
-                "duration": 0.49,
+                "duration": 0.382,
                 "name": "test_a_source_beginning_with_a_dash_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -639,14 +639,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestGitArgvHardening",
-                "duration": 0.452,
+                "duration": 0.378,
                 "name": "test_a_source_naming_the_ext_transport_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -661,14 +661,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestGitArgvHardening",
-                "duration": 0.457,
+                "duration": 0.384,
                 "name": "test_a_source_naming_the_fd_transport_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -683,14 +683,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestRule9ReadsEveryProgramAsUtf8",
-                "duration": 0.162,
+                "duration": 0.154,
                 "name": "test_every_text_launch_under_scripts_names_utf_8",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -712,7 +712,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",
@@ -727,14 +727,14 @@
             "cases": [
               {
                 "class": "dev.test_security.TestRule9ReadsEveryProgramAsUtf8",
-                "duration": 0.005,
+                "duration": 0.004,
                 "name": "test_a_text_launch_naming_utf_8_is_not_counted",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "a1b07af100d09e08830c8446524a6e360f9ee28556a13849ff7088d607eda48a"
             }
           },
           "result": "pass",

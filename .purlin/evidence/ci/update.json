@@ -3,7 +3,7 @@
   "platforms": {
     "windows": {
       "at": "2026-12-08T16:23:53Z",
-      "commit": "5b1e5bf4d7b06840846240d22c1a87365730eb36",
+      "commit": "af5a88bfdf14c01fc90d17ca37645e29c0b070e0",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
@@ -14,6 +14,12 @@
       "machine": "runnervmadfh8",
       "proofs": [
         {
+          "carried": {
+            "at": "2026-12-08T16:23:53Z",
+            "commit": "5b1e5bf4d7b06840846240d22c1a87365730eb36",
+            "email": "41898282+github-actions[bot]@users.noreply.github.com",
+            "machine": "runnervmadfh8"
+          },
           "env": "windows",
           "id": "PROOF-117",
           "manual": false,
@@ -36,6 +42,12 @@
           "test": "dev/test_init_update.py::test_on_windows_a_second_run_finds_nothing_and_changes_nothing"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:23:53Z",
+            "commit": "5b1e5bf4d7b06840846240d22c1a87365730eb36",
+            "email": "41898282+github-actions[bot]@users.noreply.github.com",
+            "machine": "runnervmadfh8"
+          },
           "env": "windows",
           "id": "PROOF-118",
           "manual": false,
@@ -58,6 +70,12 @@
           "test": "dev/test_init_update.py::test_on_windows_every_backup_keeps_the_bytes_from_before"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:23:53Z",
+            "commit": "5b1e5bf4d7b06840846240d22c1a87365730eb36",
+            "email": "41898282+github-actions[bot]@users.noreply.github.com",
+            "machine": "runnervmadfh8"
+          },
           "env": "windows",
           "id": "PROOF-120",
           "manual": false,

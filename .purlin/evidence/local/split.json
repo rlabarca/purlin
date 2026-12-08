@@ -683,7 +683,7 @@
   "platforms": {
     "macos": {
       "at": "2026-12-08T16:52:29Z",
-      "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+      "commit": "af5a88bfdf14c01fc90d17ca37645e29c0b070e0",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
@@ -694,6 +694,12 @@
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-1",
           "manual": false,
@@ -716,6 +722,12 @@
           "test": "dev/test_init_split.py::TestTheDryRun::test_the_dry_run_prints_the_moves_and_changes_nothing"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-2",
           "manual": false,
@@ -738,6 +750,12 @@
           "test": "dev/test_init_split.py::TestTheDryRun::test_the_dry_run_names_the_test_moves_and_makes_none"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-3",
           "manual": false,
@@ -760,6 +778,12 @@
           "test": "dev/test_init_split.py::TestTheCommit::test_apply_makes_one_commit_and_leaves_the_tree_clean"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-4",
           "manual": false,
@@ -782,6 +806,12 @@
           "test": "dev/test_init_split.py::TestTheCommit::test_the_commit_holds_exactly_the_split"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-4",
           "manual": false,
@@ -804,6 +834,12 @@
           "test": "dev/test_init_split.py::TestTheCommit::test_a_refused_split_adds_no_commit"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-4",
           "manual": false,
@@ -826,6 +862,12 @@
           "test": "dev/test_init_split.py::TestTheCommit::test_an_untracked_file_alone_refuses_and_adds_no_commit"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-5",
           "manual": false,
@@ -848,6 +890,12 @@
           "test": "dev/test_init_split.py::TestTheChild::test_the_child_config_names_the_folder"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-6",
           "manual": false,
@@ -870,6 +918,12 @@
           "test": "dev/test_init_split.py::TestTheChild::test_the_child_is_a_project_holding_the_spec"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-7",
           "manual": false,
@@ -892,6 +946,12 @@
           "test": "dev/test_init_split.py::TestTheSpecs::test_a_spec_inside_moves_with_its_scope_rewritten"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-8",
           "manual": false,
@@ -914,6 +974,12 @@
           "test": "dev/test_init_split.py::TestTheSpecs::test_each_spec_moves_once_to_its_category"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-9",
           "manual": false,
@@ -936,6 +1002,12 @@
           "test": "dev/test_init_split.py::TestTheSpecs::test_the_folder_itself_becomes_everything"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-10",
           "manual": false,
@@ -958,6 +1030,12 @@
           "test": "dev/test_init_split.py::TestTheSpecs::test_a_straddling_spec_is_listed_and_stays"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-11",
           "manual": false,
@@ -980,6 +1058,12 @@
           "test": "dev/test_init_split.py::TestTheSpecs::test_include_moves_it_with_shared_paths"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-12",
           "manual": false,
@@ -1002,6 +1086,12 @@
           "test": "dev/test_init_split.py::TestTheSpecs::test_a_spec_reaching_another_project_is_refused"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-13",
           "manual": false,
@@ -1024,6 +1114,12 @@
           "test": "dev/test_init_split.py::TestTheSpecs::test_anchors_loose_and_outside_specs_stay"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-14",
           "manual": false,
@@ -1046,6 +1142,12 @@
           "test": "dev/test_init_split.py::TestTheTests::test_a_test_inside_stays_in_place"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-15",
           "manual": false,
@@ -1068,6 +1170,12 @@
           "test": "dev/test_init_split.py::TestTheTests::test_a_test_inside_citing_a_spec_that_stays_is_named"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-16",
           "manual": false,
@@ -1090,6 +1198,12 @@
           "test": "dev/test_init_split.py::TestTheTests::test_tests_outside_are_listed_with_their_specs"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-17",
           "manual": false,
@@ -1112,6 +1226,12 @@
           "test": "dev/test_init_split.py::TestTheTests::test_move_tests_moves_the_matched_files_alone"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-18",
           "manual": false,
@@ -1134,6 +1254,12 @@
           "test": "dev/test_init_split.py::TestTheTestsSetting::test_the_setting_is_rewritten_from_the_parent"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-19",
           "manual": false,
@@ -1156,6 +1282,12 @@
           "test": "dev/test_init_split.py::TestTheTestsSetting::test_a_folder_glob_is_rewritten_and_a_workspace_gets_cwd"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-20",
           "manual": false,
@@ -1178,6 +1310,12 @@
           "test": "dev/test_init_split.py::TestTheEvidence::test_evidence_stays_and_the_run_is_named"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-21",
           "manual": false,
@@ -1212,6 +1350,12 @@
           "test": "dev/test_init_split.py::TestTheRefusals::test_a_folder_that_cannot_be_split"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-22",
           "manual": false,
@@ -1234,6 +1378,12 @@
           "test": "dev/test_init_split.py::TestTheRefusals::test_uncommitted_changes_are_refused"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-23",
           "manual": false,
@@ -1256,6 +1406,12 @@
           "test": "dev/test_init_split.py::TestTheRefusals::test_a_folder_inside_another_project_is_refused"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-24",
           "manual": false,
@@ -1278,6 +1434,12 @@
           "test": "dev/test_init_split.py::TestTheRefusals::test_two_tests_landing_on_one_path_are_refused"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-25",
           "manual": false,
@@ -1300,6 +1462,12 @@
           "test": "dev/test_init_split.py::TestTheRefusals::test_a_tracked_dashboard_page_in_the_folder_stops_apply"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-26",
           "manual": false,
@@ -1322,6 +1490,12 @@
           "test": "dev/test_init_split.py::TestTheRefusals::test_a_move_onto_a_file_already_there_is_refused"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-27",
           "manual": false,
@@ -1344,6 +1518,12 @@
           "test": "dev/test_init_split.py::TestTheName::test_name_names_the_child_in_config_subject_and_tail"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-28",
           "manual": false,
@@ -1366,6 +1546,12 @@
           "test": "dev/test_init_split.py::TestTheName::test_a_name_a_config_cannot_hold_is_refused"
         },
         {
+          "carried": {
+            "at": "2026-12-08T16:52:29Z",
+            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-29",
           "manual": false,
