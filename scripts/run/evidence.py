@@ -814,7 +814,8 @@ def commit_work(project_root, paths):
         return head
     sha = (_git(project_root, ['rev-parse', 'HEAD']) or '').strip()
     changed = _git(project_root, ['show', '--no-renames', '--name-only',
-                                  '--format=', sha]) or ''
+                                  '--relative', '--format=',
+                                  '--end-of-options', sha]) or ''
     print(WORK_COMMITTED % sha[:7])
     for path in changed.splitlines():
         if path.strip():

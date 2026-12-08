@@ -223,6 +223,7 @@ from purlin import (PURLIN_VERSION,
                     notices as notices_module,
                     outputs as outputs_module,
                     project as project_module,
+                    projects as projects_module,
                     signatures as signatures_module,
                     specs as specs_module, states,
                     summary as summary_module,
@@ -534,10 +535,14 @@ def _uncommitted_evidence(project_root):
         return _AllPaths()
     if result.returncode != 0:
         return _AllPaths()
+    prefix = projects_module.git_prefix(project_root)
     listed = set()
     for line in result.stdout.splitlines():
         if len(line) > 3:
-            listed.add(line[3:].strip('"').split(' -> ')[-1])
+            path = projects_module.strip_prefix(
+                prefix, line[3:].strip('"').split(' -> ')[-1])
+            if path:
+                listed.add(path)
     return listed
 
 
@@ -995,19 +1000,26 @@ def _is_dirty(project_root):
     `.purlin/` is excluded. What Purlin writes about a project is not a change
     to the project, and counting it would make the answer depend on whether
     the report had been written yet: two builds of one unchanged tree would
-    then disagree.
+    then disagree. Only the project's own folder is read, the folders below
+    it included and the records under any `.purlin/` there left out: a
+    change beside the project, in a bigger checkout, is not one of its own.
     """
     try:
         result = subprocess.run(
-            ['git', 'status', '--porcelain'],
+            ['git', 'status', '--porcelain', '--', '.'],
             capture_output=True, text=True,
             encoding='utf-8', errors='replace', cwd=project_root, timeout=15)
     except (subprocess.SubprocessError, OSError):
         return False
     if result.returncode != 0:
         return False
+    prefix = projects_module.git_prefix(project_root)
     for line in result.stdout.splitlines():
-        if len(line) > 3 and not line[3:].strip('"').startswith('.purlin/'):
+        if len(line) <= 3:
+            continue
+        path = projects_module.strip_prefix(prefix, line[3:].strip('"'))
+        if (path and not path.startswith('.purlin/')
+                and not projects_module.is_record(path)):
             return True
     return False
 

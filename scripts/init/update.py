@@ -64,6 +64,7 @@ from purlin import (console as console_module,                # noqa: E402
                     markers as markers_module,
                     payload as payload_module,
                     project as project_module,
+                    projects as projects_module,
                     specs as specs_module)
 import config_engine                                          # noqa: E402
 # --- what 0.9.5 wrote, which the upgrade finds and rewrites --------------
@@ -311,16 +312,18 @@ def _git(root, *args):
 def _untrack(root, rel):
     _git(root, 'rm', '-r', '-q', '--cached', '--ignore-unmatch', '--', rel)
 
-def _back_up_copy(root, rel):
+def _back_up_copy(root, rel, source=None):
     """Keep `rel` as it is now under the backup folder, at its own path, and
     say where. A file an earlier migration of the run already kept is not
-    kept again: its backup holds the bytes from before the run."""
+    kept again: its backup holds the bytes from before the run. `source` is
+    where the file is read from, where that is not `rel` under `root`."""
     kept = '%s/%s' % (BACKUP_DIR, rel)
     target = os.path.join(root, *kept.split('/'))
     if os.path.lexists(target):
         return None
     try:
-        with open(os.path.join(root, *rel.split('/')), 'rb') as handle:
+        with open(source or os.path.join(root, *rel.split('/')),
+                  'rb') as handle:
             previous = handle.read()
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, 'wb') as handle:
@@ -616,11 +619,21 @@ def _apply_untracked(root, files, args, out):
                              ' and the folder %s/' % CACHE_DIR if cache
                              else '', EVIDENCE_DIR))
 
+def _hook_path(root, rel):
+    """Where the hook `.git/hooks/<name>` is on disk: the path git gives
+    for `hooks/<name>`, which finds it from a project in a folder of a
+    bigger checkout, and from a linked worktree, as well as from the top."""
+    ok, found = _git(root, 'rev-parse', '--git-path',
+                     'hooks/' + rel.rsplit('/', 1)[-1])
+    if ok and found.strip():
+        return os.path.join(root, found.strip())
+    return os.path.join(root, *rel.split('/'))
+
 def _detect_hooks(root):
     """Every git hook v0.9.5 installed. This release installs none."""
     hits = []
     for rel in ('.git/hooks/pre-commit', PRE_PUSH_HOOK):
-        path = os.path.join(root, *rel.split('/'))
+        path = _hook_path(root, rel)
         if os.path.isfile(path) and 'purlin' in _read(path).lower():
             hits.append(rel)
     return hits
@@ -632,8 +645,8 @@ def _apply_hooks(root, files, args, out):
     had to be explained and could be skipped.
     """
     for rel in files:
-        path = os.path.join(root, rel)
-        out.keep(root, rel)
+        path = _hook_path(root, rel)
+        out.keep(root, rel, source=path)
         _untrack(root, rel)
         try:
             os.remove(path)
@@ -2473,11 +2486,12 @@ class _Report(object):
     def kept(self, rel):
         if rel:
             self.note('kept the previous bytes at %s' % rel)
-    def keep(self, root, rel):
+    def keep(self, root, rel, source=None):
         """Copy `rel` as it is now to the backup folder, where the run keeps
-        copies: a run that only restores what setup writes keeps none."""
+        copies: a run that only restores what setup writes keeps none.
+        `source` is where it is read from, where that is not `rel`."""
         if self.backups:
-            self.kept(_back_up_copy(root, rel))
+            self.kept(_back_up_copy(root, rel, source))
 
 def _print_restores(items, root):
     print(TO_RESTORE % (len(items), _s(items), root))
@@ -2515,13 +2529,18 @@ def _commit(root, subject, paths):
         _git(root, 'add', '-A', '--', rel)
     if not paths:
         return None
-    ok, out = _git(root, 'diff', '--cached', '--name-only', '-z', '--', *paths)
+    # Paths from the project folder, which may sit in a folder of a bigger
+    # checkout; the index entries are git's own, from the top folder.
+    ok, out = _git(root, 'diff', '--cached', '--name-only', '--relative',
+                   '-z', '--', *paths)
     ours = [name for name in out.split('\0') if name] if ok else []
     if not ours:
         return None
-    ok, listed = _git(root, 'ls-files', '--stage', '-z', '--', *ours)
+    ok, listed = _git(root, 'ls-files', '--stage', '--full-name', '-z', '--',
+                      *ours)
     entries = [entry for entry in listed.split('\0') if entry] if ok else []
-    kept = {entry.split('\t', 1)[1] for entry in entries}
+    kept = set(projects_module.to_project_paths(
+        root, [entry.split('\t', 1)[1] for entry in entries]))
     # Beside git's own index, wherever this checkout keeps it: a worktree's
     # `.git` is a file, not a folder.
     index = os.path.join(root, _git(root, 'rev-parse', '--git-path',

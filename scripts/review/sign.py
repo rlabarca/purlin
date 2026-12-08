@@ -85,6 +85,7 @@ for _path in (os.path.join(_SCRIPTS, 'mcp'), os.path.join(_SCRIPTS, 'export'),
 import audit_run                                               # noqa: E402
 import config_engine                                           # noqa: E402
 import package as package_module                               # noqa: E402
+from purlin import projects as projects_module                 # noqa: E402
 from purlin import report_data                                 # noqa: E402
 from purlin import (console as console_module,                 # noqa: E402
                     evidence as evidence_module,
@@ -321,9 +322,10 @@ def uncommitted_work(project_root):
     in nothing the sign-off signs. The evidence has its own refusal.
     """
     result = _git(project_root, 'status', '--porcelain', '-z',
-                  '--untracked-files=no')
+                  '--untracked-files=no', '--', '.')
     if result.returncode != 0:
         return 0
+    prefix = projects_module.git_prefix(project_root)
     count = 0
     fields = result.stdout.split('\0')
     while fields:
@@ -332,7 +334,8 @@ def uncommitted_work(project_root):
             continue
         if field[0] in 'RC' and fields:
             fields.pop(0)
-        if not field[3:].startswith(EVIDENCE_DIR):
+        path = projects_module.strip_prefix(prefix, field[3:])
+        if path and not projects_module.is_record(path, (EVIDENCE_DIR,)):
             count += 1
     return count
 
@@ -529,8 +532,8 @@ def committed_package(project_root, version):
     holds does not match its own fingerprint, as `package.check_bytes` reads
     its bytes.
     """
-    held = _git_bytes(project_root, 'show',
-                      'HEAD:%s' % signatures_module.package_rel(version))
+    held = _git_bytes(project_root, 'show', projects_module.show_spec(
+        'HEAD', signatures_module.package_rel(version)))
     if held is None:
         return None, None
     why = package_module.check_bytes(held)
@@ -557,7 +560,8 @@ def unwritten_tag_at(project_root, version):
     git could not write its tag.
     """
     rel = signatures_module.package_rel(version)
-    if _git(project_root, 'cat-file', '-e', 'HEAD:%s' % rel).returncode != 0:
+    if _git(project_root, 'cat-file', '-e',
+            projects_module.show_spec('HEAD', rel)).returncode != 0:
         return None
     at = _git_out(project_root, 'log', '-n', '1', '--diff-filter=A',
                   '--format=%H', '--', rel)
@@ -602,8 +606,10 @@ def refusal(project_root, name=None):
         tag_at = unwritten_tag_at(project_root, version)
     else:
         at = _git_out(project_root, 'rev-parse', '%s^{commit}' % tag)
-        if _git(project_root, 'cat-file', '-e', '%s:%s' % (
-                at, signatures_module.package_rel(version))).returncode != 0:
+        if _git(project_root, 'cat-file', '-e', '--end-of-options',
+                projects_module.show_spec(
+                    at, signatures_module.package_rel(version))
+                ).returncode != 0:
             # No sign-off writes a tag without the package beside it: this
             # one was typed by hand, and signing after it would count for
             # nothing while it stands.
@@ -683,15 +689,18 @@ def kept_outputs(project_root, package, written):
         else:
             counts[kind] = sum(
                 1 for item in listed
-                if _git(project_root, 'cat-file', '-e', 'HEAD:%s'
-                        % item.get('file')).returncode == 0)
+                if _git(project_root, 'cat-file', '-e',
+                        projects_module.show_spec(
+                            'HEAD', str(item.get('file') or ''))
+                        ).returncode == 0)
     return counts
 
 
 def _held_signoff(project_root, rel):
     """The sign-off HEAD's tree holds at a path: a dict, {} for a file that
     is not one, or None where HEAD holds no such file."""
-    held = _git_bytes(project_root, 'show', 'HEAD:%s' % rel)
+    held = _git_bytes(project_root, 'show',
+                      projects_module.show_spec('HEAD', rel))
     if held is None:
         return None
     try:

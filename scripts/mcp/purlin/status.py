@@ -62,7 +62,8 @@ from purlin import (board as board_module, drift as drift_module,
                     markers as markers_module,
                     payload as payload_module,
                     notices,
-                    project as project_module, report_data,
+                    project as project_module,
+                    projects as projects_module, report_data,
                     specs as specs_module, states as states_module,
                     summary as summary_module)
 
@@ -644,7 +645,8 @@ def uncommitted_line(project_root):
 
 
 def _uncommitted_specs(project_root):
-    """`git status` lines for spec files that are not committed."""
+    """`git status` lines for spec files that are not committed, each
+    path from the project folder."""
     try:
         result = subprocess.run(
             ['git', 'status', '--porcelain', '--', 'specs/'],
@@ -654,5 +656,10 @@ def _uncommitted_specs(project_root):
         return []
     if result.returncode != 0:
         return []
-    return [line for line in result.stdout.splitlines()
-            if len(line) > 3 and line[3:].endswith('.md')]
+    prefix = projects_module.git_prefix(project_root)
+    found = []
+    for line in result.stdout.splitlines():
+        path = projects_module.strip_prefix(prefix, line[3:])
+        if len(line) > 3 and path and path.endswith('.md'):
+            found.append(line[:3] + path)
+    return found

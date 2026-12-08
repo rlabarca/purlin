@@ -49,7 +49,8 @@ if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
 from purlin import (facts as facts_module, notices,            # noqa: E402
-                    specs as specs_module, states)
+                    projects as projects_module, specs as specs_module,
+                    states)
 
 # Where a version's evidence package and its sign-offs sit.
 PACKAGE_DIR = '.purlin/evidence/package'
@@ -84,7 +85,8 @@ def _at_head(project_root, rel_path, ref='HEAD'):
     """The bytes `ref`'s tree holds at a path, or None where it holds none."""
     try:
         result = subprocess.run(
-            ['git', 'show', '%s:%s' % (ref, rel_path)],
+            ['git', 'show', '--end-of-options',
+             projects_module.show_spec(ref, rel_path)],
             capture_output=True, cwd=project_root, timeout=10)
     except (subprocess.SubprocessError, OSError):
         return None

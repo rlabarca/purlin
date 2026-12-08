@@ -34,6 +34,7 @@ if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
 from purlin import markers as markers_module                  # noqa: E402
+from purlin import projects as projects_module                # noqa: E402
 from purlin import specs as specs_module                      # noqa: E402
 
 # The three parts, in the order a message names them.
@@ -347,7 +348,8 @@ def _setting_line_at(project_root, commit):
     None where that commit holds none, or none that can be read."""
     try:
         shown = subprocess.run(
-            ['git', 'show', '%s:.purlin/config.json' % commit],
+            ['git', 'show', '--end-of-options',
+             projects_module.show_spec(commit, '.purlin/config.json')],
             capture_output=True, cwd=project_root, timeout=60)
         if shown.returncode != 0:
             return None

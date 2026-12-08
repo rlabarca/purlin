@@ -59,6 +59,7 @@ if _MCP_DIR not in sys.path:
 from purlin import (console as console_module,                 # noqa: E402
                     drift as drift_module,
                     markers as markers_module,
+                    projects as projects_module,
                     specs as specs_module,
                     wording as wording_module)
 
@@ -401,7 +402,8 @@ def _base(project_root, spec_path):
     """The version of the spec both sides of a merge started from, as git
     holds it while the file is not yet marked resolved, or None."""
     return drift_module._git(project_root, [
-        'show', '--end-of-options', ':1:%s' % spec_path]) or None
+        'show', '--end-of-options',
+        projects_module.show_spec(':1', spec_path)]) or None
 
 
 # ---------------------------------------------------------------------------
