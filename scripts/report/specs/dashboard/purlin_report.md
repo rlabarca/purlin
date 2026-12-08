@@ -16,7 +16,7 @@
 
 ## Rules
 
-- RULE-2: The build writes one page, with no data in it, and copies it to the project root
+- RULE-2: The build writes one page, with no data in it, under `dist/`, then writes the Purlin root's board, and the boards of the projects below it, from that page with each project's data in its `purlin-data` script, so no build leaves the root's board without data; a write that fails leaves the build passing and says so in one line
 - RULE-3: The page keeps to the design system on its own: every colour it uses is written inside the one inlined token block, it carries no shadow and no gradient, and its only affordances are the glyphs `▶`, `▼`, `▲`, `→`, `◐` and `◑`, with no icon set and no emoji
 - RULE-5: The page asks nothing of anything outside itself: no stylesheet link, no style import, no fetch, and no source or link address on another host; the one link it may hold to another file is a relative link to another project's `purlin-report.html`
 - RULE-7: The top bar holds two boxes, one for each fact, as the payload gives them: `Tests`, reading `met` where every rule's tests pass on the committed evidence and `not met` otherwise, and `Sign-off`, reading `signed <version> at <commit>`, `signed <version>, <n> commits since` or `not signed`. The sign-off's box and its words are in the pass tone at the signed commit, the warn tone once commits have followed it, and the page's secondary text colour, no tone, where nothing is signed
@@ -74,7 +74,7 @@
 - RULE-105: With none of `projects`, `parent` and `inherited` in the data, every screen the page draws is the one Purlin 0.10.3's page draws for the same data, element for element
 ## Proof
 
-- PROOF-122 (RULE-2): After a build, the page at the project root reads the same text, character for character, as the page written under `scripts/report/dist/`
+- PROOF-122 (RULE-2): After a build, the page under `scripts/report/dist/` holds no data, and the page at the Purlin root reads the same text, character for character, outside its `purlin-data` script, which holds the root's data, naming the project `purlin` and the project `dashboard` below it; with the write made to fail, the build's refresh prints one line that starts `purlin-report.html: not refreshed.` and raises nothing
 - PROOF-3 (RULE-3): After a build, the page's token block declares `--canvas`, and the page outside that block holds 0 colours written as hex values
 - PROOF-4 (RULE-3): After a build, the page outside its token block holds no `box-shadow`, and the whole page holds no `gradient`
 - PROOF-6 (RULE-3): After a build, the page holds the glyphs `▶`, `▼`, `◐` and `◑`, no arrow, shape, symbol or emoji character other than `▶`, `▼`, `▲`, `→`, `◐` and `◑`, 0 `<svg` elements, and the word `icon` at no casing

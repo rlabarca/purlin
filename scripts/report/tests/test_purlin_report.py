@@ -322,18 +322,35 @@ def panel_lines(page, head):
 # ---------------------------------------------------------------------------
 
 # purlin: purlin_report PROOF-122
-def test_the_page_at_the_project_root_is_the_built_page(page_text):
-    assert os.path.isfile(os.path.join(ROOT, 'purlin-report.html'))
-    built = read(os.path.join(ROOT, *'scripts/report/dist/purlin-report.html'.split('/')))
-    assert read(os.path.join(ROOT, 'purlin-report.html')) == built == page_text
-    # Character for character, the ends of the lines included: the two
-    # files hold the same bytes.
-    with open(os.path.join(ROOT, 'purlin-report.html'), 'rb') as handle:
-        at_root = handle.read()
-    with open(os.path.join(ROOT, 'scripts', 'report', 'dist',
-                           'purlin-report.html'),
-              'rb') as handle:
-        assert at_root == handle.read()
+def test_the_build_writes_the_root_board_with_its_data(page_text, capsys,
+                                                       monkeypatch):
+    from purlin import payload as payload_module
+    built = read(PAGE)
+    assert built == page_text
+    assert payload_module.page_data(built) is None
+    at_root = read(os.path.join(ROOT, 'purlin-report.html'))
+    # The page at the root is the page just built, character for
+    # character, once its data script is emptied again.
+    assert payload_module.page_without_data(at_root) == built
+    assert at_root != built
+    data = payload_module.page_data(at_root)
+    assert data is not None, 'the build left the root board without data'
+    assert data['project'] == 'purlin'
+    assert data['features']
+    assert [row['name'] for row in data.get('projects') or ()] == [
+        'dashboard']
+    # A refresh that fails leaves the build passing and says so in one line.
+    import build_report
+    from purlin import report_data
+
+    def refuse(*args, **kwargs):
+        raise OSError('the disk refused the write')
+    monkeypatch.setattr(report_data, 'refresh', refuse)
+    capsys.readouterr()
+    assert build_report.refresh_boards() is None
+    said = capsys.readouterr().out.splitlines()
+    assert len(said) == 1
+    assert said[0].startswith('purlin-report.html: not refreshed.')
 
 
 # purlin: purlin_report PROOF-3

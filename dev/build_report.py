@@ -36,13 +36,17 @@ under `src/` are where the reasoning lives. Nothing else is rewritten, so a
 line in the page is a line someone wrote. The output is a pure function of the
 inputs: building twice gives the same bytes.
 
-The page is also copied to the project root. It holds no data: a Purlin
-command writes the data into its one empty script, `purlin-data`.
+The page it writes holds no data: a Purlin command writes the data into its
+one empty script, `purlin-data`. The build then refreshes the boards of this
+repository with data, through `report_data.refresh`, which writes each
+project's page below the root first, the dashboard's own included, then the
+root's, each from the page just built. A build never leaves the root's board
+without data. A refresh that fails leaves the build's result as it is and
+says so in one line.
 """
 
 import os
 import re
-import shutil
 import sys
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -50,7 +54,7 @@ SRC = os.path.join(PROJECT_ROOT, 'scripts', 'report', 'src')
 TOKENS = os.path.join(PROJECT_ROOT, 'design', 'tokens')
 OUTPUT = os.path.join(PROJECT_ROOT, 'scripts', 'report', 'dist',
                       'purlin-report.html')
-ROOT_COPY = os.path.join(PROJECT_ROOT, 'purlin-report.html')
+MCP = os.path.join(PROJECT_ROOT, 'scripts', 'mcp')
 
 # The order design/styles.css imports them: raw palette, then the themes that
 # alias it, then the scales, then the base element rules.
@@ -195,11 +199,30 @@ def main():
     page = build()
     with open(OUTPUT, 'w', encoding='utf-8') as handle:
         handle.write(page)
-    shutil.copyfile(OUTPUT, ROOT_COPY)
     lines = page.count('\n') + 1
     print('scripts/report/dist/purlin-report.html  %d lines  %d bytes'
           % (lines, len(page.encode('utf-8'))))
+    refresh_boards()
     return 0
+
+
+def refresh_boards():
+    """Write the boards of this repository with their data, from the page
+    just built. Returns the root's page, or None where it was not written,
+    after one line that says so: the board is a view, so a refresh that
+    fails never fails the build."""
+    if MCP not in sys.path:
+        sys.path.insert(0, MCP)
+    try:
+        from purlin import report_data
+        path = report_data.refresh(PROJECT_ROOT, generated_by='build_report')
+    except Exception as error:  # noqa: BLE001
+        print('purlin-report.html: not refreshed. %s' % error)
+        return None
+    if path is None:
+        print('purlin-report.html: not refreshed. Run purlin:status to '
+              'write the board.')
+    return path
 
 
 if __name__ == '__main__':
