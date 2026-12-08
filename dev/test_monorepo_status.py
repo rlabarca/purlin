@@ -156,6 +156,10 @@ def test_rows_with_work_left_come_first(monkeypatch, repo):
     monkeypatch.setattr(nested, 'child_summary', lambda child: summaries[
         _rel(repo, [child])[0]])
     assert [row['name'] for row in nested.rows(repo.top)] == ['b', 'a']
+    # Met and not signed at its code is work left too: b, whose next step
+    # is `purlin:sign --project b`, still comes before a.
+    summaries['components/b'] = dict(summaries['components/b'], met=True)
+    assert [row['name'] for row in nested.rows(repo.top)] == ['b', 'a']
     summaries['components/b'] = dict(summaries['components/b'], met=True,
                                      signoff=signed)
     assert [row['name'] for row in nested.rows(repo.top)] == ['a', 'b']
