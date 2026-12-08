@@ -93,9 +93,10 @@ def test_every_flag_handed_is_one_the_usage_lists():
     # names another command, whose flags are that command's.
     anywhere = re.compile(r'(?<![\w-])--[A-Za-z0-9][\w-]*')
     usage = sorted(set(anywhere.findall(done.stdout + done.stderr)))
-    assert usage == ['--apply', '--help', '--include', '--move-tests',
-                     '--name', '--project-root', '--split', '--test-command',
-                     '--update', '--yes'], done.stdout
+    assert usage == ['--all-projects', '--apply', '--help', '--include',
+                     '--move-tests', '--name', '--project', '--project-root',
+                     '--split', '--test-command', '--update', '--yes'], \
+        done.stdout
     sentences = re.sub(r'```.*?```', '', read(SKILL), flags=re.S)
     assert sentences.count('`') % 2 == 0
     runs = [span for span in re.findall(r'`([^`]*)`', sentences)

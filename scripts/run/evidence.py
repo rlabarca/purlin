@@ -47,6 +47,7 @@ if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
 from purlin import evidence as reader                           # noqa: E402
+from purlin import projects as projects_module                  # noqa: E402
 from purlin import specs as spec_reader                          # noqa: E402
 from purlin import states as states_module                      # noqa: E402
 
@@ -809,8 +810,8 @@ def commit_work(project_root, paths):
     features = _unique(_feature_of(path) for path in paths
                        if _feature_of(path))
     if (_git(project_root, ['add', '--all', '--'] + paths) is None
-            or _git(project_root, ['commit'] + work_message(features)
-                    + ['--'] + paths) is None):
+            or _git(project_root, ['commit'] + work_message(
+                features, project_root) + ['--'] + paths) is None):
         return head
     sha = (_git(project_root, ['rev-parse', 'HEAD']) or '').strip()
     changed = _git(project_root, ['show', '--no-renames', '--name-only',
@@ -823,12 +824,16 @@ def commit_work(project_root, paths):
     return sha
 
 
-def work_message(features):
+def work_message(features, project_root=None):
     """The `-m` arguments of the work commit: its subject, and a body
-    listing the features, one per line, where the subject counts them."""
+    listing the features, one per line, where the subject counts them. In
+    a child project the subject opens `<name>: ` (`projects.subject`)."""
+    def said(text):
+        return (projects_module.subject(project_root, text)
+                if project_root else text)
     if len(features) <= WORK_SUBJECT_NAMES:
-        return ['-m', WORK_SUBJECT % ', '.join(features)]
-    return ['-m', WORK_SUBJECT_COUNT % len(features),
+        return ['-m', said(WORK_SUBJECT % ', '.join(features))]
+    return ['-m', said(WORK_SUBJECT_COUNT % len(features)),
             '-m', '\n'.join(features)]
 
 
@@ -883,7 +888,9 @@ def commit_ci(project_root, head_sha, removed=()):
 
 
 def commit_paths(project_root, paths, message):
-    """Commit `paths` under the checkout's git identity. The line to print."""
+    """Commit `paths` under the checkout's git identity. The line to print.
+    In a child project `message` opens `<name>: ` (`projects.subject`)."""
+    message = projects_module.subject(project_root, message)
     paths = [path for path in paths if _known(project_root, path)]
     if not paths:
         return UNCHANGED

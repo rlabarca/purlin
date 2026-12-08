@@ -111,12 +111,13 @@ folder from the git top folder, and the placeholder `{project}`, the child's pat
 ]
 ```
 
-`files` and `report` stay relative to the child's folder. The first run suggests `cwd` when it
-finds the test setup at the top folder:
+`files` and `report` stay relative to the child's folder; the run hands them to the command
+named from `cwd`. The first run suggests `"cwd": "."` when it finds the test setup at the top
+folder:
 
 | Tool | What it finds at the top folder |
 |---|---|
-| pnpm, npm, yarn | a workspace `package.json` |
+| pnpm, npm, yarn | a `package.json` with `workspaces`, or `pnpm-workspace.yaml` |
 | pytest | `pytest.ini`, or `pyproject.toml` with `[tool.pytest]` |
 | dotnet | a `*.sln` |
 | Cargo | `Cargo.toml` with `[workspace]` |
@@ -268,14 +269,15 @@ project's own output last:
 
 ```text
 sub: met, 2 features run, 5 carried
-b: met, 0 features run, 14 carried
 a: not met, 3 features run, 8 carried
+b: met, 0 features run, 14 carried
 
-a RULE-2: rule to fix. tests/test_grip.py::test_close fails. Run purlin:build grip --project a.
+grip RULE-2: rule to fix. tests/test_grip.py::test_close fails. Run purlin:build grip --project a.
 ...
 ```
 
-Each project's full log is in its own `.purlin/runtime/run.log`.
+Each project's full output is in its own `.purlin/runtime/run.log`, and the run exits with
+the highest exit code of the projects'.
 
 **On another system**, a pipeline runs every project's proofs tagged for it:
 

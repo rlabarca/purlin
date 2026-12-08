@@ -2600,7 +2600,7 @@ def test_a_stale_version_and_a_page_not_shipped_are_restored_too(tmp_path,
     assert _ids(root) == []
 
 
-# purlin: update PROOF-233
+# purlin: update PROOF-238
 def test_a_name_and_runs_are_settings_the_update_keeps(tmp_path, capsys):
     root = _fresh(tmp_path)
     tests = _config(root)['tests']

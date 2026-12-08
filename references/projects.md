@@ -110,10 +110,13 @@ Two additions to a `tests` entry (`references/formats/marker_format.md`, "The `t
 - **`{project}`** in `run` becomes the child's path from the git top folder, for a workspace
   command such as `pnpm -w --filter ./{project} test`.
 
-`files` and `report` stay relative to the project folder. The first run suggests a `cwd` when
-it finds the test configuration at the git top folder: `pytest.ini`, a `pyproject.toml` with
-`[tool.pytest]`, a workspace `package.json`, a `*.sln`, a `Cargo.toml` with `[workspace]` or a
-`settings.gradle`.
+`files` and `report` stay relative to the project folder. The run hands `{files}` and
+`{report}` over named from `cwd`, `components/a/tests/test_a.py` for `tests/test_a.py`, and
+reads the report's names back the same way. A `cwd` that is no folder of the checkout leaves its
+suite out, and the run names it. The first run suggests `"cwd": "."` in a project below the git
+top folder when it finds a workspace test configuration there: `pytest.ini`, a `pyproject.toml`
+with `[tool.pytest`, a `package.json` with `workspaces`, a `*.sln`, a `Cargo.toml` with
+`[workspace]`, a `settings.gradle` or a `pnpm-workspace.yaml`.
 
 ## Scope across projects
 
@@ -137,14 +140,22 @@ Its evidence holds one part per direct child's folder and one for the root's own
 (`references/formats/evidence_format.md`, "The fingerprint"). A commit in a child puts only that
 child's part out of date, and the rule's cell reads `out of date in <name>`.
 
-- A clean part records the folder's git tree hash as its fingerprint, `tree:<sha>`. A part with
-  uncommitted changes is hashed file by file, which a `tree:` record never matches.
+- A clean part records the folder's git trees at `HEAD`, Purlin's records left out at any
+  depth, as `tree:<sha256>`, read with one `git ls-tree`. A part with uncommitted changes is
+  hashed file by file, which a `tree:` record never matches. The project's own part, `.`, is
+  hashed file by file.
 - A run that proves some parts sets `PURLIN_PARTS` to their folders, from the git top folder,
   separated by `:`. A test that reads it scans those folders only. A test that ignores it scans
   everything, which is still correct and slower.
 - `purlin:test --all` in a child proves the stale parts of the anchors it inherits: it runs the
-  root's suites in the root's `cwd`, with `PURLIN_PARTS` set to the child's folder, and writes
-  the root's evidence file for that anchor. The child's evidence commit carries that file.
+  root's suites in the root's `cwd`, only the test files carrying that anchor's markers, with
+  `PURLIN_PARTS` set to the part's folder, and writes the root's evidence file for that anchor,
+  the one part as it is now and every other as it was. It prints
+  `Ran the tests of <anchor>, an anchor of <parent>, over <folder>: passed.` The child's
+  evidence commit carries that file. It does so only where the root's section passes, was taken
+  with nothing uncommitted and over the spec and tests as they are now; otherwise it prints
+  `<anchor>, an anchor of <parent>, is out of date beyond this project. Run purlin:test --all in <parent>.`
+  and leaves it. An inherited anchor never changes the child's exit code.
 - A child's own test names no anchor of an ancestor. Its marker is a test comment to correct,
   as "Messages" gives.
 
@@ -224,17 +235,27 @@ key changed. Delete the file to have it rebuilt.
 each descendant, deepest first, then this project, each in its own folder with its own
 settings. With `--commit` each project gets its own commits.
 
-The output is one line per project, then the full output of any project with work left, then
-this project's own full output last:
+The output is one line per project below, `not met` where its status does not read
+`Tests: met`, then the full output of each project below that is not met or exited non-zero,
+then this project's own full output last:
 
 ```
 dashboard: met, 4 features run, 26 carried
 ```
 
-Each project's full log stays in its `.purlin/runtime/run.log`. `purlin:init --update
---all-projects` makes one commit per project. A run on another system takes it too:
+Each project's full output is added to its `.purlin/runtime/run.log`. The exit code is the
+highest of the runs'. Under `--all` a project below proves no part of an anchor it inherits:
+this project's own run proves every part. A run on another system takes it too:
 `scripts/run/purlin_run.py --ci --commit --all-projects` runs each project's `@env` proofs and
 commits each project's `ci/` evidence.
+
+`purlin:init --update --all-projects` prints `<name>: nothing pending, at <version>.` for a
+project below with nothing pending, and `<name>: <n> pending.` then that project's whole update
+for one with work pending, asking its questions as any update does, with one commit per project.
+
+`--project <name|path>` runs one command in the project below of that name or path instead:
+`purlin:test`, `purlin:audit`, `purlin:init --update` and `scripts/run/purlin_run.py --ci` take
+it. A name or path no project below has is refused with exit 2.
 
 ## Commits and tags in a child
 

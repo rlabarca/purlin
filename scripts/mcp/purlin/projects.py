@@ -27,6 +27,8 @@ The tree of projects:
 - `parent(root)`: the nearest folder above `root`, inside the same git top
   folder, holding `.purlin/config.json`.
 - `owner(path)`: the nearest project folder at or above a path.
+- `is_child(root)`: whether a project has a parent or a `name`, and
+  `subject(root, text)`, a commit subject opening `<name>: ` in a child.
 - `project_label(root)`: the config's `name`, else a manifest's name, else
   the path from the git top folder.
 - `prune_dirs(root)`: each descendant's folder relative to `root`, which a
@@ -266,6 +268,29 @@ def parent(root):
         if _holds_config(here):
             return here
     return None
+
+
+def is_child(root):
+    """True where `root` has a parent project or its config carries `name`."""
+    return parent(root) is not None or name_ok(_config_value(root, 'name'))
+
+
+def _config_value(root, key):
+    """`key` of `root`'s `.purlin/config.json`, or None."""
+    try:
+        path = os.path.join(root, *CONFIG.split('/'))
+        with open(path, encoding='utf-8') as handle:
+            config = json.load(handle)
+    except (IOError, OSError, ValueError):
+        return None
+    return config.get(key) if isinstance(config, dict) else None
+
+
+def subject(root, text):
+    """A commit subject Purlin writes in `root`: `text`, opening on
+    `<name>: ` in a child (`is_child`), as at the root elsewhere."""
+    return ('%s: %s' % (project_label(root), text) if is_child(root)
+            else text)
 
 
 def owner(path):

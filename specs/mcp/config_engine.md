@@ -8,8 +8,8 @@
 >   each time.
 > Scope: scripts/mcp/config_engine.py, scripts/mcp/purlin/project.py
 > Stack: python/stdlib, json
-> Highest-Rule: 23
-> Highest-Proof: 55
+> Highest-Rule: 24
+> Highest-Proof: 56
 
 ## Rules
 
@@ -22,6 +22,8 @@
 - RULE-22: `runs` is a whole number from 1 up, how many times an AI proof's test runs on each model; with no `runs` the settings name no number, and any other value is read as not set and named in one warning
 - RULE-21: The project root is `PURLIN_PROJECT_ROOT` when it names a folder that exists, else the nearest ancestor of the start folder holding `.purlin/`, else the working directory, and it comes with the name of how it was found, `env`, `climb` or `cwd`, so a guessed root is never handed back as found
 - RULE-23: `name` is a setting: a settings file holding a `name` of letters, digits, `.`, `_` and `-`, opening on a letter or a digit, is read with no warning, and one holding any other `name` is read with one warning naming what a name holds
+- RULE-24: A `tests` entry whose `cwd` is not a path from the git top folder, a value that is not a string, an empty one, an absolute path or one climbing out with `..`, is named in one warning `.purlin/config.json: setting not read. The cwd of the <suite> suite is not a path from the git top folder. Correct it in the file.`; `.` and `components/a` are read with none
+
 
 ## Proof
 
@@ -48,3 +50,4 @@
 - PROOF-18 (RULE-21): With `PURLIN_PROJECT_ROOT` unset and `.purlin/` markers in both `<tmp>/outer` and `<tmp>/outer/inner`, starting from `<tmp>/outer/inner/src` gives the nearest, `<tmp>/outer/inner`, and not `<tmp>/outer`
 - PROOF-30 (RULE-21): With `PURLIN_PROJECT_ROOT` unset, the working directory `<tmp>/work` and no marker in or above it or `<tmp>/bare`, starting from `<tmp>/bare` gives `<tmp>/work`, found by `cwd`; the root asked for alone is the same
 - PROOF-55 (RULE-23): A settings file holding `version`, `"name": "dashboard"` and `tests` is read with no warning; one holding `"name": "my app"` is read with exactly `.purlin/config.json: setting not read. name is not a name: it holds letters, digits, ., _ and -, opening on a letter or a digit. Correct it in the file.`
+- PROOF-56 (RULE-24): Settings whose `tests` entries named `unit` and `api` carry `"cwd": "/abs"` and `"cwd": "../up"` are read with exactly those two warnings, `unit` then `api`; entries with `"cwd": "."`, `"cwd": "components/a"` and no `cwd` are read with none

@@ -9,8 +9,9 @@ key in it and keeps every other key it held. A file that exists and cannot be
 read is never read as empty: both raise ConfigUnreadable with the sentence
 config_problem gives, so a save never overwrites a file a person can still fix.
 settings_warnings names every other key the file carries, in one line, a
-`runs` that is no number of runs in another, and a `name` that is no name in
-a third.
+`runs` that is no number of runs in another, a `name` that is no name in
+a third, and each `tests` entry whose `cwd` is no path from the git top
+folder in one more.
 """
 
 import json
@@ -36,6 +37,27 @@ SETTINGS_CORRECT = 'Correct it in the file.'
 NAME_NOT_READ = ('name is not a name: it holds letters, digits, ., _ and -, '
                  'opening on a letter or a digit.')
 _NAME_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]*$')
+CWD_NOT_READ = ('The cwd of the %s suite is not a path from the git top '
+                'folder.')
+
+
+def bad_cwds(config):
+    """The names of the `tests` entries whose `cwd` is no path from the git
+    top folder: not a string, empty, absolute, or climbing out with `..`."""
+    found = []
+    entries = (config or {}).get('tests')
+    for index, entry in enumerate(entries if isinstance(entries, list)
+                                  else ()):
+        if not isinstance(entry, dict) or 'cwd' not in entry:
+            continue
+        value = entry['cwd']
+        rel = value.strip().replace('\\', '/') \
+            if isinstance(value, str) else ''
+        if not rel or rel.startswith('/') or re.match(r'^[A-Za-z]:', rel) \
+                or '..' in rel.split('/'):
+            found.append(str(entry.get('name') or '').strip()
+                         or 'suite%d' % (index + 1))
+    return found
 
 
 def runs(config):
@@ -67,7 +89,9 @@ def settings_warnings(config):
     `runs`, joined `, ` in the file's order. The line ends on
     `purlin:init --update` where the upgrade takes out every key it names,
     else on removing it by hand. One more names a `runs` that `runs` does
-    not read, and one more a `name` that `name` does not read.
+    not read, one more a `name` that `name` does not read, and one per
+    `tests` entry whose `cwd` is no path from the git top folder
+    (`bad_cwds`).
     """
     config = config or {}
     from purlin import notices
@@ -87,6 +111,9 @@ def settings_warnings(config):
     if 'name' in config and name(config) is None:
         warnings.append(notices.line('setting_unread', SETTINGS_FILE,
                                      NAME_NOT_READ, SETTINGS_CORRECT))
+    for suite in bad_cwds(config):
+        warnings.append(notices.line('setting_unread', SETTINGS_FILE,
+                                     CWD_NOT_READ % suite, SETTINGS_CORRECT))
     return warnings
 
 

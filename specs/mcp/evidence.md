@@ -11,8 +11,8 @@
 >   system it runs on. The reader never writes.
 > Scope: scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/evidence.py
 > Stack: python/stdlib, hashlib, json, subprocess (list-only)
-> Highest-Rule: 42
-> Highest-Proof: 105
+> Highest-Rule: 46
+> Highest-Proof: 111
 
 ## Rules
 
@@ -42,6 +42,11 @@
 - RULE-40: A feature's `code` part leaves out the files in every descendant project's folder, so a commit there leaves it as it was; an anchor's `code` part covers every descendant's files too, less Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` at any depth
 - RULE-41: A `> Scope:` entry written from the git top folder, `/<path>`, adds the files there that lie in no project, or in this project's or an ancestor's own files, to the `code` part, so a commit changing one puts the feature's evidence out of date
 - RULE-42: An untracked file in a descendant project's folder is none of the parent's untracked files, and selects none of its features
+- RULE-43: In a project with children an anchor's fingerprint also holds `parts`: `.` for the project's own files, every tracked file but Purlin's records and the settings file outside the children's folders, and one part per direct child's folder, its own descendants included, keyed by its path from the project folder; its `code` is the sha256 over `<folder> <part>` for each part; a project with no project below holds no `parts`, and its anchors' `code` is taken as before
+- RULE-44: A child's part over a folder in which git sees no change outside Purlin's records reads `tree:` and a sha256 over the folder's git trees at HEAD, those records left out at any depth; a commit in that child changes that part and no other, and a commit writing only records in it changes none
+- RULE-45: A child's part over a folder in which git sees a change, staged or not, is hashed file by file from the working tree, a bare sha256, so it never equals a `tree:` part a section recorded
+- RULE-46: A section whose fingerprint differs from one taken now in children's parts alone is out of date in those children: the reader names each by its name, and the rule's passed cell reads `out of date` with the one reason `out of date in <name>`, `<name> and <name>` for two; where the project's own part `.` differs it reads `code changed since <sha7>` as before
+
 
 ## Proof
 
@@ -103,3 +108,9 @@
 - PROOF-103 (RULE-40): The root anchor's files hold `components/b/sub/src/gamma.py` and no file under a `.purlin/evidence/`; a commit changing `components/a/.purlin/evidence/local/alpha.json` leaves its `code` part as it was, and an edit to `components/a/src/alpha.py` changes it
 - PROOF-104 (RULE-41): `components/a`'s feature `alpha` is scoped to `src/alpha.py, /libs/common/**`; a commit changing `libs/common/util.py` at the top changes its `code` part
 - PROOF-105 (RULE-42): With a root feature scoped to `**/*.py`, an untracked `components/a/src/new.py` makes the root hold no untracked file and lists none for the feature, and an untracked `src/new.py` at the root is listed under its scope
+- PROOF-106 (RULE-43): At the root of a repository of four projects `security`'s fingerprint holds `parts` keyed `.`, `components/a` and `components/b`, and its `code` equals the sha256 over those three lines; a project of one folder with an anchor holds no `parts`, and its anchor's `code` equals `fingerprint.project_hash`
+- PROOF-107 (RULE-44): A commit changing `components/a/src/alpha.py` changes the part `components/a` and leaves `.` and `components/b` as they were; a commit adding `components/b/sub/.purlin/evidence/local/x.json` changes no part
+- PROOF-108 (RULE-44): The part `components/b` of a clean tree reads `tree:` and 64 hex characters, and a commit changing `components/b/sub/src/gamma.py` changes it
+- PROOF-109 (RULE-45): An uncommitted edit to `components/a/src/alpha.py` makes the part `components/a` a bare 64-character sha256; with the edit undone it equals the `tree:` part recorded before, and committing an edit gives a `tree:` part unlike the one recorded with the edit uncommitted
+- PROOF-110 (RULE-46): After `--all --test --commit` at the root, a commit in `components/a` makes the root's `security` RULE-1 passed cell read `out of date` with the reasons exactly `out of date in a`, and a commit in `components/b` as well makes it `out of date in a and b`
+- PROOF-111 (RULE-46): An edit committed to `src/integration.py` at the root makes the same cell read `out of date` with the reason `code changed since <sha7>`

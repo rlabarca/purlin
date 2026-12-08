@@ -270,6 +270,42 @@ def entries_for(frameworks):
 
 # The start of the pytest entry's command, and what it reads on Windows,
 # where the Python launcher is `py` and `python3` is often not on PATH.
+# A test configuration at a folder that runs every test below it from
+# there: a workspace. A project below such a folder runs its suites there.
+WORKSPACE_FILES = ('pytest.ini', 'settings.gradle', 'settings.gradle.kts',
+                   'pnpm-workspace.yaml')
+_WORKSPACE_LINES = (('pyproject.toml', r'^\[tool\.pytest'),
+                    ('Cargo.toml', r'^\[workspace\]'),
+                    ('package.json', r'"workspaces"\s*:'))
+
+
+def workspace_config(folder):
+    """True where `folder` holds a workspace test configuration: one of
+    `WORKSPACE_FILES`, a `pyproject.toml` with `[tool.pytest...]`, a
+    `Cargo.toml` with `[workspace]`, a `package.json` with `workspaces`, or
+    a `*.sln`."""
+    if any(os.path.isfile(os.path.join(folder, name))
+           for name in WORKSPACE_FILES):
+        return True
+    for name, pattern in _WORKSPACE_LINES:
+        if re.search(pattern, _read(folder, name) or '', re.M):
+            return True
+    try:
+        return any(name.endswith('.sln') for name in os.listdir(folder))
+    except OSError:
+        return False
+
+
+def workspace_cwd(project_root):
+    """`.`, the git top folder as a suite's `cwd`, where the project sits
+    below the top and the top holds a workspace test configuration; else
+    None."""
+    top = projects_module.toplevel(project_root)
+    if not top or not projects_module.git_prefix(project_root):
+        return None
+    return '.' if workspace_config(top) else None
+
+
 PYTHON_COMMAND = 'python3 -m pytest'
 WINDOWS_PYTHON_COMMAND = 'py -3 -m pytest'
 
@@ -279,15 +315,20 @@ def suggest(project_root, os_name=None):
     The entry of every framework detected, in registry order; empty where
     none is detected. `os_name` is `windows` for a Windows machine, and with
     none given it is read from this one: there the pytest entry's command
-    starts `py -3 -m pytest`.
+    starts `py -3 -m pytest`. Where the project sits below a git top folder
+    holding a workspace test configuration, each entry carries `cwd` `.`
+    (`workspace_cwd`).
     """
     windows = (os_name == 'windows' if os_name is not None
                else os.name == 'nt')
     entries = entries_for(detect_frameworks(project_root))
+    cwd = workspace_cwd(project_root)
     for entry in entries:
         if windows and entry['run'].startswith(PYTHON_COMMAND):
             entry['run'] = (WINDOWS_PYTHON_COMMAND
                             + entry['run'][len(PYTHON_COMMAND):])
+        if cwd is not None:
+            entry['cwd'] = cwd
     return entries
 
 
@@ -403,14 +444,16 @@ def leave_out(suite, slow, others=()):
         # `--deselect` leaves out every test whose id starts with the one it
         # is given, so a test whose id starts another test's would take that
         # one out with it.
-        taken = [_pytest_id(path, test) for path, test in others]
+        # Each id is named from the folder the command runs in.
+        lead = getattr(suite, 'lead', '') or ''
+        taken = [_pytest_id(lead + path, test) for path, test in others]
         held, started = [], []
         for path, test in slow:
-            name = _pytest_id(path, test)
+            name = _pytest_id(lead + path, test)
             shared = any(other.startswith(name) for other in taken)
             (started if shared else held).append((path, test))
-        option = ' '.join('--deselect %s' % shlex.quote(_pytest_id(path, test))
-                          for path, test in held)
+        option = ' '.join('--deselect %s' % shlex.quote(
+            _pytest_id(lead + path, test)) for path, test in held)
         return option, held, started
     if tool in ('vitest', 'jest'):
         # Both match a pattern against the full title, whatever the file,

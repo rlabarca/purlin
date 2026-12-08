@@ -1,4 +1,4 @@
-> Format-Version: 6
+> Format-Version: 7
 
 # Marker format
 
@@ -102,16 +102,25 @@ list with one entry per suite:
 | Field | Type | What it holds |
 |-------|------|---------------|
 | `name` | string | the suite's name, printed as `Running <name>: <the command as run>` |
-| `run` | string | the project's own command. It runs through bash from the project root |
-| `report` | string or null | where the report lands, relative to the project root; a folder is read file by file; `-` is the command's standard output; null for an `exit` suite |
+| `run` | string | the project's own command. It runs through bash from `cwd`, or from the project folder where the entry names none |
+| `report` | string or null | where the report lands, relative to the project folder; a folder is read file by file; `-` is the command's standard output; null for an `exit` suite |
 | `format` | string | `junit`, `trx`, `gotest` or `exit` |
-| `files` | list of strings | globs naming where this suite's test files live |
+| `files` | list of strings | globs naming where this suite's test files live, relative to the project folder |
+| `cwd` | string, optional | the folder the command runs in, a path from the git top folder, `.` for the top itself. For a project nested in a workspace whose test configuration sits at the top (`references/projects.md`) |
 
-`run` takes two optional placeholders:
+`run` takes three optional placeholders:
 
-- `{report}` becomes the `report` path.
+- `{report}` becomes the `report` path, named from the folder the command
+  runs in.
+- `{project}` becomes the project folder's path from the git top folder,
+  `.` at the top, for a workspace command such as
+  `pnpm -w --filter ./{project} test`.
 - `{files}` becomes the test files, each quoted, that carry the markers of
-  the proofs the run selected.
+  the proofs the run selected, each named from the folder the command runs
+  in: with `"cwd": "."` in the project `components/a`, `tests/test_a.py`
+  is handed over as `components/a/tests/test_a.py`. A report that names
+  its tests from that folder is read back the same way, so each result is
+  tied to the marker in the project's own file.
   - Every run gets the test files of the features it runs, and starts no
     suite that holds none of them. A run over every feature gets every
     marked file.
@@ -129,8 +138,13 @@ Purlin reads tests in are read: Python, JavaScript, TypeScript, C# and Go.
 A glob never reaches into the folder of a project nested below this one
 (`references/projects.md`): its test files are that project's own.
 
-An entry with no `run`, a `format` outside the four, or no `files` is left out,
-and the run says so in one line. With no entry left, the run runs nothing and
+An entry with no `run`, a `format` outside the four, no `files`, or a `cwd`
+that is no folder of the git checkout (an absolute path, one climbing out
+with `..`, or one naming nothing on the disk) is left out, and the run says
+so in one line: `purlin: the <suite> suite names the cwd "<value>", which is
+no folder of this git checkout. Fix the tests setting in .purlin/config.json,
+then run purlin:test.` The status warns of a `cwd` that is no path from the
+git top folder. With no entry left, the run runs nothing and
 suggests one for each test tool it recognises
 (`references/supported_frameworks.md`). Purlin writes reports under
 `.purlin/runtime/reports/`, which git ignores, and deletes a suite's report
@@ -300,7 +314,7 @@ exits 0; a wrong command line exits 2. Each entry is one comment:
 
 | Field | What it holds |
 |-------|---------------|
-| `file` | the file, relative to the project root, `/` separated |
+| `file` | the file, relative to the project folder, `/` separated |
 | `line` | the line number, from 1 |
 | `text` | the comment as written, leading whitespace aside |
 | `fix` | the marker it meant, or null where the comment cannot be read or its feature holds a character no spec's name may hold |

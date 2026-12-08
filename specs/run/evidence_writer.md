@@ -12,8 +12,8 @@
 >   files a run removes, the two commits, and the audit's entries.
 > Scope: scripts/run/evidence.py, references/formats/evidence_format.md, templates/gitignore.purlin
 > Stack: python/stdlib (json, subprocess, datetime, platform), git
-> Highest-Rule: 38
-> Highest-Proof: 110
+> Highest-Rule: 40
+> Highest-Proof: 114
 
 ## Rules
 
@@ -44,6 +44,9 @@
 - RULE-36: An AI proof's entry holds `models`, the runs of its test on each model, exactly as the run hands it over, whatever the entry reads, and `carried` where the run handed one; an entry that reads `not run` because no model passed holds both too, and no `reported`
 - RULE-37: A section carried forward marks each model under an entry's `models` as `carried`, naming the `commit`, `at`, `machine` and `email` of the section it was taken in, and a model that already holds `carried` keeps the one it holds
 - RULE-38: A run that sees the same runs on the same models, over the same fingerprint on the same machine, leaves the section as it was, though a model is marked `carried`, a run's case took another time or was read from another report file; a run whose `output` differs replaces the section, and so does a model the run took itself where the section on disk holds it as `carried`
+- RULE-39: In a child project, one with a parent project or whose settings carry `name`, every commit a run makes opens `<name>: `, its name: the work commit, the evidence commit and a `--ci` run's commit; at a root the subjects are as they were
+- RULE-40: An anchor's section in a project with children holds the fingerprint's `parts` as the run took them, `.` for the project's own files and one entry per direct child's folder, by its path from the project folder
+
 
 ## Proof
 
@@ -103,3 +106,7 @@
 - PROOF-108 (RULE-38): A section taken at `2026-09-01T00:00:00Z` holds `model-a` with one passing run whose case took 0.25 seconds, read from a report of 64 `a`s; a run on the same machine over the same fingerprint and commit hands in that model marked `carried`, its run's case at 0.75 seconds from a report of 64 `b`s; the file's section still reads `at` `2026-09-01T00:00:00Z`
 - PROOF-109 (RULE-38): The same section holds a run whose `output` is 64 `c`s, and the later run hands in that run with the `output` of 64 `e`s; the file's section reads `at` `2026-09-02T00:00:00Z` and that later `output`
 - PROOF-110 (RULE-38): The section on disk holds `model-a` marked `carried`, and the later run hands in the same model with the same run and no `carried`; the file's section reads `at` `2026-09-02T00:00:00Z`, and `model-a` holds no `carried`
+- PROOF-111 (RULE-39): In the child `components/a` named `a`, `--all --test --commit` after a change to `specs/core/alpha.md` makes the commits `a: purlin: specs, tests and settings for alpha` and `a: purlin: evidence at <sha7>`
+- PROOF-112 (RULE-39): A `--ci --commit` run in that child commits `a: purlin: evidence at <sha7>`, and the same runs at the root, after a change to `specs/flows/integration.md`, commit `purlin: specs, tests and settings for security, integration` and `purlin: evidence at <sha7>`, no name before them
+- PROOF-113 (RULE-39): A project at the top of its checkout whose settings carry `"name": "solo"` and no parent commits `solo: purlin: evidence at <sha7>`
+- PROOF-114 (RULE-40): After `--all --test` at the root of a repository of four projects, `security`'s section holds `fingerprint.parts` with the keys `.`, `components/a` and `components/b` and no other, each child's opening `tree:`, and `alpha`'s section in `components/a` holds no `parts`

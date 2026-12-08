@@ -158,6 +158,19 @@ prove, on whatever branch it runs. `--commit` makes one commit of the files
 under `.purlin/evidence/ci/`, under the git identity set in that checkout;
 nothing here pushes. The audit is not called there.
 
+**Projects below** (`references/projects.md`). `--project <name|path>`
+runs the command in the project below of that name or path, as if started
+there. `--all-projects` runs it in each project below, deepest first, each
+in its own process with its own commits, then here, and prints one line per
+project below (`project_line`), the whole output of each that is not met,
+then this project's own; its exit code is the highest. A suite's `cwd` is
+the folder its command runs in, a path from the git top folder; the paths
+it is handed and its report's names are then from that folder
+(`suite_folder`, `reports.from_folder`). In a child, `--test --all` also
+proves the parts over it of the anchors it inherits that its commits put
+out of date (`prove_inherited_parts`), and its evidence commit carries the
+evidence files it wrote for them.
+
 Under `--test` and `--audit` a proof the spec tags `@env` for another
 operating system reads `not run`, whatever its test did here. The run counts
 those proofs in one line per system and names `purlin:test` on that system.
@@ -244,7 +257,9 @@ USAGE = (
     '[--write-tests] [--arm-timeout SECONDS] [--project-root DIR]\n'
     '       purlin_run.py --feature NAME --audit --settle RULE-N '
     '[--settle RULE-N ...] [--sound PROOF-N ...] [--commit] [--write-tests] '
-    '[--arm-timeout SECONDS] [--project-root DIR]')
+    '[--arm-timeout SECONDS] [--project-root DIR]\n'
+    '       purlin_run.py (--project NAME|PATH | --all-projects) '
+    '<any form above>')
 
 # What the run says about the proofs tagged for an operating system it is
 # not on, one line per system, each in the words a person reads. A proof
@@ -394,6 +409,8 @@ class Args(object):
         self.write_tests = False
         self.arm_timeout = ARM_TIMEOUT_DEFAULT
         self.project_root = '.'
+        self.project = None         # `--project`: a project below, by name or path
+        self.all_projects = False   # `--all-projects`: every project below too
         self.help = False
         self.error = None
 
@@ -444,6 +461,14 @@ def parse_args(argv):
                 args.error = '--arm-timeout needs a whole number of seconds'
                 return args
             args.arm_timeout = int(value)
+        elif token == '--project':
+            index += 1
+            if index >= len(argv) or not argv[index].strip():
+                args.error = '--project needs a project\'s name or path'
+                return args
+            args.project = argv[index]
+        elif token == '--all-projects':
+            args.all_projects = True
         elif token == '--project-root':
             index += 1
             if index >= len(argv):
@@ -727,6 +752,20 @@ class SuiteRun(object):
                                 if entry not in named)
 
 
+def suite_folder(project_root, suite):
+    """`(folder, lead)`: where a suite's command runs, its `cwd` or the
+    project folder, and the project folder's path from there, `/`
+    separated and ending `/`, `''` where the two are one. `{files}` and
+    `{report}` are handed over from that folder, each path being `lead`
+    and its path from the project folder."""
+    return (getattr(suite, 'cwd', None) or project_root,
+            getattr(suite, 'lead', '') or '')
+
+
+def _led(lead, paths):
+    return [lead + path for path in paths] if lead else list(paths)
+
+
 def run_suite(project_root, suite, files, log, timeout=ARM_TIMEOUT_DEFAULT,
               marked=None, action='test', option='', held=(), keep=False,
               environment=None, own_group=False):
@@ -750,6 +789,7 @@ def run_suite(project_root, suite, files, log, timeout=ARM_TIMEOUT_DEFAULT,
     done = SuiteRun(suite)
     mark = len(log)
     environment = arm_environment(environment)
+    folder, lead = suite_folder(project_root, suite)
     if suite.format == 'exit':
         paths = [path for path in list(files) or sorted(
             markers_module.test_files(project_root, [suite]))
@@ -758,9 +798,9 @@ def run_suite(project_root, suite, files, log, timeout=ARM_TIMEOUT_DEFAULT,
         ran = []
         for path in paths:
             command = [bash_command(), '-c',
-                       reports_module.command_for(suite, [path])]
+                       reports_module.command_for(suite, _led(lead, [path]))]
             ran.append(command)
-            code = _run(command, project_root, log, timeout, environment,
+            code = _run(command, folder, log, timeout, environment,
                         own_group=own_group)
             if code == TIMED_OUT:
                 done.failures.append(notices.line(
@@ -777,9 +817,9 @@ def run_suite(project_root, suite, files, log, timeout=ARM_TIMEOUT_DEFAULT,
 
     report = suite.report_path()
     reports_module.clear_report(project_root, report)
-    command = [bash_command(), '-c',
-               reports_module.command_for(suite, files, report, option)]
-    code, stdout = _run(command, project_root, log, timeout, environment,
+    command = [bash_command(), '-c', suite_command(suite, files, option,
+                                                   lead)]
+    code, stdout = _run(command, folder, log, timeout, environment,
                         keep_stdout=True, own_group=own_group)
     done.keep_log(log[mark:], [command])
     if code == TIMED_OUT:
@@ -793,6 +833,9 @@ def run_suite(project_root, suite, files, log, timeout=ARM_TIMEOUT_DEFAULT,
         done.failed_tests = False
     cases, problem = reports_module.read_report(suite.format, project_root,
                                                 report, stdout)
+    if lead:
+        # The report names each test from the folder the command ran in.
+        cases = reports_module.from_folder(cases, lead)
     if problem:
         # Loud failure A: the suite ran and there is no report to read. A
         # suite that exits non-zero over a report it wrote has only failing
@@ -815,9 +858,16 @@ def run_suite(project_root, suite, files, log, timeout=ARM_TIMEOUT_DEFAULT,
     return done
 
 
-def suite_command(suite, files, option=''):
-    """The command `run_suite` starts a report suite with, as text."""
-    return reports_module.command_for(suite, files, suite.report_path(),
+def suite_command(suite, files, option='', lead=None):
+    """The command `run_suite` starts a report suite with, as text: `files`
+    and the report from the folder it runs in, `lead` being the project
+    folder's path from there, the suite's own where none is given
+    (`suite_folder`)."""
+    lead = (getattr(suite, 'lead', '') or '') if lead is None else lead
+    report = suite.report_path()
+    if lead and report and report != '-':
+        report = lead + report
+    return reports_module.command_for(suite, _led(lead, files), report,
                                       option)
 
 
@@ -1871,7 +1921,8 @@ def main(argv=None):
     # UTF-8 so the table's glyphs survive a cp1252 console, line buffering
     # so a pipeline's log shows where a long run got to.
     console_module.force_utf8_stdio(line_buffering=True)
-    args = parse_args(list(sys.argv[1:] if argv is None else argv))
+    argv = list(sys.argv[1:] if argv is None else argv)
+    args = parse_args(argv)
     if args.help:
         print(USAGE)
         return 0
@@ -1888,6 +1939,18 @@ def main(argv=None):
         print('purlin: %s is not a directory.' % args.project_root,
               file=sys.stderr)
         return 2
+    if args.project:
+        # `--project`: the run is the one this command line asks for, in
+        # the project below of that name or path.
+        try:
+            project_root = projects_module.named_project(project_root,
+                                                         args.project)
+        except projects_module.RouteError as error:
+            print(str(error), file=sys.stderr)
+            return 2
+        return main(project_argv(argv, project_root))
+    if args.all_projects:
+        return all_projects(project_root, argv)
 
     stopped = settings_stop(project_root)
     if stopped:
@@ -2216,6 +2279,12 @@ def main(argv=None):
         # A run that carried every feature and found each section already
         # recorded on this commit wrote no file.
         print(evidence_writer.written_line(written))
+    if args.action == 'test' and args.all \
+            and not os.environ.get(ALL_PROJECTS_ENV):
+        # A run over every feature in a child proves the parts of the
+        # anchors it inherits that its own commits put out of date.
+        carried = carried + prove_inherited_parts(
+            project_root, os_name, work or started, log, args.arm_timeout)
     if args.action == 'test' and args.all:
         # A run over every feature has just run every anchor's tests: the
         # spot tests read again each rule of an anchor audited before.
@@ -2241,6 +2310,276 @@ def main(argv=None):
     print('')
     print(status_module.sync_status(project_root))
     return exit_code
+
+
+# ---------------------------------------------------------------------------
+# Projects below: --project and --all-projects
+# ---------------------------------------------------------------------------
+
+# What a run over every project sets for each run below it that a run over
+# every feature of the project above will follow: that run proves every
+# part of its anchors, so the one below proves none of them.
+ALL_PROJECTS_ENV = 'PURLIN_ALL_PROJECTS'
+
+# One line per project below, after `--all-projects` ran each: its name,
+# `met` or `not met`, how many features it ran and how many it carried.
+PROJECT_LINE = '%s: %s, %s run, %d carried'
+
+# The `Ran` line a run prints, read back for that count.
+_RAN_RE = None
+
+
+def project_argv(argv, folder):
+    """`argv` for a run in the project `folder`: `--project`,
+    `--all-projects` and `--project-root` taken out, `--project-root
+    folder` put in."""
+    out = []
+    index = 0
+    while index < len(argv):
+        token = argv[index]
+        if token in ('--project', '--project-root'):
+            index += 2
+            continue
+        if token != '--all-projects':
+            out.append(token)
+        index += 1
+    return out + ['--project-root', folder]
+
+
+def run_counts(text):
+    """`(features run, carried)` from a run's output: what its `Ran` line
+    says, `(0, 0)` where it printed none."""
+    import re
+    global _RAN_RE
+    if _RAN_RE is None:
+        _RAN_RE = re.compile(r'^Ran .* on (\d+) features?'
+                             r'(?:\.| and carried (\d+) forward\.)', re.M)
+    found = _RAN_RE.search(text or '')
+    if not found:
+        return 0, 0
+    return int(found.group(1)), int(found.group(2) or 0)
+
+
+def tests_met(text):
+    """True where a run's output ends on the status line `Tests: met`."""
+    from purlin import summary as summary_module
+    lines = [line.strip() for line in (text or '').splitlines()]
+    met = summary_module.TESTS_LINE % 'met'
+    return met in lines
+
+
+def project_line(name, text):
+    """`<name>: met, <n> features run, <m> carried` for one project's run."""
+    ran, carried = run_counts(text)
+    return PROJECT_LINE % (name, 'met' if tests_met(text) else 'not met',
+                           '1 feature' if ran == 1 else '%d features' % ran,
+                           carried)
+
+
+def keep_project_log(folder, text, started):
+    """A project's whole output, added to its `.purlin/runtime/run.log`
+    after what the run wrote there, or in place of a log an earlier run
+    left."""
+    path = os.path.join(folder, LOG_PATH)
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        fresh = os.path.isfile(path) and os.path.getmtime(path) >= started
+        with open(path, 'a' if fresh else 'w', encoding='utf-8') as handle:
+            handle.write(text if text.endswith('\n') else text + '\n')
+    except (IOError, OSError):
+        pass
+
+
+def all_projects(project_root, argv):
+    """`--all-projects`: the run this command line asks for, in each
+    project below `project_root`, deepest first, then in `project_root`.
+    The exit code is the highest of the runs'.
+
+    Each project below runs in its own process, with its own settings and,
+    under `--commit`, its own commits; its whole output goes to its
+    `.purlin/runtime/run.log`. Then one line per project
+    (`project_line`), then the whole output of each that is not met or
+    exited non-zero, then this project's own run as it prints.
+    """
+    import time
+    below = sorted(projects_module.descendants(project_root),
+                   key=lambda folder: (-folder.count(os.sep), folder))
+    environment = dict(os.environ)
+    if '--all' in argv or '--clean' in argv:
+        environment[ALL_PROJECTS_ENV] = '1'
+    worst = 0
+    lines, shown = [], []
+    for folder in below:
+        started = time.time()
+        done = subprocess.run(
+            [sys.executable, os.path.abspath(__file__)]
+            + project_argv(argv, folder), cwd=folder,
+            stdin=subprocess.DEVNULL, capture_output=True, text=True,
+            encoding='utf-8', errors='replace', env=environment)
+        text = (done.stdout or '') + (done.stderr or '')
+        keep_project_log(folder, text, started)
+        name = projects_module.project_label(folder)
+        lines.append(project_line(name, text))
+        if done.returncode or not tests_met(text):
+            shown.append(text.rstrip('\n'))
+        worst = max(worst, done.returncode)
+    for line in lines:
+        print(line)
+    for text in shown:
+        print('')
+        print(text)
+    if lines:
+        print('')
+    sys.stdout.flush()
+    return max(worst, main(project_argv(argv, project_root)))
+
+
+# ---------------------------------------------------------------------------
+# The anchors a child inherits: the parts its commits put out of date
+# ---------------------------------------------------------------------------
+
+# What a child's run over every feature says of each anchor of a project
+# above it whose part over the child it proved: the anchor, where it is,
+# the part's folder from the git top and the result.
+PROVED_PART = 'Ran the tests of %s, an anchor of %s, over %s: %s.'
+# An anchor above whose part over this child is out of date and that this
+# run cannot prove alone: its results there are not all passes, or its
+# spec or tests changed since.
+PART_NEEDS_RUN = ('%s, an anchor of %s, is out of date beyond this project. '
+                  'Run purlin:test --all in %s.')
+
+
+def _part_of(ancestor, project_root):
+    """The direct child of `ancestor` at or above `project_root`, as its
+    path from `ancestor`, `/` separated."""
+    rel = os.path.relpath(os.path.realpath(project_root),
+                          os.path.realpath(ancestor)).replace(os.sep, '/')
+    base = os.path.realpath(ancestor)
+    for child in projects_module.children(ancestor):
+        mine = os.path.relpath(os.path.realpath(child),
+                               base).replace(os.sep, '/')
+        if rel == mine or rel.startswith(mine + '/'):
+            return mine
+    return None
+
+
+def prove_inherited_parts(project_root, os_name, commit, log,
+                          timeout=ARM_TIMEOUT_DEFAULT):
+    """Prove the parts over this project of the anchors it inherits that
+    are out of date. The evidence files written, as paths from
+    `project_root`, for the run's evidence commit.
+
+    For each project above, each of its anchors whose code is split in
+    parts (`fingerprint.anchor_parts`) and whose `local` section for this
+    system holds another part for the folder of its child this project
+    lies in: where that section passes, was taken with nothing
+    uncommitted, and its spec and tests are as they are now, the anchor's
+    tests run once, from the project above with its own suites and their
+    `cwd`, with `PURLIN_PARTS` the folder from the git top. The section is
+    written again with that one part as it is now and the results of the
+    run. Any other such anchor is named with the run it needs.
+    """
+    written = []
+    for ancestor in projects_module.ancestors(project_root):
+        key = _part_of(ancestor, project_root)
+        if key is None:
+            continue
+        features = specs_module.scan_specs(ancestor)
+        anchors = sorted(name for name, info in features.items()
+                         if info.get('is_anchor'))
+        if not anchors:
+            continue
+        cache = {}
+        parts = fingerprint_module.anchor_parts(ancestor, cache)
+        if not parts or key not in parts:
+            continue
+        index = fingerprint_module.marker_index(ancestor)
+        place = projects_module.place(ancestor)
+        due = []
+        for name in anchors:
+            section = ((evidence_reader.load(ancestor, name)['files']
+                        .get('local') or {}).get('platforms') or {}).get(
+                os_name)
+            stored = section.get('fingerprint') if isinstance(
+                section, dict) else None
+            if not isinstance(stored, dict) or not isinstance(
+                    stored.get('parts'), dict) \
+                    or stored['parts'].get(key) == parts[key]:
+                continue
+            now = fingerprint_module.fingerprint(ancestor, name, features,
+                                                 index, cache)
+            if stored.get('spec') != now['spec'] \
+                    or stored.get('tests') != now['tests'] \
+                    or section.get('dirty') is True \
+                    or not fingerprint_module._all_pass(section, os_name):
+                print(PART_NEEDS_RUN % (name, place, place))
+                continue
+            due.append((name, stored))
+        if due:
+            written += _prove_part(project_root, ancestor, features, due,
+                                   key, parts[key], os_name, commit, log,
+                                   timeout)
+    return written
+
+
+def _prove_part(project_root, ancestor, features, due, key, part, os_name,
+                commit, log, timeout):
+    """Run the tests of the anchors `due`, `[(name, stored fingerprint)]`,
+    of the project `ancestor` over its part `key`, and write each one's
+    section with that part as `part`. The files written, as paths from
+    `project_root`."""
+    suites = markers_module.read_suites(ancestor)[0]
+    scan = markers_module.scan(ancestor, suites)
+    names = [name for name, _stored in due]
+    folder = projects_module.git_prefix(ancestor) + key
+    environment = {'PURLIN_PARTS': folder}
+    runs = []
+    for suite in suites:
+        files = marked_files(scan, suite, names)
+        if not files:
+            continue
+        print(running_line(ancestor, suite, files), flush=True)
+        done = run_suite(ancestor, suite, files, log, timeout, scan,
+                         environment=environment)
+        runs.append(done)
+        if done.failures or done.failed_tests:
+            print_arm_output(suite.name, done.output)
+    index = marker_results(scan, suites, runs)
+    dirty = working_tree_dirty(ancestor)
+    runner = runner_name(ancestor)
+    machine = evidence_writer.local_machine()
+    place = projects_module.place(ancestor)
+    written = []
+    for name, stored in due:
+        info = features.get(name) or {}
+        entries = {}
+        for marker_id in sorted(info.get('proofs') or {}):
+            found = index.get((name, marker_id), [])
+            if found:
+                entries[marker_id] = found
+        made = dict(stored)
+        made['parts'] = dict(stored['parts'])
+        made['parts'][key] = part
+        made['code'] = fingerprint_module.parts_hash(made['parts'])
+        section = evidence_writer.build_section(
+            info, entries, os_name, commit, dirty, runner, made,
+            machine=machine)
+        path = evidence_writer.write_section(ancestor, 'local', name, info,
+                                             os_name, section)
+        rules = section.get('rules') or {}
+        word = ('passed' if rules and all(
+            states_passes(value) for value in rules.values()) else 'failed')
+        print(PROVED_PART % (name, place, folder, word))
+        written.append(os.path.relpath(
+            os.path.join(os.path.realpath(ancestor), *path.split('/')),
+            os.path.realpath(project_root)).replace(os.sep, '/'))
+    return written
+
+
+def states_passes(word):
+    """True for a rule's word in a section that is a pass."""
+    from purlin import states as states_module
+    return states_module.passes(word) or word == 'checked at sign-off'
 
 
 def nothing_to_check(entry):

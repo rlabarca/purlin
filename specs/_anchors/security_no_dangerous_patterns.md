@@ -5,7 +5,7 @@
 >   the form each language `scripts/` holds, Python, shell and JavaScript, spells them,
 >   plus the argv hardening that keeps a repository-supplied string out of git's option
 >   position. Its tests read every file under `scripts/`, where all of Purlin's executable
->   code lives.
+>   code lives, or, where a run sets `PURLIN_PARTS`, those in the folders it names.
 > Highest-Rule: 9
 > Highest-Proof: 94
 

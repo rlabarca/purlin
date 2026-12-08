@@ -4,6 +4,7 @@
     scaffold.py [--project-root DIR] [--yes]
     scaffold.py --update [--yes | --apply ID[,ID...]]
         [--test-command TOOL=COMMAND ...] [--project-root DIR]
+        [--project NAME|PATH] [--all-projects]
     scaffold.py --split FOLDER [--apply] [--include SPEC ...]
         [--move-tests GLOB ...] [--name NAME] [--project-root DIR]
 
@@ -331,6 +332,9 @@ def parse_args(argv):
                         const=_SPLIT_APPLY)
     parser.add_argument('--test-command', action='append', default=[],
                         metavar='TOOL=COMMAND')
+    # The projects below that `--update` reaches (`references/projects.md`).
+    parser.add_argument('--project', metavar='NAME|PATH')
+    parser.add_argument('--all-projects', action='store_true')
     # The flags `--split` takes; scripts/init/split.py reads them.
     parser.add_argument('--split', metavar='FOLDER')
     parser.add_argument('--include', action='append', default=[],
@@ -347,6 +351,8 @@ def parse_args(argv):
                      '--split')
     if args.split and args.update:
         parser.error('--split and --update are not taken together')
+    if (args.project or args.all_projects) and not args.update:
+        parser.error('--project and --all-projects are taken with --update')
     return args
 
 
@@ -384,6 +390,10 @@ def delegate_update(args):
         handed += ['--apply', args.apply]
     for command in args.test_command:
         handed += ['--test-command', command]
+    if args.project:
+        handed += ['--project', args.project]
+    if args.all_projects:
+        handed.append('--all-projects')
     return update.main(handed)
 
 

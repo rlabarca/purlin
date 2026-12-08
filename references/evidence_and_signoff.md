@@ -139,7 +139,10 @@ sources.
 `> Scope:` covers and the tests, is the one taken now. A pass that is not current makes the passed
 cell read `out of date`, naming what changed, and the next run clears it. An anchor's code is
 every file of the project but Purlin's own records under `.purlin/evidence/`, so any other change
-to the project makes its results out of date. Changing a test command in `.purlin/config.json`
+to the project makes its results out of date. In a project with children an anchor's code is
+taken part by part, one part per child's folder: a commit in one child makes the cell read
+`out of date in <name>`, and that child's `purlin:test --all` proves its part again
+(`references/projects.md`, "Anchors across projects"). Changing a test command in `.purlin/config.json`
 ends the results, as changing the code does. Changing `version` alone does not.
 
 **For a sign-off**, a result counts only when it is recorded on this exact version of the code:

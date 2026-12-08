@@ -485,7 +485,8 @@ def _read_evidence(project_root, features, warnings):
         if any(loaded['files'].values()):
             now = fingerprint_module.fingerprint(project_root, name, features,
                                                  markers)
-            sections = evidence_module.checked_sections(loaded, now)
+            sections = evidence_module.checked_sections(loaded, now,
+                                                        project_root)
             code = now['code']
         newest = None
         for entry in sections:

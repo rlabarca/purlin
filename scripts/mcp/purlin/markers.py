@@ -185,14 +185,20 @@ class FileMarkers(object):
 class Suite(object):
     """One entry of the `tests` setting."""
 
-    __slots__ = ('name', 'run', 'report', 'format', 'files')
+    __slots__ = ('name', 'run', 'report', 'format', 'files', 'cwd', 'lead')
 
-    def __init__(self, name, run, report, fmt, files):
+    def __init__(self, name, run, report, fmt, files, cwd=None, lead=''):
         self.name = name
         self.run = run
         self.report = report
         self.format = fmt
         self.files = list(files)
+        # The folder the command runs in, absolute, or None for the
+        # project folder; and the project folder's path from there, `/`
+        # separated and ending `/`, `''` where the two are one. A path
+        # handed to the command is `lead` and its path from the project.
+        self.cwd = cwd
+        self.lead = lead
 
     def report_path(self):
         """Where this suite's report lands, `-` for standard output, or None.
@@ -225,12 +231,48 @@ def load_config(project_root):
     return data if isinstance(data, dict) else {}
 
 
+# A `cwd` a suite names that is no folder of the checkout.
+BAD_CWD = ('the %s suite names the cwd "%s", which is no folder of this git '
+           'checkout')
+
+
+def suite_cwd(project_root, value):
+    """`(folder, problem)` for an entry's `cwd`: the absolute folder a path
+    off the git top folder names, `.` for the top itself, and None where
+    the entry names none; `problem` is True where the value is no path of a
+    folder inside the checkout. Outside a checkout the project folder
+    stands for the top."""
+    if value is None:
+        return None, False
+    if not isinstance(value, str) or not value.strip():
+        return None, True
+    rel = value.strip().replace('\\', '/')
+    if rel.startswith('/') or re.match(r'^[A-Za-z]:', rel):
+        return None, True
+    top = projects_module.toplevel(project_root) or os.path.abspath(
+        project_root)
+    parts = [part for part in rel.split('/') if part not in ('', '.')]
+    if '..' in parts:
+        return None, True
+    folder = os.path.join(top, *parts) if parts else top
+    return (folder, False) if os.path.isdir(folder) else (None, True)
+
+
+def project_path(project_root):
+    """The project folder's path from the git top folder, `.` at the top:
+    what `{project}` in a suite's `run` becomes."""
+    return projects_module.git_prefix(project_root).rstrip('/') or '.'
+
+
 def read_suites(project_root, config=None):
     """`(suites, problems)` from the `tests` setting.
 
     An entry that is not an object, names no `run`, names a format outside
-    the four, or names no `files` is left out, and `problems` says why in one
-    line each. A project with no `tests` setting has no suites.
+    the four, names no `files`, or names a `cwd` that is no folder of the
+    checkout (`suite_cwd`) is left out, and `problems` says why in one line
+    each. A project with no `tests` setting has no suites. `{project}` in
+    `run` becomes the project's path from the git top folder
+    (`project_path`).
     """
     config = load_config(project_root) if config is None else config
     raw = config.get('tests')
@@ -265,11 +307,24 @@ def read_suites(project_root, config=None):
             problems.append('%s is named twice; the second is left out'
                             % label)
             continue
+        cwd, bad = suite_cwd(project_root, entry.get('cwd'))
+        if bad:
+            problems.append(BAD_CWD % (name, entry.get('cwd')))
+            continue
         names.add(name)
         report = entry.get('report')
-        suites.append(Suite(name, run.strip(), report if isinstance(
+        run = run.strip()
+        if '{project}' in run:
+            run = run.replace('{project}', project_path(project_root))
+        lead = ''
+        if cwd is not None:
+            lead = os.path.relpath(os.path.realpath(project_root),
+                                   os.path.realpath(cwd)).replace(os.sep, '/')
+            lead = '' if lead == '.' else lead + '/'
+        suites.append(Suite(name, run, report if isinstance(
             report, str) and report.strip() else None, fmt,
-            [f for f in files if isinstance(f, str) and f.strip()]))
+            [f for f in files if isinstance(f, str) and f.strip()], cwd,
+            lead))
     return suites, problems
 
 

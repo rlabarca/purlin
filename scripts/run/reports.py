@@ -446,6 +446,32 @@ def command_for(suite, files, report=None, option=''):
     return ' '.join(text.split()) if '\n' not in text else text
 
 
+def from_folder(cases, lead):
+    """`cases`, each read from a report a command wrote in another folder
+    than the project's, its file and its class named from the project
+    folder. `lead` is the project folder's path from that folder, `/`
+    separated and ending `/`: a path starting with it loses it, and a
+    dotted class starting with it, its `/` read as `.`, loses that.
+    A path that does not start with it is left as it was."""
+    if not lead:
+        return cases
+    dotted = lead.replace('/', '.')
+    for case in cases:
+        if case.file:
+            path = str(case.file).replace('\\', '/')
+            while path.startswith('./'):
+                path = path[2:]
+            if path.startswith(lead):
+                case.file = path[len(lead):]
+        name = case.classname or ''
+        if _PATHLIKE.search(name) and name.replace('\\', '/').startswith(
+                lead):
+            case.classname = name.replace('\\', '/')[len(lead):]
+        elif name.startswith(dotted):
+            case.classname = name[len(dotted):]
+    return cases
+
+
 def clear_report(project_root, report):
     """Delete a report before its suite runs, so an old one is never read."""
     if not report or report == '-':
