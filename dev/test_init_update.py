@@ -2600,6 +2600,23 @@ def test_a_stale_version_and_a_page_not_shipped_are_restored_too(tmp_path,
     assert _ids(root) == []
 
 
+# purlin: update PROOF-233
+def test_a_name_and_runs_are_settings_the_update_keeps(tmp_path, capsys):
+    root = _fresh(tmp_path)
+    tests = _config(root)['tests']
+    _set_config(root, name='dashboard', runs=3)
+    assert 'config' not in _ids(root)
+    _set_config(root, version='0.0.1')
+    assert 'config' in _ids(root)
+    _git(root, 'add', SETTINGS)
+    _git(root, 'commit', '-qm', 'a named project at an older stamp')
+    _apply(root)
+    capsys.readouterr()
+    assert _config(root) == {'version': VERSION, 'name': 'dashboard',
+                             'tests': tests, 'runs': 3}
+    assert _ids(root) == []
+
+
 # purlin: update PROOF-227
 def test_settings_with_no_tests_setting_make_it_a_project_0_9_5_set_up(
         tmp_path, capsys):
