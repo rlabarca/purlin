@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """purlin:init: one question, then every file a project needs.
 
-    scaffold.py [--project-root DIR] [--yes]
+    scaffold.py [--project-root DIR] [--project NAME|PATH] [--yes]
     scaffold.py --update [--yes | --apply ID[,ID...]]
         [--test-command TOOL=COMMAND ...] [--project-root DIR]
         [--project NAME|PATH] [--all-projects]
     scaffold.py --split FOLDER [--apply] [--include SPEC ...]
         [--move-tests GLOB ...] [--name NAME] [--project-root DIR]
 
+`--project` sets up one folder of the checkout from a session above it,
+as `--project-root <that folder>` would: a project's name below the
+project root first, else a folder's path from it. One folder per run.
 `--split` makes a folder of the project into a project of its own; it
 belongs to scripts/init/split.py, and references/projects.md, "Splitting a
 project", says what it does.
@@ -33,8 +36,8 @@ Both ways of loading Purlin work, and neither is written into a project: this
 checkout under `--plugin-dir`, and the marketplace copy under the plugin cache.
 
 Exit codes: 0 the project is set up, 1 the settings file cannot be read, 2
-the invocation was wrong, the directory is not a git repository, or the
-project root does not exist.
+the invocation was wrong, the directory is not a git repository, the
+project root does not exist, or `--project` names no folder of the checkout.
 """
 
 import argparse
@@ -60,6 +63,10 @@ EXIT_BAD_INVOCATION = 2
 
 NOT_A_REPOSITORY = ('This is not a git repository. Run git init, then '
                     'purlin:init.')
+# A `--project` that names no folder of this checkout.
+NO_FOLDER = ('%s: no folder to set up. No folder in this git checkout has '
+             'that path and no project below this one has that name. Run '
+             'purlin:init --project with a folder of this checkout.')
 
 # Setup asks whether it may commit its own files, and commits only those.
 COMMIT_QUESTION = 'Commit the files setup wrote?'
@@ -385,7 +392,8 @@ def parse_args(argv):
                         const=_SPLIT_APPLY)
     parser.add_argument('--test-command', action='append', default=[],
                         metavar='TOOL=COMMAND')
-    # The projects below that `--update` reaches (`references/projects.md`).
+    # The project below that setup or `--update` reaches, and the ones
+    # `--update` alone reaches (`references/projects.md`).
     parser.add_argument('--project', metavar='NAME|PATH')
     parser.add_argument('--all-projects', action='store_true')
     # The flags `--split` takes; scripts/init/split.py reads them.
@@ -404,8 +412,10 @@ def parse_args(argv):
                      '--split')
     if args.split and args.update:
         parser.error('--split and --update are not taken together')
-    if (args.project or args.all_projects) and not args.update:
-        parser.error('--project and --all-projects are taken with --update')
+    if args.all_projects and not args.update:
+        parser.error('--all-projects is taken with --update')
+    if args.project and args.split:
+        parser.error('--project and --split are not taken together')
     return args
 
 
@@ -463,6 +473,25 @@ def _existing_config(root):
         return json.load(handle)
 
 
+def project_folder(root, wanted):
+    """The folder `--project` names from `root`: a project below `root` by
+    its name or path (`projects.named_project`), else the folder at that
+    path from `root`, when it is in the same git checkout; None otherwise."""
+    try:
+        return projects_module.named_project(root, wanted)
+    except projects_module.RouteError:
+        pass
+    folder = os.path.normpath(os.path.join(root, wanted))
+    if not os.path.isdir(folder) or not is_repository(folder):
+        return None
+    top = projects_module.toplevel(root)
+    if top is None or (os.path.normcase(os.path.realpath(
+            projects_module.toplevel(folder) or '')) !=
+            os.path.normcase(os.path.realpath(top))):
+        return None
+    return folder
+
+
 def main(argv=None):
     console_module.force_utf8_stdio()
     args = parse_args(list(sys.argv[1:] if argv is None else argv))
@@ -479,6 +508,13 @@ def main(argv=None):
     if not is_repository(root):
         print(NOT_A_REPOSITORY, file=sys.stderr)
         return EXIT_BAD_INVOCATION
+
+    if args.project:
+        folder = project_folder(root, args.project)
+        if folder is None:
+            print(NO_FOLDER % args.project, file=sys.stderr)
+            return EXIT_BAD_INVOCATION
+        root = folder
 
     # A settings file that cannot be read stops setup before anything is
     # asked or written: rewriting it would lose every setting it holds.

@@ -32,7 +32,7 @@ the script with its input empty, `< /dev/null`, so the question takes its defaul
 
 | Flag | What it does |
 |------|--------------|
-| `--project-root <dir>` | The project folder to set up |
+| `--project-root <dir>`, `--project <name\|path>` | The project folder to set up |
 | `--yes` | Commits setup's files that are not committed yet, without asking |
 | `--update` | Brings a project Purlin 0.9.5 set up to the installed version, and restores a file setup writes to any other project that lacks one. See below |
 | `--split <folder>` | Makes the folder a project of its own. **Stop and ask** before `--apply` |

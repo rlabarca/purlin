@@ -9,8 +9,8 @@
 >   runs its tests, commits the evidence and signs it off.
 > Scope: scripts/init/scaffold.py, templates/config.json, templates/gitignore.purlin, templates/evidence-readme.md
 > Stack: python3 (stdlib only, 3.9 floor)
-> Highest-Rule: 87
-> Highest-Proof: 182
+> Highest-Rule: 89
+> Highest-Proof: 188
 
 ## Rules
 
@@ -28,10 +28,12 @@
 - RULE-70: The commit carries only setup's own files that git does not ignore and does not hold as they stand, whether this run wrote them or an earlier one did: a file the project had already staged stays staged and out of it
 - RULE-82: Each refusal of setup names what is wrong and what fixes it, and writes nothing more: a folder that is not a git repository exits 2, a `.purlin/config.json` that cannot be read exits 1, and a commit git refuses leaves the files staged with git's own message
 - RULE-83: Setup asks one question, `Commit the files setup wrote? [y/N] `, and nothing about how the tests run, and writes a settings file holding exactly `version`, the plugin's `VERSION` file, and `tests`, an empty list where the project carried none; a project set up below another also gets `name`, between `version` and `tests`
-- RULE-84: Setup takes `--project-root` and `--yes`, `--update` with its `--apply`, `--test-command`, `--project` and `--all-projects`, and `--split` with its `--apply`, `--include`, `--move-tests` and `--name`, and no other flag: one it does not take is refused with exit 2 and nothing is written
+- RULE-84: Setup takes `--project-root`, `--project` and `--yes`, `--update` with its `--apply`, `--test-command` and `--all-projects`, and `--split` with its `--apply`, `--include`, `--move-tests` and `--name`, and no other flag: one it does not take is refused with exit 2 and nothing is written
 - RULE-85: Setup in a folder that has a parent project writes the folder's own name as `name` in its settings, keeping a valid `name` they already carry, and prints `Nested project under <parent>. Its status lists this project from its next run.`, `<parent>` reading `the root` for a parent that has no parent and the parent's name otherwise
 - RULE-86: Where another project below the same root already goes by the folder's own name, setup writes the folder path's last two parts joined by `-` as `name` instead, and the nested line goes on ` Named <name>: <folder name> is already the name of the project at <path>.`
 - RULE-87: In a child project, one with a parent project or a `name` in its settings, setup's commit subject opens on the project's name and `: `, reading `<name>: chore(init): set up Purlin`; at a project with neither it reads `chore(init): set up Purlin`
+- RULE-88: Setup with `--project <name|path>` and no `--update` sets up the one folder it names as `--project-root <that folder>` would, with the same files, output, nested line and commit subject: a project below the project root by its name or path first, else the folder at that path from the project root
+- RULE-89: Setup with a `--project` that names no project below the project root and no folder of the same git checkout exits 2, prints `<the value given>: no folder to set up. No folder in this git checkout has that path and no project below this one has that name. Run purlin:init --project with a folder of this checkout.` as its one line of error output, and writes nothing
 
 ## Proof
 
@@ -72,7 +74,13 @@
 - PROOF-172 (RULE-83): A new pytest project is set up with nothing to answer from; its `.purlin/config.json` holds exactly the keys `tests` and `version`, `tests` an empty list and `version` the text of the plugin's `VERSION` file, and its output holds no line starting `Nested project`
 - PROOF-88 (RULE-83): An empty git project is set up with nothing to answer from; it exits 0, the one question it asks is `Commit the files setup wrote?`, and its settings read `tests` as an empty list
 - PROOF-178 (RULE-84): Setup's usage, asked for with `--help`, lists exactly the flags `--all-projects`, `--apply`, `--help`, `--include`, `--move-tests`, `--name`, `--project`, `--project-root`, `--split`, `--test-command`, `--update` and `--yes`; run on a project with `--colour` it exits 2, its error output holds `unrecognized arguments: --colour`, and every file of the project reads as before
+- PROOF-188 (RULE-84): Run on a project with `--all-projects` and no `--update`, setup exits 2, its error output holds `--all-projects is taken with --update`, and every file of the project reads as before
 - PROOF-179 (RULE-85): In a project set up at the git top folder, `components/a` is set up with `--yes`; its `.purlin/config.json` holds the keys `version`, `name` and `tests` in that order, `name` reading `a`, and its output holds the line `Nested project under the root. Its status lists this project from its next run.`; set up again, every file reads the same
 - PROOF-180 (RULE-85): Below that `components/a`, now carrying `"name": "alpha"`, `components/a/sub` is set up with `--yes`; its `name` reads `sub` and its output holds `Nested project under alpha. Its status lists this project from its next run.`
 - PROOF-181 (RULE-86): With `components/a/sub` set up as `sub`, `components/b/sub` is set up with `--yes`; its `name` reads `b-sub` and its output holds `Nested project under the root. Its status lists this project from its next run. Named b-sub: sub is already the name of the project at components/a/sub.`
 - PROOF-182 (RULE-87): A project at the git top folder is set up with `--yes`, then `components/a` below it; the root's commit subject is `chore(init): set up Purlin` and the child's is `a: chore(init): set up Purlin`
+- PROOF-183 (RULE-88): In a project set up at the git top folder, setup is run from the root with `--project components/a --yes`, then `--project components/b --yes`; each exits 0, `components/a/.purlin/config.json` reads `name` `a` and `components/b/.purlin/config.json` `b`, each output holds `Nested project under the root. Its status lists this project from its next run.`, the two commit subjects are `a: chore(init): set up Purlin` and `b: chore(init): set up Purlin`, and `purlin:status` at the root then lists rows `a  components/a` and `b  components/b`
+- PROOF-184 (RULE-88): Two twin projects, each set up at the git top folder with a folder `components/a`; the first sets the folder up from the root with `--project components/a --yes`, the second with `--project-root components/a --yes`; the two outputs are the same once the project path and the sha are set aside, as are the files in the two folders and the two commit subjects
+- PROOF-185 (RULE-88): With `components/a` set up from the root and its `name` changed to `alpha` and committed, setup from the root with `--project alpha --yes` exits 0, every summary line reads `kept`, and every file of the project outside `.purlin/runtime/` reads as before
+- PROOF-186 (RULE-89): In a project set up at the git top folder, setup from the root with `--project components/c`, a folder that does not exist, exits 2, its error output is that one line naming `components/c`, and every file of the project reads as before
+- PROOF-187 (RULE-89): Setup from the root with `--project` naming, by its absolute path, a folder of another git repository exits 2 with that one line naming that path, and writes nothing in either repository

@@ -640,6 +640,126 @@ class TestTheCommit:
 # The flags
 # ---------------------------------------------------------------------------
 
+def from_the_root(made, *args):
+    """Init run at `made`'s root with `args`: `(code, stdout, stderr)`."""
+    out, err = io.StringIO(), io.StringIO()
+    saved = dict(os.environ)
+    os.environ.pop('CLAUDE_PLUGIN_ROOT', None)
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = scaffold_module.main(['--project-root', made.root]
+                                        + list(args))
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
+    return code or 0, out.getvalue(), err.getvalue()
+
+
+def subjects(root):
+    return git(root, 'log', '--format=%s').stdout.splitlines()
+
+
+NO_FOLDER = ('%s: no folder to set up. No folder in this git checkout has '
+             'that path and no project below this one has that name. Run '
+             'purlin:init --project with a folder of this checkout.\n')
+
+
+class TestAChildSetUpFromTheRoot:
+
+    # purlin: scaffold PROOF-183
+    def test_two_children_are_set_up_from_the_root(self, project):
+        project.run()
+        for name in ('a', 'b'):
+            os.makedirs(project.path('components/%s' % name))
+            code, out, err = from_the_root(
+                project, '--project', 'components/%s' % name, '--yes')
+            assert code == 0, out + err
+            config = json.loads(read(project.path(
+                'components/%s/.purlin/config.json' % name)))
+            assert config['name'] == name, config
+            assert NESTED % 'the root' in out.splitlines(), out
+            assert subjects(project.root)[0] == (
+                '%s: chore(init): set up Purlin' % name)
+        done = subprocess.run(
+            [sys.executable, os.path.join(ROOT, 'scripts', 'run',
+                                          'purlin_status.py'),
+             '--project-root', project.root], capture_output=True,
+            encoding='utf-8', cwd=project.root, timeout=300)
+        assert done.returncode == 0, done.stdout + done.stderr
+        rows = [line.split()[:2] for line in done.stdout.splitlines()]
+        assert ['a', 'components/a'] in rows, done.stdout
+        assert ['b', 'components/b'] in rows, done.stdout
+
+    # purlin: scaffold PROOF-184
+    def test_it_ends_as_setup_in_the_folder_would(self):
+        twins = [Project(), Project()]
+        try:
+            outs = []
+            for made in twins:
+                made.run()
+                os.makedirs(made.path('components/a'))
+            code, out, err = from_the_root(
+                twins[0], '--project', 'components/a', '--yes')
+            assert code == 0, out + err
+            outs.append(masked(out, twins[0].root))
+            out, _config = set_up_below(twins[1], 'components/a')
+            outs.append(masked(out, twins[1].root))
+            assert outs[0] == outs[1], outs
+            assert tree(twins[0].path('components/a')) == tree(
+                twins[1].path('components/a'))
+            assert subjects(twins[0].root) == subjects(twins[1].root)
+        finally:
+            for made in twins:
+                made.close()
+
+    # purlin: scaffold PROOF-185
+    def test_a_known_name_is_resolved_first(self, project):
+        project.run()
+        os.makedirs(project.path('components/a'))
+        from_the_root(project, '--project', 'components/a', '--yes')
+        settings = project.path('components/a/.purlin/config.json')
+        config = json.loads(read(settings))
+        config['name'] = 'alpha'
+        write(settings, json.dumps(config, indent=2) + '\n')
+        git(project.root, 'commit', '-q', '-am', 'alpha')
+
+        def kept():
+            # The status cache under `.purlin/runtime/` is git-ignored and
+            # keyed on the settings, so it is set aside.
+            return {rel: body for rel, body in tree(project.root).items()
+                    if '.purlin/runtime' not in rel}
+        before = kept()
+        code, out, err = from_the_root(project, '--project', 'alpha', '--yes')
+        assert code == 0, out + err
+        said = summary_paths(out)
+        assert said and set(said.values()) == {'kept'}, out
+        assert kept() == before
+
+    # purlin: scaffold PROOF-186
+    def test_a_missing_folder_is_refused(self, project):
+        project.run()
+        before = tree(project.root)
+        code, out, err = from_the_root(
+            project, '--project', 'components/c', '--yes')
+        assert code == 2, out + err
+        assert err == NO_FOLDER % 'components/c', err
+        assert tree(project.root) == before
+
+    # purlin: scaffold PROOF-187
+    def test_a_folder_of_another_checkout_is_refused(self, project):
+        project.run()
+        other = Project(host=None)
+        try:
+            before = (tree(project.root), tree(other.root))
+            code, out, err = from_the_root(
+                project, '--project', other.root, '--yes')
+            assert code == 2, out + err
+            assert err == NO_FOLDER % other.root, err
+            assert (tree(project.root), tree(other.root)) == before
+        finally:
+            other.close()
+
+
 class TestTheFlags:
 
     # purlin: scaffold PROOF-178
@@ -657,6 +777,14 @@ class TestTheFlags:
         code, _out, err = project.child('--colour')
         assert code == 2
         assert 'unrecognized arguments: --colour' in err, err
+        assert tree(project.root) == before
+
+    # purlin: scaffold PROOF-188
+    def test_all_projects_is_taken_with_update_alone(self, project):
+        before = tree(project.root)
+        code, _out, err = project.child('--all-projects', '--yes')
+        assert code == 2
+        assert '--all-projects is taken with --update' in err, err
         assert tree(project.root) == before
 
 

@@ -236,6 +236,7 @@ input, takes the end of input as no, and goes on only with a typed answer or the
 
   Project
   purlin:init                     Set the project up
+  purlin:init --project <path|name>  Set up that folder of this checkout from here, one per run
   purlin:init --update            Bring a 0.9.5 project up to the installed plugin, or restore a file setup writes
   purlin:init --update --project <name|path>  The same, in the project below of that name or path
   purlin:init --update --all-projects  The same, in each project below, deepest first, then here
@@ -270,7 +271,7 @@ input, takes the end of input as no, and goes on only with a typed answer or the
 | `scripts/review/sign.py` | signed, shown, checked and matching, stopped, or answered no | a refusal, one line beginning `No sign-off:` or `No version:`, each of which `skills/sign/SKILL.md` gives in the order it is checked; no key; the package was not written; the commit was not made; git could not write the tag; `--check` did not match | a bad command line |
 | `scripts/review/ai_audit.py` | a rule was printed | the rule is not in the project; the settings file cannot be read | a bad command line |
 | `scripts/ai/purlin_ai.py` | `run`, `record`: the folder was printed; `grade`: the grader accepted | `run`, `record`: the folder already holds an output; `grade`: the grader rejected | the model gave no answer, or a bad command line. `purlin.json` tells the two apart, never the code: it holds `reached` false, or a `grade` whose `accepted` is null, where the model gave no answer, and a bad command line writes nothing |
-| `scripts/init/scaffold.py` | set up; with `--split`, planned or split | the settings file cannot be read; with `--split`, the split was refused | a bad command line, not a git repository, or no such project root |
+| `scripts/init/scaffold.py` | set up; with `--split`, planned or split | the settings file cannot be read; with `--split`, the split was refused | a bad command line, not a git repository, no such project root, or a `--project` naming no folder of the checkout |
 | `scripts/init/update.py` | nothing pending, or applied | the settings file cannot be read | no project, a name after `--apply` that is no migration, or a `--test-command` not written `<tool>=<command>` |
 | `scripts/mcp/purlin/markers.py --near-misses` | always | never | a bad command line |
 | `scripts/anchor/upstream.py` | `add`: the anchor was written; `sync`: every pin is current, or was advanced | `sync --check` alone: a pin is behind | any error, such as a source that is refused or cannot be read, a name already taken or no `--path`; no project root; a bad command line |

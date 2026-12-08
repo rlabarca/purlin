@@ -83,8 +83,8 @@ def test_every_flag_handed_is_one_the_usage_lists():
     assert '--yes' in quoted and '--update' in quoted, quoted
     assert sorted(set(quoted) - listed) == []
     assert sorted(set(handed) | set(quoted)) == [
-        '--apply', '--project-root', '--split', '--test-command', '--update',
-        '--yes']
+        '--apply', '--project', '--project-root', '--split',
+        '--test-command', '--update', '--yes']
     # A quoted run of flags is one wherever it stands in its span: after
     # the command's own name, as `purlin:init --update --project-root .`,
     # as much as at its start. So every quoted span of the skill's
@@ -109,8 +109,8 @@ def test_every_flag_handed_is_one_the_usage_lists():
     assert [(flag, span) for flag, span in in_sentences
             if flag not in usage] == []
     assert sorted(set(flag for flag, _span in in_sentences)) == [
-        '--apply', '--project-root', '--split', '--test-command', '--update',
-        '--yes']
+        '--apply', '--project', '--project-root', '--split',
+        '--test-command', '--update', '--yes']
     # A flag written with one dash is a flag handed too: every word of such
     # a span that opens with a dash is a flag of the usage, whole.
     dashed = [(word, span) for span in runs if span not in others
