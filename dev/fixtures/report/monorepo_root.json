@@ -1,0 +1,1445 @@
+{
+  "branch": "main",
+  "commit": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0",
+  "dirty": true,
+  "evidence": {
+    "checkout_design": {
+      "ci": {
+        "linux": {
+          "at": "2026-09-12T09:14:02Z",
+          "commit": "a1b2c3d",
+          "current": true,
+          "path": ".purlin/evidence/ci/checkout_design.json",
+          "result": "pass"
+        }
+      }
+    },
+    "export": {
+      "ci": {
+        "linux": {
+          "at": "2026-09-10T17:02:41Z",
+          "commit": "9f8e7d6",
+          "current": false,
+          "path": ".purlin/evidence/ci/export.json",
+          "result": "pass"
+        }
+      }
+    },
+    "invoice": {
+      "ci": {
+        "linux": {
+          "at": "2026-09-12T09:14:02Z",
+          "commit": "a1b2c3d",
+          "current": true,
+          "path": ".purlin/evidence/ci/invoice.json",
+          "result": "pass"
+        },
+        "macos": {
+          "at": "2026-09-12T09:13:55Z",
+          "commit": "a1b2c3d",
+          "current": true,
+          "path": ".purlin/evidence/ci/invoice.json",
+          "result": "pass"
+        }
+      }
+    },
+    "login": {
+      "ci": {
+        "linux": {
+          "at": "2026-09-12T09:14:02Z",
+          "commit": "a1b2c3d",
+          "current": true,
+          "path": ".purlin/evidence/ci/login.json",
+          "result": "pass"
+        },
+        "windows": {
+          "at": "2026-09-12T09:15:40Z",
+          "commit": "a1b2c3d",
+          "current": true,
+          "path": ".purlin/evidence/ci/login.json",
+          "result": "fail"
+        }
+      }
+    }
+  },
+  "features": [
+    {
+      "broken": [],
+      "category": "auth",
+      "current": true,
+      "description": "Signing in with an email address and a password, and locking an account after repeated failures.",
+      "evidence": {
+        "ci": {
+          "committed": true,
+          "path": ".purlin/evidence/ci/login.json",
+          "platforms": {
+            "linux": {
+              "at": "2026-09-12T09:14:02Z",
+              "commit": "a1b2c3d",
+              "current": true
+            },
+            "windows": {
+              "at": "2026-09-12T09:15:40Z",
+              "commit": "a1b2c3d",
+              "current": true
+            }
+          }
+        },
+        "local": null
+      },
+      "incomplete": false,
+      "incomplete_reason": null,
+      "is_anchor": false,
+      "name": "login",
+      "pinned": null,
+      "rollup": {
+        "audit_out_of_date": 0,
+        "by_hand": 0,
+        "failing": 0,
+        "incomplete": false,
+        "manual": 0,
+        "not_audited": 0,
+        "partial": 1,
+        "passed": 3,
+        "proofs": 5,
+        "proofs_without_test": 0,
+        "proofs_without_test_ids": [],
+        "rules": 4,
+        "spot_checked": 0,
+        "strong": 2,
+        "untested": 0,
+        "weak": 1
+      },
+      "rules": [
+        {
+          "audit": {
+            "at": "2026-09-12T09:15:40Z",
+            "bugs": {
+              "PROOF-1": {
+                "after": "    if check_password(user, password):",
+                "before": "    if not check_password(user, password):",
+                "bug_key": "91bb1f1332c41c8f9e26ce4d2db97de1ba1e53e1ee88d4654849ce40852db957",
+                "file": "src/auth/session.py",
+                "line": 41,
+                "result": "caught",
+                "why": ""
+              }
+            },
+            "commit": "a1b2c3d",
+            "explanation": [
+              "The test signs in with the password the proof names and reads the status and the cookie."
+            ],
+            "findings": [],
+            "model": "example-model-1",
+            "no_bug": [],
+            "notes": [],
+            "out_of_date": [],
+            "path": ".purlin/evidence/ci/login.json",
+            "verdict": "strong"
+          },
+          "bucket": "passed",
+          "cells": {
+            "passed": {
+              "counts": true,
+              "current": true,
+              "missing_env": [],
+              "nothing_to_check": [],
+              "platforms": {
+                "linux": {
+                  "at": "2026-09-12T09:14:02Z",
+                  "source": "ci",
+                  "word": "passed"
+                },
+                "windows": {
+                  "at": "2026-09-12T09:15:40Z",
+                  "source": "ci",
+                  "word": "passed"
+                }
+              },
+              "reasons": [],
+              "source": "ci",
+              "word": "passed"
+            },
+            "strong": {
+              "evidence": ".purlin/evidence/ci/login.json",
+              "findings": [],
+              "reasons": [],
+              "word": "strong"
+            }
+          },
+          "feature": "login",
+          "flags": {
+            "audit_out_of_date": false,
+            "by_hand": false,
+            "failing": false,
+            "manual": false,
+            "no_proof": false,
+            "not_audited": false,
+            "out_of_date": false,
+            "partial": false,
+            "spot_checked": false,
+            "strong": true,
+            "weak": false
+          },
+          "id": "RULE-1",
+          "left": null,
+          "machines": {
+            "linux": "build-7",
+            "windows": "build-8"
+          },
+          "proof_hash": "prule1log",
+          "proofs": [
+            {
+              "env": null,
+              "id": "PROOF-1",
+              "manual": false,
+              "result": "passed",
+              "tests": [
+                {
+                  "file": "tests/test_login.py",
+                  "name": "test_sign_in",
+                  "result": "pass"
+                }
+              ],
+              "text": "POST /session with a known email and the password \"correct-horse\" returns 200 and a session cookie."
+            }
+          ],
+          "rule_hash": "rrule1log",
+          "test_hash": "trule1log",
+          "test_hash_kind": "file",
+          "tests": [],
+          "text": "A person signs in with an email address and a password."
+        },
+        {
+          "audit": {
+            "at": "2026-09-12T09:15:40Z",
+            "bugs": {
+              "PROOF-2": {
+                "after": "    return attempts >= 6",
+                "before": "    return attempts >= 5",
+                "bug_key": "642aaae6db996f6ed2ecfd3a2baeb21e6a21565184957b98ef10b23c23c3f55c",
+                "file": "src/auth/lockout.py",
+                "line": 18,
+                "result": "caught",
+                "why": ""
+              }
+            },
+            "commit": "a1b2c3d",
+            "explanation": [
+              "The test sends five wrong passwords, then the right one, and reads 423."
+            ],
+            "findings": [],
+            "model": "example-model-1",
+            "no_bug": [],
+            "notes": [],
+            "out_of_date": [],
+            "path": ".purlin/evidence/ci/login.json",
+            "verdict": "strong"
+          },
+          "bucket": "passed",
+          "cells": {
+            "passed": {
+              "counts": true,
+              "current": true,
+              "missing_env": [],
+              "nothing_to_check": [],
+              "platforms": {
+                "linux": {
+                  "at": "2026-09-12T09:14:02Z",
+                  "source": "ci",
+                  "word": "passed"
+                },
+                "windows": {
+                  "at": "2026-09-12T09:15:40Z",
+                  "source": "ci",
+                  "word": "passed"
+                }
+              },
+              "reasons": [],
+              "source": "ci",
+              "word": "passed"
+            },
+            "strong": {
+              "evidence": ".purlin/evidence/ci/login.json",
+              "findings": [],
+              "reasons": [],
+              "word": "strong"
+            }
+          },
+          "feature": "login",
+          "flags": {
+            "audit_out_of_date": false,
+            "by_hand": false,
+            "failing": false,
+            "manual": false,
+            "no_proof": false,
+            "not_audited": false,
+            "out_of_date": false,
+            "partial": false,
+            "spot_checked": false,
+            "strong": true,
+            "weak": false
+          },
+          "id": "RULE-2",
+          "left": null,
+          "machines": {
+            "linux": "build-7",
+            "windows": "build-8"
+          },
+          "proof_hash": "prule2log",
+          "proofs": [
+            {
+              "env": null,
+              "id": "PROOF-2",
+              "manual": false,
+              "result": "passed",
+              "tests": [
+                {
+                  "file": "tests/test_login.py",
+                  "name": "test_lockout",
+                  "result": "pass"
+                }
+              ],
+              "text": "POST /session five times with a wrong password, then once more with the right one, and read 423."
+            }
+          ],
+          "rule_hash": "rrule2log",
+          "test_hash": "trule2log",
+          "test_hash_kind": "file",
+          "tests": [],
+          "text": "Five failed attempts lock the account for fifteen minutes."
+        },
+        {
+          "audit": {
+            "at": "2026-09-12T09:15:40Z",
+            "bugs": {
+              "PROOF-3": {
+                "after": "    return opened + timedelta(minutes=50)",
+                "before": "    return opened + timedelta(minutes=15)",
+                "bug_key": "96b307c30ba390cb1b2373673dfa08c7ee14d2b39373d2e7a9cd34049b94176d",
+                "file": "src/auth/lockout.py",
+                "line": 27,
+                "result": "survived",
+                "why": ""
+              }
+            },
+            "commit": "a1b2c3d",
+            "explanation": [
+              "The test reads the status code of the locked sign-in.",
+              "It reads nothing about when the lock ends."
+            ],
+            "findings": [
+              "PROOF-3 reads the status code alone; no test reads when the lock expires.",
+              "PROOF-3: the test still passes when src/auth/lockout.py:27 reads \"return opened + timedelta(minutes=50)\""
+            ],
+            "model": "example-model-1",
+            "no_bug": [],
+            "notes": [],
+            "out_of_date": [],
+            "path": ".purlin/evidence/ci/login.json",
+            "verdict": "weak"
+          },
+          "bucket": "passed",
+          "cells": {
+            "passed": {
+              "counts": true,
+              "current": true,
+              "missing_env": [],
+              "nothing_to_check": [],
+              "platforms": {
+                "linux": {
+                  "at": "2026-09-12T09:14:02Z",
+                  "source": "ci",
+                  "word": "passed"
+                },
+                "windows": {
+                  "at": "2026-09-12T09:15:40Z",
+                  "source": "ci",
+                  "word": "passed"
+                }
+              },
+              "reasons": [],
+              "source": "ci",
+              "word": "passed"
+            },
+            "strong": {
+              "evidence": ".purlin/evidence/ci/login.json",
+              "findings": [
+                "PROOF-3 reads the status code alone; no test reads when the lock expires.",
+                "PROOF-3: the test still passes when src/auth/lockout.py:27 reads \"return opened + timedelta(minutes=50)\""
+              ],
+              "reasons": [
+                "PROOF-3 reads the status code alone; no test reads when the lock expires.",
+                "PROOF-3: the test still passes when src/auth/lockout.py:27 reads \"return opened + timedelta(minutes=50)\""
+              ],
+              "word": "weak"
+            }
+          },
+          "feature": "login",
+          "flags": {
+            "audit_out_of_date": false,
+            "by_hand": false,
+            "failing": false,
+            "manual": false,
+            "no_proof": false,
+            "not_audited": false,
+            "out_of_date": false,
+            "partial": false,
+            "spot_checked": false,
+            "strong": false,
+            "weak": true
+          },
+          "id": "RULE-3",
+          "left": "to_strengthen",
+          "machines": {
+            "linux": "build-7",
+            "windows": "build-8"
+          },
+          "proof_hash": "prule3log",
+          "proofs": [
+            {
+              "env": null,
+              "id": "PROOF-3",
+              "manual": false,
+              "result": "passed",
+              "tests": [
+                {
+                  "file": "tests/test_login.py",
+                  "name": "test_notice",
+                  "result": "pass"
+                }
+              ],
+              "text": "Lock an account and read 1 message in the outbox."
+            }
+          ],
+          "rule_hash": "rrule3log",
+          "test_hash": "trule3log",
+          "test_hash_kind": "file",
+          "tests": [],
+          "text": "A locked account sends one notification email."
+        },
+        {
+          "audit": null,
+          "bucket": "partial",
+          "cells": {
+            "passed": {
+              "counts": true,
+              "current": true,
+              "missing_env": [],
+              "nothing_to_check": [],
+              "platforms": {
+                "linux": {
+                  "at": "2026-09-12T09:14:02Z",
+                  "source": "ci",
+                  "word": "passed"
+                },
+                "windows": {
+                  "at": "2026-09-12T09:15:40Z",
+                  "source": "ci",
+                  "word": "failed"
+                }
+              },
+              "reasons": [
+                "passed on Linux/Unix",
+                "Windows: failed"
+              ],
+              "source": "ci",
+              "word": "partial"
+            },
+            "strong": {
+              "evidence": null,
+              "findings": [],
+              "reasons": [
+                "waiting for its tests to pass"
+              ],
+              "word": "waiting"
+            }
+          },
+          "feature": "login",
+          "flags": {
+            "audit_out_of_date": false,
+            "by_hand": false,
+            "failing": false,
+            "manual": false,
+            "no_proof": false,
+            "not_audited": false,
+            "out_of_date": false,
+            "partial": true,
+            "spot_checked": false,
+            "strong": false,
+            "weak": false
+          },
+          "id": "RULE-4",
+          "left": "to_fix",
+          "machines": {
+            "linux": "build-7",
+            "windows": "build-8"
+          },
+          "proof_hash": "prule4log",
+          "proofs": [
+            {
+              "env": "windows",
+              "id": "PROOF-4",
+              "manual": false,
+              "result": "failed",
+              "tests": [
+                {
+                  "file": "tests/test_login.py",
+                  "name": "test_no_cookie",
+                  "result": "fail"
+                }
+              ],
+              "text": "On Windows, open http://localhost/session and read that no cookie is set."
+            },
+            {
+              "env": null,
+              "id": "PROOF-5",
+              "manual": false,
+              "result": "passed",
+              "tests": [
+                {
+                  "file": "tests/test_login.py",
+                  "name": "test_secure_flag",
+                  "result": "pass"
+                }
+              ],
+              "text": "Read the Set-Cookie header of a 200 response and verify it carries Secure."
+            }
+          ],
+          "rule_hash": "rrule4log",
+          "test_hash": "trule4log",
+          "test_hash_kind": "file",
+          "tests": [],
+          "text": "The session cookie is refused over an unencrypted connection."
+        }
+      ],
+      "scope": [
+        "src/login/"
+      ],
+      "source": null,
+      "source_path": null,
+      "spec_path": "specs/auth/login.md"
+    },
+    {
+      "broken": [],
+      "category": "billing",
+      "current": true,
+      "description": "Invoices and credit notes: their lines, their totals and what they print.",
+      "evidence": {
+        "ci": {
+          "committed": true,
+          "path": ".purlin/evidence/ci/invoice.json",
+          "platforms": {
+            "linux": {
+              "at": "2026-09-12T09:14:02Z",
+              "commit": "a1b2c3d",
+              "current": true
+            },
+            "macos": {
+              "at": "2026-09-12T09:13:55Z",
+              "commit": "a1b2c3d",
+              "current": true
+            }
+          }
+        },
+        "local": null
+      },
+      "incomplete": false,
+      "incomplete_reason": null,
+      "is_anchor": false,
+      "name": "invoice",
+      "pinned": null,
+      "rollup": {
+        "audit_out_of_date": 0,
+        "by_hand": 1,
+        "failing": 0,
+        "incomplete": false,
+        "manual": 1,
+        "not_audited": 0,
+        "partial": 0,
+        "passed": 2,
+        "proofs": 3,
+        "proofs_without_test": 0,
+        "proofs_without_test_ids": [],
+        "rules": 3,
+        "spot_checked": 0,
+        "strong": 1,
+        "untested": 0,
+        "weak": 1
+      },
+      "rules": [
+        {
+          "audit": {
+            "at": "2026-09-12T09:14:02Z",
+            "bugs": {
+              "PROOF-1": {
+                "after": "    return sum(line.amount for line in lines[1:])",
+                "before": "    return sum(line.amount for line in lines)",
+                "bug_key": "7349e30bbbbc45ff1b4325dff1e1dba16a85f3b98694d267749e728f1e2e1b9c",
+                "file": "src/billing/invoice.py",
+                "line": 12,
+                "result": "caught",
+                "why": ""
+              }
+            },
+            "commit": "a1b2c3d",
+            "explanation": [
+              "The test adds three lines and compares the total with the sum the proof names."
+            ],
+            "findings": [],
+            "model": "example-model-1",
+            "no_bug": [],
+            "notes": [],
+            "out_of_date": [],
+            "path": ".purlin/evidence/ci/invoice.json",
+            "verdict": "strong"
+          },
+          "bucket": "passed",
+          "cells": {
+            "passed": {
+              "counts": true,
+              "current": true,
+              "missing_env": [],
+              "nothing_to_check": [],
+              "platforms": {
+                "linux": {
+                  "at": "2026-09-12T09:14:02Z",
+                  "source": "ci",
+                  "word": "passed"
+                },
+                "macos": {
+                  "at": "2026-09-12T09:13:55Z",
+                  "source": "ci",
+                  "word": "passed"
+                }
+              },
+              "reasons": [],
+              "source": "ci",
+              "word": "passed"
+            },
+            "strong": {
+              "evidence": ".purlin/evidence/ci/invoice.json",
+              "findings": [],
+              "reasons": [],
+              "word": "strong"
+            }
+          },
+          "feature": "invoice",
+          "flags": {
+            "audit_out_of_date": false,
+            "by_hand": false,
+            "failing": false,
+            "manual": false,
+            "no_proof": false,
+            "not_audited": false,
+            "out_of_date": false,
+            "partial": false,
+            "spot_checked": false,
+            "strong": true,
+            "weak": false
+          },
+          "id": "RULE-1",
+          "left": null,
+          "machines": {
+            "linux": "build-7",
+            "macos": "build-9"
+          },
+          "proof_hash": "prule1inv",
+          "proofs": [
+            {
+              "env": null,
+              "id": "PROOF-1",
+              "manual": false,
+              "result": "passed",
+              "tests": [
+                {
+                  "file": "tests/test_invoice.py",
+                  "name": "test_total",
+                  "result": "pass"
+                }
+              ],
+              "text": "Build an invoice of 3 lines at 19.99 and read the total 59.97."
+            }
+          ],
+          "rule_hash": "rrule1inv",
+          "test_hash": "trule1inv",
+          "test_hash_kind": "file",
+          "tests": [],
+          "text": "An invoice totals its lines to the cent."
+        },
+        {
+          "audit": {
+            "at": "2026-09-12T09:14:02Z",
+            "bugs": {
+              "PROOF-2": {
+                "after": "    if lines is None:",
+                "before": "    if not lines:",
+                "bug_key": "0c923e86f72d6b0413768c46dd7390f7aba7bea102c2c989dbbdba5d4e8a2b39",
+                "file": "src/billing/invoice.py",
+                "line": null,
+                "result": "not made",
+                "why": "the lines before the change are in src/billing/invoice.py 2 times, not once"
+              }
+            },
+            "commit": "a1b2c3d",
+            "explanation": [
+              "The test builds an empty invoice and reads its total.",
+              "It sends no invoice the code should reject."
+            ],
+            "findings": [
+              "No proof of this rule names a rejection, an error or a boundary, so the test reads only the total it expects."
+            ],
+            "model": "example-model-1",
+            "no_bug": [],
+            "notes": [],
+            "out_of_date": [],
+            "path": ".purlin/evidence/ci/invoice.json",
+            "verdict": "weak"
+          },
+          "bucket": "passed",
+          "cells": {
+            "passed": {
+              "counts": true,
+              "current": true,
+              "missing_env": [],
+              "nothing_to_check": [],
+              "platforms": {
+                "linux": {
+                  "at": "2026-09-12T09:14:02Z",
+                  "source": "ci",
+                  "word": "passed"
+                },
+                "macos": {
+                  "at": "2026-09-12T09:13:55Z",
+                  "source": "ci",
+                  "word": "passed"
+                }
+              },
+              "reasons": [],
+              "source": "ci",
+              "word": "passed"
+            },
+            "strong": {
+              "evidence": ".purlin/evidence/ci/invoice.json",
+              "findings": [
+                "No proof of this rule names a rejection, an error or a boundary, so the test reads only the total it expects."
+              ],
+              "reasons": [
+                "No proof of this rule names a rejection, an error or a boundary, so the test reads only the total it expects."
+              ],
+              "word": "weak"
+            }
+          },
+          "feature": "invoice",
+          "flags": {
+            "audit_out_of_date": false,
+            "by_hand": false,
+            "failing": false,
+            "manual": false,
+            "no_proof": false,
+            "not_audited": false,
+            "out_of_date": false,
+            "partial": false,
+            "spot_checked": false,
+            "strong": false,
+            "weak": true
+          },
+          "id": "RULE-2",
+          "left": "to_strengthen",
+          "machines": {
+            "linux": "build-7",
+            "macos": "build-9"
+          },
+          "proof_hash": "prule2inv",
+          "proofs": [
+            {
+              "env": null,
+              "id": "PROOF-2",
+              "manual": false,
+              "result": "passed",
+              "tests": [
+                {
+                  "file": "tests/test_invoice.py",
+                  "name": "test_empty",
+                  "result": "pass"
+                }
+              ],
+              "text": "Build an invoice with zero lines and read the total 0.00."
+            }
+          ],
+          "rule_hash": "rrule2inv",
+          "test_hash": "trule2inv",
+          "test_hash_kind": "file",
+          "tests": [],
+          "text": "An invoice with no lines totals zero."
+        },
+        {
+          "audit": null,
+          "bucket": "by_hand",
+          "cells": {
+            "passed": {
+              "counts": true,
+              "current": true,
+              "missing_env": [],
+              "nothing_to_check": [],
+              "platforms": {},
+              "reasons": [
+                "no sign-off has checked it yet"
+              ],
+              "source": null,
+              "word": "checked at sign-off"
+            },
+            "strong": {
+              "evidence": null,
+              "findings": [],
+              "reasons": [],
+              "word": "checked at sign-off"
+            }
+          },
+          "feature": "invoice",
+          "flags": {
+            "audit_out_of_date": false,
+            "by_hand": true,
+            "failing": false,
+            "manual": true,
+            "no_proof": false,
+            "not_audited": false,
+            "out_of_date": false,
+            "partial": false,
+            "spot_checked": false,
+            "strong": false,
+            "weak": false
+          },
+          "id": "RULE-3",
+          "left": null,
+          "machines": {},
+          "proof_hash": "d4e5f6a7bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "proofs": [
+            {
+              "env": null,
+              "id": "PROOF-4",
+              "manual": true,
+              "result": "hand check",
+              "tests": [],
+              "text": "Raise a credit note against a paid invoice and read the printed note: it names the original invoice number and the reason"
+            }
+          ],
+          "rule_hash": "c3d4e5f6aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "test_hash": null,
+          "test_hash_kind": "manual",
+          "tests": [],
+          "text": "A credit note prints the original invoice number and the reason the credit was raised"
+        }
+      ],
+      "scope": [
+        "src/invoice/"
+      ],
+      "source": null,
+      "source_path": null,
+      "spec_path": "specs/billing/invoice.md"
+    },
+    {
+      "broken": [],
+      "category": "_anchors",
+      "current": true,
+      "description": null,
+      "evidence": {
+        "ci": {
+          "committed": true,
+          "path": ".purlin/evidence/ci/checkout_design.json",
+          "platforms": {
+            "linux": {
+              "at": "2026-09-12T09:14:02Z",
+              "commit": "a1b2c3d",
+              "current": true
+            }
+          }
+        },
+        "local": null
+      },
+      "incomplete": false,
+      "incomplete_reason": null,
+      "is_anchor": true,
+      "name": "checkout_design",
+      "pinned": null,
+      "rollup": {
+        "audit_out_of_date": 0,
+        "by_hand": 0,
+        "failing": 0,
+        "incomplete": false,
+        "manual": 0,
+        "not_audited": 0,
+        "partial": 0,
+        "passed": 1,
+        "proofs": 1,
+        "proofs_without_test": 0,
+        "proofs_without_test_ids": [],
+        "rules": 1,
+        "spot_checked": 0,
+        "strong": 0,
+        "untested": 0,
+        "weak": 1
+      },
+      "rules": [
+        {
+          "audit": {
+            "at": "2026-09-12T09:14:02Z",
+            "bugs": {},
+            "commit": "a1b2c3d",
+            "explanation": [
+              "The test finds both elements on the page and compares neither position."
+            ],
+            "findings": [
+              "The test reads the text \"Total\" and the button \"Pay\" on the page; the proof names their order, and no assertion compares their positions."
+            ],
+            "model": "example-model-1",
+            "no_bug": [],
+            "notes": [],
+            "out_of_date": [],
+            "path": ".purlin/evidence/ci/checkout_design.json",
+            "verdict": "weak"
+          },
+          "bucket": "passed",
+          "cells": {
+            "passed": {
+              "counts": true,
+              "current": true,
+              "missing_env": [],
+              "nothing_to_check": [],
+              "platforms": {
+                "linux": {
+                  "at": "2026-09-12T09:14:02Z",
+                  "source": "ci",
+                  "word": "passed"
+                }
+              },
+              "reasons": [],
+              "source": "ci",
+              "word": "passed"
+            },
+            "strong": {
+              "evidence": ".purlin/evidence/ci/checkout_design.json",
+              "findings": [
+                "The test reads the text \"Total\" and the button \"Pay\" on the page; the proof names their order, and no assertion compares their positions."
+              ],
+              "reasons": [
+                "The test reads the text \"Total\" and the button \"Pay\" on the page; the proof names their order, and no assertion compares their positions."
+              ],
+              "word": "weak"
+            }
+          },
+          "feature": "checkout_design",
+          "flags": {
+            "audit_out_of_date": false,
+            "by_hand": false,
+            "failing": false,
+            "manual": false,
+            "no_proof": false,
+            "not_audited": false,
+            "out_of_date": false,
+            "partial": false,
+            "spot_checked": false,
+            "strong": false,
+            "weak": true
+          },
+          "id": "RULE-1",
+          "left": "to_strengthen",
+          "machines": {
+            "linux": "build-7"
+          },
+          "proof_hash": "prule1che",
+          "proofs": [
+            {
+              "env": null,
+              "id": "PROOF-1",
+              "manual": false,
+              "result": "passed",
+              "tests": [
+                {
+                  "file": "tests/test_cart.py",
+                  "name": "test_total_above",
+                  "result": "pass"
+                }
+              ],
+              "text": "Open /cart with 2 items and read the text \"Total\" above the button labelled \"Pay\"."
+            }
+          ],
+          "rule_hash": "rrule1che",
+          "test_hash": "trule1che",
+          "test_hash_kind": "file",
+          "tests": [],
+          "text": "The cart page shows the order total above the pay button."
+        }
+      ],
+      "scope": [],
+      "source": null,
+      "source_path": null,
+      "spec_path": "specs/_anchors/checkout_design.md"
+    },
+    {
+      "broken": [],
+      "category": "_anchors",
+      "current": true,
+      "description": "The security rules every project of the company keeps.",
+      "evidence": {
+        "ci": null,
+        "local": null
+      },
+      "incomplete": false,
+      "incomplete_reason": null,
+      "is_anchor": true,
+      "name": "security_baseline",
+      "pinned": "4c1d9e2",
+      "rollup": {
+        "audit_out_of_date": 0,
+        "by_hand": 0,
+        "failing": 0,
+        "incomplete": false,
+        "manual": 0,
+        "not_audited": 0,
+        "partial": 0,
+        "passed": 0,
+        "proofs": 1,
+        "proofs_without_test": 1,
+        "proofs_without_test_ids": [
+          "PROOF-1"
+        ],
+        "rules": 1,
+        "spot_checked": 0,
+        "strong": 0,
+        "untested": 1,
+        "weak": 0
+      },
+      "rules": [
+        {
+          "audit": null,
+          "bucket": "untested",
+          "cells": {
+            "passed": {
+              "counts": true,
+              "current": true,
+              "missing_env": [],
+              "nothing_to_check": [],
+              "platforms": {},
+              "reasons": [
+                "no test for PROOF-1"
+              ],
+              "source": null,
+              "word": "no test"
+            },
+            "strong": {
+              "evidence": null,
+              "findings": [],
+              "reasons": [
+                "waiting for its tests to pass"
+              ],
+              "word": "waiting"
+            }
+          },
+          "feature": "security_baseline",
+          "flags": {
+            "audit_out_of_date": false,
+            "by_hand": false,
+            "failing": false,
+            "manual": false,
+            "no_proof": false,
+            "not_audited": false,
+            "out_of_date": false,
+            "partial": false,
+            "spot_checked": false,
+            "strong": false,
+            "weak": false
+          },
+          "id": "RULE-1",
+          "left": "no_test",
+          "machines": {},
+          "proof_hash": "prule1sec",
+          "proofs": [
+            {
+              "env": null,
+              "id": "PROOF-1",
+              "manual": false,
+              "result": "no test",
+              "tests": [],
+              "text": "Pay with the card number 4111 1111 1111 1111, then read every file the app wrote; the number is in none of them."
+            }
+          ],
+          "rule_hash": "rrule1sec",
+          "test_hash": null,
+          "test_hash_kind": null,
+          "tests": [],
+          "text": "A card number is never written to a file."
+        }
+      ],
+      "scope": [],
+      "source": "https://github.com/acme/policies.git",
+      "source_path": "specs/_anchors/security_baseline.md",
+      "spec_path": "specs/_anchors/security_baseline.md"
+    },
+    {
+      "broken": [],
+      "category": "billing",
+      "current": false,
+      "description": null,
+      "evidence": {
+        "ci": {
+          "committed": true,
+          "path": ".purlin/evidence/ci/export.json",
+          "platforms": {
+            "linux": {
+              "at": "2026-09-10T17:02:41Z",
+              "commit": "9f8e7d6",
+              "current": false
+            }
+          }
+        },
+        "local": null
+      },
+      "incomplete": false,
+      "incomplete_reason": null,
+      "is_anchor": false,
+      "name": "export",
+      "pinned": null,
+      "rollup": {
+        "audit_out_of_date": 0,
+        "by_hand": 0,
+        "failing": 0,
+        "incomplete": false,
+        "manual": 0,
+        "not_audited": 1,
+        "partial": 0,
+        "passed": 1,
+        "proofs": 2,
+        "proofs_without_test": 0,
+        "proofs_without_test_ids": [],
+        "rules": 2,
+        "spot_checked": 0,
+        "strong": 0,
+        "untested": 1,
+        "weak": 0
+      },
+      "rules": [
+        {
+          "audit": null,
+          "bucket": "untested",
+          "cells": {
+            "passed": {
+              "counts": true,
+              "current": false,
+              "missing_env": [],
+              "nothing_to_check": [],
+              "platforms": {},
+              "reasons": [
+                "code changed since 9f8e7d6"
+              ],
+              "source": "ci",
+              "word": "out of date"
+            },
+            "strong": {
+              "evidence": null,
+              "findings": [],
+              "reasons": [
+                "waiting for its tests to pass"
+              ],
+              "word": "waiting"
+            }
+          },
+          "feature": "export",
+          "flags": {
+            "audit_out_of_date": false,
+            "by_hand": false,
+            "failing": false,
+            "manual": false,
+            "no_proof": false,
+            "not_audited": false,
+            "out_of_date": true,
+            "partial": false,
+            "spot_checked": false,
+            "strong": false,
+            "weak": false
+          },
+          "id": "RULE-1",
+          "left": "to_test",
+          "machines": {},
+          "proof_hash": "prule1exp",
+          "proofs": [
+            {
+              "env": null,
+              "id": "PROOF-1",
+              "manual": false,
+              "result": "not run",
+              "tests": [
+                {
+                  "file": "tests/test_export.py",
+                  "name": "test_month_order",
+                  "result": "not run"
+                }
+              ],
+              "text": "Export September with 3 invoices dated the 3rd, the 1st and the 9th and read them in the order 1st, 3rd, 9th."
+            }
+          ],
+          "rule_hash": "rrule1exp",
+          "test_hash": "trule1exp",
+          "test_hash_kind": "file",
+          "tests": [],
+          "text": "A statement export lists every invoice of the month in date order."
+        },
+        {
+          "audit": null,
+          "bucket": "passed",
+          "cells": {
+            "passed": {
+              "counts": true,
+              "current": true,
+              "missing_env": [],
+              "nothing_to_check": [],
+              "platforms": {
+                "linux": {
+                  "at": "2026-09-10T17:02:41Z",
+                  "source": "ci",
+                  "word": "passed"
+                }
+              },
+              "reasons": [],
+              "source": "ci",
+              "word": "passed"
+            },
+            "strong": {
+              "evidence": null,
+              "findings": [],
+              "reasons": [
+                "no audit has read this rule"
+              ],
+              "word": "not audited"
+            }
+          },
+          "feature": "export",
+          "flags": {
+            "audit_out_of_date": false,
+            "by_hand": false,
+            "failing": false,
+            "manual": false,
+            "no_proof": false,
+            "not_audited": true,
+            "out_of_date": false,
+            "partial": false,
+            "spot_checked": false,
+            "strong": false,
+            "weak": false
+          },
+          "id": "RULE-2",
+          "left": null,
+          "machines": {
+            "linux": "build-7"
+          },
+          "proof_hash": "prule2exp",
+          "proofs": [
+            {
+              "env": null,
+              "id": "PROOF-2",
+              "manual": false,
+              "result": "passed",
+              "tests": [
+                {
+                  "file": "tests/test_export.py",
+                  "name": "test_csv_header",
+                  "result": "pass"
+                }
+              ],
+              "text": "Export one invoice and read the header row `date,number,total` before the first line."
+            }
+          ],
+          "rule_hash": "rrule2exp",
+          "test_hash": "trule2exp",
+          "test_hash_kind": "file",
+          "tests": [],
+          "text": "A statement export opens with a header row naming every column."
+        }
+      ],
+      "scope": [
+        "src/export/"
+      ],
+      "source": null,
+      "source_path": null,
+      "spec_path": "specs/billing/export.md"
+    }
+  ],
+  "generated_at": "2026-10-01T10:42:13Z",
+  "generated_by": "sync_status",
+  "information": [],
+  "last_line": null,
+  "left": [
+    {
+      "command": "purlin:build",
+      "count": 1,
+      "kind": "to_fix",
+      "text": "1 rule to fix"
+    },
+    {
+      "command": "purlin:build",
+      "count": 1,
+      "kind": "no_test",
+      "text": "1 rule to write a test for"
+    },
+    {
+      "command": "purlin:test",
+      "count": 1,
+      "kind": "to_test",
+      "text": "1 rule to test"
+    },
+    {
+      "command": "purlin:build",
+      "count": 3,
+      "kind": "to_strengthen",
+      "text": "3 rules to strengthen"
+    }
+  ],
+  "met": false,
+  "notices": [
+    {
+      "about": "working tree",
+      "feature": null,
+      "kind": "tree_dirty",
+      "label": "changes not committed",
+      "rest": "This board is not what a commit would carry. Commit them, then run purlin:status.",
+      "rule": null,
+      "text": "working tree: changes not committed. This board is not what a commit would carry. Commit them, then run purlin:status.",
+      "tone": "warn"
+    },
+    {
+      "about": "invoice",
+      "feature": "invoice",
+      "kind": "unnumbered",
+      "label": "rule line with no number",
+      "rest": "2 lines under ## Rules are not numbered. Run purlin:spec invoice.",
+      "rule": null,
+      "text": "invoice: rule line with no number. 2 lines under ## Rules are not numbered. Run purlin:spec invoice.",
+      "tone": "warn"
+    }
+  ],
+  "os_words": {
+    "linux": {
+      "short": "Lin",
+      "word": "Linux/Unix"
+    },
+    "macos": {
+      "short": "Mac",
+      "word": "macOS"
+    },
+    "windows": {
+      "short": "Win",
+      "word": "Windows"
+    }
+  },
+  "project": "platform",
+  "projects": [
+    {
+      "descendants": null,
+      "met": false,
+      "name": "billing",
+      "next": "2 rules to fix: purlin:build --project billing",
+      "path": "components/billing",
+      "report": "components/billing/purlin-report.html",
+      "report_exists": true,
+      "rules": {
+        "passing": 9,
+        "total": 12
+      },
+      "signoff": {
+        "commit": null,
+        "since": null,
+        "version": null,
+        "word": "not signed"
+      },
+      "stamp_drift": true
+    },
+    {
+      "descendants": {
+        "count": 2,
+        "not_met": 1
+      },
+      "met": false,
+      "name": "search",
+      "next": "2 rules to write a test for: purlin:build --project search",
+      "path": "components/search",
+      "report": "components/search/purlin-report.html",
+      "report_exists": false,
+      "rules": {
+        "passing": 6,
+        "total": 8
+      },
+      "signoff": {
+        "commit": "c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2",
+        "since": 3,
+        "version": "0.2.0",
+        "word": "signed 0.2.0, 3 commits since"
+      },
+      "stamp_drift": false
+    },
+    {
+      "descendants": null,
+      "met": true,
+      "name": "auth",
+      "next": null,
+      "path": "components/auth",
+      "report": "components/auth/purlin-report.html",
+      "report_exists": true,
+      "rules": {
+        "passing": 10,
+        "total": 10
+      },
+      "signoff": {
+        "commit": "b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1",
+        "since": 0,
+        "version": "1.0.0",
+        "word": "signed 1.0.0 at b2c3d4e"
+      },
+      "stamp_drift": false
+    }
+  ],
+  "schema_version": 21,
+  "signoff": {
+    "commit": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+    "since": 4,
+    "version": "0.1.0",
+    "word": "signed 0.1.0, 4 commits since"
+  },
+  "summary": {
+    "audit": {
+      "not_audited": 1,
+      "out_of_date": 0,
+      "spot_checked": 0,
+      "strong": 3,
+      "weak": 3
+    },
+    "audit_out_of_date": 0,
+    "by_hand": 1,
+    "failing": 0,
+    "features": 5,
+    "incomplete": 0,
+    "manual": 1,
+    "not_audited": 1,
+    "partial": 1,
+    "passed": 7,
+    "proofs": 12,
+    "proofs_without_test": 1,
+    "proofs_without_test_ids": [
+      "PROOF-1"
+    ],
+    "rules": 11,
+    "sentence": "11 rules. 7 pass their tests. 1 is checked at sign-off. The audit found 3 of 6 rules strong (50%): 3 strong, 3 weak, 1 not audited.",
+    "spot_checked": 0,
+    "steps": {
+      "by_hand": 1,
+      "graded": 0,
+      "passed": 7
+    },
+    "strong": 3,
+    "untested": 2,
+    "weak": 3
+  },
+  "version": "0.10.0",
+  "warnings": [
+    "invoice: rule line with no number. 2 lines under ## Rules are not numbered. Run purlin:spec invoice."
+  ]
+}

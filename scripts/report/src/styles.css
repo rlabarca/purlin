@@ -180,3 +180,26 @@ pre.failure:last-child{margin-bottom:0}
 .strip{grid-template-columns:repeat(2,minmax(0,1fr))}
 .wrap{padding:var(--space-5) var(--space-4)}
 }
+
+/* --- nested projects ------------------------------------------------- */
+/* `Part of <parent>` in the top bar, the `Projects` rows and the inherited
+   anchors. A project's row is a link to its page, or plain where it has
+   none; an inherited anchor's row opens nothing. */
+.partof{font-size:var(--ui-base);color:var(--text-secondary);white-space:nowrap}
+.partof a,.partof .parent-name{font-family:var(--font-mono);color:var(--text-primary)}
+.partof a{text-decoration:underline;text-underline-offset:3px}
+.partof a:focus-visible,a.prow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+a.tr{color:inherit;text-decoration:none}
+.tr.plain,.tr.ro{cursor:default}
+.tr.plain:hover,.tr.ro:hover{background:transparent}
+.tr>div:first-child:has(>.pcell){white-space:normal}
+.pcell{display:block;min-width:0}
+.pname{font-family:var(--font-mono);font-size:var(--ui-base);color:var(--text-primary);white-space:nowrap}
+.ppath{font-family:var(--font-mono);font-size:var(--ui-sm);color:var(--text-secondary);white-space:nowrap}
+.prow>.pnext{grid-column:2/-2;white-space:normal;padding-top:var(--space-2);font-size:var(--ui-sm);color:var(--text-secondary)}
+.pnext p{margin:0;overflow-wrap:anywhere}
+.pill.word{font-family:var(--font-mono);letter-spacing:0}
+.fold{margin:var(--space-4) 0 0;font-size:var(--ui-base);color:var(--text-secondary)}
+@media (max-width:1023px){
+.specs .prow>.pnext{flex-basis:100%;padding-top:0}
+}
