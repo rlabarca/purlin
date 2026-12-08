@@ -39,6 +39,7 @@ from purlin import nested  # noqa: E402
 from purlin import payload  # noqa: E402
 from purlin import project as project_module  # noqa: E402
 from purlin import status  # noqa: E402
+from purlin import summary  # noqa: E402
 
 CHILDREN = ('components/a', 'components/b', 'components/b/sub')
 PAGE = 'purlin-report.html'
@@ -331,6 +332,57 @@ def test_a_root_with_no_spec_of_its_own_gets_the_whole_status(repo):
     with open(repo.path('', PAGE), encoding='utf-8') as handle:
         data = payload.page_data(handle.read())
     assert [row['name'] for row in data['projects']] == ['a', 'b']
+
+
+def _no_rules_of_its_own(repo):
+    for path in ('specs', 'tests', 'src', '.purlin/evidence/local'):
+        repo.remove('', path)
+    repo.commit('chore: the root holds no spec')
+
+
+# purlin: summary PROOF-88
+def test_a_root_with_no_rule_ends_on_the_projects_not_met(repo):
+    _no_rules_of_its_own(repo)
+    lines = _lines(repo)
+    assert lines[1] == 'Tests: met'
+    assert not [line for line in lines if line.endswith('pass their tests.')
+                or line.endswith('passes its tests.')]
+    assert summary.LAST_LINE not in lines
+    assert lines[-1] == '1 project not met: purlin:test --all-projects'
+    data = repo.payload()
+    assert data['last_line'] == lines[-1]
+    assert data['summary']['sentence'] == ''
+
+
+# purlin: summary PROOF-89
+def test_a_root_with_no_rule_ends_on_the_projects_not_signed(repo):
+    _no_rules_of_its_own(repo)
+    repo.evidence('components/b', commit=True)
+    lines = _lines(repo)
+    assert 'Projects: 2 · 2 met · 0 signed' in lines
+    assert summary.LAST_LINE not in lines
+    assert lines[-1] == '2 projects not signed at their code: purlin:sign'
+
+
+# purlin: summary PROOF-90
+def test_a_root_with_no_rule_ends_as_its_own_facts_once_each_is_signed():
+    signed = {'word': 'signed 1.0.0 at abc1234', 'version': '1.0.0',
+              'commit': 'abc1234', 'since': 0}
+    met = {'met': True, 'signoff': signed}
+    assert summary.projects_ending([met, met], summary.LAST_LINE) == (
+        '', summary.LAST_LINE)
+    assert summary.projects_ending([met, dict(met, signoff={})], None) == (
+        '', '1 project not signed at its code: purlin:sign')
+    assert summary.projects_ending(
+        [dict(met, met=False), dict(met, met=False)], None) == (
+        '', '2 projects not met: purlin:test --all-projects')
+    bare = {'met': True, 'signoff': {}, 'rules': {'total': 0, 'passing': 0},
+            'descendants': None}
+    assert summary.projects_ending(
+        [met, dict(bare, next='purlin:spec <name> --project c1'),
+         dict(bare, next='purlin:spec-from-code --project c2')], None) == (
+        '', '2 projects with no spec: purlin:spec <name> --project c1 and '
+            'purlin:spec-from-code --project c2')
 
 
 # ---------------------------------------------------------------------------

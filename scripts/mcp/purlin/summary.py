@@ -43,6 +43,14 @@ tests read `met` beside them.
       1 rule to fix: purlin:build
       2 rules to strengthen: purlin:build
 
+A project with projects below it and no rule of its own leaves the sentence
+out, and its last line speaks for the projects below while one is not met or
+not signed at its code (`projects_ending`):
+
+    2 projects not met: purlin:test --all-projects
+    1 project with no spec: purlin:spec <name> --project c1
+    1 project not signed at its code: purlin:sign
+
 Where the tests are met and this code is not signed, the last line names the
 sign-off as a choice: `Every rule passes its tests on the committed evidence.
 Optional: sign this version with purlin:sign`. Where `purlin:sign` would
@@ -133,6 +141,17 @@ GRADED_MANY = ', %d of them graded by an AI'
 BY_HAND_ONE = '1 is checked at sign-off.'
 BY_HAND_MANY = '%d are checked at sign-off.'
 LAST_LINE = 'Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign'
+# The last line at a project with projects below it and no rule of its own,
+# which leaves out the sentence: while a direct child is not met, how many
+# are not and the run that takes their results; else while one is not signed
+# at its code, how many are not and the sign-off, whose walk signs them first.
+# `%s` is the count with its word, `1 project` or `2 projects`.
+PROJECTS_NOT_MET = '%s not met: purlin:test --all-projects'
+# Else, while a direct child with no project below it has no rule, how many
+# and the command each one's `next` names for its first spec, joined.
+PROJECTS_NO_SPEC = '%s with no spec: %s'
+PROJECTS_NOT_SIGNED_ONE = '1 project not signed at its code: purlin:sign'
+PROJECTS_NOT_SIGNED_MANY = '%d projects not signed at their code: purlin:sign'
 # A child's `next` in its parent's `Projects` table where its tests are met,
 # nothing of a blocking kind is left and its code is not signed: `%s` its
 # name.
@@ -463,6 +482,42 @@ def last_line(left_items, signoff):
     return LAST_LINE
 
 
+def projects_ending(rows, last):
+    """`(sentence, last line)` at a project with projects below it and no
+    rule of its own: no sentence, and the last line `PROJECTS_NOT_MET` while
+    a direct child of `rows`, the payload's `projects`, is not met, else
+    `PROJECTS_NO_SPEC` while one with no project below it has no rule, else
+    `PROJECTS_NOT_SIGNED_ONE` or `_MANY` while one is not signed at its code,
+    else `last`, the line the project's own facts give."""
+    rows = rows or ()
+    not_met = sum(1 for row in rows if not row.get('met'))
+    if not_met:
+        return '', PROJECTS_NOT_MET % _count_projects(not_met)
+    no_spec = [row.get('next') for row in rows
+               if not (row.get('rules') or {}).get('total')
+               and not row.get('descendants') and row.get('next')]
+    if no_spec:
+        return '', PROJECTS_NO_SPEC % (_count_projects(len(no_spec)),
+                                       _joined(no_spec))
+    unsigned = sum(1 for row in rows
+                   if not facts.is_signed_here(row.get('signoff')))
+    if unsigned:
+        return '', (PROJECTS_NOT_SIGNED_ONE if unsigned == 1
+                    else PROJECTS_NOT_SIGNED_MANY % unsigned)
+    return '', last
+
+
+def _count_projects(count):
+    return '%d %s' % (count, _words('project', 'projects', count))
+
+
+def _joined(items):
+    items = list(items)
+    if len(items) < 2:
+        return ''.join(items)
+    return '%s and %s' % (', '.join(items[:-1]), items[-1])
+
+
 def run_again(found):
     """The runs that take results again, joined ` and `: this machine's
     first, then the one on each other system, as `purlin:test on Windows`.
@@ -532,8 +587,10 @@ def left_lines(payload, kinds=None):
 
 
 def ending(payload):
-    """The sentence, then `Left to do:` and its lines, then the last line where there is one."""
-    lines = [(payload.get('summary') or {}).get('sentence') or '']
+    """The sentence where there is one, then `Left to do:` and its lines,
+    then the last line where there is one."""
+    sentence = (payload.get('summary') or {}).get('sentence')
+    lines = [sentence] if sentence or not payload.get('projects') else []
     if payload.get('left'):
         lines.append(LEFT_TO_DO)
         lines.extend('  ' + line for line in left_lines(payload))

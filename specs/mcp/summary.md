@@ -8,10 +8,10 @@
 >   that clears it, in the order the work is done. A last line names `purlin:sign` when the tests
 >   are met and this code is not signed. The status table, a test run, an audit and the evidence
 >   package read these words from the payload and write none of their own.
-> Scope: scripts/mcp/purlin/summary.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/status.py, scripts/mcp/purlin/board.py, scripts/mcp/purlin/nested.py, scripts/run/purlin_status.py
+> Scope: scripts/mcp/purlin/summary.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/status.py, scripts/mcp/purlin/board.py, scripts/mcp/purlin/nested.py, scripts/run/purlin_status.py, scripts/mcp/purlin/payload.py
 > Stack: python/stdlib
-> Highest-Rule: 37
-> Highest-Proof: 87
+> Highest-Rule: 38
+> Highest-Proof: 90
 
 ## Rules
 
@@ -36,6 +36,7 @@
 - RULE-35: With more than 5 children, the rows of those whose tests are met and whose sign-off reads `signed <version> at <sha7>` are left out of the table and counted in one line below it, `<n> more projects: met and signed. purlin:status --projects lists them.`; with 5 or fewer, or with `--projects`, every row is shown
 - RULE-36: A child shows the anchors of the projects above it, read only, with the cells their own projects give them: each with a rule that does not pass is a row of the spec table under the line `Anchors from <parent>`, below every spec of its own, and those whose every rule passes fold into one line below the table, `Anchors from <parent>: <n>, all pass`; no inherited anchor counts in `Tests:`, the sentence or `Left to do`
 - RULE-37: A project with projects below it and no spec of its own gets the whole status, its opening, the project table, its notices and its ending, and the dashboard page, in place of the lines for a project with no spec
+- RULE-38: A project with projects below it and no rule of its own leaves the sentence out, its payload's `summary.sentence` empty, and keeps `Tests:` its own fact; its last line, and the payload's `last_line`, reads `<n> projects not met: purlin:test --all-projects`, `1 project` for one, while a direct child is not met, else `<n> projects with no spec: <commands>` while a direct child with no project below it has no rule, `<commands>` the `next` of each joined with `, ` and ` and `, else `<n> projects not signed at their code: purlin:sign`, `1 project not signed at its code: purlin:sign` for one, while a direct child is not signed at its code, else the line its own facts give
 
 ## Proof
 
@@ -88,3 +89,6 @@
 - PROOF-85 (RULE-33): `components/a` reads `Part of: the root` straight after its `Sign-off:` line, and `components/b/sub` reads `Part of: components/b`
 - PROOF-86 (RULE-33): In a clone whose sparse checkout holds `components/a` alone, `components/a`'s status reads `Part of: the project at the root, not in this checkout`, holds no line opening `Anchors from`, and its payload's `parent` reads `in_checkout` false with no `inherited`
 - PROOF-87 (RULE-37): With the root's specs and tests removed and committed, the root's status opens on its three lines and `Projects: 2 · 1 met · 0 signed`, holds the project table and no line opening `Spec`, holds no line `No specs found under specs/.`, and its dashboard page holds both rows
+- PROOF-88 (RULE-38): With the root's specs and tests removed and committed and `b` not met, the root's status reads `Tests: met`, holds no line ending `pass their tests.` or `passes its tests.` and no `Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign`, and ends `1 project not met: purlin:test --all-projects`; its payload's `last_line` is that line and `summary.sentence` is empty
+- PROOF-89 (RULE-38): The same root with `b`'s tests run and committed reads `Projects: 2 · 2 met · 0 signed` and ends `2 projects not signed at their code: purlin:sign`, with no line naming the optional sign-off
+- PROOF-90 (RULE-38): The ending over two children met and signed at their code is no sentence and the last line given; over two met, one of them not signed, it is `1 project not signed at its code: purlin:sign`; over two not met, `2 projects not met: purlin:test --all-projects`; over one met and signed and two with no rule, no project below and the `next` `purlin:spec <name> --project c1` and `purlin:spec-from-code --project c2`, `2 projects with no spec: purlin:spec <name> --project c1 and purlin:spec-from-code --project c2`

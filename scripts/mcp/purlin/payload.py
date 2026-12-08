@@ -346,7 +346,14 @@ def build_payload(project_root, generated_by='sync_status', config=None,
     # where it would be empty (`nested`).
     if not with_projects:
         return payload
-    return nested_module.add_to(payload, project_root)
+    payload = nested_module.add_to(payload, project_root)
+    if payload.get('projects') and not summary.get('rules'):
+        # No rule of its own: its sentence would count none, and its last
+        # line speaks for the projects below.
+        summary['sentence'], payload['last_line'] = \
+            summary_module.projects_ending(payload['projects'],
+                                           payload['last_line'])
+    return payload
 
 
 def _entries(project_root, config, features, warnings, names=None):
