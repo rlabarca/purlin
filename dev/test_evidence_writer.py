@@ -258,6 +258,23 @@ def test_a_changed_tree_is_dirty(tmp_path):
     assert _evidence(root)['platforms'][HERE]['dirty'] is True
 
 
+# purlin: evidence_writer PROOF-115
+def test_an_uncommitted_settings_change_is_dirty(tmp_path):
+    root = _project(tmp_path)
+    _spec(root)
+    _test_file(root)
+    _repo(root)
+    path = root / '.purlin' / 'config.json'
+    settings = json.loads(path.read_text(encoding='utf-8'))
+    settings['runs'] = 5
+    path.write_text(json.dumps(settings) + '\n', encoding='utf-8')
+
+    code, out = _run(root, '--all', '--test')
+
+    assert code == 0, out
+    assert _evidence(root)['platforms'][HERE]['dirty'] is True
+
+
 # purlin: evidence_writer PROOF-41
 def test_a_run_names_the_machine_its_tests_ran_on(tmp_path):
     root = _project(tmp_path)

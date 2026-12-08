@@ -30,7 +30,7 @@ checkout holds no such tag:
 
 | It reads | When |
 |----------|------|
-| `signed 0.1.0 at a1b2c3d` | the tag's commit is this code: every commit since it changes only Purlin's own records under `.purlin/` and leaves the `tests` setting as it was |
+| `signed 0.1.0 at a1b2c3d` | the tag's commit is this code: every commit since it changes only Purlin's own records under `.purlin/evidence/` and `.purlin/runtime/` |
 | `signed 0.1.0, 4 commits since` | the code has changed since the tag, by that many commits; for one, `1 commit since` |
 | `not signed` | no version has a sign-off that counts |
 
@@ -39,8 +39,9 @@ run `purlin:sign` whenever it chooses.
 
 **Over the project's folder.** "The code has changed" means a commit changed a file in the
 project's folder, the folders of the projects below it included, other than Purlin's records
-under `.purlin/evidence/` and `.purlin/runtime/` at any depth. A commit that changes only files
-outside the folder, a sibling project's among them, is no commit since, and is not counted.
+under `.purlin/evidence/` and `.purlin/runtime/` at any depth. A change to `.purlin/config.json`,
+any key of it, is a change to the code. A commit that changes only files outside the folder, a
+sibling project's among them, is no commit since, and is not counted.
 
 **Every rule has two cells.** The passed cell says whether every test tied to the rule ran and
 passed, and the strong cell says what the audit found; `references/glossary.md` lists the words
@@ -109,7 +110,8 @@ A sign-off is optional. Nothing waits on it, and a project that never signs stil
 
 **Where `purlin:sign` would refuse those results as they stand**, that line names the run to
 make first. For a result not recorded on this version of the code, one whose section names a
-commit after which a commit changes a file outside `.purlin/`, it reads
+commit after which a commit changes a file outside Purlin's records under `.purlin/evidence/` and
+`.purlin/runtime/`, it reads
 `Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test --all --commit: a sign-off counts only results recorded on this version of the code.`
 For a result from a project's own run on another system the command reads
 `purlin:test on <systems>`. For a result taken while files were changed and not committed the
@@ -143,11 +145,13 @@ to the project makes its results out of date. In a project with children an anch
 taken part by part, one part per child's folder: a commit in one child makes the cell read
 `out of date in <name>`, and that child's `purlin:test --all` proves its part again
 (`references/projects.md`, "Anchors across projects"). Changing a test command in `.purlin/config.json`
-ends the results, as changing the code does. Changing `version` alone does not.
+ends the results, as changing the code does. Changing `version` alone leaves the cell current; for
+a sign-off it ends the results all the same.
 
 **For a sign-off**, a result counts only when it is recorded on this exact version of the code:
 its section is current, the run saw no uncommitted change, and every commit from the section's
-commit to `HEAD` changes only paths under `.purlin/` and leaves the test commands as they were.
+commit to `HEAD` changes only Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`.
+A change to any key of `.purlin/config.json` ends them, as a change to the code does.
 A result from a run on another system counts on the same terms. Where one does not,
 `purlin:sign` refuses and names the run that records it: `purlin:test --all --commit` for this
 machine's results, and `purlin:test on <System>` for another system's, the same instruction as

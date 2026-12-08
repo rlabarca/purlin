@@ -12,7 +12,7 @@
 > Scope: scripts/export/package.py, scripts/mcp/purlin/outputs.py
 > Stack: python/stdlib (json, hashlib, subprocess), git worktree
 > Highest-Rule: 58
-> Highest-Proof: 132
+> Highest-Proof: 134
 
 ## Rules
 
@@ -34,7 +34,7 @@
 - RULE-26: Each feature entry holds exactly `name`, `spec`, `scope`, `anchor` and `rules`, and an anchor's `scope` is `[]`
 - RULE-29: The package carries `audit`, the five counts `strong`, `weak`, `spot_checked`, `out_of_date` and `not_audited` as `purlin:status` gives them, over the rules that pass their tests and have a tested proof, and `hand_checks`, one entry per rule with a `@manual` proof naming its feature, rule and proofs
 - RULE-32: The package carries `runs`, one entry per group of counted results sharing a source, a system, who took them, a machine and whether they were carried forward, local first and then by system, each naming `by`, the email of the run that took them, `machine`, `os`, `source`, `at`, `commit`, the count of `rules` and `carried`; a group of carried results names the person, machine, time and commit of the newest run they were taken in
-- RULE-33: Each result carries `same_code`, true when every commit from the one its section names to the package's `commit` changes only files under `.purlin/` and leaves the `tests` setting as it was; a result a run carried forward into such a section reads true
+- RULE-33: Each result carries `same_code`, true when every commit from the one its section names to the package's `commit` changes only Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`, a change to any key of `.purlin/config.json` counting as a change to the code; a result a run carried forward into such a section reads true
 - RULE-38: Each result carries `carried`, one entry per proof of the rule whose result the section's own run did not take, by proof number, naming the `proof` and the `commit`, `at`, `machine` and `email` of the run that took it; `[]` where the section's own run took every result
 - RULE-34: `project` is the name the project's own files give it, read when the package is built
 - RULE-35: The version is read from the `VERSION` file, `package.json`, `pyproject.toml` or the first `*.csproj` at the project's root, in that order
@@ -58,7 +58,7 @@
 - RULE-54: The package's `projects` lists one entry per direct child project, by path, each `{name, path, version, tag, package_fingerprint, commit}`: the child's name, its path from the git top folder, and the version, tag, package fingerprint and signed commit of its sign-off where it is signed at its code, each null where it is not; a project with no child holds `[]`
 - RULE-55: `purlin:sign --check` reads a package written in `purlin-package/4`, which holds no `projects`, as it reads one in `purlin-package/5`: one that matches its fingerprint still matches
 - RULE-56: `purlin:sign` refuses while a direct child project is not signed at its code, never signed or changed by a commit since its sign-off, printing only `No sign-off: the project at <path> is not signed at this code. Run purlin:sign --project <name>.`, writing nothing and exiting 1; the rule holds at every depth
-- RULE-57: A sign-off, and a result for a sign-off, are out of date after a commit changing any file in the project's folder, the folders of the projects below it included, except Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` at any depth; a commit changing only files outside the folder, a sibling project's among them, leaves them current
+- RULE-57: A sign-off, and a result for a sign-off, are out of date after a commit changing any file in the project's folder, the folders of the projects below it included, `.purlin/config.json` among them whatever key changes, except Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` at any depth; a commit changing only files outside the folder, a sibling project's among them, leaves them current
 - RULE-58: In a project below the git top folder, the step back to the commit the evidence was taken at also passes over each commit that changed files elsewhere in the checkout and none in the project's folder, the folders of the projects below it included, so `commit`, and the `Signing <version> at <sha7>.` line, never name a commit that changed only another project's files
 
 ## Proof
@@ -156,4 +156,6 @@
 - PROOF-129 (RULE-57): The root is signed `1.0.0` after its children, then one commit changes `sub`'s code; the root's status reads `signed 1.0.0, 1 commit since`
 - PROOF-130 (RULE-57): `alpha` is signed `1.0.0`, then one commit changes `beta`'s code and another the root's own code; `alpha`'s status still reads `signed 1.0.0 at <sha7>`
 - PROOF-131 (RULE-57): The root is signed `1.0.0` after its children, then one commit changes only `sub`'s `.purlin/runtime/` and `.purlin/evidence/` files; the root's status still reads `signed 1.0.0 at <sha7>`
+- PROOF-133 (RULE-57): `beta`, `sub` and `alpha` are signed `1.0.0`, then one commit changes only `beta`'s `.purlin/config.json`, adding `"runs": 5`; `beta`'s status reads `signed 1.0.0, 1 commit since`, and the root's walk refuses with only `No sign-off: the project at components/b is not signed at this code. Run purlin:sign --project beta.`
+- PROOF-134 (RULE-57): A project with no parent and no child is signed `1.0.0`, then one commit changes only its `.purlin/config.json`, adding `"runs": 5`; its status reads `signed 1.0.0, 1 commit since`, `purlin:sign` prints only one line beginning `No sign-off: these results are not recorded on this version of the code` and exits 1, and in the package built at `HEAD` every result reads `same_code` `false`
 - PROOF-132 (RULE-58): In the tree, with every project's evidence committed at `<c>`, a commit changing only `beta`'s code, then one changing only the root's code; `alpha`'s package names `<c>` as its `commit`, and `purlin:sign --show` in `alpha` prints `Signing 1.0.0 at <c7>.`

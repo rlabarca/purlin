@@ -171,7 +171,7 @@ You push the branch and the tag. Purlin pushes nothing.
 | The status reads | When |
 |---|---|
 | `Sign-off: signed 0.1.0 at e0deb2e` | the tagged commit is the code as it stands |
-| `Sign-off: signed 0.1.0, 1 commit since` | the code changed after the tag |
+| `Sign-off: signed 0.1.0, 1 commit since` | the code changed after the tag. A change to `.purlin/config.json` counts as a change to the code; only the files under `.purlin/evidence/` and `.purlin/runtime/` do not |
 | `Sign-off: not signed` | no version has a sign-off that counts |
 
 To sign code that changed after the tag, name a new version. After a `git pull` the tag may be

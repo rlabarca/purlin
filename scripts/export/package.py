@@ -44,9 +44,10 @@ that field set to the empty string.
 
 **The same version of the code.** A result counts for a sign-off only where
 every commit from the one its section names to the package's `commit`
-changes nothing but files under `.purlin/` and leaves the `tests` setting of
-`.purlin/config.json` as it was, read by `only_records_between`:
-`same_code`. A result a run carried forward is recorded in a section that
+changes nothing but Purlin's records, the files under `.purlin/evidence/`
+and `.purlin/runtime/` at any depth, read by `only_records_between`:
+`same_code`. A change to `.purlin/config.json`, any key of it, is a change
+to the code. A result a run carried forward is recorded in a section that
 names the run's own commit, so it counts there, and its `carried` names the
 run that took it.
 
@@ -96,9 +97,6 @@ SCHEMA = 'purlin-package/5'
 # package in it is checked as it was written.
 SCHEMA_4 = 'purlin-package/4'
 PACKAGE_DIR = signatures_module.PACKAGE_DIR
-RECORDS_DIR = '.purlin/'
-# The settings file, whose `tests` setting is part of the code.
-CONFIG_PATH = '.purlin/config.json'
 
 # The top-level keys in the order the file carries them. Whether the tests
 # are met is what a reader sees first after the schema.
@@ -206,28 +204,11 @@ def evidence_commit(project_root, start='HEAD'):
         sha = parent
 
 
-def _tests_setting(project_root, ref):
-    """The `tests` setting of `.purlin/config.json` as the commit `ref` holds it.
-
-    The value of the key `tests`, as parsed JSON; None where the commit holds
-    no settings file or the file holds no such key. A file that cannot be
-    parsed answers with its own text, so two that differ read as different.
-    """
-    held = _git(project_root, 'show', '--end-of-options',
-                projects_module.show_spec(ref, CONFIG_PATH))
-    if held.returncode != 0:
-        return None
-    try:
-        settings = json.loads(held.stdout)
-    except ValueError:
-        return ('unreadable', held.stdout)
-    return settings.get('tests') if isinstance(settings, dict) else None
-
-
 def only_records_between(project_root, older, newer):
     """True when `older` is `newer`, or an ancestor of it from which every commit up
-    to `newer` changes only paths under `.purlin/` and the `tests` setting reads the
-    same at both ends."""
+    to `newer` changes only Purlin's records, the paths under `.purlin/evidence/`
+    and `.purlin/runtime/` at any depth (`projects.is_record`). A commit changing
+    `.purlin/config.json`, any key of it, changes the code."""
     older = _commit_of(project_root, older)
     newer = _commit_of(project_root, newer)
     if older is None or newer is None:
@@ -244,13 +225,7 @@ def only_records_between(project_root, older, newer):
         return False
     paths = {line.strip() for line in listed.stdout.splitlines()
              if line.strip()}
-    if not all(path.startswith(RECORDS_DIR) or projects_module.is_record(path)
-               for path in paths):
-        return False
-    if CONFIG_PATH not in paths:
-        return True
-    return (_tests_setting(project_root, older)
-            == _tests_setting(project_root, newer))
+    return all(projects_module.is_record(path) for path in paths)
 
 
 def same_code(project_root, section_commit, head=None):

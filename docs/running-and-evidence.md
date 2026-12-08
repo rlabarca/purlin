@@ -299,8 +299,8 @@ tagged for the system it is on, slow ones included. It writes that system's sect
 `.purlin/evidence/ci/<feature>.json` and commits those files alone. The workflow's last step
 pushes them, after a failed run too. No audit runs there.
 
-The commit that comes back changes only files under `.purlin/`. So its results are recorded on
-the same version of the code as yours, and both count for a sign-off.
+The commit that comes back changes only files under `.purlin/evidence/`. So its results are
+recorded on the same version of the code as yours, and both count for a sign-off.
 
 For Azure DevOps or any other git host, ask the agent to
 `set up a Windows run for this project on Azure DevOps`. It writes the pipeline file for that

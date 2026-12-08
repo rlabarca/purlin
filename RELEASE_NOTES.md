@@ -55,11 +55,16 @@ Each format a consumer reads changed, except the anchor's:
 |---|---|---|
 | `spec_format.md` | 25 to 26 | `/` scope entries; an entry reaching into another project is warned of |
 | `marker_format.md` | 6 to 7 | the walk stops at a child's folder; `cwd` and `{project}` in a `tests` entry; a marker naming a parent's anchor |
-| `evidence_format.md` | 19 to 20 | a root anchor's section holds one part per child |
+| `evidence_format.md` | 19 to 20 | a root anchor's section holds one part per child; `dirty` counts an uncommitted `.purlin/config.json` |
 | `signature_format.md` | 18 to 19 | a child's tag and subject |
-| `package_format.md` | 19 to 20 | `projects[]`, each direct child's signed state |
+| `package_format.md` | 19 to 20 | `projects[]`, each direct child's signed state; `same_code` reads false after a change to `.purlin/config.json` |
 
 The dashboard's payload is at schema 21, adding `projects`, `parent` and `inherited`.
+
+### Changed
+
+- **A change to `.purlin/config.json` now puts a sign-off out of date**, and the results for a
+  sign-off with it, whatever key changes, in a single project as in a nested one.
 
 ### Fixed
 
@@ -80,8 +85,9 @@ The dashboard's payload is at schema 21, adding `projects`, `parent` and `inheri
 
 ### Upgrading from 0.10.3
 
-Nothing to do for a single project. To split one, run `purlin:init --split <folder>` and read
-its dry run first.
+For a single project, `purlin:init --update` writes the new `version` into
+`.purlin/config.json`, so run `purlin:test --all --commit` before the next sign-off. To split
+one, run `purlin:init --split <folder>` and read its dry run first.
 
 ## v0.10.3
 

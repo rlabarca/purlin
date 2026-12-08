@@ -13,7 +13,7 @@
 > Scope: scripts/run/evidence.py, references/formats/evidence_format.md, templates/gitignore.purlin
 > Stack: python/stdlib (json, subprocess, datetime, platform), git
 > Highest-Rule: 40
-> Highest-Proof: 114
+> Highest-Proof: 115
 
 ## Rules
 
@@ -28,7 +28,7 @@
 - RULE-4: A run reads the file on disk and replaces only its own operating system's section: a section another operating system wrote and the `audit` object stay byte for byte as they were, apart from the entries of rules the spec no longer carries, which RULE-5 drops
 - RULE-5: Every write drops the `rules` entries and the `audit.rules` entries of rules the spec no longer carries
 - RULE-6: Every run deletes the evidence files under `local/` and `ci/` whose feature no spec defines, and prints `Removed <path>: no spec defines <feature>.` for each
-- RULE-31: A section that saw the same results over the same fingerprint, on the same machine and with the same `dirty`, as the one on disk leaves the file byte for byte as it was, `at` included, where every commit since the one the section names changes only paths under `.purlin/`, so a second run finds nothing new to commit; any other section replaces it, with its own `at`, `commit`, `dirty` and `email`
+- RULE-31: A section that saw the same results over the same fingerprint, on the same machine and with the same `dirty`, as the one on disk leaves the file byte for byte as it was, `at` included, where every commit since the one the section names changes only Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`, so a second run finds nothing new to commit; any other section replaces it, with its own `at`, `commit`, `dirty` and `email`
 - RULE-17: A section that differs from the one on disk in its `machine` alone replaces it
 - RULE-23: A test run over a feature whose evidence file was resolved to either side of a merge rewrites that system's section
 - RULE-26: A test run over a feature whose evidence file a merge left conflicted writes the file afresh and keeps, from both sides, each audit entry whose rule, proof and test are the rule's current ones
@@ -53,6 +53,7 @@
 - PROOF-1 (RULE-1): In a git checkout holding one spec, `feat` at `specs/a/feat.md`, and one marked test that passes, a `--all --test` run writes `.purlin/evidence/local/feat.json` with `schema` `purlin-evidence/2`, `feature` `feat`, `source` `local` and `spec` `specs/a/feat.md`, and one section, keyed by this operating system, holding exactly `commit`, `dirty`, `at`, `runner`, `email`, `machine`, `fingerprint`, `rules` and `proofs`
 - PROOF-16 (RULE-1): In a git checkout whose git email is `dev@example.com`, holding one spec and one passing marked test, a `--all --test` run writes a section whose `commit` is the 40-character sha of HEAD, `dirty` false, `at` in the form `YYYY-MM-DDTHH:MM:SSZ`, `runner` `dev`, `fingerprint` the one Purlin takes over the project, and `rules` reading `RULE-1` `passed`
 - PROOF-17 (RULE-1): In a git checkout where a tracked source file has been changed and not committed, a `--all --test` run writes a section whose `dirty` is true
+- PROOF-115 (RULE-1): In a git checkout where `.purlin/config.json` has been changed and not committed, adding `"runs": 5`, a `--all --test` run writes a section whose `dirty` is true
 - PROOF-90 (RULE-27): In a git checkout whose git email is `dana.dev@labconnect.example`, a `--all --test` run writes a section whose `email` reads `dana.dev@labconnect.example`
 - PROOF-41 (RULE-16): A `--all --test` run on this machine writes a section whose `machine` reads this machine's host name
 - PROOF-78 (RULE-16): In a git checkout whose git email is `runner@example.com`, the section a `--all --ci` run writes holds exactly `commit`, `dirty`, `at`, `runner`, `email`, `machine`, `fingerprint`, `rules` and `proofs`, its `machine` this machine's host name and its `email` `runner@example.com`

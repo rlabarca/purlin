@@ -19,8 +19,8 @@ home of the merge rules this module follows:
 
 A run that saw the same thing over the same fingerprint on the same machine,
 with the same `dirty`, leaves the file as it was where every commit since the one its section names
-changes only paths under `.purlin/`, so running the tests twice has nothing
-new to commit.
+changes only Purlin's records under `.purlin/evidence/` and
+`.purlin/runtime/`, so running the tests twice has nothing new to commit.
 
 **Written, and committed when asked.** `purlin:test` and `purlin:audit`
 write the files and do not commit them. `--commit` makes two commits under

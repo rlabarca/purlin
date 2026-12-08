@@ -37,7 +37,8 @@ import sign as sign_module  # noqa: E402
 from purlin import facts as purlin_facts  # noqa: E402
 from purlin import signatures as purlin_signatures  # noqa: E402
 from sign_project import (Project, Tree, _Out, commit_all, git,  # noqa: E402
-                          sign_answers, signing_key, write)
+                          sign_answers, signing_key, signing_project,
+                          write)
 
 EMAIL = 'jane@acme.com'
 VERSION = '1.0.0'
@@ -534,6 +535,54 @@ class TestStaleness:
         assert fact(tree.root)['word'] == 'signed 1.0.0 at %s' % at[:7]
         tree.change_code('sub')
         assert fact(tree.root)['word'] == 'signed 1.0.0, 2 commits since'
+
+    # purlin: package PROOF-133
+    def test_a_childs_settings_commit_stales_it_and_refuses_the_root(
+            self, tree):
+        code, lines = sign(tree.folder('beta'))
+        assert code == 0, lines
+        code, lines = sign(tree.folder('alpha'), projects=('sub',))
+        assert code == 0, lines
+        assert sign_module.refusal(tree.root)[0] == []
+        tree['beta'].config(runs=5)
+        commit_all(tree.root, 'beta: chore: five runs')
+        assert git(tree.root, 'diff-tree', '--no-commit-id', '--name-only',
+                   '-r', 'HEAD').stdout.split() == [
+            'components/b/.purlin/config.json']
+        assert fact(tree.folder('beta'))['word'] == \
+            'signed 1.0.0, 1 commit since'
+        refused = NOT_SIGNED_HERE % ('components/b', 'beta')
+        assert sign_module.refusal(tree.root)[:2] == ([refused], 1)
+        code, lines, _asked = walked(tree.root, ['no'])
+        assert (code, lines) == (1, [refused])
+
+    # purlin: package PROOF-134
+    def test_a_settings_commit_stales_a_single_projects_sign_off(self):
+        made = signing_project()
+        try:
+            code, lines = sign(made.root, version=VERSION)
+            assert code == 0, lines
+            assert fact(made.root)['word'].startswith('signed 1.0.0 at ')
+            made.config(runs=5)
+            commit_all(made.root, 'chore: five runs')
+            assert git(made.root, 'diff-tree', '--no-commit-id',
+                       '--name-only', '-r', 'HEAD').stdout.split() == [
+                '.purlin/config.json']
+            assert fact(made.root)['word'] == 'signed 1.0.0, 1 commit since'
+            before = made.head()
+            code, lines = sign(made.root, version='1.0.1')
+            assert len(lines) == 1, lines
+            assert lines[0].startswith(
+                'No sign-off: these results are not recorded on this '
+                'version of the code'), lines
+            assert (code, made.head()) == (1, before)
+            package = package_module.build(made.root, '1.0.1')
+            found = [result['same_code'] for feature in package['features']
+                     for rule in feature['rules']
+                     for result in rule['results']]
+            assert found and not any(found)
+        finally:
+            made.close()
 
 
     # purlin: package PROOF-132

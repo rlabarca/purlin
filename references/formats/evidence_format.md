@@ -118,7 +118,7 @@ present only once an audit has run.
 | Field | Type | What it holds |
 |---|---|---|
 | `commit` | string | the full sha of the code the section describes: `HEAD` after the run's own commit of the specs, tests and settings where `--commit` made one, else `HEAD` when the run started. A run that carries the section forward writes its own here |
-| `dirty` | bool | whether the working tree had changes that were not committed in the project's own folder, outside `.purlin/`. It decides no cell: the fingerprint does. A run over a tree whose `dirty` differs replaces the section |
+| `dirty` | bool | whether the working tree had changes that were not committed in the project's own folder, outside Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`; an uncommitted change to `.purlin/config.json` makes it true. It decides no cell: the fingerprint does. A run over a tree whose `dirty` differs replaces the section |
 | `at` | string | ISO 8601 UTC with `Z`, when the run finished |
 | `runner` | string | the slug of `email`, made from its part before the `@`; `unknown` where there is none |
 | `email` | string | the `git config user.email` of the checkout the run was made in, or `unknown` where git has none. Kept and never compared |
@@ -472,8 +472,8 @@ taken now and its `dirty` is false. The run writes the section again:
   stay as they were: the section still says who took it, where and when.
 
 A section that already names the run's commit, or a commit from which every
-commit up to it changes only paths under `.purlin/` and leaves the `tests`
-setting as it was, is left byte for byte as it was.
+commit up to it changes only Purlin's records under `.purlin/evidence/` and
+`.purlin/runtime/`, is left byte for byte as it was.
 
 The same holds for every section of the feature's two files: the section
 another operating system wrote, and one under `ci/`, are carried forward by
@@ -588,7 +588,8 @@ projects").
 results over the same fingerprint on the same `machine`, with the same
 `dirty`, as the section already there leaves the file byte for byte as it
 was, `at`, `commit` and `email` included, where every commit from the one
-the section names to the run's own changes only paths under `.purlin/`, so
+the section names to the run's own changes only Purlin's records under
+`.purlin/evidence/` and `.purlin/runtime/`, so
 a second run finds nothing new to commit. Any other section replaces it,
 with its own `at`, `commit`, `dirty` and `email`. Two things are left out
 of that comparison:

@@ -1540,7 +1540,10 @@ def head_commit(project_root):
 
 
 def uncommitted_paths(project_root):
-    """What git lists as changed or untracked outside `.purlin/`, sorted.
+    """What git lists as changed or untracked outside Purlin's records,
+    `.purlin/evidence/` and `.purlin/runtime/` at any depth, sorted. A
+    change to `.purlin/config.json` is listed: the settings are part of the
+    code a run's results describe.
 
     The files `working_tree_dirty` answers true for: a section taken while
     one of them stood is recorded as taken with uncommitted changes, which
@@ -1549,8 +1552,7 @@ def uncommitted_paths(project_root):
     """
     entries = projects_module.status_entries(project_root, '--no-renames')
     return sorted({path for _code, path in entries or ()
-                   if not path.startswith('.purlin/')
-                   and not projects_module.is_record(path)})
+                   if not projects_module.is_record(path)})
 
 
 def uncommitted_lines(project_root):
@@ -1572,7 +1574,8 @@ def uncommitted_lines(project_root):
 
 
 def working_tree_dirty(project_root):
-    """True when the tree carries a change no commit holds, outside `.purlin/`.
+    """True when the tree carries a change no commit holds, outside Purlin's
+    records under `.purlin/evidence/` and `.purlin/runtime/`.
 
     What Purlin writes about a project is not a change to the project, so
     the evidence a run has just written does not make the next run's tree

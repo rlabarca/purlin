@@ -51,7 +51,7 @@ behaves.
 | fingerprint | A hash over the spec, the covered code and the tests, taken when a run writes a section | `formats/evidence_format.md`, "The fingerprint" |
 | current | Said of a section whose fingerprint matches the tree now | `formats/evidence_format.md`, "The fingerprint" |
 | carried | Said of a result an earlier run took and a later run recorded again on its own commit. It counts like any other | `formats/evidence_format.md`, "Carried forward" |
-| this version of the code | The code at a commit, whatever Purlin's own records under `.purlin/` say after it | `evidence_and_signoff.md`, "Which evidence counts" |
+| this version of the code | The code at a commit, `.purlin/config.json` included, whatever Purlin's own records under `.purlin/evidence/` and `.purlin/runtime/` say after it | `evidence_and_signoff.md`, "Which evidence counts" |
 
 ## Status
 
