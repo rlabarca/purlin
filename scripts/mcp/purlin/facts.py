@@ -6,7 +6,9 @@ status. `Tests: met` where no work left is of a blocking kind;
 `Sign-off: signed 0.1.0 at a1b2c3d` where the newest version whose sign-off
 counts sits on code nothing has changed since, else
 `signed 0.1.0, 4 commits since`, or `not signed` where there is none. A
-version is read from its `signed/*` tag on HEAD or an ancestor of it, where
+version is read from the project's own tag on HEAD or an ancestor of it,
+`signed/<version>` at a root and `signed/<name>/<version>` in a child
+(`tag_prefix`), where
 `signatures.standing` decides whether the tag's sign-off counts and a tag
 written by hand is passed over, with one warning. Where this checkout holds
 no tag for a version whose sign-off files HEAD holds, as after a pull that
@@ -38,6 +40,8 @@ AT_THIS_COMMIT = 'at this commit'
 COMMITS_SINCE = '%d commits since'
 ONE_COMMIT_SINCE = '1 commit since'
 
+# The tag a root's sign-off writes is `signed/<version>`; a child's is
+# `signed/<name>/<version>`. `tag_prefix` gives the one a project reads.
 TAG_PREFIX = 'signed/'
 
 # A sign-off read from its files: the tag, the version, the sha7 of the commit
@@ -70,11 +74,12 @@ def signoff_fact(project_root):
     warnings = []
     none = {'word': NOT_SIGNED, 'version': None, 'commit': None, 'since': None,
             'warnings': warnings}
-    tags = git_line(project_root, 'tag', '--merged', 'HEAD', '--list', TAG_PREFIX + '*')
-    tagged = {name[len(TAG_PREFIX):] for name in tags.split()}
+    prefix = tag_prefix(project_root)
+    tags = git_line(project_root, 'tag', '--merged', 'HEAD', '--list', prefix + '*')
+    tagged = set(own_versions(prefix, tags.split()))
     versions = tagged | set(signatures.signed_versions(project_root))
     for version in sorted(versions, key=version_order, reverse=True):
-        name = TAG_PREFIX + version
+        name = prefix + version
         if version in tagged:
             stands, why = signatures.standing(project_root, version)
             if not stands:
@@ -100,6 +105,60 @@ def signoff_fact(project_root):
         return {'word': word, 'version': version, 'commit': commit, 'since': since,
                 'warnings': warnings}
     return none
+
+
+def signing_name(project_root):
+    """The name a project's tag and commit subjects carry, or None for a root.
+
+    A root is a project with no parent project and no `name` in its
+    `.purlin/config.json`: it signs `signed/<version>`. Every other project
+    is a child and carries `projects.project_label`, so a child whose parent
+    is not in this checkout, as in a sparse checkout, still reads its own
+    tags and never the root's.
+    """
+    from purlin import projects
+    if projects.parent(project_root) is None and not _config_name(project_root):
+        return None
+    return projects.project_label(project_root)
+
+
+def _config_name(project_root):
+    import json
+    try:
+        with open(os.path.join(project_root, '.purlin', 'config.json'),
+                  encoding='utf-8') as handle:
+            config = json.load(handle)
+    except (IOError, OSError, ValueError):
+        return None
+    name = config.get('name') if isinstance(config, dict) else None
+    return name.strip() if isinstance(name, str) and name.strip() else None
+
+
+def tag_prefix(project_root):
+    """`signed/` at a root, `signed/<name>/` in a child."""
+    name = signing_name(project_root)
+    return '%s%s/' % (TAG_PREFIX, name) if name else TAG_PREFIX
+
+
+def tag_name(project_root, version):
+    """`signed/<version>` at a root, `signed/<name>/<version>` in a child."""
+    return tag_prefix(project_root) + version
+
+
+def own_versions(prefix, names):
+    """The versions of the tags in `names` that are the project's own: those
+    whose rest after `prefix` is not empty and holds no `/`, so a root never
+    reads `signed/<name>/<version>` and a child never reads a project's below
+    it. Git's `*` in `tag --list` matches `/` as well, so this filter is the
+    one that holds."""
+    found = []
+    for name in names:
+        if not name.startswith(prefix):
+            continue
+        rest = name[len(prefix):]
+        if rest and '/' not in rest:
+            found.append(rest)
+    return found
 
 
 def is_signed_here(signoff):
@@ -196,7 +255,12 @@ def results_to_retake(project_root, features):
 
 def commits_since(project_root, commit):
     """How many commits HEAD holds that `commit` does not."""
-    counted = git_line(project_root, 'rev-list', '--count', '%s..HEAD' % commit)
+    # A project in a folder of a bigger checkout counts only the commits that
+    # change its folder: a sibling's commit is no commit since.
+    from purlin import projects
+    scoped = ['--', '.'] if projects.git_prefix(project_root) else []
+    counted = git_line(project_root, 'rev-list', '--count', '%s..HEAD' % commit,
+                       *scoped)
     return int(counted) if counted.isdigit() else 0
 
 

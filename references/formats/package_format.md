@@ -1,4 +1,4 @@
-> Format-Version: 19
+> Format-Version: 20
 
 # Package format
 
@@ -84,7 +84,7 @@ built at the tag again reads the same commit.
 
 ```json
 {
-  "schema": "purlin-package/4",
+  "schema": "purlin-package/5",
   "met": true,
   "rules": 42,
   "steps": {"graded": 6, "passed": 41},
@@ -117,6 +117,11 @@ built at the tag again reads the same commit.
      "from": ".purlin/runtime/reports/pytest.xml", "kind": "report",
      "sha256": "<sha256>", "tests": 61}
   ],
+  "projects": [
+    {"commit": "9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c", "name": "vision",
+     "package_fingerprint": "<sha256>", "path": "components/vision",
+     "tag": "signed/vision/1.4.0", "version": "1.4.0"}
+  ],
   "warnings": [],
   "fingerprint": "<sha256>"
 }
@@ -127,7 +132,7 @@ Whether the tests are met is the first thing a reader sees after the schema.
 
 | Field | Type | What it holds |
 |---|---|---|
-| `schema` | string | `purlin-package/4` |
+| `schema` | string | `purlin-package/5` |
 | `met` | bool | true when no line of `left` is of a kind that stops the tests being met. See "Met" |
 | `rules` | int | the rules of the project, each counted once under the feature that owns it |
 | `steps` | object | `{"passed": p, "graded": g}`: `p` the rules that pass their tests, whose `passed` status reads `passed` or `graded`, and `g` those of them that read `graded` |
@@ -135,12 +140,13 @@ Whether the tests are met is the first thing a reader sees after the schema.
 | `left` | array | the lines of `Left to do`, in the order the work is done: `{kind, count, text, command}` each, and `model` on a `to_test_model` line. See "What is left" |
 | `purlin_version` | string | the version of Purlin that wrote the package |
 | `project` | string | the name the project's own files give it, read when the package is built: `name` under `[project]` or `[tool.poetry]` in `pyproject.toml`, `name` in `package.json`, the first root `*.csproj` file's name, the last segment of the `origin` remote, else the folder's name |
-| `version`, `tag` | string, string | the version the file is named for, and `signed/<version>` |
+| `version`, `tag` | string, string | the version the file is named for, and `signed/<version>`, or `signed/<name>/<version>` in a child project (`signature_format.md`, "The commit and the tag") |
 | `commit` | string | the full sha the evidence was taken at. See "What it reads" |
 | `runs` | array | one entry per group of results sharing a source, a system, who took them, a machine and whether they were carried forward. See "Runs" |
 | `features` | array | one entry per spec, ordered by name |
 | `hand_checks` | array | one entry per rule with a `@manual` proof, by feature then rule number. See "Hand checks" |
 | `outputs` | array | one entry per test report and per AI output folder the results name, by `file`; `[]` where no result names one. See "Outputs" |
+| `projects` | array | one entry per direct child project, by `path`; `[]` where the project has none. See "Projects" |
 | `warnings` | array of strings | each warning reading the specs and the evidence raised. A warning about a `signed/*` tag is not among them: a tag is a checkout's own, and one commit gives the same bytes in every clone |
 | `fingerprint` | string | sha256 hex. See "The fingerprint" |
 
@@ -334,6 +340,33 @@ Each `hand_checks` entry:
 
 Every time is ISO 8601 UTC with `Z`.
 
+### Projects
+
+A project whose folder holds other projects records each direct child's
+sign-off, one entry per child, by `path`. A child's own children are in its
+own package, not here.
+
+| Field | Type | What it holds |
+|---|---|---|
+| `name` | string | the child's name: its config's `name`, else its manifest's name, else its path |
+| `path` | string | the child's folder from the git top folder |
+| `version` | string or null | the version of the child's sign-off where it is signed at its code, else null |
+| `tag` | string or null | that sign-off's tag, `signed/<name>/<version>`, else null |
+| `package_fingerprint` | string or null | the fingerprint computed over the child's committed package for that version, else null |
+| `commit` | string or null | the full sha of the child's signed commit, else null |
+
+A child is signed at its code where its status reads
+`signed <version> at <sha7>`, read at the commit the package names
+(`references/evidence_and_signoff.md`, "When a sign-off counts").
+`purlin:sign` refuses while a direct child is not, so a signed package's
+entries are never null.
+
+### Earlier schemas
+
+`purlin-package/4`, which Purlin 0.10.3 and earlier wrote, has no
+`projects` and is otherwise this format. `purlin:sign --check` reads it
+with its own keys, so a package signed then still matches.
+
 ## Met
 
 | `met` | When |
@@ -385,7 +418,7 @@ exits 1. Its reasons:
 | What is wrong | `<why>` |
 |---|---|
 | The bytes are not UTF-8, or not JSON | `the file is not UTF-8 JSON` |
-| `schema` is not this format's | `the file does not carry the schema purlin-package/4` |
+| `schema` is neither this format's nor `purlin-package/4` | `the file does not carry the schema purlin-package/5 or purlin-package/4` |
 | A top-level key the format does not name | `the package carries keys the format does not name: <keys>` |
 | The top-level keys are not exactly these, in this order | `the top-level keys are not the ones the format names, in its order` |
 | The content gives another fingerprint | `the package records the fingerprint <recorded> and its content gives <computed>` |

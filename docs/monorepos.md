@@ -296,7 +296,7 @@ Every commit Purlin writes in a child opens on its name, such as
 is refused while a child is not signed at its code:
 
 ```text
-No sign-off: the project at components/audio is not signed at this code. Run purlin:sign --project components/audio.
+No sign-off: the project at components/audio is not signed at this code. Run purlin:sign --project audio.
 ```
 
 `purlin:sign` at the root offers to sign each such child first:
@@ -315,13 +315,14 @@ flowchart LR
     Q -->|"yes"| R(["<b>The root's walk</b><br>signed/1.2.0"])
 ```
 
-`purlin:sign --check` at the root checks every package in the tree.
+`purlin:sign --check .` at the root checks every package in the tree.
 [sign-off.md](sign-off.md) is the walk itself.
 
 ## Moving, renaming, removing
 
 - **Moving a child's folder keeps its name**, so its tags and history still match it. Its row
-  shows the new path.
+  shows the new path. The move is a commit in the child's folder, so its sign-off reads
+  `1 commit since` until it signs a new version.
 - **Renaming a child** is a change to `name` in its `.purlin/config.json`. A tag written under
   the old name stays the old name's.
 - **Deleting a child's `.purlin/` folds it back.** Its files join the parent's specs walk and
@@ -363,7 +364,7 @@ holds every one.
 | `security PROOF-2: test comment to correct. security is an anchor of the project at the root; its tests belong there. Run purlin:build.` | Move the test to the root, or take its marker off. |
 | `detect: spec name in more than one project. components/vision and components/audio each have one. Name it as vision:detect.` | Type the command again with `<name>:<spec>`. |
 | `→ purlin:init --update --project audio` | Run it: the child was set up by another version of Purlin. |
-| `No sign-off: the project at components/audio is not signed at this code. Run purlin:sign --project components/audio.` | Sign the child, or answer yes where `purlin:sign` offers to. |
+| `No sign-off: the project at components/audio is not signed at this code. Run purlin:sign --project audio.` | Sign the child, or answer yes where `purlin:sign` offers to. |
 
 ## Read next
 

@@ -1,4 +1,4 @@
-> Format-Version: 18
+> Format-Version: 19
 
 # Signature Format
 
@@ -100,6 +100,16 @@ the package, `.purlin/evidence/package/<version>.json`, the outputs kept
 with it (`package_format.md`, "Outputs") and its own file in that commit, and
 writes the signed tag `signed/<version>` on it. A later sign-off carries its
 own file alone, after the tag, which does not move.
+
+**In a child project** the subject opens on the child's name,
+`<name>: sign(<version>): <signer email>`, and the tag is
+`signed/<name>/<version>`. A child is a project with a parent project, or one
+whose `.purlin/config.json` holds `name`; `<name>` is its config's `name`, else its
+manifest's name, else its path from the git top folder. Each project reads
+as its own only the `signed/` tags whose rest after its own prefix holds no
+`/`. Everywhere below, `signed/<version>` stands for the project's own tag.
+`references/projects.md`, "Commits and tags in a child", is the one home of
+the rule.
 
 Where git cannot write the tag, the commit stands and `purlin:sign` prints
 `No tag: git could not write signed/<version>: <git's reason>. Fix that, then

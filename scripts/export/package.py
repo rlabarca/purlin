@@ -50,6 +50,14 @@ changes nothing but files under `.purlin/` and leaves the `tests` setting of
 names the run's own commit, so it counts there, and its `carried` names the
 run that took it.
 
+**A project with children.** A project whose folder holds other projects
+records each direct child's sign-off under `projects`, and `purlin:sign`
+refuses it while a direct child is not signed at its code:
+`unsigned_children` names them, and `must_sign_first` lists, deepest first,
+every project below that must sign before it. A commit inside a child's
+folder is a commit in this project's folder, so it puts this project's
+sign-off out of date too.
+
 `references/formats/package_format.md` holds every field.
 """
 
@@ -70,6 +78,7 @@ for _path in (os.path.join(_SCRIPTS, 'mcp'),):
 
 from purlin import (PURLIN_VERSION,                            # noqa: E402
                     evidence as evidence_module,
+                    facts as facts_module,
                     fingerprint as fingerprint_module,
                     markers as markers_module,
                     outputs as outputs_module,
@@ -82,7 +91,10 @@ from purlin import (PURLIN_VERSION,                            # noqa: E402
                     summary as summary_module,
                     wording as wording_module)
 
-SCHEMA = 'purlin-package/4'
+SCHEMA = 'purlin-package/5'
+# The schema Purlin 0.10.3 and before wrote, which holds no `projects`. A
+# package in it is checked as it was written.
+SCHEMA_4 = 'purlin-package/4'
 PACKAGE_DIR = signatures_module.PACKAGE_DIR
 RECORDS_DIR = '.purlin/'
 # The settings file, whose `tests` setting is part of the code.
@@ -92,7 +104,16 @@ CONFIG_PATH = '.purlin/config.json'
 # are met is what a reader sees first after the schema.
 TOP_LEVEL = ('schema', 'met', 'rules', 'steps', 'audit', 'left',
              'purlin_version', 'project', 'version', 'tag', 'commit', 'runs',
-             'features', 'hand_checks', 'outputs', 'warnings', 'fingerprint')
+             'features', 'hand_checks', 'outputs', 'projects', 'warnings',
+             'fingerprint')
+# The top-level keys of each schema `check_bytes` reads.
+TOP_LEVEL_OF = {SCHEMA: TOP_LEVEL,
+                SCHEMA_4: tuple(key for key in TOP_LEVEL if key != 'projects')}
+
+# The refusal while a direct child is not signed at its code: the child's
+# path from the git top folder, and its name.
+CHILD_NOT_SIGNED = ('No sign-off: the project at %s is not signed at this '
+                    'code. Run purlin:sign --project %s.')
 
 CELLS = ('passed', 'strong')
 
@@ -351,9 +372,73 @@ def package_path(version):
     return signatures_module.package_rel(version)
 
 
-def tag_name(version):
-    """`signed/<version>`."""
-    return 'signed/%s' % version
+def tag_name(version, project_root=None):
+    """`signed/<version>`, or `signed/<name>/<version>` for a child project."""
+    if project_root is None:
+        return 'signed/%s' % version
+    return facts_module.tag_name(project_root, version)
+
+
+# ---------------------------------------------------------------------------
+# The projects below
+# ---------------------------------------------------------------------------
+
+def _top_path(project_root):
+    """A project's path from the git top folder, `.` at the top."""
+    return projects_module.git_prefix(project_root).rstrip('/') or '.'
+
+
+def signed_here(project_root):
+    """The sign-off fact of a project where it reads `signed <version> at
+    <sha7>`, else None."""
+    fact = facts_module.signoff_fact(project_root)
+    return fact if facts_module.is_signed_here(fact) else None
+
+
+def unsigned_children(project_root):
+    """The direct child projects not signed at their code, by path, as
+    absolute paths."""
+    return [child for child in projects_module.children(project_root)
+            if signed_here(child) is None]
+
+
+def must_sign_first(project_root):
+    """Every project below this one that must sign before it, deepest first:
+    for each direct child not signed at its code, those below it that must
+    sign first, then the child."""
+    found = []
+    for child in unsigned_children(project_root):
+        found.extend(must_sign_first(child))
+        found.append(child)
+    return found
+
+
+def child_refusal(project_root):
+    """The refusal line naming the first direct child not signed at its
+    code, or None where every one is."""
+    for child in unsigned_children(project_root):
+        return CHILD_NOT_SIGNED % (_top_path(child),
+                                   projects_module.project_label(child))
+    return None
+
+
+def _projects(tree):
+    """`projects`: one entry per direct child of the project at `tree`, a
+    checkout of one commit, by path. The child's sign-off is read as that
+    commit holds it, so the same commit gives the same entries."""
+    entries = []
+    for child in projects_module.children(tree):
+        fact = signed_here(child)
+        version = fact['version'] if fact else None
+        entries.append({
+            'name': projects_module.project_label(child),
+            'path': _top_path(child),
+            'version': version,
+            'tag': facts_module.tag_name(child, version) if fact else None,
+            'package_fingerprint': (signatures_module.committed_fingerprint(
+                child, version) if fact else None),
+            'commit': fact['commit'] if fact else None})
+    return sorted(entries, key=lambda entry: entry['path'])
 
 
 # ---------------------------------------------------------------------------
@@ -379,6 +464,7 @@ def build(project_root, version):
         seen = []
         entries = _features(tree, payload, features, commit, seen)
         project = project_module.project_name(tree)
+        children = _projects(tree)
     finally:
         checkout.close()
 
@@ -401,12 +487,13 @@ def build(project_root, version):
         'purlin_version': PURLIN_VERSION,
         'project': project,
         'version': version,
-        'tag': tag_name(version),
+        'tag': tag_name(version, project_root),
         'commit': commit,
         'runs': runs_of(seen),
         'features': entries,
         'hand_checks': _hand_checks(entries),
         'outputs': _outputs(entries, version),
+        'projects': children,
         'warnings': warnings,
         'fingerprint': '',
     }
@@ -1196,14 +1283,14 @@ def check_bytes(data):
         package = json.loads(data.decode('utf-8'))
     except (UnicodeDecodeError, ValueError):
         return 'the file is not UTF-8 JSON'
-    if not isinstance(package, dict) or package.get('schema') != SCHEMA:
-        return 'the file does not carry the schema %s' % SCHEMA
+    if not isinstance(package, dict) or package.get('schema') not in TOP_LEVEL_OF:
+        return 'the file does not carry the schema %s or %s' % (SCHEMA, SCHEMA_4)
     try:
         canonical = canonical_bytes(package)
     except PackageError as error:
         return str(error)
-    if list(package) != [key for key in TOP_LEVEL if key in package] \
-            or len(package) != len(TOP_LEVEL):
+    keys = TOP_LEVEL_OF[package['schema']]
+    if list(package) != list(keys):
         return 'the top-level keys are not the ones the format names, in its order'
     stored = package.get('fingerprint')
     computed = fingerprint_of(package)

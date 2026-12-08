@@ -223,12 +223,22 @@ Each project signs at its own pace. A parent's sign-off is strict:
 
 - Its package records each direct child's signed state (`projects[]`,
   `references/formats/package_format.md`).
-- It is refused while a direct child is not signed at its code, naming the child.
-- `purlin:sign` at the parent offers to sign each such child first, asking
+- It is refused while a direct child is not signed at its code, never signed or changed by a
+  commit since:
+  `No sign-off: the project at <path> is not signed at this code. Run purlin:sign --project <name>.`
+- `purlin:sign` at the parent offers to sign each such child first, deepest first, asking
   `Sign <path> first? yes / no`. Each child gets its own walk, signed commit and tag, then the
-  parent's walk runs.
+  parent's walk runs. Any answer but yes ends on the refusal above.
+- `--show` prints each such child's walk under `Sign <path> first? yes / no`, deepest first,
+  then the parent's, and one `Answer each stop` line at the end.
+- `--answers <file>` reads each child's answers under `projects`, keyed by its name, as
+  `{"projects": {"sub": {"answer": "yes", "audit": "go on", "stops": {...}}}}`, beside the
+  parent's own `audit`, `stops` and `sign`. A child's `sign` is the file's own where it names
+  none. Every answer is read before anything is signed.
 - The rule is the same at every depth: a child with children of its own signs after them.
-- `purlin:sign --check` at a parent checks every package in the tree.
+- `purlin:sign --check <folder>` checks every package of the project at that folder and of each
+  project below it, one line each, `<path>: The package matches its fingerprint.`
+- `purlin:sign --project <name>` runs in the child of that name, or the folder named.
 
 ## Splitting a project
 
@@ -309,7 +319,7 @@ Each line Purlin prints about projects, and what to do.
 | `<spec> is in the project <path>.` | Nothing: the command ran in that project |
 | `<path>: in the project at <owner>. Its code and rules are that project's. Run purlin:build --project <owner>.` | Make the change in the owning project, in its own session or with `--project` |
 | `→ purlin:init --update --project <name>` | Run it to bring the child up to the plugin's version |
-| `No sign-off: the project at <path> is not signed at this code. Run purlin:sign --project <path>.` | Sign the child first, or answer yes where `purlin:sign` offers to |
+| `No sign-off: the project at <path> is not signed at this code. Run purlin:sign --project <name>.` | Sign the child first, or answer yes where `purlin:sign` offers to |
 | `Part of: the project at <path>, not in this checkout` | Nothing, or add the parent's folder to the sparse checkout to see its anchors |
 | `<name>: <n> rules changed. Run purlin:drift --project <name>.` | Run it to see the child's changes |
 | `inherited anchor changed` | Read the anchor's rules again before building, then run `purlin:test --all` |
