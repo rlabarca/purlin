@@ -200,7 +200,7 @@ def test_the_flags_the_upgrade_part_hands_apply_one_migration_unasked(
     shutil.copytree(str(ROOT / 'dev' / 'fixtures' / 'upgrade-0.9.5'), root)
     os.rename(os.path.join(root, '_gitignore'),
               os.path.join(root, '.gitignore'))
-    os.rename(os.path.join(root, '_purlin'), os.path.join(root, '.purlin'))
+    os.rename(os.path.join(root, '.purlin-095'), os.path.join(root, '.purlin'))
     for args in (['-c', 'init.defaultBranch=main', 'init', '-q'],
                  ['config', 'user.name', 'Test Person'],
                  ['config', 'user.email', 'test@example.com'],
