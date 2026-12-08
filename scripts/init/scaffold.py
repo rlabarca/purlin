@@ -67,11 +67,11 @@ EXIT_BAD_INVOCATION = 2
 
 NOT_A_REPOSITORY = ('This is not a git repository. Run git init, then '
                     'purlin:init.')
-# A `--project` that names no project, no folder of this checkout and no
-# folder setup may create.
+# A `--project` that names no project, no folder of this checkout inside
+# this project and no folder setup may create.
 NO_FOLDER = ('%s: no folder to set up. No project below this one has that '
              'name, and setup creates a folder only at a relative path inside '
-             'this project, with no .., .purlin or .git part. Run purlin:init '
+             'this project, with no .., ., .purlin or .git part. Run purlin:init '
              '--project with a path below this project.')
 # The parts of a path setup never creates a folder through.
 NOT_CREATED = ('', '.', '..', '.purlin', '.git')
@@ -485,7 +485,9 @@ def project_folder(root, wanted):
     """`(folder, created)` for the folder `--project` names from `root`: a
     project below `root` by its name or path (`projects.named_project`),
     else the folder at that path from `root` when it is in the same git
-    checkout, else the folder `folder_to_create` allows, `created` True;
+    checkout and the path is one `folder_to_create` would take, a relative
+    path of plain names inside `root` once links are followed, else the
+    folder `folder_to_create` allows, `created` True;
     `(None, False)` otherwise."""
     try:
         return projects_module.named_project(root, wanted), False
@@ -494,11 +496,32 @@ def project_folder(root, wanted):
     folder = os.path.normpath(os.path.join(root, wanted))
     if not os.path.lexists(folder):
         return folder_to_create(root, wanted), True
+    if _plain_path(wanted) is None or not _inside(root, folder):
+        return None, False
     if not os.path.isdir(folder) or not is_repository(folder):
         return None, False
     if not _same_checkout(root, folder):
         return None, False
     return folder, False
+
+
+def _plain_path(wanted):
+    """`wanted`, `/` separated, where it is a relative path whose every part
+    is a plain name, none of `NOT_CREATED`; else None."""
+    path = wanted.replace('\\', '/').rstrip('/')
+    if not path or os.path.isabs(wanted) or os.path.splitdrive(wanted)[0]:
+        return None
+    if any(part in NOT_CREATED or ':' in part for part in path.split('/')):
+        return None
+    return path
+
+
+def _inside(root, folder):
+    """True where `folder` lies inside `root`'s folder once links are
+    followed."""
+    inside = os.path.normcase(os.path.realpath(folder))
+    base = os.path.normcase(os.path.realpath(root))
+    return os.path.commonpath([inside, base]) == base
 
 
 def _same_checkout(root, folder):
@@ -518,10 +541,8 @@ def folder_to_create(root, wanted):
     inside `root` once links are followed, and in the same git checkout, so
     the new project's nearest project above is `root` or one below it.
     """
-    path = wanted.replace('\\', '/').rstrip('/')
-    if not path or os.path.isabs(wanted) or os.path.splitdrive(wanted)[0]:
-        return None
-    if any(part in NOT_CREATED or ':' in part for part in path.split('/')):
+    path = _plain_path(wanted)
+    if path is None:
         return None
     folder = os.path.join(root, *path.split('/'))
     above = os.path.dirname(folder)
@@ -529,9 +550,7 @@ def folder_to_create(root, wanted):
         above = os.path.dirname(above)
     if not os.path.isdir(above) or not is_repository(above):
         return None
-    inside = os.path.normcase(os.path.realpath(above))
-    base = os.path.normcase(os.path.realpath(root))
-    if os.path.commonpath([inside, base]) != base:
+    if not _inside(root, above):
         return None
     if not _same_checkout(root, above):
         return None

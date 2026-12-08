@@ -332,7 +332,8 @@ Every step runs in one session at the root: no `cd`, no second session.
 `purlin:init --project <path|name>` sets up the one folder it names as `--project-root <folder>`
 would, with the same files, nested line and commit subject, `<name>: chore(init): set up Purlin`.
 It reads a project's name or path below the root first, then a folder's path from the root, in
-the same git checkout. Where nothing is at that path, setup creates the folder and prints
+the same git checkout, held to the same path checks as a folder it creates. Where nothing is at
+that path, setup creates the folder and prints
 `wrote <path>/` before its other lines, as long as the path is relative, every part of it a plain
 name, none of them `..`, `.`, `.purlin` or `.git`, and the folder lies inside the root's folder,
 links followed, so the new project's nearest project above is the root or one below it. A bare
@@ -451,7 +452,7 @@ Each line Purlin prints about projects, and what to do.
 | `<feature> <ID>: test comment to correct. <anchor> is an anchor of the project at <path>; its tests belong there. Run purlin:build.` | Move the test to the project that owns the anchor, or take the marker off |
 | `<spec>: spec name in several projects. <path> and <path> each have one. Name it as <name>:<spec> or <name>:<spec>.` | Run the command again with one of the forms named |
 | `<name>: no project below this one has that name or path. Run purlin:status to see the projects.` | Name the project as its `name` or its path |
-| `<value>: no folder to set up. No project below this one has that name, and setup creates a folder only at a relative path inside this project, with no .., .purlin or .git part. Run purlin:init --project with a path below this project.` | Give a relative path inside the root, or run setup from the project that holds the folder |
+| `<value>: no folder to set up. No project below this one has that name, and setup creates a folder only at a relative path inside this project, with no .., ., .purlin or .git part. Run purlin:init --project with a path below this project.` | Give a relative path inside the root, or run setup from the project that holds the folder |
 | `<spec> is in the project <path>.` | Nothing: the command ran in that project |
 | `purlin: the features named are in the projects <path> and <path>. Run the features of each project on their own.` | Run `purlin:test` or `purlin:audit` once per project |
 | `<path>: in the project at <owner>. Its code and rules are that project's. Run purlin:build --project <owner>.` | Make the change in the owning project, in its own session or with `--project` |

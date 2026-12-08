@@ -98,12 +98,13 @@ chore(init): set up Purlin
 ```
 
 `--project` takes one folder per run, as a path from the root or, for a project already set up,
-its name. Setup creates a missing folder only at a relative path inside the root's folder, with
-no `..`, `.`, `.purlin` or `.git` part; a bare name no project has, such as `cart`, is the folder
-`cart` at the root. Any other path is refused, and nothing is written:
+its name. Setup takes a folder, and creates a missing one, only at a relative path inside the
+root's folder, links followed, with no `..`, `.`, `.purlin` or `.git` part; a bare name no project
+has, such as `cart`, is the folder `cart` at the root. Any other path is refused, and nothing is
+written:
 
 ```text
-../elsewhere: no folder to set up. No project below this one has that name, and setup creates a folder only at a relative path inside this project, with no .., .purlin or .git part. Run purlin:init --project with a path below this project.
+../elsewhere: no folder to set up. No project below this one has that name, and setup creates a folder only at a relative path inside this project, with no .., ., .purlin or .git part. Run purlin:init --project with a path below this project.
 ```
 
 **3. Write the specs.** `<name>:<spec>` names a spec of one project from the root:
@@ -815,7 +816,7 @@ holds every one.
 | `security PROOF-1: test comment to correct. security is an anchor of the project at the root; its tests belong there. Run purlin:build.` | Move the test to the root, or take its marker off. |
 | `alpha: spec name in several projects. components/a and components/b each have one. Name it as a:alpha or b:alpha.` | Type the command again with `<name>:<spec>`. |
 | `zed: no project below this one has that name or path. Run purlin:status to see the projects.` | Name the project by its `name` or its path. |
-| `../elsewhere: no folder to set up. No project below this one has that name, and setup creates a folder only at a relative path inside this project, with no .., .purlin or .git part. Run purlin:init --project with a path below this project.` | Give a relative path inside the root, or run setup from the project that holds the folder. |
+| `../elsewhere: no folder to set up. No project below this one has that name, and setup creates a folder only at a relative path inside this project, with no .., ., .purlin or .git part. Run purlin:init --project with a path below this project.` | Give a relative path inside the root, or run setup from the project that holds the folder. |
 | `→ purlin:init --update --project billing` | Run it: the child was set up by another version of Purlin. |
 | `No sign-off: the project at components/a is not signed at this code. Run purlin:sign --project a.` | Sign the child, or answer yes where `purlin:sign` offers to. |
 

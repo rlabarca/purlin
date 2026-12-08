@@ -661,7 +661,7 @@ def subjects(root):
 
 NO_FOLDER = ('%s: no folder to set up. No project below this one has that '
              'name, and setup creates a folder only at a relative path inside '
-             'this project, with no .., .purlin or .git part. Run purlin:init '
+             'this project, with no .., ., .purlin or .git part. Run purlin:init '
              '--project with a path below this project.\n')
 
 
@@ -776,6 +776,46 @@ class TestAChildSetUpFromTheRoot:
                 assert os.listdir(outside) == [], value
         finally:
             shutil.rmtree(outside, ignore_errors=True)
+
+    # purlin: scaffold PROOF-191
+    def test_an_existing_folder_outside_the_project_is_refused(self, project):
+        app, other = project.path('app'), project.path('other')
+        write(os.path.join(app, 'main.py'), 'print(1)\n')
+        write(os.path.join(other, 'main.py'), 'print(2)\n')
+        git(project.root, 'add', '-A')
+        git(project.root, 'commit', '-q', '-m', 'two folders')
+
+        def from_app(*args):
+            out, err = io.StringIO(), io.StringIO()
+            saved = dict(os.environ)
+            os.environ.pop('CLAUDE_PLUGIN_ROOT', None)
+            try:
+                with contextlib.redirect_stdout(out), \
+                        contextlib.redirect_stderr(err):
+                    code = scaffold_module.main(['--project-root', app]
+                                                + list(args))
+            finally:
+                os.environ.clear()
+                os.environ.update(saved)
+            return code or 0, out.getvalue(), err.getvalue()
+        code, out, err = from_app('--yes')
+        assert code == 0, out + err
+        assert os.path.isdir(os.path.join(app, '.purlin'))
+        values = ['../other', '.purlin']
+        try:
+            os.symlink(other, os.path.join(app, 'link'))
+            git(project.root, 'add', '-A')
+            git(project.root, 'commit', '-q', '-m', 'a link to other')
+            values.append('link')
+        except (OSError, NotImplementedError):
+            pass
+        before = tree(project.root)
+        for value in values:
+            code, out, err = from_app('--project', value, '--yes')
+            assert code == 2, (value, out + err)
+            assert err == NO_FOLDER % value, err
+            assert out == '', out
+            assert tree(project.root) == before, value
 
     # purlin: scaffold PROOF-189
     def test_two_folders_that_do_not_exist_are_created(self, project):
