@@ -2,13 +2,13 @@
 """purlin:init --split <folder>: make a folder of a project into a child.
 
     scaffold.py --split FOLDER [--apply] [--include SPEC ...]
-        [--move-tests GLOB ...] [--project-root DIR]
+        [--move-tests GLOB ...] [--name NAME] [--project-root DIR]
 
 `references/projects.md`, "Splitting a project", is the one home of what a
 split does. In short, and in the order the plan prints it:
 
 - the child is set up as `purlin:init` sets a project up, its config naming
-  it after the folder;
+  it after the folder, or `--name`;
 - each spec whose `> Scope:` lies wholly inside the folder moves to
   `<folder>/specs/<category>/`, its scope rewritten from the child's folder;
 - a spec straddling the folder's edge is listed and moves only with
@@ -65,6 +65,8 @@ IN_PROJECT = ('%s: in the project at %s. Run purlin:init --split there, '
 DIRTY = ('%s: uncommitted changes. Commit or stash them, then split; '
          'nothing was changed.')
 NOT_APPLIED = 'The split was not made; nothing was changed.'
+BAD_NAME = ('--name %s: not a project name. Use letters, digits, ".", "_" '
+            'and "-", opening on a letter or a digit; nothing was changed.')
 
 LIST_TESTS = '  move these into %s, or keep them as root integration tests'
 TAIL = 'Run purlin:test --all --project %s.'
@@ -172,12 +174,12 @@ class Spec(object):
 class Split(object):
     """Everything a split of `folder` in the project `root` would do."""
 
-    def __init__(self, root, folder, include=(), move_tests=()):
+    def __init__(self, root, folder, include=(), move_tests=(), name=None):
         root = os.path.realpath(root)
         self.root = root
         self.folder = folder                          # from root, `/` parted
         self.abs = os.path.join(root, *folder.split('/'))
-        self.name = os.path.basename(folder)
+        self.name = name or os.path.basename(folder)
         self.prefix = projects_module.git_prefix(root)      # root from top
         self.top = os.path.realpath(projects_module.toplevel(root) or root)
         self.include = list(include)
@@ -611,8 +613,12 @@ def dirty(root):
     return bool(entries)
 
 
-def run(root, folder_arg, apply_it=False, include=(), move_tests=()):
+def run(root, folder_arg, apply_it=False, include=(), move_tests=(),
+        name=None):
     """The split, printed. Returns its exit code."""
+    if name is not None and not projects_module.name_ok(name):
+        print(BAD_NAME % name, file=sys.stderr)
+        return EXIT_BAD_INVOCATION
     folder, refused = refusal(root, folder_arg)
     if refused:
         print(refused, file=sys.stderr)
@@ -620,7 +626,7 @@ def run(root, folder_arg, apply_it=False, include=(), move_tests=()):
     if dirty(root):
         print(DIRTY % root_label(root), file=sys.stderr)
         return EXIT_REFUSED
-    split = Split(root, folder, include, move_tests)
+    split = Split(root, folder, include, move_tests, name)
     moving, staying = split.read_specs()
     if split.unknown_include:
         print('--include %s: no spec of that name. Nothing was changed.'
@@ -640,6 +646,7 @@ def run(root, folder_arg, apply_it=False, include=(), move_tests=()):
                 print('  ' + problem)
         flags = ''.join(' --include %s' % name for name in include)
         flags += ''.join(" --move-tests '%s'" % glob for glob in move_tests)
+        flags += ' --name %s' % name if name else ''
         print('Dry run: nothing was changed. Run purlin:init --split %s%s '
               '--apply to split.' % (folder, flags))
         return EXIT_OK

@@ -5,7 +5,7 @@
     scaffold.py --update [--yes | --apply ID[,ID...]]
         [--test-command TOOL=COMMAND ...] [--project-root DIR]
     scaffold.py --split FOLDER [--apply] [--include SPEC ...]
-        [--move-tests GLOB ...] [--project-root DIR]
+        [--move-tests GLOB ...] [--name NAME] [--project-root DIR]
 
 `--split` makes a folder of the project into a project of its own; it
 belongs to scripts/init/split.py, and references/projects.md, "Splitting a
@@ -337,11 +337,14 @@ def parse_args(argv):
                         metavar='SPEC')
     parser.add_argument('--move-tests', action='append', default=[],
                         metavar='GLOB')
+    parser.add_argument('--name', metavar='NAME')
     args = parser.parse_args(argv)
     if args.apply == _SPLIT_APPLY and not args.split:
         parser.error('argument --apply: expected one argument')
-    if (args.include or args.move_tests) and not args.split:
-        parser.error('--include and --move-tests are taken with --split')
+    if (args.include or args.move_tests or args.name is not None) \
+            and not args.split:
+        parser.error('--include, --move-tests and --name are taken with '
+                     '--split')
     if args.split and args.update:
         parser.error('--split and --update are not taken together')
     return args
@@ -365,7 +368,8 @@ def delegate_split(args):
         print(NOT_A_REPOSITORY, file=sys.stderr)
         return EXIT_BAD_INVOCATION
     return split.run(root, args.split, apply_it=args.apply is _SPLIT_APPLY,
-                     include=args.include, move_tests=args.move_tests)
+                     include=args.include, move_tests=args.move_tests,
+                     name=args.name)
 
 
 def delegate_update(args):

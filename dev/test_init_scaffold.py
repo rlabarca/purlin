@@ -574,7 +574,7 @@ class TestTheFlags:
         # and with any character a flag can hold, on either stream.
         assert sorted(set(re.findall(r'(?<![\w-])--[^\s,\[\]()=|]+',
                                      out + err))) == [
-            '--apply', '--help', '--include', '--move-tests',
+            '--apply', '--help', '--include', '--move-tests', '--name',
             '--project-root', '--split', '--test-command', '--update',
             '--yes'], out + err
         before = tree(project.root)

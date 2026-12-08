@@ -228,7 +228,7 @@ input, takes the end of input as no, and goes on only with a typed answer or the
   Project
   purlin:init                     Set the project up
   purlin:init --update            Bring a 0.9.5 project up to the installed plugin, or restore a file setup writes
-  purlin:init --split <folder> [--apply] [--include <spec>] [--move-tests <glob>]   Make a folder a project of its own; a dry run without --apply
+  purlin:init --split <folder> [--apply] [--include <spec>] [--move-tests <glob>] [--name <name>]   Make a folder a project of its own; a dry run without --apply
   purlin:anchor create <name>     A local anchor
   purlin:anchor add <url> --path <file> [--name <name>] [--json]   Pin an anchor from another repository
   purlin:anchor sync [name|--all] [--check] [--json]   Advance a pin; with --check, report only
