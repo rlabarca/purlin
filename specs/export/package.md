@@ -11,14 +11,14 @@
 >   system of record; Purlin makes no claim of compliance.
 > Scope: scripts/export/package.py, scripts/mcp/purlin/outputs.py
 > Stack: python/stdlib (json, hashlib, subprocess), git worktree
-> Highest-Rule: 53
-> Highest-Proof: 120
+> Highest-Rule: 57
+> Highest-Proof: 131
 
 ## Rules
 
 - RULE-1: The package for a version is written to `.purlin/evidence/package/<version>.json`, and building it leaves no second checkout behind
 - RULE-2: `purlin:sign --version <name>` names the version, the file and the tag the package names, in place of the version the project states or where it states none
-- RULE-3: The package's top-level keys are, in this order, `schema` (`purlin-package/4`), `met`, `rules`, `steps`, `audit`, `left`, `purlin_version`, `project`, `version`, `tag`, `commit`, `runs`, `features`, `hand_checks`, `outputs`, `warnings` and `fingerprint`, and `commit` is the commit the evidence was taken at: `HEAD`, stepping back over any commit that changed nothing but files under `.purlin/evidence/package/`
+- RULE-3: The package's top-level keys are, in this order, `schema` (`purlin-package/5`), `met`, `rules`, `steps`, `audit`, `left`, `purlin_version`, `project`, `version`, `tag`, `commit`, `runs`, `features`, `hand_checks`, `outputs`, `projects`, `warnings` and `fingerprint`, and `commit` is the commit the evidence was taken at: `HEAD`, stepping back over any commit that changed nothing but files under `.purlin/evidence/package/`
 - RULE-4: `rules`, `steps` and `left` say what `purlin:status` says of that commit: the total of rules, the count whose tests pass, and each line of `Left to do` with its kind, count, words and command
 - RULE-5: `met` is true when no line of `left` is of a kind that stops the tests being met, so a rule left only to strengthen, because the audit found it weak, leaves it true; `left` is empty when nothing is left to do
 - RULE-6: Each rule carries its words exactly as the spec has them, the one kind of work it waits for or null, its proofs and its tests
@@ -55,13 +55,17 @@
 - RULE-51: `steps` holds `passed`, the rules that pass their tests, and `graded`, those of them whose `passed` status reads `graded`; a rule that reads `graded` is counted in `audit` as one that passes
 - RULE-52: `outputs` holds one entry per output folder a run of an AI proof names in the package's results, among the reports and by `file`: `kind` `ai-output`, `file` `.purlin/evidence/package/<version>.outputs/ai-outputs/<sha256>`, the folder's `sha256` as the evidence records it, and `runs`, how many runs name it; and one `report` entry per report a run's `reported` names
 - RULE-53: `purlin:sign --check` on a package that matches its fingerprint and lists AI outputs prints `AI outputs beside the package that match their sha256: <k> of <n>.`, working each folder's sha256 out again from every file in it but `purlin.json`; a folder that is not there fails nothing, and one whose files give another sha256 prints `An AI output beside the package does not match it: <folder> gives the sha256 <computed>, and the package records <recorded>.` and the command exits 1
+- RULE-54: The package's `projects` lists one entry per direct child project, by path, each `{name, path, version, tag, package_fingerprint, commit}`: the child's name, its path from the git top folder, and the version, tag, package fingerprint and signed commit of its sign-off where it is signed at its code, each null where it is not; a project with no child holds `[]`
+- RULE-55: `purlin:sign --check` reads a package written in `purlin-package/4`, which holds no `projects`, as it reads one in `purlin-package/5`: one that matches its fingerprint still matches
+- RULE-56: `purlin:sign` refuses while a direct child project is not signed at its code, never signed or changed by a commit since its sign-off, printing only `No sign-off: the project at <path> is not signed at this code. Run purlin:sign --project <name>.`, writing nothing and exiting 1; the rule holds at every depth
+- RULE-57: A sign-off, and a result for a sign-off, are out of date after a commit changing any file in the project's folder, the folders of the projects below it included, except Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` at any depth; a commit changing only files outside the folder, a sibling project's among them, leaves them current
 
 ## Proof
 
 - PROOF-1 (RULE-1): In a project whose `VERSION` file reads `2.1.0` and whose two rules pass, the first sign-off of `2.1.0` is answered yes; its signed commit carries `.purlin/evidence/package/2.1.0.json`, and `git worktree list` shows one worktree
 - PROOF-2 (RULE-2): In a project whose `VERSION` file reads `2.1.0`, `purlin:sign --version beta` is answered yes; the signed commit carries `.purlin/evidence/package/beta.json`, which reads `version` `beta` and `tag` `signed/beta`, and no `.purlin/evidence/package/2.1.0.json` is written
 - PROOF-22 (RULE-2): In a project with no `VERSION` file and nothing else stating a version, `purlin:sign --version beta` is answered yes; the signed commit carries `.purlin/evidence/package/beta.json`, which reads `version` `beta` and `tag` `signed/beta`
-- PROOF-3 (RULE-3): A project whose two rules pass is signed for `2.1.0`; its package's top-level keys are exactly the seventeen the rule names, in order, `schema` reads `purlin-package/4`, `purlin_version` the installed Purlin's version, and `commit` the full sha of `HEAD` as it stood before the sign-off's own commit, the commit that holds the evidence
+- PROOF-3 (RULE-3): A project whose two rules pass is signed for `2.1.0`; its package's top-level keys are exactly the eighteen the rule names, in order, `schema` reads `purlin-package/5`, `purlin_version` the installed Purlin's version, and `commit` the full sha of `HEAD` as it stood before the sign-off's own commit, the commit that holds the evidence
 - PROOF-30 (RULE-3): With `2.1.0` signed in a commit `<s>` over the code at `<c>`, `2.2.0` is signed with nothing else changed; the `2.2.0` package's `commit` reads the full sha of `<c>`, not of `<s>`
 - PROOF-5 (RULE-4): A project has a third rule, `A locked account returns 423 (URS-042)`, with no proof and one passing test marked with the rule's own id, and is signed; that rule carries those words exactly, no proofs, one result reading `passed` and `left` `no_proof`, and the package's first line left reads `1 rule to write a proof for` with `purlin:spec`
 - PROOF-8 (RULE-5): A project whose two rules pass is signed; its package reads `met` `true`, `rules` 2, `steps` `{"passed": 2, "graded": 0}` and `left` empty
@@ -79,7 +83,7 @@
 - PROOF-29 (RULE-14): A project whose two rules pass and which no audit has read is signed; `RULE-2`'s `statuses` holds exactly `passed` and `strong`, reading `passed` and `not audited`
 - PROOF-15 (RULE-17): In a signed project's package that holds a result carried forward from a run at `2026-09-13T11:00:00Z`, the times stored under `at` that are not null number at least five, that one among them, and each reads as a date, `T`, a time to the second and `Z`, as `2026-09-13T12:00:00Z` does, with no offset and no fraction of a second
 - PROOF-45 (RULE-22): Each of a file whose bytes are not UTF-8 and a file of UTF-8 text that is not JSON is checked with `purlin:sign --check`; each run exits 1 and prints only `The package does not match its fingerprint: the file is not UTF-8 JSON.`
-- PROOF-46 (RULE-22): A signed package has its `schema` changed to `purlin-package/3` and is checked with `purlin:sign --check`; it exits 1 and prints only `The package does not match its fingerprint: the file does not carry the schema purlin-package/4.`
+- PROOF-46 (RULE-22): A signed package has its `schema` changed to `purlin-package/3` and is checked with `purlin:sign --check`; it exits 1 and prints only `The package does not match its fingerprint: the file does not carry the schema purlin-package/5 or purlin-package/4.`
 - PROOF-52 (RULE-23): In a project where `.purlin/evidence/package` is a file and not a folder, the walk is answered yes; it exits 1, prints after what the walk showed exactly one line, `The evidence package was not written: <the operating system's own message>. Nothing was signed; run purlin:sign again.`, and adds no commit and no tag
 - PROOF-55 (RULE-25): With both rules passing, the package the first sign-off commits holds exactly the top-level keys the format lists, its `met` reads `true`, and no key or value in it holds the word `compliant` or `compliance`
 - PROOF-56 (RULE-26): In a signed project's package, the `login` entry holds exactly the five fields `name`, `spec`, `scope`, `anchor` and `rules`, reading `login`, `specs/auth/login.md`, `["src/login.py"]` and `false`
@@ -140,3 +144,14 @@
 - PROOF-118 (RULE-53): In that signed project `purlin.json` of one committed folder is changed and the package checked; it exits 0 and prints exactly `The package matches its fingerprint.` and `AI outputs beside the package that match their sha256: 7 of 7.`
 - PROOF-119 (RULE-53): That signed package is copied alone into an empty folder and checked there; it exits 0 and prints exactly `The package matches its fingerprint.` and `AI outputs beside the package that match their sha256: 0 of 7.`
 - PROOF-120 (RULE-53): A signed package lists one report and seven AI outputs, all beside it; checked, it exits 0 and prints exactly `The package matches its fingerprint.`, `Reports beside the package that match their sha256: 1 of 1.` and `AI outputs beside the package that match their sha256: 7 of 7.`
+- PROOF-121 (RULE-54): `sub` signs, then `alpha` at `components/a`, then `beta` at `components/b`, then the root, each `1.0.0`; the root's package reads `schema` `purlin-package/5` and `projects` exactly two entries, `alpha` then `beta`, `alpha`'s reading `path` `components/a`, `tag` `signed/alpha/1.0.0`, `commit` that tag's commit and `package_fingerprint` the fingerprint of `alpha`'s committed package, and no entry names `sub`
+- PROOF-122 (RULE-54): A project with no child is signed; its package's `projects` reads `[]`
+- PROOF-123 (RULE-55): The package `.purlin/evidence/package/0.10.3.json` Purlin 0.10.3 committed with its sign-off is checked with `purlin:sign --check`; its first line reads `The package matches its fingerprint.`
+- PROOF-124 (RULE-55): A signed package is rewritten as `purlin-package/4`, `projects` taken out and its fingerprint worked out again; `--check` prints `The package matches its fingerprint.` and exits 0, and with `projects` left in it exits 1
+- PROOF-125 (RULE-56): `alpha` is signed `1.0.0` and `beta` is not; the root's walk at `1.0.0` prints only `No sign-off: the project at components/b is not signed at this code. Run purlin:sign --project beta.`, exits 1 and writes nothing
+- PROOF-126 (RULE-56): Every child is signed, then one commit changes `alpha`'s code; the root's walk prints only `No sign-off: the project at components/a is not signed at this code. Run purlin:sign --project alpha.` and exits 1
+- PROOF-127 (RULE-56): `sub` at `components/a/sub` is not signed; `alpha`'s own walk prints only `No sign-off: the project at components/a/sub is not signed at this code. Run purlin:sign --project sub.` and exits 1
+- PROOF-128 (RULE-56): Every child is signed, then one commit changes only `alpha`'s evidence under `.purlin/evidence/`; the root's walk refuses nothing and signs
+- PROOF-129 (RULE-57): The root is signed `1.0.0` after its children, then one commit changes `sub`'s code; the root's status reads `signed 1.0.0, 1 commit since`
+- PROOF-130 (RULE-57): `alpha` is signed `1.0.0`, then one commit changes `beta`'s code and another the root's own code; `alpha`'s status still reads `signed 1.0.0 at <sha7>`
+- PROOF-131 (RULE-57): The root is signed `1.0.0` after its children, then one commit changes only `sub`'s `.purlin/runtime/` and `.purlin/evidence/` files; the root's status still reads `signed 1.0.0 at <sha7>`
