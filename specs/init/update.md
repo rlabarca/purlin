@@ -11,8 +11,8 @@
 >   the same run restores each file, names it and ends as the status ends.
 > Scope: scripts/init/update.py
 > Stack: python3 (stdlib only, 3.9 floor)
-> Highest-Rule: 77
-> Highest-Proof: 232
+> Highest-Rule: 81
+> Highest-Proof: 237
 
 ## Rules
 
@@ -54,6 +54,11 @@
 - RULE-75: A run that restored a file ends on the lines the status ends on for the project as it then is, with `→ Run: purlin:init --update` first among them while a file is still to restore; it prints no sentence about 0.9.5, about a migration, about the earlier record or about a backup, and keeps no copy under `.purlin/runtime/update-backup/`; a run that restored nothing ends on `→ Run: purlin:init --update` and `Nothing was restored. Add --yes to restore each file.`
 - RULE-76: A project is one 0.9.5 set up where its settings carry no `tests` setting or a pending migration finds something 0.9.5 wrote; a project where all that is pending is a `.gitignore` lacking a line of Purlin's, a missing `.purlin/evidence/README.md`, settings of `version` and `tests` alone whose `version` is not this release, or a `purlin-report.html` that is a file and not the page the plugin ships, is not one, and those four are the files it restores
 - RULE-77: The update commits only the files it changed: a change the person staged before it ran stays staged and is in no commit the update makes, and a run that changes no file makes no commit
+- RULE-78: `--project <name|path>` updates the project below of that name or path in place of this one, and a name or path no project below has is refused with exit 2, naming it
+- RULE-79: `--all-projects` updates each project below, deepest first, then this one: each with nothing pending prints `<name>: nothing pending, at <version>.`, and each with migrations pending prints `<name>: <n> pending.` and runs its whole update in its own folder, with a commit of its own
+- RULE-80: In a child project the update's commit subject opens `<name>: `
+- RULE-81: The settings step keeps `name` and `runs` where the file holds them, beside `version` and `tests`, and a file holding only those four keys, with this release's `version` and a `tests` list, has no settings step pending
+
 
 ## Proof
 
@@ -166,3 +171,8 @@
 - PROOF-230 (RULE-77): A project this release set up lacks `.purlin/evidence/README.md` and has the removal of its tracked `launch.json` staged; the update runs answering no to every question; `HEAD` is the commit it was, and the removal of `launch.json` is still staged
 - PROOF-231 (RULE-77): The same project is updated with `--yes`; its one new commit, `chore(update): restore .gitignore, .purlin/evidence/README.md`, holds exactly those two files, `launch.json` is still in that commit's tree, and its removal is still staged
 - PROOF-232 (RULE-77): A project Purlin 0.9.5 set up has a change to its tracked `notes.txt` staged and is updated with `--yes`; no commit the update makes holds `notes.txt`, and its change is still staged
+- PROOF-233 (RULE-78): At the root of a repository of four projects, each lacking its `.gitignore` and `.purlin/evidence/README.md`, `--yes --project a` restores those two files in `components/a` alone and commits them, and no file of the root, `b` or `sub` changes; `--project nope` exits 2 naming `nope`
+- PROOF-234 (RULE-79): In that repository, with `sub`, `b` and the root brought up to this release first, `--yes --all-projects` at the root prints `sub: nothing pending, at <version>.`, `a: 2 pending.` and `b: nothing pending, at <version>.` in that order, then the root's own lines, and makes exactly one new commit, `a`'s
+- PROOF-235 (RULE-80): That commit's subject opens `a: chore(update): `, and the root's own update commit opens `chore(update): `
+- PROOF-236 (RULE-79): In that run `b` and `sub` get no new commit and no update log under `.purlin/runtime/update-backup/`
+- PROOF-237 (RULE-81): A child whose settings hold this release's `version`, `"name": "a"`, a `tests` list and `"runs": 2` has no `config` step pending; with `"colour": "red"` added, `--yes` leaves the file holding exactly `version`, `name` `a`, the same `tests` and `runs` `2`
