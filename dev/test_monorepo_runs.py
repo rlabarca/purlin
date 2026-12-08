@@ -342,6 +342,18 @@ def test_all_projects_shows_a_project_not_met_whole(failing):
     first = [line for line in after if line.strip()][0]
     assert first.startswith('Running pytest:'), text
     assert 'tests/test_beta.py' in first, text
+    # Line for line, b's output is the one its run.log ends on, from that
+    # first line to its last, each command carrying `--project b`.
+    with open(_repo.path('components/b', '.purlin/runtime/run.log'),
+              encoding='utf-8') as handle:
+        logged = handle.read().rstrip('\n').split('\n')
+    logged = logged[len(logged) - logged[::-1].index(first.replace(
+        ' --project b', '')) - 1:]
+    assert logged[-1].strip(), logged
+    at = lines.index(first)
+    printed = lines[at:at + len(logged)]
+    assert [line.replace(' --project b', '') for line in printed] == logged, text
+    assert 'Tests: not met' in printed, text
     assert text.index('b: not met, 1 feature run, 0 carried') \
         < text.index('--- pytest output (last 60 lines) ---') \
         < text.index('FAILED tests/test_beta.py::test_two') \
