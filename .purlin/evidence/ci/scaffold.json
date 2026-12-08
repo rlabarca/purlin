@@ -3,7 +3,7 @@
   "platforms": {
     "windows": {
       "at": "2026-12-08T17:49:34Z",
-      "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
+      "commit": "f9bc25226efdec4cb7f67f25ec48d5e5e7902870",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
@@ -14,6 +14,12 @@
       "machine": "runnervmadfh8",
       "proofs": [
         {
+          "carried": {
+            "at": "2026-12-08T17:49:34Z",
+            "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
+            "email": "41898282+github-actions[bot]@users.noreply.github.com",
+            "machine": "runnervmadfh8"
+          },
           "env": "windows",
           "id": "PROOF-130",
           "manual": false,
@@ -36,6 +42,12 @@
           "test": "dev/test_init_scaffold.py::TestTheIgnoreFile::test_on_windows_a_crlf_gitignore_is_the_same_after_a_second_run"
         },
         {
+          "carried": {
+            "at": "2026-12-08T17:49:34Z",
+            "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
+            "email": "41898282+github-actions[bot]@users.noreply.github.com",
+            "machine": "runnervmadfh8"
+          },
           "env": "windows",
           "id": "PROOF-132",
           "manual": false,
@@ -58,6 +70,12 @@
           "test": "dev/test_init_scaffold.py::TestTheMarketplacePath::test_on_windows_no_file_names_the_copy"
         },
         {
+          "carried": {
+            "at": "2026-12-08T17:49:34Z",
+            "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
+            "email": "41898282+github-actions[bot]@users.noreply.github.com",
+            "machine": "runnervmadfh8"
+          },
           "env": "windows",
           "id": "PROOF-136",
           "manual": false,

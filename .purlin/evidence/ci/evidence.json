@@ -3,7 +3,7 @@
   "platforms": {
     "windows": {
       "at": "2026-12-08T17:49:34Z",
-      "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
+      "commit": "f9bc25226efdec4cb7f67f25ec48d5e5e7902870",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
@@ -14,6 +14,12 @@
       "machine": "runnervmadfh8",
       "proofs": [
         {
+          "carried": {
+            "at": "2026-12-08T17:49:34Z",
+            "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
+            "email": "41898282+github-actions[bot]@users.noreply.github.com",
+            "machine": "runnervmadfh8"
+          },
           "env": "windows",
           "id": "PROOF-71",
           "manual": false,
@@ -36,6 +42,12 @@
           "test": "dev/test_fingerprint.py::test_a_crlf_checkout_takes_the_code_part_of_the_commit"
         },
         {
+          "carried": {
+            "at": "2026-12-08T17:49:34Z",
+            "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
+            "email": "41898282+github-actions[bot]@users.noreply.github.com",
+            "machine": "runnervmadfh8"
+          },
           "env": "windows",
           "id": "PROOF-84",
           "manual": false,
@@ -58,6 +70,12 @@
           "test": "dev/test_fingerprint.py::test_an_anchors_code_part_is_the_blob_ids_the_commit_holds"
         },
         {
+          "carried": {
+            "at": "2026-12-08T17:49:34Z",
+            "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
+            "email": "41898282+github-actions[bot]@users.noreply.github.com",
+            "machine": "runnervmadfh8"
+          },
           "env": "windows",
           "id": "PROOF-75",
           "manual": false,
