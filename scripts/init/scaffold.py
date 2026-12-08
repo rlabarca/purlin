@@ -4,6 +4,12 @@
     scaffold.py [--project-root DIR] [--yes]
     scaffold.py --update [--yes | --apply ID[,ID...]]
         [--test-command TOOL=COMMAND ...] [--project-root DIR]
+    scaffold.py --split FOLDER [--apply] [--include SPEC ...]
+        [--move-tests GLOB ...] [--project-root DIR]
+
+`--split` makes a folder of the project into a project of its own; it
+belongs to scripts/init/split.py, and references/projects.md, "Splitting a
+project", says what it does.
 
 Init asks one question, and nothing about how the tests run:
 
@@ -320,10 +326,46 @@ def parse_args(argv):
     for flag in ('--update', '--yes'):
         parser.add_argument(flag, action='store_true')
     # The two flags `--update` alone takes; scripts/init/update.py reads them.
-    parser.add_argument('--apply', metavar='ID[,ID...]')
+    # `--split` takes `--apply` with no value, to make the split.
+    parser.add_argument('--apply', metavar='ID[,ID...]', nargs='?',
+                        const=_SPLIT_APPLY)
     parser.add_argument('--test-command', action='append', default=[],
                         metavar='TOOL=COMMAND')
-    return parser.parse_args(argv)
+    # The flags `--split` takes; scripts/init/split.py reads them.
+    parser.add_argument('--split', metavar='FOLDER')
+    parser.add_argument('--include', action='append', default=[],
+                        metavar='SPEC')
+    parser.add_argument('--move-tests', action='append', default=[],
+                        metavar='GLOB')
+    args = parser.parse_args(argv)
+    if args.apply == _SPLIT_APPLY and not args.split:
+        parser.error('argument --apply: expected one argument')
+    if (args.include or args.move_tests) and not args.split:
+        parser.error('--include and --move-tests are taken with --split')
+    if args.split and args.update:
+        parser.error('--split and --update are not taken together')
+    return args
+
+
+# `--apply` given with no value, which only `--split` takes.
+_SPLIT_APPLY = object()
+
+
+def delegate_split(args):
+    """`--split` belongs to scripts/init/split.py, which owns the split."""
+    if _HERE not in sys.path:
+        sys.path.insert(0, _HERE)
+    import split                                               # noqa: PLC0415
+    if args.apply not in (None, _SPLIT_APPLY):
+        print('scaffold.py: error: --split takes --apply with no value',
+              file=sys.stderr)
+        return EXIT_BAD_INVOCATION
+    root = os.path.abspath(args.project_root)
+    if not os.path.isdir(root) or not is_repository(root):
+        print(NOT_A_REPOSITORY, file=sys.stderr)
+        return EXIT_BAD_INVOCATION
+    return split.run(root, args.split, apply_it=args.apply is _SPLIT_APPLY,
+                     include=args.include, move_tests=args.move_tests)
 
 
 def delegate_update(args):
@@ -359,6 +401,8 @@ def main(argv=None):
     args = parse_args(list(sys.argv[1:] if argv is None else argv))
     if args.update:
         return delegate_update(args)
+    if args.split:
+        return delegate_split(args)
 
     root = os.path.abspath(args.project_root)
     if not os.path.isdir(root):

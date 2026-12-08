@@ -47,32 +47,53 @@ child's tags, its commit subjects and its row at the root. You may change it.
 
 ### A repository that is already one project
 
-`purlin:init --split <folder>` makes a folder into a child. It shows a dry run first:
+`purlin:init --split <folder>` makes a folder into a child. It shows a dry run first. Here
+`frames` is scoped both inside the folder and in `libs/common/`, and `--include frames` moves it
+anyway:
 
 ```text
-purlin:init --split components/vision
+purlin:init --split components/vision --include frames
 
 Project vision at components/vision.
+Setup in components/vision:
+  writes .purlin/
+  writes specs/
+  writes .purlin/config.json
+  writes .gitignore
+  writes .purlin/evidence/
+  writes .purlin/evidence/README.md
+  copies purlin-report.html
 Specs to move: 3
-  specs/vision/detect.md   → components/vision/specs/vision/detect.md
   specs/vision/calibrate.md → components/vision/specs/vision/calibrate.md
-  specs/vision/frames.md   → components/vision/specs/vision/frames.md
-Scope rewritten: src/detect.py, src/calibrate.py; /libs/common/** kept as a shared path.
-Tests to move: 2 files.
+    Scope: src/calibrate.py
+  specs/vision/detect.md → components/vision/specs/vision/detect.md
+    Scope: src/detect.py
+  specs/vision/frames.md → components/vision/specs/vision/frames.md
+    Scope: src/frames.py, /libs/common/**
+Tests that move with the folder: 2 files.
+  components/vision/tests/test_calibrate.py
+  components/vision/tests/test_detect.py
 Tests outside components/vision that cite these specs:
   tests/integration/test_pipeline.py: detect, frames
   move these into components/vision, or keep them as root integration tests
-Suggested tests setting for vision: pytest, cwd ".".
+  --move-tests <glob> moves the ones it matches into components/vision/tests/.
+Tests setting for vision:
+  pytest: files **/test_*.py, cwd "."
+Evidence stays where it is and is not carried.
+Dry run: nothing was changed. Run purlin:init --split components/vision --include frames --apply to split.
 ```
 
 - each spec whose `> Scope:` lies wholly inside the folder moves to the child's `specs/`, and
   its scope paths are rewritten from the child's folder;
 - the marked tests inside the folder move with it, and those outside are listed for you to
-  decide;
-- a spec whose scope straddles the folder's edge is split only on your confirmation.
+  decide: `--move-tests <glob>` moves the ones it matches into the child's `tests/`;
+- a spec whose scope straddles the folder's edge stays unless you name it with `--include`,
+  and its paths outside the folder become shared paths;
+- anchors stay at the root, where they cover the child too.
 
-Once you agree, it makes one commit, `chore(init): split components/vision into project vision`.
-The evidence is not carried across. It ends on `Run purlin:test --all --project vision`.
+With `--apply` it makes one commit, `chore(init): split components/vision into project vision`.
+The evidence is not carried across. It ends on `Run purlin:test --all --project vision.`
+`references/projects.md`, "Splitting a project", has every case and refusal.
 
 ### Tests that run from the top folder
 

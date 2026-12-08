@@ -18,6 +18,7 @@ Every commit Purlin makes, or asks you to make, uses one of these. There is no o
 | `chore(update): migrate to <VERSION> (<ids>)` | Migrating a project to the installed plugin | `purlin:init --update` |
 | `chore(update): restore <file>[, <file>...]` | The files setup writes, restored to a project that lacked them | `purlin:init --update` |
 | `chore(init): set up Purlin` | The files setup wrote, once a person agrees or `--yes` is passed | `purlin:init` |
+| `chore(init): split <folder> into project <name>` | A folder made into a project: its setup files, the specs and tests moved into it | `purlin:init --split <folder> --apply` |
 | `chore:` | Project setup, config changes, renames, cleanup | Anyone |
 | `docs:` | Documentation | Anyone |
 
