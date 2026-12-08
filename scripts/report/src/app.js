@@ -10,7 +10,7 @@
 var DATA = null;
 var VIEW = {screen: 'board', feature: null, rule: null,
             features: {}, groups: {}};
-var SCHEMA = 20;
+var SCHEMA = 21;
 
 /* The two facts the top bar states, as the payload gives them: whether the
    tests are met on the committed evidence, the payload's `met`, and whether
@@ -509,12 +509,33 @@ function topBar(readable) {
   var name = (readable && DATA.project) || 'purlin';
   return '<header class="topbar"><span class="brand"><img id="brand-mark" src="'
     + logoSrc() + '" alt="Purlin"><span id="project-name">' + esc(name)
-    + '</span></span>'
+    + '</span></span>' + (readable ? partOf() : '')
     + (stamp ? '<span class="stamp"' + hover([stamp.full]) + '><span>'
       + esc(stamp.where) + '</span> <span>' + esc(stamp.written)
       + '</span></span>' : '')
     + '<span class="spacer"></span>' + (readable ? factBoxes() : '')
     + themeButton() + '</header>';
+}
+
+/* Where the data carries `parent`, the project above this one: `Part of
+   <parent name>`, the name a relative link to the parent's page where that
+   page exists and is in this checkout, and plain text otherwise. The root
+   of a tree has no name of its own, so its path stands in, and where that
+   is empty too the words `the project above`. Without `parent` it draws
+   nothing, so a single project's bar reads as it always did. */
+var PART_OF = 'Part of ';
+function parentName(parent) {
+  return parent.name || parent.path || 'the project above';
+}
+function partOf() {
+  var parent = DATA.parent;
+  if (!parent) { return ''; }
+  var name = esc(parentName(parent));
+  return '<span class="partof">' + esc(PART_OF)
+    + (parent.report && parent.report_exists && parent.in_checkout
+      ? '<a class="parent-link" href="' + esc(parent.report) + '">' + name
+        + '</a>'
+      : '<span class="parent-name">' + name + '</span>') + '</span>';
 }
 
 /* One notice, an entry of the data's `notices`: a dot in its tone, the name

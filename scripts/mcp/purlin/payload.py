@@ -228,7 +228,7 @@ from purlin import (PURLIN_VERSION,
                     summary as summary_module,
                     wording as wording_module)
 
-SCHEMA_VERSION = 20
+SCHEMA_VERSION = 21
 _PREFIX = 'const PURLIN_DATA = '
 # The page's one data script, empty as the build writes it.
 DATA_OPEN = '<script id="purlin-data">'

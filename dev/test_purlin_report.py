@@ -6,7 +6,7 @@ gradient, no request to anything outside the file. The second opens
 it in a headless browser over `file://` with a fixture payload beside it, one
 fixture per process, and reads what a person would see.
 
-The samples under `dev/fixtures/report/` are payloads at schema 20, written on
+The samples under `dev/fixtures/report/` are payloads at schema 21, written on
 the branch `main` at the commit `a1b2c3d` and stamped `2026-10-01T10:42:13Z`:
 solo, which no audit has read and no one has signed, with one rule failing
 its tests; team, with an audit, one spec to repair, which writes a proof
@@ -1291,13 +1291,13 @@ def test_data_of_another_schema_shows_one_notice_and_nothing_else(browser,
         payload['schema_version'] = 3
     page = open_sample(browser, tmp_path, 'team', marked_as_schema_3)
     assert texts(page, '.notice') == [
-        'This data was written for schema 3 and this page reads schema 20. '
+        'This data was written for schema 3 and this page reads schema 21. '
         'Run purlin:status to write it again.']
     # On screen, not only in the page: the one notice is drawn.
     assert [notice.is_visible()
             for notice in page.query_selector_all('.notice')] == [True]
     assert page.locator('.notice').inner_text().strip() == (
-        'This data was written for schema 3 and this page reads schema 20. '
+        'This data was written for schema 3 and this page reads schema 21. '
         'Run purlin:status to write it again.')
     assert page.query_selector_all('.tile') == []
     assert page.query_selector_all('.fact') == []
@@ -1305,7 +1305,7 @@ def test_data_of_another_schema_shows_one_notice_and_nothing_else(browser,
     # Nothing else is drawn under the top bar: the notice is all the page's
     # body reads, with no row of a table and no spec's name beside it.
     assert page.inner_text('.wrap').strip() == (
-        'This data was written for schema 3 and this page reads schema 20. '
+        'This data was written for schema 3 and this page reads schema 21. '
         'Run purlin:status to write it again.')
     assert page.query_selector_all('.tr, .th, .rule, table') == []
     assert undrawn(page, '.notice') == []
@@ -3769,3 +3769,360 @@ def test_the_top_bar_names_another_project_and_the_mark_stays_purlin(
     assert page.inner_text('header.topbar .brand') == 'helpdesk'
     assert page.get_attribute('#brand-mark', 'alt') == 'Purlin'
     page.close()
+
+
+# ---------------------------------------------------------------------------
+# Nested projects: the `Projects` section, `Part of` and inherited anchors
+# ---------------------------------------------------------------------------
+
+# The two monorepo samples. The root, `platform`, is the regulated sample with
+# three projects below it: billing, not met, with a rule to fix and its
+# plugin stamp behind; search, signed 0.2.0 three commits ago, with two
+# projects of its own and no page yet; and auth, met and signed at its code.
+# The child, `billing`, is the solo sample under `platform`, inheriting
+# security_baseline, whose rule has no test, and checkout_design, which
+# passes.
+MONOREPO_ROOT = 'monorepo_root'
+MONOREPO_CHILD = 'monorepo_child'
+
+# The page Purlin 0.10.3 shipped, at the commit its sign-off was made on.
+RELEASE_0_10_3 = '83c479e46ea15369c0734fffd71180319752a970'
+
+
+def project_row(page, name):
+    return page.query_selector('.prow[data-project="%s"]' % name)
+
+
+def colour_of(element):
+    return element.evaluate('e => getComputedStyle(e).color')
+
+
+def row_pills(page, name):
+    """`[(text, colour)]` of a project row's two pills."""
+    return [(pill.inner_text().strip(), colour_of(pill))
+            for pill in project_row(page, name).query_selector_all('.pill')]
+
+
+# purlin: purlin_report PROOF-315
+def test_data_of_schema_20_is_another_schema(browser, tmp_path):
+    def marked_as_schema_20(payload):
+        payload['schema_version'] = 20
+    page = open_sample(browser, tmp_path, 'team', marked_as_schema_20)
+    assert texts(page, '.notice') == [
+        'This data was written for schema 20 and this page reads schema 21. '
+        'Run purlin:status to write it again.']
+    assert page.query_selector_all('.tile, .tbl, .fact') == []
+    page.close()
+
+
+# purlin: purlin_report PROOF-316
+def test_the_projects_section_stands_between_the_notices_and_the_anchors(
+        browser, tmp_path):
+    page = open_sample(browser, tmp_path, MONOREPO_ROOT)
+    assert texts(page, '.wrap section > p.eyebrow') == [
+        'Projects', 'Anchors', 'Specs']
+    assert page.evaluate(
+        "() => { const n = document.querySelector('.notices');"
+        " const p = document.querySelector('[data-table=\"projects\"]');"
+        " return !!n && !!(n.compareDocumentPosition(p)"
+        " & Node.DOCUMENT_POSITION_FOLLOWING); }")
+    assert page.eval_on_selector_all(
+        '.prow', 'els => els.map(e => e.getAttribute("data-project"))') == [
+        'billing', 'search', 'auth']
+    page.close()
+
+
+# purlin: purlin_report PROOF-317
+def test_no_projects_section_without_projects(browser, tmp_path):
+    payload = payload_named('regulated')
+    assert 'projects' not in payload
+    page = open_board(browser, tmp_path, payload)
+    assert 'Projects' not in texts(page, '.eyebrow')
+    assert page.query_selector_all('[data-table="projects"], .prow') == []
+    page.close()
+
+
+# purlin: purlin_report PROOF-318
+def test_a_project_row_reads_its_name_pills_rules_and_next_line(browser,
+                                                                tmp_path):
+    page = open_sample(browser, tmp_path, MONOREPO_ROOT)
+    assert texts(page, '[data-table="projects"] .th > div') == [
+        'Project', 'Tests', 'Sign-off', 'Rules']
+    row = project_row(page, 'billing')
+    assert row.eval_on_selector_all(
+        '[data-label]', 'els => els.map(e => e.getAttribute("data-label"))'
+    ) == ['Tests', 'Sign-off', 'Rules']
+    name = row.query_selector('.pname')
+    assert name.inner_text() == 'billing'
+    assert 'Courier New' in name.evaluate(
+        'e => getComputedStyle(e).fontFamily')
+    assert texts(page, '.prow[data-project="billing"] .ppath') == [
+        'components/billing']
+    assert row_pills(page, 'billing') == [
+        ('NOT MET', resolved(page, '--state-fail')),
+        ('not signed', resolved(page, '--state-neutral'))]
+    assert row.query_selector('[data-label="Rules"]').inner_text() == '9 of 12'
+    assert texts(page, '.prow[data-project="billing"] .pnext p')[0] == (
+        '2 rules to fix: purlin:build --project billing')
+    page.close()
+
+
+# purlin: purlin_report PROOF-319
+def test_met_and_signed_read_in_the_pass_tone_and_commits_since_in_warn(
+        browser, tmp_path):
+    page = open_sample(browser, tmp_path, MONOREPO_ROOT)
+    passing = resolved(page, '--state-pass')
+    assert row_pills(page, 'auth') == [
+        ('MET', passing), ('signed 1.0.0 at b2c3d4e', passing)]
+    assert project_row(page, 'auth').query_selector(
+        '[data-label="Rules"]').inner_text() == '10 of 10'
+    assert project_row(page, 'auth').query_selector('.pnext') is None
+    assert row_pills(page, 'search')[1] == (
+        'signed 0.2.0, 3 commits since', resolved(page, '--state-warn'))
+    page.close()
+
+
+# purlin: purlin_report PROOF-320
+def test_a_project_row_links_to_its_page(browser, tmp_path):
+    root = tmp_path / 'root'
+    child = root / 'components' / 'billing'
+    os.makedirs(str(child))
+    write_board(str(child), payload_named(MONOREPO_CHILD))
+    page = open_board(browser, root, payload_named(MONOREPO_ROOT))
+    links = page.eval_on_selector_all(
+        'a.prow', 'els => els.map(e => [e.getAttribute("data-project"),'
+        ' e.getAttribute("href")])')
+    assert links == [
+        ['billing', 'components/billing/purlin-report.html'],
+        ['auth', 'components/auth/purlin-report.html']]
+    project_row(page, 'billing').click()
+    page.wait_for_url('**/components/billing/purlin-report.html')
+    page.wait_for_selector('.topbar', timeout=10000)
+    assert page.inner_text('#project-name') == 'billing'
+    page.close()
+
+
+# purlin: purlin_report PROOF-321
+def test_a_project_with_no_page_is_no_link_and_says_how_to_write_it(
+        browser, tmp_path):
+    page = open_sample(browser, tmp_path, MONOREPO_ROOT)
+    row = project_row(page, 'search')
+    assert row.evaluate('e => e.tagName') == 'DIV'
+    assert row.evaluate(
+        "e => e.closest('a') === null && !e.querySelector('[href]')"
+        " && !e.hasAttribute('href')")
+    assert ('no dashboard yet: run purlin:status --project search'
+            in texts(page, '.prow[data-project="search"] .pnext p'))
+    for name in ('billing', 'auth'):
+        assert 'no dashboard yet' not in project_row(page, name).inner_text()
+    page.close()
+
+
+# purlin: purlin_report PROOF-322
+def test_a_project_with_projects_below_counts_them_beside_its_path(
+        browser, tmp_path):
+    page = open_sample(browser, tmp_path, MONOREPO_ROOT)
+    cells = {name: project_row(page, name).query_selector(
+        '.pcell').inner_text().strip() for name in ('billing', 'search',
+                                                    'auth')}
+    assert cells == {
+        'billing': 'billing components/billing',
+        'search': 'search components/search · 2 projects, 1 not met',
+        'auth': 'auth components/auth'}
+    page.close()
+
+
+# purlin: purlin_report PROOF-323
+def test_a_stamp_behind_the_plugin_names_the_update(browser, tmp_path):
+    page = open_sample(browser, tmp_path, MONOREPO_ROOT)
+    line = [p for p in project_row(page, 'billing').query_selector_all(
+        '.pnext p') if 'purlin:init' in p.inner_text()]
+    assert [p.inner_text() for p in line] == [
+        '→ purlin:init --update --project billing']
+    assert colour_of(line[0]) == resolved(page, '--state-warn')
+    for name in ('search', 'auth'):
+        assert 'purlin:init' not in project_row(page, name).inner_text()
+    page.close()
+
+
+# purlin: purlin_report PROOF-324
+def test_a_child_names_its_parent_as_a_link(browser, tmp_path):
+    page = open_sample(browser, tmp_path, MONOREPO_CHILD)
+    assert page.inner_text('header.topbar .partof') == 'Part of platform'
+    assert page.eval_on_selector_all(
+        'header.topbar .partof a', 'els => els.map(e => [e.textContent,'
+        ' e.getAttribute("href")])') == [
+        ['platform', '../../purlin-report.html']]
+    page.close()
+
+
+# purlin: purlin_report PROOF-325
+def test_a_parent_not_in_the_checkout_is_plain_text(browser, tmp_path):
+    def not_in_the_checkout(payload):
+        payload['parent']['in_checkout'] = False
+    page = open_sample(browser, tmp_path / 'child', MONOREPO_CHILD,
+                       not_in_the_checkout)
+    assert page.inner_text('header.topbar .partof') == 'Part of platform'
+    assert page.query_selector_all('header.topbar a, .partof [href]') == []
+    page.close()
+    page = open_sample(browser, tmp_path / 'single', 'regulated')
+    assert page.query_selector_all('.partof') == []
+    assert 'Part of' not in page.inner_text('header.topbar')
+    page.close()
+
+
+# purlin: purlin_report PROOF-326
+def test_inherited_anchors_show_work_left_and_fold_the_rest(browser,
+                                                            tmp_path):
+    page = open_sample(browser, tmp_path, MONOREPO_CHILD)
+    assert 'Anchors from platform' in texts(page, '.eyebrow')
+    assert page.eval_on_selector_all(
+        '[data-inherited]',
+        'els => els.map(e => e.getAttribute("data-inherited"))') == [
+        'security_baseline']
+    assert texts(page, '.fold') == ['Anchors from platform: 1, all pass']
+    # The row reads in the anchors' columns: its name and its rule count.
+    row = page.query_selector('[data-inherited="security_baseline"]')
+    assert row.query_selector('.name .n').inner_text() == 'security_baseline'
+    assert row.query_selector('[data-label="Rules"]').inner_text() == '1'
+    page.close()
+
+
+# purlin: purlin_report PROOF-327
+def test_inherited_anchors_count_nowhere_and_open_nothing(browser, tmp_path):
+    solo = open_sample(browser, tmp_path / 'solo', 'solo')
+    expected = (boxes(solo), texts(solo, '.fact'))
+    solo.close()
+    page = open_sample(browser, tmp_path / 'child', MONOREPO_CHILD)
+    assert (boxes(page), texts(page, '.fact')) == expected
+    before = page.inner_html('#app')
+    page.click('[data-inherited="security_baseline"]')
+    assert page.inner_html('#app') == before
+    assert page.query_selector_all('.rule, h1') == []
+    page.close()
+
+
+def _release_page():
+    """The page Purlin 0.10.3 shipped, reading this schema."""
+    found = subprocess.run(
+        ['git', 'show', RELEASE_0_10_3 + ':scripts/report/purlin-report.html'],
+        capture_output=True, text=True, cwd=ROOT, timeout=60)
+    assert found.returncode == 0, found.stderr
+    assert 'var SCHEMA = 20;' in found.stdout
+    return found.stdout.replace('var SCHEMA = 20;', 'var SCHEMA = 21;')
+
+
+def _screens(browser, root, text, payload, clock_at):
+    """Each screen one page draws for `payload`: the board with every spec
+    open, then each rule's screen of the first spec."""
+    from purlin import payload as payload_module
+    os.makedirs(str(root), exist_ok=True)
+    path = os.path.join(str(root), 'purlin-report.html')
+    with open(path, 'w', encoding='utf-8', newline='') as handle:
+        handle.write(payload_module.page_with_data(text, payload))
+    page = browser.new_page(viewport={'width': 1440, 'height': 1000},
+                            timezone_id='UTC')
+    page.clock.install(time=clock_at)
+    page.goto('file://' + path)
+    page.wait_for_selector('.topbar', timeout=10000)
+    names = feature_names(page)
+    for name in names:
+        page.click('[data-act="feature"][data-feature="%s"]' % name)
+    screens = [page.inner_html('#app')]
+    first = page.eval_on_selector_all(
+        '.rule[data-feature="%s"]' % names[0],
+        'els => els.map(e => e.getAttribute("data-rule"))')
+    for rule in first:
+        page.click('.rule[data-feature="%s"][data-rule="%s"]'
+                   % (names[0], rule))
+        page.wait_for_selector('h1', timeout=10000)
+        screens.append(page.inner_html('#app'))
+        page.click('[data-act="close"]')
+        page.wait_for_selector('.rule', timeout=10000)
+    page.close()
+    return screens
+
+
+# purlin: purlin_report PROOF-328
+def test_without_the_three_keys_every_screen_is_the_0_10_3_page(browser,
+                                                               tmp_path):
+    page_with(payload_named('solo'))  # puts scripts/mcp on the path
+    older = _release_page()
+    now = datetime.datetime(2026, 10, 2, 4, 42,
+                            tzinfo=datetime.timezone.utc)
+    for name in WALKED:
+        payload = payload_named(name)
+        assert not {'projects', 'parent', 'inherited'} & set(payload), name
+        was = _screens(browser, tmp_path / ('old-' + name), older, payload,
+                       now)
+        is_now = _screens(browser, tmp_path / ('new-' + name), read(PAGE),
+                          payload, now)
+        assert len(was) > 1, name
+        assert is_now == was, name
+
+
+def _addresses_and_requests(browser, root, payload):
+    write_board(str(root), payload)
+    page = browser.new_page()
+    asked = []
+    page.on('request', lambda request: asked.append(request.url))
+    page.route(re.compile(r'^(?!file:|data:)'), lambda route: route.abort())
+    page.goto('file://' + os.path.join(str(root), 'purlin-report.html'))
+    page.wait_for_selector('.topbar', timeout=10000)
+    page.wait_for_timeout(300)
+    addresses = page.evaluate(
+        "() => [...document.querySelectorAll('[src], [href]')].map("
+        "e => e.getAttribute('src') || e.getAttribute('href'))")
+    page.close()
+    return addresses, asked
+
+
+# purlin: purlin_report PROOF-329
+def test_the_only_links_are_relative_to_another_projects_page(browser,
+                                                              tmp_path):
+    for name in (MONOREPO_ROOT, MONOREPO_CHILD):
+        root = tmp_path / name
+        os.makedirs(str(root))
+        addresses, asked = _addresses_and_requests(browser, root,
+                                                   payload_named(name))
+        links = [a for a in addresses if not a.startswith('data:image/')]
+        assert links, name
+        for address in links:
+            assert address.endswith('purlin-report.html'), address
+            assert not re.match(r'\s*(?:[a-z][a-z0-9+.-]*:|//|/)', address,
+                                re.I), address
+        page_file = 'file://' + os.path.join(str(root), 'purlin-report.html')
+        assert [url for url in asked if not url.startswith('data:')] == [
+            page_file], asked
+
+
+# purlin: purlin_report PROOF-330
+def test_the_nested_sections_read_at_every_width_in_both_themes(browser,
+                                                                tmp_path):
+    sideways = """() => Math.max(document.documentElement.scrollWidth
+      - document.documentElement.clientWidth, ...Array.from(
+        document.querySelectorAll('.tbl')).map(
+          t => t.scrollWidth - t.clientWidth))"""
+    wanted = {MONOREPO_ROOT: ('billing', 'components/billing', 'NOT MET',
+                              'signed 0.2.0, 3 commits since', '9 of 12'),
+              MONOREPO_CHILD: ('Part of', 'platform', 'security_baseline',
+                               'Anchors from platform: 1, all pass')}
+    for name, words in wanted.items():
+        for theme in ('dark', 'light'):
+            page = open_in_theme(browser, tmp_path / (name + theme),
+                                 payload_named(name), theme)
+            relaxed = {}
+            if theme == 'dark':
+                relaxed = {resolved(page, '--state-fail'): 4.5,
+                           resolved(page, '--text-accent'): 4.5}
+            for width in (1500, 1024, 390):
+                page.set_viewport_size({'width': width, 'height': 1000})
+                assert page.evaluate(sideways) <= 0, (name, theme, width)
+                found = every_text(page)
+                low = [item for item in found
+                       if item[3] < relaxed.get(item[1], 7)]
+                assert low == [], (name, theme, width, low)
+                seen = {item[0] for item in found}
+                for word in words:
+                    assert word in seen, (name, theme, width, word, seen)
+            page.close()

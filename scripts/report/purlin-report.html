@@ -131,6 +131,22 @@ pre.failure:last-child{margin-bottom:0}
 @media (max-width:1023px){.topbar{--bar-pad:var(--space-3);--bar-side:var(--space-5);column-gap:var(--space-4)}.topbar .spacer{flex-basis:100%;height:0}.wrap{padding:var(--space-6) var(--space-5)}.strip{grid-template-columns:repeat(3,minmax(0,1fr))}.strip.four{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles{display:contents}.tbl.specs{display:block}.specs .th{display:none}.specs .tr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:var(--space-6);row-gap:var(--space-2);padding:var(--space-4) var(--space-5)}.specs .tr>div{flex:none}.specs .tr>div:first-child{flex-basis:100%}.specs .tr>div:empty{display:none}.tr>div[data-label]{display:inline-flex;align-items:baseline;gap:var(--space-2);white-space:nowrap}.tr>div[data-label]::before{content:attr(data-label);font-size:var(--ui-sm);letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--text-secondary)}.rule{grid-template-columns:auto 1fr;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-5)}.rule .rt{grid-row:2;grid-column:1/-1}.rule .rp{justify-content:flex-start}.specs>.desc{padding:var(--space-4) var(--space-5)}.group{padding:var(--space-4) var(--space-5)}.group .gr{margin-left:0;flex-basis:100%}.kv{grid-template-columns:1fr;gap:var(--space-1) 0}.kv dd{margin-bottom:var(--space-3)}.bug .kv{grid-template-columns:1fr}}
 @media (max-width:767px){.strip.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:599px){.stamp{flex:none;width:calc(100% + var(--space-12) + var(--space-4));margin-right:calc(-1 * (var(--space-12) + var(--space-4)));white-space:normal;overflow:visible}.stamp>span{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}.bug .nowrap{white-space:normal}.facts{display:flex;flex:none;width:calc(100% + var(--space-12) + var(--space-4));max-width:none;margin-right:calc(-1 * (var(--space-12) + var(--space-4)))}.fact{flex-direction:column;align-items:flex-start;gap:var(--space-1)}.fact b{max-width:100%}.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:var(--space-5) var(--space-4)}}
+.partof{font-size:var(--ui-base);color:var(--text-secondary);white-space:nowrap}
+.partof a,.partof .parent-name{font-family:var(--font-mono);color:var(--text-primary)}
+.partof a{text-decoration:underline;text-underline-offset:3px}
+.partof a:focus-visible,a.prow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+a.tr{color:inherit;text-decoration:none}
+.tr.plain,.tr.ro{cursor:default}
+.tr.plain:hover,.tr.ro:hover{background:transparent}
+.tr>div:first-child:has(>.pcell){white-space:normal}
+.pcell{display:block;min-width:0}
+.pname{font-family:var(--font-mono);font-size:var(--ui-base);color:var(--text-primary);white-space:nowrap}
+.ppath{font-family:var(--font-mono);font-size:var(--ui-sm);color:var(--text-secondary);white-space:nowrap}
+.prow>.pnext{grid-column:2/-2;white-space:normal;padding-top:var(--space-2);font-size:var(--ui-sm);color:var(--text-secondary)}
+.pnext p{margin:0;overflow-wrap:anywhere}
+.pill.word{font-family:var(--font-mono);letter-spacing:0}
+.fold{margin:var(--space-4) 0 0;font-size:var(--ui-base);color:var(--text-secondary)}
+@media (max-width:1023px){.specs .prow>.pnext{flex-basis:100%;padding-top:0}}
 </style>
 </head>
 <body>
@@ -361,6 +377,121 @@ function firstThose(list, first) {
     return !first(item);
   }));
 }
+var PROJECTS = 'Projects';
+function projectColumns() { return ['Project', TESTS, SIGNOFF, 'Rules']; }
+var NO_DASHBOARD = 'no dashboard yet: run ';
+var STATUS_FOR = 'purlin:status --project ';
+var STAMP_DRIFT = '→ purlin:init --update --project ';
+var ANCHORS_FROM = 'Anchors from ';
+var ALL_PASS = ', all pass';
+function wordPill(word, hue) {
+  return '<span class="pill word" style="color:var(--state-' + hue + ')"><b>'
+    + esc(word) + '</b></span>';
+}
+function signoffHue(signoff) {
+  if (!signoff || !signoff.version) { return 'neutral'; }
+  return / at [0-9a-f]+$/.test(signoff.word || '') ? 'pass' : 'warn';
+}
+function nextLine(text) {
+  var at = String(text).indexOf(': ');
+  if (at < 0) { return esc(text); }
+  return esc(text.slice(0, at + 2)) + '<span class="mono">'
+    + esc(text.slice(at + 2)) + '</span>';
+}
+function projectRow(project) {
+  var name = project.name || project.path || '';
+  var rules = project.rules || {};
+  var found = project.descendants;
+  var parts = ['<span class="pname">' + esc(name) + '</span>'];
+  if (project.path && project.path !== name) {
+    parts.push('<span class="ppath">' + esc(project.path) + '</span>');
+  }
+  if (found) {
+    parts.push('<span class="ppath">' + esc(DOT.slice(1) + found.count
+      + (found.count === 1 ? ' project, ' : ' projects, ') + found.not_met
+      + ' ' + NOT_MET) + '</span>');
+  }
+  var cells = ['<span class="pcell">' + parts.join(' ') + '</span>',
+    wordPill((project.met ? MET : NOT_MET).toUpperCase(),
+             project.met ? 'pass' : 'fail'),
+    wordPill((project.signoff || {}).word || NOT_SIGNED,
+             signoffHue(project.signoff)),
+    counts([share(rules.passing || 0, rules.total || 0)])];
+  var lines = [];
+  if (project.next) { lines.push('<p>' + nextLine(project.next) + '</p>'); }
+  var linked = project.report && project.report_exists;
+  if (!linked) {
+    lines.push('<p>' + esc(NO_DASHBOARD) + '<span class="mono">'
+      + esc(STATUS_FOR + name) + '</span></p>');
+  }
+  if (project.stamp_drift) {
+    lines.push('<p class="mono" style="color:var(--state-warn)">'
+      + esc(STAMP_DRIFT + name) + '</p>');
+  }
+  var inner = cells.map(function (cell, index) {
+    return '<div' + (index ? ' data-label="' + esc(projectColumns()[index])
+      + '"' : '') + '>' + cell + '</div>';
+  }).join('') + (lines.length ? '<div class="pnext">' + lines.join('')
+    + '</div>' : '');
+  return linked
+    ? '<a class="tr prow" data-project="' + esc(name) + '" href="'
+      + esc(project.report) + '">' + inner + '</a>'
+    : '<div class="tr prow plain" data-project="' + esc(name) + '">' + inner
+      + '</div>';
+}
+function projectsSection() {
+  var list = DATA.projects || [];
+  if (!list.length) { return ''; }
+  var labels = projectColumns();
+  return specTable(PROJECTS, [{label: labels[0], width: '2.4fr', floor: 200},
+    {label: labels[1], width: '1fr'},
+    {label: labels[2], width: '1.6fr'},
+    {label: labels[3], width: '1fr'}],
+    list.map(projectRow).join(''));
+}
+function inheritedRow(feature, columns) {
+  var cells = ['<span class="name"><span class="n"'
+    + hover([feature.spec_path || feature.name]) + '>' + esc(feature.name)
+    + '</span></span>', rulesCell(feature)];
+  if (showsProofs()) { cells.push(proofsCell(feature)); }
+  cells.push(testsCell(feature));
+  if (audited()) { cells.push(strongCell(feature)); }
+  return '<div class="tr ro" data-inherited="' + esc(feature.name) + '">'
+    + cells.map(function (cell, index) {
+      return '<div' + (index ? ' data-label="' + esc(columns[index].label)
+        + '"' : '') + '>' + cell + '</div>';
+    }).join('') + '</div>';
+}
+function inheritedSections(columns) {
+  var list = DATA.inherited || [];
+  if (!list.length) { return ''; }
+  var order = [];
+  var byName = {};
+  list.forEach(function (feature) {
+    var from = feature.from || {};
+    var name = from.name || from.path || parentName(DATA.parent || {});
+    if (!byName[name]) { byName[name] = []; order.push(name); }
+    byName[name].push(feature);
+  });
+  return order.map(function (name) {
+    var label = ANCHORS_FROM + name;
+    var shown = byName[name].filter(function (feature) {
+      return !(feature.rules || []).every(function (rule) {
+        return passes(cellWord(rule, 'passed'));
+      });
+    });
+    var folded = byName[name].length - shown.length;
+    var fold = folded ? '<p class="fold">' + esc(label + ': ' + folded
+      + ALL_PASS) + '</p>' : '';
+    if (!shown.length) {
+      return '<section data-table="inherited"><p class="eyebrow">'
+        + esc(label) + '</p>' + fold + '</section>';
+    }
+    return specTable(esc(label), columns, shown.map(function (feature) {
+      return inheritedRow(feature, columns);
+    }).join('')).replace('</section>', fold + '</section>');
+  }).join('');
+}
 function renderBoard() {
   var columns = boardColumns();
   var shown = DATA.features || [];
@@ -380,8 +511,9 @@ function renderBoard() {
   order = firstThose(order, function (name) {
     return groups[name].some(hasFailing);
   });
-  var anchorTable = anchors.length ? specTable('Anchors', columns, anchors.map(
-    function (feature) { return featureRow(feature, columns); }).join('')) : '';
+  var anchorTable = (anchors.length ? specTable('Anchors', columns,
+    anchors.map(function (feature) { return featureRow(feature, columns); })
+      .join('')) : '') + inheritedSections(columns);
   var specsTable = order.length ? specTable('Specs', columns, order.map(
     function (name) { return groupBand(name, groups[name], columns); }
   ).join('')) : '';
@@ -389,7 +521,7 @@ function renderBoard() {
     return groups[name].some(hasFailing);
   });
   return '<section>' + statStrip() + '</section>' + notices()
-    + (specsFirst ? specsTable + anchorTable : anchorTable + specsTable);
+    + projectsSection() + (specsFirst ? specsTable + anchorTable : anchorTable + specsTable);
 }
 function ruleInView() {
   var feature = featureNamed(VIEW.feature);
@@ -625,7 +757,7 @@ function renderRule() {
 var DATA = null;
 var VIEW = {screen: 'board', feature: null, rule: null,
             features: {}, groups: {}};
-var SCHEMA = 20;
+var SCHEMA = 21;
 var TESTS = 'Tests';
 var SIGNOFF = 'Sign-off';
 var MET = 'met';
@@ -930,12 +1062,26 @@ function topBar(readable) {
   var name = (readable && DATA.project) || 'purlin';
   return '<header class="topbar"><span class="brand"><img id="brand-mark" src="'
     + logoSrc() + '" alt="Purlin"><span id="project-name">' + esc(name)
-    + '</span></span>'
+    + '</span></span>' + (readable ? partOf() : '')
     + (stamp ? '<span class="stamp"' + hover([stamp.full]) + '><span>'
       + esc(stamp.where) + '</span> <span>' + esc(stamp.written)
       + '</span></span>' : '')
     + '<span class="spacer"></span>' + (readable ? factBoxes() : '')
     + themeButton() + '</header>';
+}
+var PART_OF = 'Part of ';
+function parentName(parent) {
+  return parent.name || parent.path || 'the project above';
+}
+function partOf() {
+  var parent = DATA.parent;
+  if (!parent) { return ''; }
+  var name = esc(parentName(parent));
+  return '<span class="partof">' + esc(PART_OF)
+    + (parent.report && parent.report_exists && parent.in_checkout
+      ? '<a class="parent-link" href="' + esc(parent.report) + '">' + name
+        + '</a>'
+      : '<span class="parent-name">' + name + '</span>') + '</span>';
 }
 function notice(item) {
   var hue = item.tone === 'neutral' ? 'neutral' : 'warn';

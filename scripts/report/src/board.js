@@ -300,6 +300,155 @@ function firstThose(list, first) {
   }));
 }
 
+/* --- nested projects ------------------------------------------------- */
+
+/* The words of the `Projects` section and of the inherited anchors, in one
+   place. `board.py` prints the same rows for `purlin:status`. The column
+   headings reuse the top bar's `TESTS` and `SIGNOFF`, which `app.js`
+   declares after this file, so they are read when a row is drawn. */
+var PROJECTS = 'Projects';
+function projectColumns() { return ['Project', TESTS, SIGNOFF, 'Rules']; }
+var NO_DASHBOARD = 'no dashboard yet: run ';
+var STATUS_FOR = 'purlin:status --project ';
+var STAMP_DRIFT = '→ purlin:init --update --project ';
+var ANCHORS_FROM = 'Anchors from ';
+var ALL_PASS = ', all pass';
+
+/* A pill whose word is the data's own, set as the machine wrote it rather
+   than in capitals, in the tone given. */
+function wordPill(word, hue) {
+  return '<span class="pill word" style="color:var(--state-' + hue + ')"><b>'
+    + esc(word) + '</b></span>';
+}
+
+/* The tone of a sign-off: pass at the signed commit, warn once commits
+   followed it, neutral where nothing is signed. The top bar's box reads the
+   same word by the same test. */
+function signoffHue(signoff) {
+  if (!signoff || !signoff.version) { return 'neutral'; }
+  return / at [0-9a-f]+$/.test(signoff.word || '') ? 'pass' : 'warn';
+}
+
+/* The `next` line: the words a person reads, then the command, which is
+   machine text, in Courier New. */
+function nextLine(text) {
+  var at = String(text).indexOf(': ');
+  if (at < 0) { return esc(text); }
+  return esc(text.slice(0, at + 2)) + '<span class="mono">'
+    + esc(text.slice(at + 2)) + '</span>';
+}
+
+/* One row per project below this one, in the data's order, which puts the
+   rows with work left first. The name in Courier New with the path beside
+   it, and, where the project has projects of its own, how many and how many
+   of them are not met; then the two pills, the rules that pass, and beneath
+   them the lines of what is left. A row whose page exists is a relative link
+   to it; a row whose page does not exist says how to write it. */
+function projectRow(project) {
+  var name = project.name || project.path || '';
+  var rules = project.rules || {};
+  var found = project.descendants;
+  var parts = ['<span class="pname">' + esc(name) + '</span>'];
+  if (project.path && project.path !== name) {
+    parts.push('<span class="ppath">' + esc(project.path) + '</span>');
+  }
+  if (found) {
+    parts.push('<span class="ppath">' + esc(DOT.slice(1) + found.count
+      + (found.count === 1 ? ' project, ' : ' projects, ') + found.not_met
+      + ' ' + NOT_MET) + '</span>');
+  }
+  var cells = ['<span class="pcell">' + parts.join(' ') + '</span>',
+    wordPill((project.met ? MET : NOT_MET).toUpperCase(),
+             project.met ? 'pass' : 'fail'),
+    wordPill((project.signoff || {}).word || NOT_SIGNED,
+             signoffHue(project.signoff)),
+    counts([share(rules.passing || 0, rules.total || 0)])];
+  var lines = [];
+  if (project.next) { lines.push('<p>' + nextLine(project.next) + '</p>'); }
+  var linked = project.report && project.report_exists;
+  if (!linked) {
+    lines.push('<p>' + esc(NO_DASHBOARD) + '<span class="mono">'
+      + esc(STATUS_FOR + name) + '</span></p>');
+  }
+  if (project.stamp_drift) {
+    lines.push('<p class="mono" style="color:var(--state-warn)">'
+      + esc(STAMP_DRIFT + name) + '</p>');
+  }
+  var inner = cells.map(function (cell, index) {
+    return '<div' + (index ? ' data-label="' + esc(projectColumns()[index])
+      + '"' : '') + '>' + cell + '</div>';
+  }).join('') + (lines.length ? '<div class="pnext">' + lines.join('')
+    + '</div>' : '');
+  return linked
+    ? '<a class="tr prow" data-project="' + esc(name) + '" href="'
+      + esc(project.report) + '">' + inner + '</a>'
+    : '<div class="tr prow plain" data-project="' + esc(name) + '">' + inner
+      + '</div>';
+}
+
+/* The `Projects` section, where the data carries `projects`, and nothing
+   where it does not. */
+function projectsSection() {
+  var list = DATA.projects || [];
+  if (!list.length) { return ''; }
+  var labels = projectColumns();
+  return specTable(PROJECTS, [{label: labels[0], width: '2.4fr', floor: 200},
+    {label: labels[1], width: '1fr'},
+    {label: labels[2], width: '1.6fr'},
+    {label: labels[3], width: '1fr'}],
+    list.map(projectRow).join(''));
+}
+
+/* One inherited anchor: the anchors' cells and row look, read-only. It
+   opens nothing, and its rules are counted in no box, band or fact. */
+function inheritedRow(feature, columns) {
+  var cells = ['<span class="name"><span class="n"'
+    + hover([feature.spec_path || feature.name]) + '>' + esc(feature.name)
+    + '</span></span>', rulesCell(feature)];
+  if (showsProofs()) { cells.push(proofsCell(feature)); }
+  cells.push(testsCell(feature));
+  if (audited()) { cells.push(strongCell(feature)); }
+  return '<div class="tr ro" data-inherited="' + esc(feature.name) + '">'
+    + cells.map(function (cell, index) {
+      return '<div' + (index ? ' data-label="' + esc(columns[index].label)
+        + '"' : '') + '>' + cell + '</div>';
+    }).join('') + '</div>';
+}
+
+/* The anchors this project inherits, one section per project they come
+   from: a row for each anchor with a rule that does not pass, and the rest
+   folded into one line, `Anchors from <parent>: <n>, all pass`. */
+function inheritedSections(columns) {
+  var list = DATA.inherited || [];
+  if (!list.length) { return ''; }
+  var order = [];
+  var byName = {};
+  list.forEach(function (feature) {
+    var from = feature.from || {};
+    var name = from.name || from.path || parentName(DATA.parent || {});
+    if (!byName[name]) { byName[name] = []; order.push(name); }
+    byName[name].push(feature);
+  });
+  return order.map(function (name) {
+    var label = ANCHORS_FROM + name;
+    var shown = byName[name].filter(function (feature) {
+      return !(feature.rules || []).every(function (rule) {
+        return passes(cellWord(rule, 'passed'));
+      });
+    });
+    var folded = byName[name].length - shown.length;
+    var fold = folded ? '<p class="fold">' + esc(label + ': ' + folded
+      + ALL_PASS) + '</p>' : '';
+    if (!shown.length) {
+      return '<section data-table="inherited"><p class="eyebrow">'
+        + esc(label) + '</p>' + fold + '</section>';
+    }
+    return specTable(esc(label), columns, shown.map(function (feature) {
+      return inheritedRow(feature, columns);
+    }).join('')).replace('</section>', fold + '</section>');
+  }).join('');
+}
+
 /* The board opens on the step boxes, then the notices, then the two tables
    beneath them: the anchors, where the project has one, and then the specs,
    grouped by category. The boxes stand above the notices, so the counts and
@@ -333,8 +482,9 @@ function renderBoard() {
   order = firstThose(order, function (name) {
     return groups[name].some(hasFailing);
   });
-  var anchorTable = anchors.length ? specTable('Anchors', columns, anchors.map(
-    function (feature) { return featureRow(feature, columns); }).join('')) : '';
+  var anchorTable = (anchors.length ? specTable('Anchors', columns,
+    anchors.map(function (feature) { return featureRow(feature, columns); })
+      .join('')) : '') + inheritedSections(columns);
   var specsTable = order.length ? specTable('Specs', columns, order.map(
     function (name) { return groupBand(name, groups[name], columns); }
   ).join('')) : '';
@@ -342,5 +492,5 @@ function renderBoard() {
     return groups[name].some(hasFailing);
   });
   return '<section>' + statStrip() + '</section>' + notices()
-    + (specsFirst ? specsTable + anchorTable : anchorTable + specsTable);
+    + projectsSection() + (specsFirst ? specsTable + anchorTable : anchorTable + specsTable);
 }
