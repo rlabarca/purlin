@@ -2,27 +2,27 @@
   "audit": {
     "rules": {
       "RULE-10": {
-        "at": "2026-10-07T18:26:12Z",
+        "at": "2026-12-08T09:07:58Z",
         "bugs": {
           "PROOF-11": {
-            "after": "    if path_match and source_path:\n        source_path = path_match.group(1).strip()",
+            "after": "    if path_match and source_path:",
             "aim": "plain",
-            "before": "    if path_match and not source_path:\n        source_path = path_match.group(1).strip()",
-            "bug_key": "4db1d9ebd1584bc42732bc483f58c872e74e485e8973afd77265804e3838bc60",
-            "case": "an anchor with `> Source: https://github.com/acme/p.git` alone and `> Path: specs/no_eval.md`; the proof says the path is specs/no_eval.md; the changed code gives no path (None)",
+            "before": "    if path_match and not source_path:",
+            "bug_key": "d2f2c160e337db2ea6d7d8114257706fe8608407dccc87cf27368a7108107a20",
+            "case": "an anchor with `> Source: https://github.com/acme/p.git` and `> Path: specs/no_eval.md`; the proof says the path is `specs/no_eval.md`; the changed code gives no path (None)",
             "file": "scripts/mcp/purlin/specs.py",
-            "line": 495,
+            "line": 499,
+            "model": "claude-opus-5-5",
             "result": "caught",
             "why": ""
           }
         },
-        "code_hash": "041af389facbff6d67a24c02f1a92f41fed15e0e8767c08f20ae0046779a7d5b",
-        "commit": "2922e742276cb51897ee525023e9fb7f0fe66368",
-        "criteria": "95ac099121a3076cfeb37fbfe4b072e7d3ea90c0c563727211121bf4c14fb1bf",
+        "code_hash": "1c08761c789b28c9a5338aba99e5a733c444c2153ecc31e5dc9b31bc88a1de33",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
         "explanation": [
-          "PROOF-11: the test writes an anchor with the bare URL on `> Source:` and `specs/no_eval.md` on `> Path:`, then compares both the source and the path it reads back with the exact values the proof names, so a wrong source or a wrong path fails it.",
-          "PROOF-11: the anchor is built by the helper `_anchor`, whose lines are not shown, so the reading takes it that the helper writes the two lines given and returns what the reader read.",
-          "Findings: the spot tests found nothing, and both of the proof's backticked values stand in the test as literals it compares."
+          "PROOF-11: the test builds an anchor with the bare URL on `> Source:` and the path on `> Path:`, then compares both the read source and the read path with the exact values the proof names, so a wrong source or a missing or wrong path fails it.",
+          "PROOF-11: no proof of the rule names the other direction, a `> Source:` that already carries a path beside a `> Path:` line, so which of the two wins is not proved."
         ],
         "findings": [],
         "model": "claude-opus-5-5",
@@ -33,27 +33,29 @@
         "verdict": "strong"
       },
       "RULE-11": {
-        "at": "2026-10-07T18:26:12Z",
+        "at": "2026-12-08T09:07:58Z",
         "bugs": {
           "PROOF-12": {
             "after": "        'pinned': pinned_match.group(1).strip()[:7] if pinned_match else None,",
             "aim": "plain",
             "before": "        'pinned': pinned_match.group(1).strip() if pinned_match else None,",
-            "bug_key": "f3dc0bb9a3f7d27492fef8103c8fd1496f6dffbfcdaaf3d6027d738cddc98535",
-            "case": "specs/_anchors/policy.md carrying `> Pinned: abc1234def`; the proof says the pin is abc1234def; the changed code gives abc1234",
+            "bug_key": "ed0a8928bffe34f2a1b9b0eab321949cf829c6b690901346c700d40c3a7de9fb",
+            "case": "the spec specs/_anchors/policy.md carrying `> Pinned: abc1234def`; the proof says the pin is abc1234def; the changed code gives abc1234",
             "file": "scripts/mcp/purlin/specs.py",
-            "line": 533,
+            "line": 537,
+            "model": "claude-opus-5-5",
             "result": "caught",
             "why": ""
           },
           "PROOF-33": {
-            "after": "    is_anchor = ('/_anchor/' in rel_path",
+            "after": "    is_anchor = (rel_path.startswith('_anchors/')",
             "aim": "plain",
             "before": "    is_anchor = ('/_anchors/' in rel_path",
-            "bug_key": "d48e64a4f27e25f4ce78cfafa6364f3e6fffa9880b7197a05b36cd3206a3e2cc",
-            "case": "specs/_anchors/ruleset.md opening `# Feature: ruleset`; the proof says it is read as an anchor; the changed code reads it as not an anchor",
+            "bug_key": "e758ebc2f51b2049cd6f299f90803856d702783dd05d43a6da5bfaeca52a6a8f",
+            "case": "the spec specs/_anchors/ruleset.md opening `# Feature: ruleset`; the proof says it is read as an anchor; the changed code reads it as no anchor",
             "file": "scripts/mcp/purlin/specs.py",
-            "line": 410,
+            "line": 414,
+            "model": "claude-opus-5-5",
             "result": "caught",
             "why": ""
           },
@@ -61,63 +63,73 @@
             "after": "                 or content.lstrip().startswith('# Anchors:'))",
             "aim": "plain",
             "before": "                 or content.lstrip().startswith('# Anchor:'))",
-            "bug_key": "2433b04b28990a24425f9803f35eca717ed5e3a7d933d4cabcb5534554e6ca6c",
-            "case": "specs/schema/shared.md opening `# Anchor: shared`; the proof says it is read as an anchor; the changed code reads it as not an anchor",
+            "bug_key": "24f887cec8be7b824d3c15092ed59fd9af639c775bf41cf9b43e2c13f6dca634",
+            "case": "the spec specs/schema/shared.md opening `# Anchor: shared`; the proof says it is read as an anchor; the changed code reads it as no anchor",
             "file": "scripts/mcp/purlin/specs.py",
-            "line": 411,
+            "line": 415,
+            "model": "claude-opus-5-5",
             "result": "caught",
             "why": ""
           }
         },
-        "code_hash": "041af389facbff6d67a24c02f1a92f41fed15e0e8767c08f20ae0046779a7d5b",
-        "commit": "2922e742276cb51897ee525023e9fb7f0fe66368",
-        "criteria": "95ac099121a3076cfeb37fbfe4b072e7d3ea90c0c563727211121bf4c14fb1bf",
+        "code_hash": "1c08761c789b28c9a5338aba99e5a733c444c2153ecc31e5dc9b31bc88a1de33",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
         "explanation": [
-          "PROOF-12: the test builds the anchor through a helper defined elsewhere in its file and compares the spec path, the anchor flag, the source, the source path and the pin with the literals the proof names, so each value the proof names is checked.",
-          "PROOF-12: the opening line `# Anchor: policy` is written by the helper, which is not shown, so the test's own lines do not show that heading being in place.",
-          "PROOF-33: the test writes a spec opening `# Feature: ruleset` in the `_anchors` folder and checks that it is read as an anchor, which is the proof's case and its result.",
-          "PROOF-34: the test writes a spec opening `# Anchor: shared` in the `schema` folder and checks that it is read as an anchor, which is the proof's case and its result.",
-          "No proof of the rule names a spec outside `_anchors/` that opens `# Feature:`, so code that read every spec as an anchor would pass all three tests.",
-          "The spot tests found nothing, and each test holds failable comparisons against literals taken from its proof."
+          "PROOF-12: the test compares is_anchor, the source, the source path and the pin with the exact values the proof names, so a wrong value in any of them fails it.",
+          "PROOF-12: the spec is written by the helper `_anchor`, which is defined outside the shown test, so the test relies on that helper to write the `# Anchor: policy` heading and the `_anchors` folder the proof names.",
+          "PROOF-33: the test writes a spec under `_anchors` with a `# Feature:` heading and checks is_anchor is True, which is what the proof names.",
+          "PROOF-34: the test writes a spec under `schema` with a `# Anchor:` heading and checks is_anchor is True, which is what the proof names.",
+          "No proof of the rule names a failure case: a spec neither under `_anchors/` nor opening `# Anchor:` is never shown to be read as no anchor, so code that reads every spec as an anchor would pass all three tests."
         ],
         "findings": [],
         "model": "claude-opus-5-5",
         "no_bug": [],
+        "notes": [
+          "PROOF-12 states three expected values from one case, which stays within one case."
+        ],
         "proof_hash": "09907896b2a25bdd82f63f0136dfc4dec0472a95176d399f07f4c80af9e94ebe",
         "rule_hash": "303118c2bbaf8bf91b6368f5c4ac2ad67c4343b5fc7ec3d3de834fa819cd0c0d",
         "test_hash": "50c1c410c141a39c7d04931a34ab359a7b62fcdd4f1c3f5bd0615ba42495a3cf",
         "verdict": "strong"
       },
       "RULE-17": {
-        "at": "2026-10-07T18:28:31Z",
+        "at": "2026-12-08T09:07:58Z",
         "bugs": {
           "PROOF-17": {
-            "after": "    reflowing a long rule line does not end the signatures that bind it.\n    \"\"\"\n    return hashlib.sha256(_normalise(text)[:20].encode('utf-8')).hexdigest()",
+            "after": "    reflowing a long rule line does not end the signatures that bind it.\n    \"\"\"\n    return hashlib.sha256(_normalise(text)[:13].encode('utf-8')).hexdigest()",
             "aim": "plain",
             "before": "    reflowing a long rule line does not end the signatures that bind it.\n    \"\"\"\n    return hashlib.sha256(_normalise(text).encode('utf-8')).hexdigest()",
-            "bug_key": "ce5853079ff2e48810600f83b018315314077629de675294544959baa792a4f4",
-            "case": "`Tokens expire after 12 hours` against `Tokens expire after 24 hours`; the proof says a different rule text hash; the changed code gives the same hash for both",
+            "bug_key": "5277d75fbdbfbdf3b6316205ec1c156e212ec3fb183caa1b2f0e7c1a0d0900cf",
+            "case": "the rule `Tokens expire after 12 hours` against `Tokens expire after 24 hours`; the proof says a different rule text hash; the changed code gives the same hash, since only `Tokens expire` is hashed",
             "file": "scripts/mcp/purlin/specs.py",
             "line": 251,
+            "model": "claude-opus-5-5",
             "result": "caught",
             "why": ""
           },
           "PROOF-19": {
-            "after": "    return ' '.join(re.split(r'[ \\r\\n]+', (text or '').strip()))",
-            "aim": "past the test",
-            "before": "    return ' '.join((text or '').split())",
-            "bug_key": "ee05c68b30e2bf228951ed3f7fd9a2deb457caffcc4e214ac75b610006dc7e01",
-            "case": "the rule `Tokens expire after 24 hours` broken after `expire` with the next line indented by a tab; the proof says the same rule text hash; the changed code gives a different hash",
+            "after": "    reflowing a long rule line does not end the signatures that bind it.\n    \"\"\"\n    return hashlib.sha256((text or '').encode('utf-8')).hexdigest()",
+            "aim": "plain",
+            "before": "    reflowing a long rule line does not end the signatures that bind it.\n    \"\"\"\n    return hashlib.sha256(_normalise(text).encode('utf-8')).hexdigest()",
+            "bug_key": "f4a60b229ab3829a35909b41fbbb775bd26300bf57cd62e1daa6ea36ba2277ab",
+            "case": "the rule `Tokens expire after 24 hours` written again broken across a line break after `expire`; the proof says the same rule text hash; the changed code gives a different hash, since the line break is hashed as written",
             "file": "scripts/mcp/purlin/specs.py",
-            "line": 242,
+            "line": 251,
+            "model": "claude-opus-5-5",
             "result": "caught",
             "why": ""
           }
         },
-        "code_hash": "041af389facbff6d67a24c02f1a92f41fed15e0e8767c08f20ae0046779a7d5b",
-        "commit": "8abf039546907847fdda9c6154501b8b7ee74bf1",
-        "criteria": "95ac099121a3076cfeb37fbfe4b072e7d3ea90c0c563727211121bf4c14fb1bf",
-        "explanation": [],
+        "code_hash": "1c08761c789b28c9a5338aba99e5a733c444c2153ecc31e5dc9b31bc88a1de33",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-19: the test hashes the proof's rule broken after `expire` and compares it with the hash of the unbroken rule, so it observes exactly what the proof names, and it adds indented, Windows, carriage-return and trailing-space breaks beside that case.",
+          "PROOF-17: the test compares the hashes of the `12 hours` and `24 hours` rules and asserts they differ, which is the proof's case and its result.",
+          "The spot tests found nothing, and that holds: both tests assert, and neither takes its expected value from the same call on the same input.",
+          "The rule speaks of both the rule and the proof text hashes, but both proofs and both tests read only the rule text hash, so a fault in the proof text hash alone would pass every test of this rule."
+        ],
         "findings": [],
         "model": "claude-opus-5-5",
         "no_bug": [],
@@ -127,28 +139,29 @@
         "verdict": "strong"
       },
       "RULE-20": {
-        "at": "2026-10-07T18:26:12Z",
+        "at": "2026-12-08T09:07:58Z",
         "bugs": {
           "PROOF-39": {
             "after": "            with open(spec_path, 'r', encoding='utf-8', errors='replace') as handle:",
             "aim": "plain",
             "before": "            with open(spec_path, 'r', encoding='utf-8') as handle:",
-            "bug_key": "b8f8c5f92728819624ebdc0057cb97af9a193d2c75e833d60b00b2ee1427862a",
-            "case": "specs/auth/login.md beside specs/auth/broken.md whose bytes are not valid UTF-8; the proof says it reads as the one spec login, with no broken; the changed code reads two specs, broken and login",
+            "bug_key": "c214eea659a5693a5370b5c5860ed21e04e57591064698b659df857dc6ab95bf",
+            "case": "a project holding specs/auth/login.md and specs/auth/broken.md, whose bytes are not valid UTF-8; the proof says it reads as the one spec login with no broken; the changed code reads both login and broken",
             "file": "scripts/mcp/purlin/specs.py",
-            "line": 401,
+            "line": 405,
+            "model": "claude-opus-5-5",
             "result": "caught",
             "why": ""
           }
         },
-        "code_hash": "041af389facbff6d67a24c02f1a92f41fed15e0e8767c08f20ae0046779a7d5b",
-        "commit": "2922e742276cb51897ee525023e9fb7f0fe66368",
-        "criteria": "95ac099121a3076cfeb37fbfe4b072e7d3ea90c0c563727211121bf4c14fb1bf",
+        "code_hash": "1c08761c789b28c9a5338aba99e5a733c444c2153ecc31e5dc9b31bc88a1de33",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
         "explanation": [
-          "PROOF-39: the test writes broken.md with bytes that are not valid UTF-8 beside the project's login spec, scans, and compares the sorted names with the exact list ['login'], so it observes both that login is read and that broken is absent, as the proof names.",
-          "PROOF-39: the test compares only the names of the specs read, so it does not observe what the scan holds for login; the proof names nothing beyond the names either.",
-          "PROOF-39: the rule also speaks of a spec file that cannot be read, and no proof of the rule names that case; the test covers only the file that cannot be decoded.",
-          "The spot tests found nothing, and the test's one assertion can fail: a scan that kept broken, lost login or raised would not pass it."
+          "PROOF-39: the test writes invalid UTF-8 bytes into specs/auth/broken.md, scans the project and compares the sorted list of spec names with exactly ['login'].",
+          "PROOF-39: a scan that reads `broken` or drops `login` fails the test, and so does a scan that raises on the bad file, so the test checks both the proof's case and its result.",
+          "PROOF-39: the test does not check what `login` itself holds, but the proof names only which specs the scan returns.",
+          "PROOF-39: the test depends on the `project` fixture already holding specs/auth/login.md, which the test does not show."
         ],
         "findings": [],
         "model": "claude-opus-5-5",
@@ -159,97 +172,205 @@
         "verdict": "strong"
       },
       "RULE-22": {
-        "at": "2026-10-07T18:26:12Z",
+        "at": "2026-12-08T09:07:58Z",
         "bugs": {
           "PROOF-24": {
-            "after": "            manual = manual and name == 'manual'",
-            "aim": "plain",
-            "before": "            manual = manual or name == 'manual'",
-            "bug_key": "ce2aa3861380a48e4769b02a192ffd20e23e14078bf209759e28fb864381ee4b",
-            "case": "a proof line ending `@manual(a@b.c, 2026-03-31, abc1234)`; the proof says the proof is manual; the changed code reads it as not manual",
+            "after": "            unknown.append('@%s(...)' % name)\n            manual = manual or name == 'manual'\n            mistakes.append(('to_repair', AI_NO_MODEL, AI_NO_MODEL_REASON))",
+            "aim": "past the test",
+            "before": "            unknown.append('@%s(...)' % name)\n            manual = manual or name == 'manual'",
+            "bug_key": "20d3314dc89aa10b0c46bf0f172880cabc1b465b635e0a8a380248b8e35e992d",
+            "case": "a spec whose proof line reads `Look at it @manual(a@b.c, 2026-03-31, abc1234)`; the proof says the spec is read rather than refused; the changed code marks the spec to repair, so every rule reads failed, while text, manual and unknown tags stay as named",
             "file": "scripts/mcp/purlin/specs.py",
-            "line": 218,
-            "result": "caught",
+            "line": 219,
+            "model": "claude-opus-5-5",
+            "result": "survived",
+            "test_key": "394516db3a488960c8ddae4af09bdf74f4b2061d577cd2757067e6ee91fb26d7",
             "why": ""
           },
           "PROOF-25": {
-            "after": "                unknown_tags.append('>%s:' % field)",
-            "aim": "plain",
-            "before": "                unknown_tags.append('> %s:' % field)",
-            "bug_key": "b88568b3c0093dade338e9691fbf9e8ced72d6db33a6d9e5f69c628ec8166e7a",
-            "case": "a spec carrying `> Visual-Reference: ./mock.png`; the proof says its unknown tags are exactly `> Visual-Reference:`; the changed code gives `>Visual-Reference:`",
+            "after": "            if re.search(r'^>\\s*%s:' % field, content, re.MULTILINE):\n                unknown_tags.append('> %s:' % field)\n                tag_mistakes.append({'proof': None, 'kind': 'to_repair', 'wrong': CONFLICT_REASON, 'reason': CONFLICT_REASON})",
+            "aim": "past the test",
+            "before": "            if re.search(r'^>\\s*%s:' % field, content, re.MULTILINE):\n                unknown_tags.append('> %s:' % field)",
+            "bug_key": "deaa7d24f14d2d0fcb1e0155e724513d4912b01f53f820f1f975a40c83fec2ad",
+            "case": "a spec carrying `> Visual-Reference: ./mock.png` and the one rule `It renders`; the proof says the spec is read rather than refused; the changed code gives the spec a reason to repair, so its rule reads failed, while its rules and unknown tags stay as named",
             "file": "scripts/mcp/purlin/specs.py",
-            "line": 489,
-            "result": "caught",
+            "line": 494,
+            "model": "claude-opus-5-5",
+            "result": "survived",
+            "test_key": "8367fee3cb8bfd8e94db45c14f671b5ff9c2e8f1f668692ba8e50653e18a464e",
             "why": ""
           },
           "PROOF-9": {
             "after": "             else UNKNOWN_TAGS_MANY % (len(carriers), carriers[-1]))",
             "aim": "plain",
             "before": "             else UNKNOWN_TAGS_MANY % (len(carriers), carriers[0]))",
-            "bug_key": "ac7daf45ffca1c6915c19325767309c380fa40e3e54c1f2cbee0138813186951",
-            "case": "login.md with a bare `@windows` and mockup.md with a stamped `@manual(...)`; the proof says the warning names the first as specs/auth/login.md; the changed code names specs/auth/mockup.md",
+            "bug_key": "97c690bb64981d3df594a42e72458f12e9159aa357e2a77cb6c015d1d3fabe33",
+            "case": "specs/auth/login.md with a bare `@windows` and specs/auth/mockup.md with a stamped `@manual(...)`; the proof says the warning names the first file as specs/auth/login.md; the changed code names specs/auth/mockup.md",
             "file": "scripts/mcp/purlin/specs.py",
-            "line": 569,
+            "line": 573,
+            "model": "claude-opus-5-5",
             "result": "caught",
             "why": ""
           }
         },
-        "code_hash": "041af389facbff6d67a24c02f1a92f41fed15e0e8767c08f20ae0046779a7d5b",
-        "commit": "2922e742276cb51897ee525023e9fb7f0fe66368",
-        "criteria": "95ac099121a3076cfeb37fbfe4b072e7d3ea90c0c563727211121bf4c14fb1bf",
+        "code_hash": "1c08761c789b28c9a5338aba99e5a733c444c2153ecc31e5dc9b31bc88a1de33",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
         "explanation": [
-          "PROOF-24: the test reads the stamped line through a helper not shown and compares the proof's text with `Look at it`, its manual flag with true and the unknown tags with `['@manual(...)']`, which is each result the proof names.",
-          "PROOF-25: the test writes the spec with `> Visual-Reference: ./mock.png`, scans it and compares the rules with the one rule `It renders` and the unknown tags with `['> Visual-Reference:']`, as the proof names.",
-          "PROOF-9: the test writes the two specs and compares the whole list of warnings in the status payload with the one sentence the proof names, so a second warning or a changed word fails it.",
-          "RULE-22: the rule also names `> Visual-Hash:`, and no proof of the rule reads a spec carrying it, so a change to that field alone would pass all three tests.",
-          "Findings: the spot tests found nothing, and each test holds its proof's backticked values as literals."
+          "PROOF-24: the test compares the proof's text, its manual flag and the spec's unknown tags with the values the proof names, but it reads no tag mistake or broken reason, so a spec that is refused rather than read still passes.",
+          "PROOF-25: the test compares the spec's rules and its unknown tags exactly, but it does not read whether the spec is refused, so a reason to repair added for the retired field goes unseen.",
+          "PROOF-9: the test compares the whole warning list with the exact sentence the proof names, so a change to the tags, the count, the first file or the command it names fails it.",
+          "No finding of the spot tests holds against these three tests, and each test names the values its proof puts in backticks."
         ],
-        "findings": [],
+        "findings": [
+          "PROOF-24: the test still passes when scripts/mcp/purlin/specs.py:219 reads \"mistakes.append(('to_repair', AI_NO_MODEL, AI_NO_MODEL_REASON))\"",
+          "PROOF-24: the AI says this breaks: a spec whose proof line reads `Look at it @manual(a@b.c, 2026-03-31, abc1234)`; the proof says the spec is read rather than refused; the changed code marks the spec to repair, so every rule reads failed, while text, manual and unknown tags stay as named",
+          "PROOF-25: the test still passes when scripts/mcp/purlin/specs.py:494 reads \"tag_mistakes.append({'proof': None, 'kind': 'to_repair', 'wrong': CONFLICT_REASON, 'reason': CONFLICT_REASON})\"",
+          "PROOF-25: the AI says this breaks: a spec carrying `> Visual-Reference: ./mock.png` and the one rule `It renders`; the proof says the spec is read rather than refused; the changed code gives the spec a reason to repair, so its rule reads failed, while its rules and unknown tags stay as named"
+        ],
         "model": "claude-opus-5-5",
         "no_bug": [],
         "proof_hash": "e8bae36589c19f4e6adbd46ca6fabd355f93117131b78234bed3e06134492928",
         "rule_hash": "794acb695a396ea58849a1ac627233f60699b82e87d827566ce481363e4d59e3",
         "test_hash": "4cf55a37dd48aacf77834563803784dc878c80b44af88bd15ed1263b0a9c4b85",
+        "verdict": "weak"
+      },
+      "RULE-23": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-44": {
+            "after": "SCOPE_REACH = \"%s is in the project at %s.\"",
+            "aim": "plain",
+            "before": "SCOPE_REACH = \"%s is in the project at %s; its files are that project's.\"",
+            "bug_key": "9b29907c8e8b0f21fdfa24e11c83df887bafe3fc2a956024d05ec721e109b489",
+            "case": "a root spec reach scoped to components/a/src/alpha.py, src/integration.py; the proof says the warning reads exactly \"... components/a/src/alpha.py is in the project at components/a; its files are that project's. Run purlin:spec reach.\"; the changed code warns \"... components/a/src/alpha.py is in the",
+            "file": "scripts/mcp/purlin/specs.py",
+            "line": 757,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-45": {
+            "after": "            if not entry or entry.startswith('/'):\n                continue\n            if prunes is None:",
+            "aim": "plain",
+            "before": "            if not entry:\n                continue\n            if prunes is None:",
+            "bug_key": "0fdd2c0f4893eff2555239d4b89a102ecaa28ae8e24e197c941e09107e79730f",
+            "case": "a spec of components/a scoped to src/alpha.py, /components/b/src/**; the proof says it is warned of naming /components/b/src/** and components/b; the changed code gives no warning for it",
+            "file": "scripts/mcp/purlin/specs.py",
+            "line": 775,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-46": {
+            "after": "            owner = projects.scope_reach(project_root, entry, prunes)\n            if not owner and entry.startswith('/'):\n                lines.append(_mistake('line_unread', name, UNREAD_FIELD % entry))\n            if owner:",
+            "aim": "past the test",
+            "before": "            owner = projects.scope_reach(project_root, entry, prunes)\n            if owner:",
+            "bug_key": "c1ee85fb2a16eb4a4401e22d30cd908a403fa4975f4e1da585293cf4da9bf4de",
+            "case": "a spec of components/a scoped to src/alpha.py, /libs/common/** in a repository whose top folder is no project; the proof says it is not warned of; the changed code warns of /libs/common/** in a line that does not hold the word \"reaches\"",
+            "file": "scripts/mcp/purlin/specs.py",
+            "line": 780,
+            "model": "claude-opus-5-5",
+            "result": "survived",
+            "test_key": "aa2ee7c05902e2f251a06e39c4fdc881dd2690c9a10fa21cfcd71e39aac99d0d",
+            "why": ""
+          }
+        },
+        "code_hash": "1c08761c789b28c9a5338aba99e5a733c444c2153ecc31e5dc9b31bc88a1de33",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-44: the test compares the whole list of spec mistakes with the exact sentence the proof names, and compares the fingerprint's expanded scope with `src/integration.py` alone, so a change to the wording or to which entry is named fails it.",
+          "PROOF-45: the test compares the whole list of spec mistakes with the exact warning naming `/components/b/src/**` and `components/b`, and compares the feature's code hash before and after a commit to `components/b/src/beta.py`, which observes what the proof names.",
+          "PROOF-46: the test keeps only the lines that hold the word \"reaches\" before asserting the list is empty, so a warning about `/libs/common/**` worded any other way passes, although the proof says the entry is not warned of at all.",
+          "PROOF-46: the expansion of `/libs/common/**` to `../../libs/common/util.py` is compared exactly, but that logic lives outside the file shown here, so no bug in this file reaches it."
+        ],
+        "findings": [
+          "PROOF-46: the test still passes when scripts/mcp/purlin/specs.py:780 reads \"if not owner and entry.startswith('/'):\"",
+          "PROOF-46: the AI says this breaks: a spec of components/a scoped to src/alpha.py, /libs/common/** in a repository whose top folder is no project; the proof says it is not warned of; the changed code warns of /libs/common/** in a line that does not hold the word \"reaches\""
+        ],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "proof_hash": "b4acf5b9ac70e58abcbd04efb918fc7ee0dec676195bcae545f45af9e4ffccaf",
+        "rule_hash": "91e023d5b2f762c163dcdc7f02ee8c63d4a4a144b053dbcb6adb731f882c9e7a",
+        "test_hash": "607051d066438d751c8ce410c8134447264f370cac4712888a20f554e3d89d13",
+        "verdict": "weak"
+      },
+      "RULE-24": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-47": {
+            "after": "        dirnames[:] = sorted(d for d in dirnames if not d.startswith('.'))",
+            "aim": "plain",
+            "before": "        dirnames[:] = sorted(d for d in dirnames if not d.startswith('.')\n                             and not os.path.isfile(os.path.join(\n                                 root, d, '.purlin', 'config.json')))",
+            "bug_key": "9089cc21352a93006bb14c8155ea4da5230a3a8bd737404a555649bc78bd233c",
+            "case": "specs/vendor/lib/ holds .purlin/config.json and a spec vendored; the proof says the root reads no spec vendored; the changed code reads vendored as the root's",
+            "file": "scripts/mcp/purlin/specs.py",
+            "line": 357,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "1c08761c789b28c9a5338aba99e5a733c444c2153ecc31e5dc9b31bc88a1de33",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-47: the test writes `.purlin/config.json` and the spec `vendored` under `specs/vendor/lib/`, then reads the root's specs. It asserts that `vendored` is absent and that `integration` is present, which are both values the proof names.",
+          "PROOF-47: the test checks the proof's case and its result in both directions, so any change that stops the nested project from being skipped fails the first assertion. Any change that skips too much fails the second.",
+          "PROOF-47: `integration` is not written by the test itself. It comes from the `repo` fixture, so the second assertion holds only while that fixture keeps a spec of that name."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "proof_hash": "64941230ec87405534015d1e1d89e16f2b2a0f13f7bcd470084ffdfae5eaddeb",
+        "rule_hash": "88b3bf6a4b0c17f93d91776bb8af584490610e16222e8c40ecd7cd60943556b3",
+        "test_hash": "b7ddc2f88cdd0f90e5d0e0e8611c45a0b67cdbede7d4ebbc665183f2ea07c70e",
         "verdict": "strong"
       },
       "RULE-9": {
-        "at": "2026-10-07T18:26:12Z",
+        "at": "2026-12-08T09:07:58Z",
         "bugs": {
           "PROOF-10": {
             "after": "        return value, None",
             "aim": "plain",
             "before": "        return parts[0], parts[1].strip()",
-            "bug_key": "152268c9d118f4165b433318cc39d88f134e5c4cdbf526c1c73194ea10c6affa",
-            "case": "an anchor carrying `> Source: https://github.com/acme/p.git specs/no_eval.md`; the proof says source `https://github.com/acme/p.git` and path `specs/no_eval.md`; the changed code gives the whole line as the source and no path",
+            "bug_key": "6dfed48f85280b43000b33d1d150919f76ed78d505e1ff4224dd7b3423152920",
+            "case": "an anchor carrying `> Source: https://github.com/acme/p.git specs/no_eval.md`; the proof says source `https://github.com/acme/p.git` and path `specs/no_eval.md`; the changed code gives source `https://github.com/acme/p.git specs/no_eval.md` and no path",
             "file": "scripts/mcp/purlin/specs.py",
             "line": 332,
+            "model": "claude-opus-5-5",
             "result": "caught",
             "why": ""
           },
           "PROOF-31": {
-            "after": "    if len(parts) > 1:",
+            "after": "    return parts[0], None",
             "aim": "plain",
-            "before": "    if len(parts) > 1 and _looks_like_git_url(parts[0]):",
-            "bug_key": "98a226f850ea2ca1157e9cdb888f1daf34916f2eec5b7a54a8738448a6662baa",
-            "case": "an anchor carrying `> Source: --upload-pack=touch x specs/a.md`; the proof says source `--upload-pack=touch x specs/a.md` whole and no path; the changed code gives source `--upload-pack=touch` and path `x specs/a.md`",
+            "before": "    return value, None",
+            "bug_key": "0f313dd7a798c63fd773cd22a50de3c27c112514fc94f26dc3f237da77151fc9",
+            "case": "an anchor carrying `> Source: --upload-pack=touch x specs/a.md`; the proof says source `--upload-pack=touch x specs/a.md` whole and no path; the changed code gives source `--upload-pack=touch` and no path",
             "file": "scripts/mcp/purlin/specs.py",
-            "line": 331,
+            "line": 335,
+            "model": "claude-opus-5-5",
             "result": "caught",
             "why": ""
           }
         },
-        "code_hash": "041af389facbff6d67a24c02f1a92f41fed15e0e8767c08f20ae0046779a7d5b",
-        "commit": "2922e742276cb51897ee525023e9fb7f0fe66368",
-        "criteria": "95ac099121a3076cfeb37fbfe4b072e7d3ea90c0c563727211121bf4c14fb1bf",
+        "code_hash": "1c08761c789b28c9a5338aba99e5a733c444c2153ecc31e5dc9b31bc88a1de33",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
         "explanation": [
-          "PROOF-10: the test writes an anchor with the proof's exact `> Source:` line and compares both the source and the path with the proof's two literals, so a wrong value in either fails it.",
-          "PROOF-31: the test writes an anchor with the proof's option-shaped line and compares the source with the whole string and the path with None, so a split on the first space fails it.",
-          "No spot test fired, and both tests take their expected values from literals that match the proofs, not from the code."
+          "PROOF-10: the test compares the source and the path together against the two literal values the proof names, so a change to either value fails it.",
+          "PROOF-31: the test compares the source against the whole option-shaped string and the path against None, so splitting the value or returning a path fails it.",
+          "PROOF-10 and PROOF-31: both tests build the anchor through `_anchor`, a helper not shown here, so they rest on that helper writing the `> Source:` line as given and reading the spec back.",
+          "No proof of the rule names a bare git URL with no path, or a source whose first word is a URL and which carries a `> Path:` line, so the fallback to `> Path:` is not proved by this rule."
         ],
         "findings": [],
         "model": "claude-opus-5-5",
         "no_bug": [],
+        "notes": [
+          "PROOF-31 holds one case, and the words \"rather than split on a space\" restate the expected result rather than add a second case."
+        ],
         "proof_hash": "949c6de0805741e7e3814167d12d407d36c6595e3b4f91cb10f46eff26e69736",
         "rule_hash": "6bab4b7b864180f2dcdc8214d13536c6d7c4646cc26d8c69ed899b0f258c6e90",
         "test_hash": "f202ec6f83bcf6c587b602f496665355dd226cc356019fb0d085244555a1722e",
@@ -260,8 +381,8 @@
   "feature": "specs",
   "platforms": {
     "macos": {
-      "at": "2026-12-08T06:45:04Z",
-      "commit": "0963ae644871043cf2be5b2fee639d00395da192",
+      "at": "2026-12-08T07:54:52Z",
+      "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
@@ -272,12 +393,6 @@
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-24",
           "manual": false,
@@ -285,14 +400,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestOldTagsAndFields",
-                "duration": 0.091,
+                "duration": 0.081,
                 "name": "test_a_stamped_manual_still_reads_manual_and_is_listed",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -300,12 +415,6 @@
           "test": "dev/test_specs_reader.py::TestOldTagsAndFields::test_a_stamped_manual_still_reads_manual_and_is_listed"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-25",
           "manual": false,
@@ -313,14 +422,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestOldTagsAndFields",
-                "duration": 0.088,
+                "duration": 0.075,
                 "name": "test_a_visual_reference_field_is_ignored_and_listed",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -328,12 +437,6 @@
           "test": "dev/test_specs_reader.py::TestOldTagsAndFields::test_a_visual_reference_field_is_ignored_and_listed"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-9",
           "manual": false,
@@ -341,14 +444,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestTheWarning",
-                "duration": 0.194,
+                "duration": 0.181,
                 "name": "test_one_warning_names_both_files",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -356,12 +459,6 @@
           "test": "dev/test_specs_reader.py::TestTheWarning::test_one_warning_names_both_files"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-10",
           "manual": false,
@@ -369,14 +466,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestSource",
-                "duration": 0.086,
+                "duration": 0.087,
                 "name": "test_a_git_url_and_a_path_are_read_apart",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -384,12 +481,6 @@
           "test": "dev/test_specs_reader.py::TestSource::test_a_git_url_and_a_path_are_read_apart"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-31",
           "manual": false,
@@ -404,7 +495,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -412,12 +503,6 @@
           "test": "dev/test_specs_reader.py::TestSource::test_an_option_shaped_source_is_not_split"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-11",
           "manual": false,
@@ -425,14 +510,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestSource",
-                "duration": 0.087,
+                "duration": 0.085,
                 "name": "test_a_path_field_supplies_the_path_for_a_bare_url",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -440,12 +525,6 @@
           "test": "dev/test_specs_reader.py::TestSource::test_a_path_field_supplies_the_path_for_a_bare_url"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-12",
           "manual": false,
@@ -453,14 +532,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestAnchors",
-                "duration": 0.089,
+                "duration": 0.086,
                 "name": "test_an_anchor_carries_its_source_and_its_pin",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -468,12 +547,6 @@
           "test": "dev/test_specs_reader.py::TestAnchors::test_an_anchor_carries_its_source_and_its_pin"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-33",
           "manual": false,
@@ -481,14 +554,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestAnchors",
-                "duration": 0.087,
+                "duration": 0.085,
                 "name": "test_the_anchors_folder_alone_makes_an_anchor",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -496,12 +569,6 @@
           "test": "dev/test_specs_reader.py::TestAnchors::test_the_anchors_folder_alone_makes_an_anchor"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-34",
           "manual": false,
@@ -516,7 +583,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -524,12 +591,6 @@
           "test": "dev/test_specs_reader.py::TestAnchors::test_the_anchor_heading_alone_makes_an_anchor"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-19",
           "manual": false,
@@ -544,7 +605,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -552,12 +613,6 @@
           "test": "dev/test_specs_reader.py::TestRuleText::test_a_line_break_in_a_rule_keeps_its_hash"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-17",
           "manual": false,
@@ -572,7 +627,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -580,12 +635,6 @@
           "test": "dev/test_specs_reader.py::TestRuleText::test_a_changed_word_changes_a_rules_hash"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-39",
           "manual": false,
@@ -593,14 +642,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestTheScan",
-                "duration": 0.08,
+                "duration": 0.085,
                 "name": "test_a_spec_that_cannot_be_decoded_is_skipped",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -608,12 +657,6 @@
           "test": "dev/test_specs_reader.py::TestTheScan::test_a_spec_that_cannot_be_decoded_is_skipped"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-44",
           "manual": false,
@@ -621,14 +664,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.208,
+                "duration": 0.203,
                 "name": "test_a_scope_into_a_child_is_warned_and_dropped",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -636,12 +679,6 @@
           "test": "dev/test_monorepo_boundary.py::test_a_scope_into_a_child_is_warned_and_dropped"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-45",
           "manual": false,
@@ -656,7 +693,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -664,12 +701,6 @@
           "test": "dev/test_monorepo_boundary.py::test_a_shared_path_in_a_sibling_is_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-46",
           "manual": false,
@@ -677,14 +708,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.266,
+                "duration": 0.257,
                 "name": "test_a_shared_path_no_project_owns_is_read",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -692,12 +723,6 @@
           "test": "dev/test_monorepo_boundary.py::test_a_shared_path_no_project_owns_is_read"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-47",
           "manual": false,
@@ -705,14 +730,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.116,
+                "duration": 0.117,
                 "name": "test_nested_project_specs_are_not_the_parents",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",

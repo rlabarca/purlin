@@ -1,9 +1,1271 @@
 {
+  "audit": {
+    "rules": {
+      "RULE-1": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-1": {
+            "after": "    return (found or '').strip().rstrip('/')",
+            "aim": "plain",
+            "before": "    return (found or '').strip()",
+            "bug_key": "da326e2e2e8e80604014b0c9b57f525182c347c50f157af6e6b4a15b70f43605",
+            "case": "a project at sub/dir/ of a checkout; the proof says the git prefix is sub/dir/; the changed code gives sub/dir",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 115,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-1: the test sets up a nested checkout and compares the prefix of both the subfolder and the top folder with exact literals, `sub/dir/` and the empty string, so a dropped slash or a wrong path fails it.",
+          "PROOF-1: the spot tests found nothing, and that holds: the test asserts, the expected values are literals rather than values from git_prefix, nothing is mocked, and `sub/dir/` appears in the test."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-1 holds two cases, a project in a subfolder and a project at the top of its checkout."
+        ],
+        "proof_hash": "da4aab088eae580cfe68fad53fdd6ceae12b3f07cbd2139bd81795ad55b7fbcc",
+        "rule_hash": "80877cec125495ba3a15f09d4816a719cd18a540323593a0db44fcfcd914aec4",
+        "test_hash": "3012febeb42f8f444d7b99db9cfe8696f9c8ba13e02ef118f5723c039d07c8de",
+        "verdict": "strong"
+      },
+      "RULE-10": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-12": {
+            "after": "            ['git', 'status', '--porcelain', '--', ':/'],\n            capture_output=True, text=True,\n            encoding='utf-8', errors='replace', cwd=project_root, timeout=15)\n    except (subprocess.SubprocessError, OSError):\n        return False\n    if result.returncode != 0:\n        return False\n    prefix = ''",
+            "aim": "plain",
+            "before": "            ['git', 'status', '--porcelain', '--', '.'],\n            capture_output=True, text=True,\n            encoding='utf-8', errors='replace', cwd=project_root, timeout=15)\n    except (subprocess.SubprocessError, OSError):\n        return False\n    if result.returncode != 0:\n        return False\n    prefix = projects_module.git_prefix(project_root)",
+            "bug_key": "58de422a9f4bd8d9304f3def090363773eb4a14ed41b2e256960a75975955166",
+            "case": "the sample lab in sub/dir/ with other/tool.py beside it changed and not committed; the proof says not dirty; the changed code reads dirty",
+            "file": "scripts/mcp/purlin/payload.py",
+            "line": 1052,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-13": {
+            "after": "                and not projects_module.is_record(path)):\n            return False\n    return False",
+            "aim": "plain",
+            "before": "                and not projects_module.is_record(path)):\n            return True\n    return False",
+            "bug_key": "46c04e811d640d23cafcdc27ee93aa16088bba0467bee4edb04d673a376672a9",
+            "case": "the sample lab with src/intake.py changed and not committed; the proof says dirty; the changed code reads not dirty",
+            "file": "scripts/mcp/purlin/payload.py",
+            "line": 1066,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-20": {
+            "after": "        if (path and not path.startswith('.purlin/')):",
+            "aim": "plain",
+            "before": "        if (path and not path.startswith('.purlin/')\n                and not projects_module.is_record(path)):",
+            "bug_key": "514ebbba9111c5725857f9ec1bb4b99f2e34632b13908faeb8e758769c4b60c9",
+            "case": "the sample lab in sub/dir/ with nested/.purlin/evidence/local/x.json changed and not committed; the proof says not dirty; the changed code reads dirty",
+            "file": "scripts/mcp/purlin/payload.py",
+            "line": 1064,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-12: the test changes a file beside the project, then reads the payload's dirty flag and the next run's section dirty flag, each compared with False, which is what the proof names.",
+          "PROOF-13: the test changes src/intake.py and compares the payload's dirty flag with True, the proof's expected value.",
+          "PROOF-20: the test commits a record under nested/.purlin/evidence/, changes it, and compares the payload's dirty flag with False, so a record read as a change fails it.",
+          "PROOF-20: the test does not check the dirty flag a test run records, which comes from purlin_run.uncommitted_paths rather than payload._is_dirty, so a change that wrongly counts nested records there would go unnoticed."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-12 holds two observations, the status reading not dirty and the next test run recording no uncommitted changes."
+        ],
+        "proof_hash": "624c70b859813fc6192fe41a0d9a5a60d368c9bc9b53cd499ca822a06a99f40c",
+        "rule_hash": "fcd08ed6017479a3828ddfd09acd8f17c7b279a792cb1f200806feb2757c525c",
+        "test_hash": "38a12d5cb49222073396729ca32c6b92d2f1460684fada33d323161ac3761740",
+        "verdict": "strong"
+      },
+      "RULE-11": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-14": {
+            "after": "    return ('%s: %s' % (project_label(root), text)\n            if is_child(root) or git_prefix(root) else text)",
+            "aim": "plain",
+            "before": "    return ('%s: %s' % (project_label(root), text) if is_child(root)\n            else text)",
+            "bug_key": "a9302247440f42d6472561eb04a695e579aff97be9e7b688072d340fbb9b5350",
+            "case": "the sample lab run with --all --commit inside sub/dir/ of a bigger repository; the proof says the evidence commit is \"purlin: evidence at <sha7>\", as at the top; the changed code gives \"<project label>: purlin: evidence at <sha7>\" inside sub/dir/",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 295,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-15": {
+            "after": "    prefix = projects_module.git_prefix(project_root)\n    if prefix:\n        return ids\n    named = [posixpath.normpath(prefix + path) if prefix else path\n             for path in present]",
+            "aim": "plain",
+            "before": "    prefix = projects_module.git_prefix(project_root)\n    named = [posixpath.normpath(prefix + path) if prefix else path\n             for path in present]",
+            "bug_key": "3f1237c3dd34d19f136f8cc73fa84dbb025ddcf0817d3a1d3e102f64e765e7a3",
+            "case": "after the committed run, src/intake.py is changed and a run with no feature named starts inside sub/dir/; the proof says sample_intake is selected, as at the top; the changed code hashes no file's content inside a subfolder, so the code part does not move and sample_intake is not selected there",
+            "file": "scripts/mcp/purlin/fingerprint.py",
+            "line": 92,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-14: the test checks that the subfolder run's commit subject starts \"purlin: evidence at \", that its commit holds only the sample_intake evidence file, and that the whole subfolder run equals the top run, so a difference between the two places should fail it.",
+          "PROOF-14: the test does not show whether its helper's return value includes the status text the proof names, so the comparison of status text rests on what _committed_run returns.",
+          "PROOF-15: the test checks that sample_intake is among the subfolder run's selected features and that the selection equals the top's, which covers the proof's case.",
+          "PROOF-15: if a change made both places select sample_intake and also something extra, both checks would still pass."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-14 holds more than one observation: the commit, the printed lines and the status text."
+        ],
+        "proof_hash": "8282a9437747c81224b27bd7407f6164ee35b11974359132e75cce9a0220ce0d",
+        "rule_hash": "a6e6a3658f7ab92dffed1ce0a0148c20d5595fc277acbdf622909fd30681a6fa",
+        "test_hash": "6b0ef4b26b7f2da5c03703ecaf01fe4e85d42626bc245636731d5e3da6206aeb",
+        "verdict": "strong"
+      },
+      "RULE-12": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-16": {
+            "after": "    return '%s:%s' % (rev, path.replace('\\\\', '/').lstrip('/'))",
+            "aim": "plain",
+            "before": "    return '%s:./%s' % (rev, path.replace('\\\\', '/').lstrip('/'))",
+            "bug_key": "d714d8995fc532251db59dc38829b6cf4609658121d732e061974cd444ea1bba",
+            "case": "the login project at version 2.1.0 inside sub/dir/ of a bigger repository, signed by the walk answered yes; the proof says its status text reads the same as the project signed at the top of its own checkout, signed 2.1.0; with the change, `git show HEAD:<path>` resolves the package and sign-off path",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 127,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-16: the test checks every result the proof names. It checks that the walk exits 0, that HEAD's tree lists `sub/dir/.purlin/evidence/package/2.1.0.json`, that the only `signed/*` tag is `signed/2.1.0`, and that `sign.py --check` passes on the package file.",
+          "PROOF-16: it also checks the subfolder's status text against the same project signed at the top of its own checkout, and that the text holds `Sign-off: signed 2.1.0`. So no change to a value the test never compares gets past it, and the planted change is the plainest one that breaks the subfolder case.",
+          "PROOF-16: the test runs `--check` on the file on disk rather than on the bytes HEAD holds, and it does not check which commit the tag names. The proof names neither, so neither leaves a gap against it."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-16 is 61 words, over the 60-word limit for one proof. It also lists five separate observations after one action; they could be split so each proof names one result."
+        ],
+        "proof_hash": "de0206c9782a9f5b41407797d4a371ec2239e0fa5d0a77f33f08e34ce975a339",
+        "rule_hash": "96131d15ec67cac85490273f9b2f1a9f08a5b1c5eb799f94c40e205f7a5446bb",
+        "test_hash": "db50e9b94555e89c9309264435bebf3748065206addd76ce3c77e99ef954f3b1",
+        "verdict": "strong"
+      },
+      "RULE-13": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-17": {
+            "after": "        content = _git(project_root, ['show', '--end-of-options',\n                                      '%s:%s' % (ref, path)])",
+            "aim": "plain",
+            "before": "        content = _git(project_root, ['show', '--end-of-options',\n                                      projects_module.show_spec(ref, path)])",
+            "bug_key": "b4cb5b9f88aa75911a6df0d0a8d30162b674b6e472987baacf0d161e61bb6ff5",
+            "case": "the login project in sub/dir/ with RULE-2 reworded in the last commit; the proof says drift names login RULE-2 changed, as at the top of its checkout; the changed code reads each spec by a path from the top folder, finds nothing in the subfolder, and names no rule changed",
+            "file": "scripts/mcp/purlin/drift.py",
+            "line": 503,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-17: the test reads the subfolder project's drift lines, checks that one names `login RULE-2`, and checks that they equal the lines of the same project at the top of its own checkout.",
+          "PROOF-17: the test checks both the value the proof names and the equality the rule states, so a change that drops or alters the subfolder's rule lines fails one of its two assertions.",
+          "PROOF-17: the spot tests found nothing, and the test asserts the backticked values `login RULE-2` and compares against a top-level run rather than a value taken from the subfolder's own output."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "proof_hash": "52bd68b20e149c9fd99ed067147c2b50ec2839b8ac812e3bb8cd91159b0df8f4",
+        "rule_hash": "6e1491593e48a846bae5698e5a6ffc41e14cd36b19331f7623bc2829ee3ddb21",
+        "test_hash": "9f2a6d20fa1145358a7f559fee1113947d4f2f2a626c8e7b02dd78cfb2ded8a0",
+        "verdict": "strong"
+      },
+      "RULE-14": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-18": {
+            "after": "    if ok and not found.strip():\n        return os.path.join(root, found.strip())",
+            "aim": "plain",
+            "before": "    if ok and found.strip():\n        return os.path.join(root, found.strip())",
+            "bug_key": "7ea2305872bdc887be32888aaec72c5573a88fefdac194934e324e6e4021c3b6",
+            "case": "a project in sub/dir/ of a repository whose .git/hooks/pre-push is the 0.9.5 hook; the proof says the hooks migration names .git/hooks/pre-push and the update removes that file; the changed code looks for the hook under sub/dir/.git/hooks/, so no hooks migration is listed and the file stays",
+            "file": "scripts/init/update.py",
+            "line": 647,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-18: the test builds a project in sub/dir of a repository and writes the 0.9.5 hook in the repository's .git/hooks. It asserts that the pending hooks migration lists exactly ['.git/hooks/pre-push'], then runs the update with --yes and asserts that the hook file is gone. Those are the two results the proof names, so a change that breaks how the hook is found from a subfolder fails one of the two assertions.",
+          "The rule also says the hook is found from the top of the repository, and no proof of RULE-14 names that case, so the rule is shown from a subfolder only."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "proof_hash": "1eeab92c838e3033fa06237e0ec5049ba633513edc0a3952026839db338f83da",
+        "rule_hash": "3f5d2e39d72c4809942814fe468da54d124da8c7fccaacd4a2ef76d7df161421",
+        "test_hash": "527546c351b373701a9a0ebab7db25991d4ba066d00fb6499ea3ba2917329909",
+        "verdict": "strong"
+      },
+      "RULE-15": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-24": {
+            "after": "        if path.endswith('/' + CONFIG) \\\n                and os.path.isfile(os.path.join(root, *path.split('/'))):",
+            "aim": "plain",
+            "before": "        if path.endswith('/' + CONFIG) and not is_record(path) \\\n                and os.path.isfile(os.path.join(root, *path.split('/'))):",
+            "bug_key": "33c3c795c40611c6118235811b0aab61400c3cc103d691563db38273d8eeb3ea",
+            "case": "a settings file is committed under the root's .purlin/evidence/package/ and another under components/a/.purlin/runtime/. The proof says the projects below the root are exactly components/a, components/b and components/b/sub. With the change, the list also holds the folders inside the records that ho",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 203,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-24: the test commits a settings file under the root's evidence records and one under a child's runtime records, then compares the full list of projects below the root with exactly the three the proof names.",
+          "PROOF-24: because the whole list is compared, any record folder read as a project adds an entry and fails the test, so no change gets past it."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "proof_hash": "13807d1e0737e9e4189ce92feb266a5f35aa345739cbab7c483cf322ce6f4c87",
+        "rule_hash": "42becdc8c4a0c31547e9136720947978262155b5000dbd28bcfd55d1380828cb",
+        "test_hash": "38504934574ff16a8ba9cacd0b3eab7a5e91b580a19c686d769cd67cf25e1bc5",
+        "verdict": "strong"
+      },
+      "RULE-16": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-22": {
+            "after": "    return projects_module.keep_own(\n        sorted(part for part in text.split('\\0') if part\n               and not any(_skipped_dir(segment)\n                           for segment in part.split('/')[:-1])),\n        set())",
+            "aim": "past the test",
+            "before": "    return projects_module.keep_own(\n        sorted(part for part in text.split('\\0') if part\n               and not any(_skipped_dir(segment)\n                           for segment in part.split('/')[:-1])),\n        projects_module.prune_dirs(project_root))",
+            "bug_key": "211f64689a7e235ad4bcb8456bfb5ed656ffccb27a08f7cb9836ee0eacd31573",
+            "case": "services/c gains .purlin/config.json, a spec and a marked test; the proof says the root reads no marker from services/c; the changed code puts services/c/tests/test_delta.py in the root's marker index of tracked test files.",
+            "file": "scripts/mcp/purlin/markers.py",
+            "line": 1043,
+            "model": "claude-opus-5-5",
+            "result": "survived",
+            "test_key": "0ceb0a60e6890821e15b77dadda72533b1438679816091008cca8075d7a2481d",
+            "why": ""
+          },
+          "PROOF-23": {
+            "after": "    if any(char in entry for char in _GLOB_CHARS) and top:",
+            "aim": "plain",
+            "before": "    if any(char in entry for char in _GLOB_CHARS):",
+            "bug_key": "089e69be2cf9a12451397046a378b74dff3bbf2b62ce7bc98191e336c9150cae",
+            "case": "components/a/.purlin/ is deleted and committed; the proof says a root scope of **/*.py reaches components/a/src/alpha.py; the changed code reads **/*.py as a literal path, so it reaches no file.",
+            "file": "scripts/mcp/purlin/fingerprint.py",
+            "line": 157,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-22: the test compares the root's children with the expected list and checks that markers.scan, read from the disk, holds no services/c test file.",
+          "PROOF-22: the test never reads the root's marker index of tracked files, so a marker of services/c that enters it there is not checked.",
+          "PROOF-22: the test never checks that nothing else was written, although the rule says so.",
+          "PROOF-23: the test checks each result the proof names: the only child, the root's reading of the test file, the scope's reach and a changed anchor fingerprint.",
+          "PROOF-23: the fingerprint check asserts only that the value differs, which is what the proof names."
+        ],
+        "findings": [
+          "PROOF-22: the test still passes when scripts/mcp/purlin/markers.py:1043 reads \"set())\"",
+          "PROOF-22: the AI says this breaks: services/c gains .purlin/config.json, a spec and a marked test; the proof says the root reads no marker from services/c; the changed code puts services/c/tests/test_delta.py in the root's marker index of tracked test files."
+        ],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-23 names four observed results in one case, and it comes close to the 60-word limit."
+        ],
+        "proof_hash": "78eee89d813e7af9870438720daf33bd70f112cc927fccc077d251ea71e28698",
+        "rule_hash": "48c21310f53b26f12cbe88597986404a58e4a3b290b6acb950f7633159b56da8",
+        "test_hash": "ba8aaadee260cca8e3ef5b8e45e874e31f6a2fbb9f15dbce9693c4ce3b6f50ef",
+        "verdict": "weak"
+      },
+      "RULE-17": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-21": {
+            "after": "        dirnames[:] = sorted(d for d in dirnames if not _skipped_dir(d))",
+            "aim": "plain",
+            "before": "        dirnames[:] = sorted(d for d in dirnames if not _skipped_dir(d)\n                             and rel + d not in prunes)",
+            "bug_key": "1b4a5328bc4238f8554b8a3fd785540aaed82ae5badfae98e2fa377d93c86294",
+            "case": "a root whose suite matches `**/tests/test_*.py` over `components/a` and `components/b` that hold tests; the proof says markers are read from `tests/test_integration.py` and `tests/test_security.py` alone; the changed code also reads the children's test files",
+            "file": "scripts/mcp/purlin/markers.py",
+            "line": 1022,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-25": {
+            "after": "    prunes = set()\n    for dirpath, dirnames, filenames in os.walk(project_root):",
+            "aim": "plain",
+            "before": "    prunes = projects_module.prune_dirs(project_root)\n    for dirpath, dirnames, filenames in os.walk(project_root):",
+            "bug_key": "8c3537bccb007be39212abc0d77711e842ea0096e5937d02a9ae4e66ff6cd085",
+            "case": "`components/a` holds an untracked `tests/test_new.py`; the proof says the root's test files read from disk are exactly `tests/test_integration.py` and `tests/test_security.py`; the changed code also lists `components/a/tests/test_new.py`",
+            "file": "scripts/mcp/purlin/markers.py",
+            "line": 1018,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-26": {
+            "after": "               and not any(_skipped_dir(segment)\n                           for segment in part.split('/')[:-1])),\n        set())",
+            "aim": "plain",
+            "before": "               and not any(_skipped_dir(segment)\n                           for segment in part.split('/')[:-1])),\n        projects_module.prune_dirs(project_root))",
+            "bug_key": "ffa4aa688ada15fa7ddff44b5d81430f15a20744d4769219e07745f748183d50",
+            "case": "the root's test files read from git, and the tracked files with no suite set; the proof says exactly `tests/test_integration.py` and `tests/test_security.py`, with no path under `components/`; the changed code also lists the children's tracked test files",
+            "file": "scripts/mcp/purlin/markers.py",
+            "line": 1043,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-27": {
+            "after": "                             and d not in FIXTURE_DIRS)",
+            "aim": "plain",
+            "before": "                             and d not in FIXTURE_DIRS\n                             and rel + d not in prunes)",
+            "bug_key": "48fd7820621d542f030ceee27f7bd486200c347eb824da2685dbec47127b2ab6",
+            "case": "`components/a` holds a Go test and `components/b` a `.test.sh`, and the root a `go.mod`; the proof says the root detects neither Go nor shell; the changed code detects both",
+            "file": "scripts/mcp/purlin/frameworks.py",
+            "line": 169,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-28": {
+            "after": "        if not path or path.startswith(_NOT_CODE_FOLDERS):\n            continue",
+            "aim": "plain",
+            "before": "        if not path or path.startswith(_NOT_CODE_FOLDERS) \\\n                or projects_module.pruned(path, prunes):\n            continue",
+            "bug_key": "eb498fe1eacebc73f5b104dea32460df22e35f3af7b66158d246cd8aea679cf1",
+            "case": "a root with no spec and no code of its own over a child holding Python; the proof says the next step is `purlin:spec <name>`; the changed code names `purlin:spec-from-code`",
+            "file": "scripts/mcp/purlin/status.py",
+            "line": 152,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-29": {
+            "after": "    return projects_module.keep_own(\n        [raw.decode('utf-8', 'replace')\n         for raw in listed.stdout.split(b'\\0') if raw],\n        set())",
+            "aim": "plain",
+            "before": "    return projects_module.keep_own(\n        [raw.decode('utf-8', 'replace')\n         for raw in listed.stdout.split(b'\\0') if raw],\n        projects_module.prune_dirs(project_root))",
+            "bug_key": "028d8f03bd6f10daa25ab4ccdb1408bea73e4511f7a661f146746ad27dcf6dbf",
+            "case": "`components/a` commits a test carrying a 0.9.5 proof mark; the proof says the root names no 0.9.5 marker; the changed code names `components/a/tests/test_old.py` at the root",
+            "file": "scripts/mcp/purlin/status.py",
+            "line": 347,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-30": {
+            "after": "            set()))\n        if 'conftest.py' in names:",
+            "aim": "plain",
+            "before": "            prunes))\n        if 'conftest.py' in names:",
+            "bug_key": "ec1e920971b79b345bf4f372b166a5fdc5d725bf130715df54c6289e92cfdd9b",
+            "case": "`components/a` holds a `conftest.py` naming the 0.9.5 plugin; the proof says the update at the root lists only the root's own `conftest.py`; the changed code lists `components/a/conftest.py` too",
+            "file": "scripts/init/update.py",
+            "line": 2265,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-31": {
+            "after": "            return projects_module.keep_own(\n                [p for p in done.stdout.decode('utf-8', 'replace').split('\\0') if p],\n                set())",
+            "aim": "plain",
+            "before": "            return projects_module.keep_own(\n                [p for p in done.stdout.decode('utf-8', 'replace').split('\\0') if p],\n                projects_module.prune_dirs(project_root))",
+            "bug_key": "475b806fc7720e0995812cc853e475ed89e9fef542ed8c427e519e0860a20496",
+            "case": "`components/a` holds `tests/helpers.py` defining `check` with an assertion; the proof says the audit at the root lists no file under `components/` and finds no helper that asserts; the changed code lists the child's file and finds its helper",
+            "file": "scripts/review/plain_checks.py",
+            "line": 268,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-21: the test compares the scanned marker files with the exact two root paths, checks that the warnings hold no test comment line, and compares the fingerprint before and after a child's commit, so it observes each result the proof names.",
+          "PROOF-25: the test compares the test files read from disk with the exact two root paths after an untracked file is added in a child, which is the proof's case and result.",
+          "PROOF-26: the test compares the tracked test files with the exact two paths and checks that the list with no suite holds no path under `components/`, as the proof names.",
+          "PROOF-27: the test asserts that neither `go` nor `shell` is detected over the children, then that `go` is detected once the root holds a Go test, both as the proof names.",
+          "PROOF-28: the test checks the second line's ending for `purlin:spec <name>` and then for `spec-from-code` once `tools/x.py` exists, matching the proof.",
+          "PROOF-29: the test asserts the root names no old marker and that `components/a` names `tests/test_old.py`, which is the proof's result.",
+          "PROOF-30: the test checks that the child's test file is not among the root's listed tests, that the root's conftests are exactly `conftest.py`, that nothing under `components/` is listed, and that the child lists its proof file.",
+          "PROOF-31: the test checks that no listed file is under `components/`, that no helper is found at the root, and that the helper is found once the root holds it."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-21 holds three observations, the markers read, the status warning and the fingerprint after a child's commit, which could each be a case of its own.",
+          "PROOF-27 holds a second case, the root detecting Go once it holds a Go test of its own.",
+          "PROOF-28 holds a second case, the root naming `purlin:spec-from-code` once it holds `tools/x.py`.",
+          "PROOF-29 holds a second case, `components/a` naming its own test.",
+          "PROOF-30 holds several cases: the root's listing of the child's files, the root's own files, and the update at `components/a`.",
+          "PROOF-31 holds a second case, the helper being found once the root holds it."
+        ],
+        "proof_hash": "4fc58585a43821ebea6cb489fac1967e1c38bbaf38b0a1101b509081ee1c22d9",
+        "rule_hash": "a73145d82cd627cc6eedf5fa6dd902f838f2760f4e3ff8276786620e908f3cba",
+        "test_hash": "efd12cea0cb0278c4241f16f6552473b50c12b32fd5dbf9e098c6a144967aeaa",
+        "verdict": "strong"
+      },
+      "RULE-18": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-32": {
+            "after": "    warnings = [line for line in data['warnings']\n                if 'project name used twice' not in line]",
+            "aim": "past the test",
+            "before": "    warnings = list(data['warnings'])",
+            "bug_key": "e916ad732459ee9c47244262da7f5327d51cdb8820c642d06e50582e8982520a",
+            "case": "components/b's settings name it a, as components/a's do, and the root's status is printed; the proof says the status warns \"a: project name used twice. components/a and components/b both carry it. Change \"name\" in one .purlin/config.json.\"; the changed code's printed status carries no such warning",
+            "file": "scripts/mcp/purlin/status.py",
+            "line": 202,
+            "model": "claude-opus-5-5",
+            "result": "survived",
+            "test_key": "365fbcb3462f59ea46adac485bd3b04ab3526e1d869f79016190773603f96397",
+            "why": ""
+          },
+          "PROOF-33": {
+            "after": "    name = (projects_module._config_value(root, 'name')\n            or projects_module.project_label(root))",
+            "aim": "past the test",
+            "before": "    name = projects_module.project_label(root)",
+            "bug_key": "67a45174d7f5545d0139535bca0fd8181dec784c9ef123aa641fd40f1168b623",
+            "case": "components/a's settings carry the name \"a b/c\" and the root's status lists its projects; the proof says it is labelled components/a; the changed code labels its row \"a b/c\"",
+            "file": "scripts/mcp/purlin/nested.py",
+            "line": 212,
+            "model": "claude-opus-5-5",
+            "result": "survived",
+            "test_key": "29d926f6a2c5a85ebfc1e682dfea1ea6bd055e7faa3b4c1b4357643c45dc8278",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-32: the test compares the exact warning from name_warnings, checks that none is given before the second name is written, and finds the line in the payload's warnings, but it never reads the printed status the proof names, so a status that drops the line still passes.",
+          "PROOF-32: the \"names apart\" case is checked only before any duplicate is written; the test never renames one of the two back to a distinct name and checks the warning goes away.",
+          "PROOF-33: the test calls project_label directly and checks the exact label, so a wrong fallback there is caught, but no surface that shows the label, such as the parent's project row or the status's first line, is read.",
+          "No finding of the spot tests applies: both tests assert expected literals that come from the proofs."
+        ],
+        "findings": [
+          "PROOF-32: the test still passes when scripts/mcp/purlin/status.py:202 reads \"warnings = [line for line in data['warnings']\"",
+          "PROOF-32: the AI says this breaks: components/b's settings name it a, as components/a's do, and the root's status is printed; the proof says the status warns \"a: project name used twice. components/a and components/b both carry it. Change \"name\" in one .purlin/config.json.\"; the changed code's printed status carries no such warning",
+          "PROOF-33: the test still passes when scripts/mcp/purlin/nested.py:212 reads \"name = (projects_module._config_value(root, 'name')\"",
+          "PROOF-33: the AI says this breaks: components/a's settings carry the name \"a b/c\" and the root's status lists its projects; the proof says it is labelled components/a; the changed code labels its row \"a b/c\""
+        ],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-32 holds two cases: the warning when two descendants share a name, and no warning when the names differ.",
+          "PROOF-32 names a function's behaviour through \"the root's status\" while its test reads name_warnings and the payload, so the proof and the test observe different things."
+        ],
+        "proof_hash": "739b2ecff079273baf3f0dfc85bd6a06b6af7fdab22c273258e26c6a8a784305",
+        "rule_hash": "a01b432f56f0d49d3fb73ae97f784b6a5feefc1371aa87810217eb0deb140ad5",
+        "test_hash": "3785e47e498c4daf09def7e27e0f27b200b516fce2f0b4eab71081c20a2caf66",
+        "verdict": "weak"
+      },
+      "RULE-19": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-34": {
+            "after": "ROUTED = '%s is in project %s.'",
+            "aim": "plain",
+            "before": "ROUTED = '%s is in the project %s.'",
+            "bug_key": "74917cf18088f13a41e4c41008a478ed76b13e98b870dd063f98cd539c94edd6",
+            "case": "at the root, purlin_status.py --spec gamma; the proof says the first line is \"gamma is in the project components/b/sub.\"; the changed code prints \"gamma is in project components/b/sub.\"",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 548,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-35": {
+            "after": "SPEC_TWICE_DO = 'Name it %s.'",
+            "aim": "plain",
+            "before": "SPEC_TWICE_DO = 'Name it as %s.'",
+            "bug_key": "720050c44174354ee501aa367fbf4e257eeb6517e241a47e66c99112148e375a",
+            "case": "beta in components/a and components/b, purlin_status.py --spec beta at the root; the proof says the line ends \"Name it as a:beta or b:beta.\"; the changed code ends \"Name it a:beta or b:beta.\"",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 550,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-36": {
+            "after": "NO_SUCH_PROJECT = ('%s: no project below has that name or path. '\n                   'Run purlin:status to see the projects.')",
+            "aim": "plain",
+            "before": "NO_SUCH_PROJECT = ('%s: no project below this one has that name or path. '\n                   'Run purlin:status to see the projects.')",
+            "bug_key": "202b2c0a381fa8c94806c457b4fa73375d57ba7ccaa2660c5904ee075c88b642",
+            "case": "nowhere:beta given at the root; the proof says it is refused with \"nowhere: no project below this one has that name or path. Run purlin:status to see the projects.\"; the changed code says \"nowhere: no project below has that name or path. Run purlin:status to see the projects.\"",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 551,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-34: the test compares the routes for gamma, integration and nothing exactly, then compares the first two lines the status prints for gamma with the exact lines the proof names, so a changed route or wording fails it.",
+          "PROOF-35: the test compares the refusal's text exactly, both as the error the routing raises and as the whole of the status output, and it checks exit code 1, so it reads everything the proof names.",
+          "PROOF-36: the test compares the project and spec each qualified name gives against the folders the proof names, and it compares the refusal for nowhere:beta word for word.",
+          "PROOF-36: the test reads the routing directly and does not go through the status command, which the proof does not ask for."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-34 holds three cases: gamma routed to a child, integration staying at the root, and nothing staying at the root.",
+          "PROOF-36 holds a refusal (nowhere:beta) beside the cases that are allowed, and it holds several qualified names, one of them given from components/b."
+        ],
+        "proof_hash": "08a7cb3391d769de614a0f596eaad833c494a665ed47acbd9f3d80f0693a75e4",
+        "rule_hash": "2a6dba1e5c0b6c80a8e9ec7ae93356260bb86ba6771122a7b8bf3715cfca16ff",
+        "test_hash": "3e140036a58f1ace05882d46cecc4776dd26875ad767aa543a96318a11bc01c9",
+        "verdict": "strong"
+      },
+      "RULE-2": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-2": {
+            "after": "    return '%s:%s' % (rev, path.replace('\\\\', '/').lstrip('/'))",
+            "aim": "plain",
+            "before": "    return '%s:./%s' % (rev, path.replace('\\\\', '/').lstrip('/'))",
+            "bug_key": "3611142f1a64e82c3cb21d9fd8609f6344b0dcf7a5bbc24d7853b712cd5dda0b",
+            "case": "a checkout with specs/a.md reading top and sub/dir/specs/a.md reading project, specs/a.md read at HEAD from sub/dir; the proof says project; the changed code gives the name HEAD:specs/a.md, which reads top",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 127,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-2: the test builds the nested checkout the proof names and compares the name the code gives with `HEAD:./specs/a.md`, so a change that drops the `./` fails it.",
+          "PROOF-2: it also reads that name with git from the project folder and compares the output with `project`, which is the proof's expected value.",
+          "PROOF-2: its last check, that the plain form reads `top`, shows the case tells the two readings apart, so a fixture with one file could not pass.",
+          "PROOF-2: the spot tests found nothing, and none of their findings is missed here: the test asserts, its checks can fail, and the expected values are literals."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "proof_hash": "3474019c65e898e15e67254100e039a8ef54433d85a7fd85a0d97c865f10fd71",
+        "rule_hash": "d598e3835334ac113dba1ba39c2c5bcf2e566ea05467730141bf45a0ade7503a",
+        "test_hash": "0d9721543a787fe498aba31a79393ed7ae4ac5251571ac761408775a1a870b3c",
+        "verdict": "strong"
+      },
+      "RULE-20": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-37": {
+            "after": "NO_PROJECT_BELOW = ('No Purlin project here. %s below: %s. Run purlin:init '\n                    'to see them together.')",
+            "aim": "plain",
+            "before": "NO_PROJECT_BELOW = ('No Purlin project here. %s below: %s. Run purlin:init '\n                    'here to see them together.')",
+            "bug_key": "cc7f2c126b02b852b112d87a76c6bf1bcafadb5abb1fdc5000905d031be9fa3d",
+            "case": "a folder whose settings file is deleted, with components/a and components/b below; the proof says the line ends \"Run purlin:init here to see them together.\"; the changed code ends it \"Run purlin:init to see them together.\"",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 430,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-38": {
+            "after": "NO_PROJECT_HERE = ('No Purlin project root at %s: .purlin/config.json is not there. '\n                   'Run purlin:init --update.')",
+            "aim": "past the test",
+            "before": "NO_PROJECT_HERE = ('No Purlin project root at %s: .purlin/config.json is not there. '\n                   'Run purlin:init.')",
+            "bug_key": "75139316defe924ab6f00ce669ecd512ca4e8ac3a3b289c05151565544f87867",
+            "case": "an empty folder with no project below it; the proof says \"No Purlin project root at <folder>: .purlin/config.json is not there. Run purlin:init.\"; the changed code ends \"Run purlin:init --update.\"",
+            "file": "scripts/mcp/purlin/project.py",
+            "line": 26,
+            "model": "claude-opus-5-5",
+            "result": "survived",
+            "test_key": "b8a6be618376ab864429658b77eb730b4c8ed117c7f055464f5e36b00844c719",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-37: the test compares the helper's line, the status script's exit code and output, and the sync_status answer against NO_PROJECT, and checks that no dashboard page is written. If NO_PROJECT is the literal line from the proof, a change to the wording fails the test.",
+          "PROOF-37: the proof says nothing is read or written, but the test checks only that purlin-report.html is absent. Any other file written in the folder would go unnoticed.",
+          "PROOF-38: the expected value is project_module.NO_PROJECT_HERE % folder, which the code itself supplies. The test therefore never compares the words the proof names, and the spot test's finding holds.",
+          "PROOF-38: the test calls refusal directly and never runs the status script or a tool, while the rule says the line comes from both."
+        ],
+        "findings": [
+          "dev/test_monorepo_boundary.py::test_an_empty_folder_still_reads_no_project_root: the proof expects No Purlin project root at <folder>: .purlin/config.json is not there. Run purlin:init. and the test never checks it.",
+          "PROOF-38: the test still passes when scripts/mcp/purlin/project.py:26 reads \"'Run purlin:init --update.')\"",
+          "PROOF-38: the AI says this breaks: an empty folder with no project below it; the proof says \"No Purlin project root at <folder>: .purlin/config.json is not there. Run purlin:init.\"; the changed code ends \"Run purlin:init --update.\""
+        ],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-37 holds several observations of one case: the status script's line and exit code, sync_status's answer, and the absent dashboard page."
+        ],
+        "proof_hash": "b12f4bd92ed4dd855f4a969eba7235980ce88dcbc969451f0bda80486d95ec46",
+        "rule_hash": "245922690af72583588d149bc3271622afd9deec3c82f46ee9eb550535bf1fbc",
+        "test_hash": "94d709d87d23bc470fc3e47b4d1d92e392c228d6e7d5e0f75e21eeb0115964c5",
+        "verdict": "weak"
+      },
+      "RULE-21": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-39": {
+            "after": "def _from_top(folder):\n    \"\"\"A project folder's path from the git top folder, `.` for the top.\"\"\"\n    return git_prefix(folder).rstrip('/') or ''",
+            "aim": "plain",
+            "before": "def _from_top(folder):\n    \"\"\"A project folder's path from the git top folder, `.` for the top.\"\"\"\n    return git_prefix(folder).rstrip('/') or '.'",
+            "bug_key": "e6b6e1b2765144a76960718a6c9fd7a486c030c04d4244310516368469593763",
+            "case": "`--owner src/integration.py` run at the top of the four-project repository; the proof says `.<TAB>` and the top folder's own name; the changed code prints an empty path, then a tab and the name",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 640,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-40": {
+            "after": "            print(NO_OWNER % args[1])\n            return 0",
+            "aim": "plain",
+            "before": "            print(NO_OWNER % args[1])\n            return 1",
+            "bug_key": "a9689e35ffa955e238b8b035161440abdf76ccd6a60873e7f8bd34a68c8e2274",
+            "case": "`--owner <a folder outside any checkout>`; the proof says it prints `<that folder>: no Purlin project holds it.` and exits 1; the changed code prints that line and exits 0",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 674,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-39: the test runs `--owner` on each of the three paths the proof names and compares the exit code and the whole output with the expected line, so a wrong path, label, separator or exit code fails it.",
+          "The spot-test finding on PROOF-39 does not hold in substance: the backticked value is the whole command line, and the test checks it by passing `--owner` and `components/b/sub/src/gamma.py` as separate arguments.",
+          "PROOF-40: the test runs `--owner` on a fresh folder under a temporary directory and compares the exit code and the exact refusal line, so a wrong message or exit code fails it.",
+          "PROOF-40 relies on the pytest temporary directory lying outside any git checkout, which the test assumes and does not check."
+        ],
+        "findings": [
+          "dev/test_projects_cli.py::test_owner_names_the_project_a_path_is_in: the proof expects projects.py --owner components/b/sub/src/gamma.py and the test never checks it."
+        ],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-39 holds three cases, a nested child, a direct child and the top folder, where each could stand as a proof of its own.",
+          "PROOF-39 and PROOF-40 name the script `projects.py`, which is a command a caller runs, so naming it is not a problem."
+        ],
+        "proof_hash": "070e3596dba45cccc415ceb4c2dbc4e5a89e6d7c0cdb85fd5514c733b5eee343",
+        "rule_hash": "01df584c22a2896b51bf99e65652f1aa29aecbdfcee3dd7e2db88a6bde22e90a",
+        "test_hash": "ba9cab17717fdbaa534e7a6e6db82eae360e73e716ed20da5807b293581e268b",
+        "verdict": "weak"
+      },
+      "RULE-22": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-41": {
+            "after": "        lines.append('%s%s\\t%s' % (' ' * depth, project_label(folder),",
+            "aim": "plain",
+            "before": "        lines.append('%s%s\\t%s' % ('  ' * depth, project_label(folder),",
+            "bug_key": "b71034de7839dec74fee88911e7ee62ebaaad5d6e5d81e30f8e9d26f49107a05",
+            "case": "projects.py --tree run in components/b/src; the proof says the second line is \"  sub<TAB>components/b/sub\"; the changed code gives \" sub<TAB>components/b/sub\"",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 651,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-42": {
+            "after": "        for child in reversed(children(folder)):\n            visit(child, depth + 1)",
+            "aim": "plain",
+            "before": "        for child in children(folder):\n            visit(child, depth + 1)",
+            "bug_key": "8f5a860f4e5da6f724e9a5ee9a970d3cab9652bd879f833295b1f55e2549fa0b",
+            "case": "projects.py --tree --project-root <top>; the proof says a's line comes before b's; the changed code prints b and its sub before a",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 653,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-41: the test runs the command from components/b/src and compares the exit code and the whole output with the two exact lines the proof names, so any change to the label, path, indent or order is seen.",
+          "PROOF-42: the test runs from an unrelated folder with --project-root and compares every output line, in order, with the four lines the proof names, taking only the top folder's label from the fixture's folder name.",
+          "The finding on PROOF-42 is a false alarm: the backticked `projects.py --tree --project-root <top>` is the command the proof runs, not a result it expects, and the test checks the result values the other backticks name."
+        ],
+        "findings": [
+          "dev/test_projects_cli.py::test_tree_from_the_top_lists_every_project_in_order: the proof expects projects.py --tree --project-root <top> and the test never checks it."
+        ],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "proof_hash": "229c79d10f7a034bf1254f56bbdc7843600cced5204975edea85d18dc0d204ba",
+        "rule_hash": "920a3e83cfab2a4caeaa34f1698ff697d3e01f8c84b2869eca08fdb4f3d700a6",
+        "test_hash": "5da4764080fd27c9edc85d2c9a0572453e838bae6ad4c4ee2d7d91a6c435a5be",
+        "verdict": "weak"
+      },
+      "RULE-23": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-43": {
+            "after": "           'plugin': PURLIN_VERSION + '+'}",
+            "aim": "plain",
+            "before": "           'plugin': PURLIN_VERSION}",
+            "bug_key": "9dabf96e01bbccb9fbf4e0b0f5376d5907c3a48d84ec0b023219603e3a32fb01",
+            "case": "after each child's status, the summary of components/a; the proof says key.plugin is the plugin's version; the changed code writes the version with \"+\" after it, so the key never matches the version and the child is rebuilt each time",
+            "file": "scripts/mcp/purlin/nested.py",
+            "line": 203,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-49": {
+            "after": "_SHARED_SCOPE = re.compile(r'^>\\s*Scope:.*(?:^|[,:])/', re.MULTILINE)",
+            "aim": "plain",
+            "before": "_SHARED_SCOPE = re.compile(r'^>\\s*Scope:.*(?:^|[\\s,:])/', re.MULTILINE)",
+            "bug_key": "f1ed11ba0df778cd0ca3174456861e7cfc7a18c83abd1d392d7d39d2fbad4970",
+            "case": "components/a's spec scope reads \"src/alpha.py, /libs/**\"; the proof says a has no key and is built on each status; the changed code no longer sees the shared path after the space, so a gets a key and its summary is reused",
+            "file": "scripts/mcp/purlin/nested.py",
+            "line": 58,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-43: the test compares key.tree with git's tree for components/a and key.plugin with the plugin's version, which are the two key values the proof names.",
+          "PROOF-43: the test counts reused summaries and the payloads built, then compares the reused rows with rows built from scratch, so a lost reuse or a changed row fails it.",
+          "PROOF-43: the rows a full build gives come from the same summary code, so a field that summary_from gets wrong in both paths would still compare equal; the proof only asks for the two to be equal, so this matches it.",
+          "PROOF-43: the test never reads porcelain_sha, config_sha or tags_sha, and the proof does not name them either.",
+          "PROOF-49: the test checks that cache_key is None and that two statuses in a row each build components/a, which is both what the proof says.",
+          "RULE-23: no proof covers the failing direction of \"while its key equals the key taken now\": a child whose key changed, for example after a commit or a config edit, being built again."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-43 holds more than one case: the summary written after each child's status, then the root's status reusing it and matching a full build.",
+          "PROOF-43 names dev/monorepo_project.py, a source file path that a person who cannot read code would not judge by."
+        ],
+        "proof_hash": "e85921ae12d17e4780d4e4fa6a825e76f39415bc09b7a16a5b4f4ef291ccf958",
+        "rule_hash": "5c3f8bd16aa8b8412a54d4afb0818f5ee5ce68f0949138212460df783f665973",
+        "test_hash": "08808b1c9d360ee550a32f325eed1b103ae6dc29df8a619c909a0d3c234d6a93",
+        "verdict": "strong"
+      },
+      "RULE-24": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-44": {
+            "after": "    tree = _git(root, 'rev-parse', 'HEAD')",
+            "aim": "plain",
+            "before": "    tree = _git(root, 'rev-parse', projects_module.show_spec('HEAD', ''))",
+            "bug_key": "878eeeaee457cebb2e031a2d8e7d198bff03ef0292965a1ebdbf1d299f614c02",
+            "case": "a commit in components/b alone; the proof says a's key stays as it was; the changed code changes a's tree, so a's key changes",
+            "file": "scripts/mcp/purlin/nested.py",
+            "line": 198,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-45": {
+            "after": "        lines.append(field)",
+            "aim": "plain",
+            "before": "        lines.append('%s %s' % (field, held))",
+            "bug_key": "f9e428cbed575da145e125b7186f848aa6238744f33a02e9f24c18e0a12d9c05",
+            "case": "a second, different, uncommitted edit to components/a/src/alpha.py; the proof says a's porcelain_sha changes again; the changed code gives the same porcelain_sha",
+            "file": "scripts/mcp/purlin/nested.py",
+            "line": 144,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-46": {
+            "after": "        return _sha(b'')",
+            "aim": "plain",
+            "before": "        return _sha(pathlib.Path(root, '.purlin', 'config.json').read_bytes())",
+            "bug_key": "ed9f75fa7c862ed0fbf477c9efa80996a4f7248d6424e7b8775ef2db3b0d9e75",
+            "case": "a change to components/a/.purlin/config.json; the proof says a's config_sha changes; the changed code gives the same config_sha",
+            "file": "scripts/mcp/purlin/nested.py",
+            "line": 167,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-47": {
+            "after": "        if facts.own_versions(prefix, [name]):\n            pass",
+            "aim": "plain",
+            "before": "        if facts.own_versions(prefix, [name]):\n            lines.append(line)",
+            "bug_key": "c1042eb5955df0edca9e4002b38bcef3fd2d28b02883ae90b11a0affe723a7ea",
+            "case": "the tag signed/a/1.0.0; the proof says a's tags_sha changes; the changed code gives the same tags_sha",
+            "file": "scripts/mcp/purlin/nested.py",
+            "line": 161,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-48": {
+            "after": "           'plugin': '0.0.0'}",
+            "aim": "plain",
+            "before": "           'plugin': PURLIN_VERSION}",
+            "bug_key": "dd333c709f6e94fb99a4f7d91caa290cb02dbf2cccd954921bffeb5c3e067dff",
+            "case": "another plugin version, 99.0.0; the proof says a's plugin changes to it; the changed code keeps plugin at 0.0.0",
+            "file": "scripts/mcp/purlin/nested.py",
+            "line": 203,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-44: the test commits in components/a, compares a's tree before and after, checks that only components/a is built again, then commits in components/b and compares a's whole key. It observes each result the proof names.",
+          "PROOF-45: the test compares porcelain_sha after the first edit and again after the second. It checks that components/a alone is built again each time, so both cases of the proof are observed.",
+          "PROOF-46: the test edits the config file and compares config_sha. It also checks that components/a alone is built again.",
+          "PROOF-47: the test tags a and compares a's tags_sha and b's whole key. It checks the rebuild of a alone, then tags b and compares a's whole key, so all three effects the proof names are observed.",
+          "PROOF-48: the test sets another plugin version and reads a's plugin. It checks that every child, components/b/sub included, is built again.",
+          "No spot-test finding applies, and the checks of PROOF-44 through PROOF-48 compare the code's results before and after an action, not against themselves."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-44 holds two cases: a commit in a's folder, and a commit in b's folder alone.",
+          "PROOF-45 holds two cases: a first uncommitted edit, and a second, different edit to the same file.",
+          "PROOF-47 holds two cases: a's own tag, and b's tag leaving a's key as it was."
+        ],
+        "proof_hash": "313e75ad6d71a74e7db629bee1fc733b065adf9228c58c59500b50e06ac67506",
+        "rule_hash": "3abd4045cd21db9640b7f9cfc16dba5e73e798fe7f2cb893c46299a352f69e88",
+        "test_hash": "780abd9f0fe17542c5374ea16bcd3320bfcb674f55e4eaff9e03535f35942483",
+        "verdict": "strong"
+      },
+      "RULE-25": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-50": {
+            "after": "        if wanted in (rel,\n                      git_prefix(folder).rstrip('/')):",
+            "aim": "plain",
+            "before": "        if wanted in (project_label(folder), rel,\n                      git_prefix(folder).rstrip('/')):",
+            "bug_key": "7b85c032edb4de8a49398e4436c94f9091e7c25ebd85b8437f8dc5976076b2ee",
+            "case": "purlin_status.py --project a run at the root; the proof says it prints the status taken at components/a; the changed code finds no project named a, prints \"a: no project below this one has that name or path\" and exits 1",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 585,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-50: the test calls `sync_status` through the MCP server started at the root, with `project_root` naming `components/a`.",
+          "PROOF-50: it compares the first line with `Purlin status: a, plugin <version>`, finds `Part of: the root` among the lines, and requires the whole text to equal what `sync_status` gives at `components/a`.",
+          "PROOF-50: it then runs the status script at the root with `--project a` and with `--project components/a`, and requires each to exit 0 and print that same text.",
+          "PROOF-50: because both project names and the full text are compared exactly, a change to how a child is named or routed fails the test, so no planted bug gets past it.",
+          "PROOF-50: the expected text comes from `sync_status` run in the child's own folder, which the rule names as the reference, so this comparison is not the code checking itself."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-50 holds more than one case: the MCP tool answering for a child, and the status script reached by name and by path."
+        ],
+        "proof_hash": "1fec163e7fd3bf15081518a508b6e3d797e34439d81688f65981790688332ff3",
+        "rule_hash": "46da501d7784607bb88e201d64570ef6d0bdf8260531b43bdc8a0c9c2fe766c4",
+        "test_hash": "831ed71fab60a567d2e7b7da105ce9dd402eef5f3b1dbf163c5744788ab9b93f",
+        "verdict": "strong"
+      },
+      "RULE-26": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-51": {
+            "after": "    return ['- %s %s' % (rule_id, info['rules'].get(rule_id, ''))",
+            "aim": "plain",
+            "before": "    return ['- %s: %s' % (rule_id, info['rules'].get(rule_id, ''))",
+            "bug_key": "655c7196983ca0cbfdfd20df5443af03dcf72b3cb15cec956d1dc70f9efa079a",
+            "case": "`purlin_status.py --rules security` in `components/a`; the proof says `- RULE-1: No source file holds the word password`; the changed code prints `- RULE-1 No source file holds the word password`",
+            "file": "scripts/run/purlin_status.py",
+            "line": 154,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-51: the test compares the exit code and the whole output with exact expected text in all three cases the proof names, so a change to any of them fails the test."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-51 holds three cases: the inherited anchor read from a child, a spec at the root, and a name found nowhere that exits 1."
+        ],
+        "proof_hash": "2f64b20770958f256b28d09b0eb564da7bdb1016b85673f84a5e7b09bd5acd61",
+        "rule_hash": "cba9ea14acc05e247e3138a267e431e7aaa7540dcfdcea91e53b8c0515b14dc8",
+        "test_hash": "cff87bcfcc3f2cf3aac074a14d2010ae283b6fb308b9d32da7d48cf3348977f1",
+        "verdict": "strong"
+      },
+      "RULE-3": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-19": {
+            "after": "def strip_prefix(prefix, path):\n    \"\"\"`path` from the git top folder as a path from the folder `prefix`\n    names, or None where it lies outside that folder.\"\"\"\n    if not prefix:\n        return None",
+            "aim": "plain",
+            "before": "def strip_prefix(prefix, path):\n    \"\"\"`path` from the git top folder as a path from the folder `prefix`\n    names, or None where it lies outside that folder.\"\"\"\n    if not prefix:\n        return path",
+            "bug_key": "a1756feb88f6b7ba20e7dfef902087d8ee3b4da7393e03b3def323e65b217272",
+            "case": "from a project at the top of its checkout, the paths src/a.py and other/b.py; the proof says they are kept as they are; the changed code gives no paths",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 134,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-3": {
+            "after": "    return path[len(prefix):] if path.startswith(prefix.rstrip('/')) else None",
+            "aim": "plain",
+            "before": "    return path[len(prefix):] if path.startswith(prefix) else None",
+            "bug_key": "6977b2da36319994ce311327d4448b50521d519715b51969acb0cd338cfb62a7",
+            "case": "from the project sub/dir, the paths sub/dir/src/a.py, other/b.py and sub/dirt/c.py; the proof says exactly src/a.py; the changed code gives src/a.py and /c.py",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 135,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-3: the test calls to_project_paths from the nested project with all three paths and compares the whole result with exactly ['src/a.py'], so a path outside the project that is wrongly kept, including the look-alike sub/dirt/c.py, fails it.",
+          "PROOF-19: the test calls to_project_paths at the top of the checkout and compares the whole result with ['src/a.py', 'other/b.py'], so a dropped or altered path at the top fails it."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "proof_hash": "a08f6944b93527eaa7df9ece5091d0456fbc5be0d35861e7e4940c3202af8f1c",
+        "rule_hash": "599d80b5f97f71c789c96a41d58b6d3cec302a3f8f75bbe5d4d36f11a945cbbb",
+        "test_hash": "173f1f7941d4d4cd62aabbc013ba1e69e4b344ae11f4a3daeaa342ddafee3503",
+        "verdict": "strong"
+      },
+      "RULE-4": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-21": {
+            "after": "        dirnames[:] = sorted(d for d in dirnames if not _skipped_dir(d))",
+            "aim": "plain",
+            "before": "        dirnames[:] = sorted(d for d in dirnames if not _skipped_dir(d)\n                             and rel + d not in prunes)",
+            "bug_key": "1b4a5328bc4238f8554b8a3fd785540aaed82ae5badfae98e2fa377d93c86294",
+            "case": "a root whose suite matches **/tests/test_*.py with children components/a and components/b; the proof says markers are read from tests/test_integration.py and tests/test_security.py alone; the changed code also reads the children's marked test files under components/a and components/b",
+            "file": "scripts/mcp/purlin/markers.py",
+            "line": 1022,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-4": {
+            "after": "                  '--cached', '--exclude-standard', '--',\n                  ':(glob)**/' + CONFIG)",
+            "aim": "plain",
+            "before": "                  '--cached', '--others', '--exclude-standard', '--',\n                  ':(glob)**/' + CONFIG)",
+            "bug_key": "8ca44c4ff4f6bf9cc39f58e69d22eb70006c728ee8c462dd5ca9ade915c5e289",
+            "case": "a root with components/a, components/b, untracked components/b/sub and ignored build/c; the proof says the projects below are exactly the three, untracked sub included; the changed code leaves out components/b/sub, so the projects below are components/a and components/b",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 199,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-4: the test compares the projects below, the children, the folders left out of a walk and the children of components/b with exact sets, so a missing untracked project or an included ignored one fails it.",
+          "PROOF-21: the test checks the children, the exact list of marked files the root reads, that no warning names a test comment, and that the feature's fingerprint is unchanged after a child's commit, which covers each result the proof names.",
+          "PROOF-21: the markers are checked through a direct read of the root's test files, not through what the status shows, so the proof's \"markers are read\" is observed at the reader rather than on a surface a person sees."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-21 holds more than one case: the reading of children, markers and warnings at rest, and a second action, a commit in components/a, with its own result."
+        ],
+        "proof_hash": "97f5cfe6513eef36c5f7d469e45fa1a8d1fb15161490871d0ddeeeeb61bab2a3",
+        "rule_hash": "c5f0e473c04882e3742c97afb5ca3b094fdc373ac9516247609a0fa64359593a",
+        "test_hash": "f91cacced00ef5db62fe087217346901c93e029f245270367b2a2f965de6c710",
+        "verdict": "strong"
+      },
+      "RULE-5": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-5": {
+            "after": "        if _holds_config(here):\n            return here\n        here = above",
+            "aim": "plain",
+            "before": "        here = above\n        if _holds_config(here):\n            return here",
+            "bug_key": "a0e0e33a5da5c57a3410ea9eab19695f4c1386e5a3caf73f2ee7099be5802a0a",
+            "case": "the parent of components/b/sub; the proof says components/b; the changed code gives components/b/sub itself",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 270,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-6": {
+            "after": "    while here:",
+            "aim": "plain",
+            "before": "    while os.path.normcase(here) != top:",
+            "bug_key": "e864042f4c696eb63fd1b6f399424edb824fb4c7b29e4ea105399d988fe01765",
+            "case": "a project at the top of a checkout inside a folder holding .purlin/config.json; the proof says it has no parent; the changed code gives the outer folder as its parent",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 266,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-5: the test compares the parent of components/b/sub with components/b. It checks that the root's parent is None. It compares the owner of components/b/src/x.py with components/b. All three are compared against paths built from the tree, not taken from the code, so a change to either lookup fails it.",
+          "PROOF-6: the test builds an outer folder holding .purlin/config.json and a git checkout inside it, then asserts the inner project's parent is None, which is exactly the case the proof names.",
+          "No finding holds for either test: each asserts the proof's own result against a value the code cannot influence."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-5 holds three cases: the parent of a nested project, the root having no parent, and the owner of a file.",
+          "PROOF-5 opens on \"In that tree\", a tree the proof never describes, so a person cannot judge it from its own words."
+        ],
+        "proof_hash": "683e547f3cf4d974b54ae409f56f85c31986c3c91ada74f4bf49ba02e36030ad",
+        "rule_hash": "e8c7bfdb384ec7accefaca009a46db77d4dc9c8705b9abb15ef6deb230bbf071",
+        "test_hash": "95a04418c823609ea021b59e10e6c5259af1733432081ff98280f4909f7cc25f",
+        "verdict": "strong"
+      },
+      "RULE-6": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-7": {
+            "after": "    from purlin import project as project_module",
+            "aim": "plain",
+            "before": "    if name_ok(name):\n        return name\n    from purlin import project as project_module",
+            "bug_key": "387f3aa50d7e66c9511147b24cf1324c7caf74a63a3330727f84e497ec6afee2",
+            "case": "a project whose config names `dashboard`; the proof says it is labelled `dashboard`; the changed code gives `components/a`",
+            "file": "scripts/mcp/purlin/projects.py",
+            "line": 350,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-7: the test checks each of the proof's three cases against the literal label the proof names: `components/a` with neither config name nor manifest, `web-app` from a `package.json`, and `dashboard` from the config's `name`.",
+          "PROOF-7: the spot tests found nothing, and that holds: every value the proof marks in backticks appears in the test as an expected literal, and no expected value comes from `project_label` itself.",
+          "PROOF-7: the config case is checked on the same folder that first read `components/a`, so the test also shows that the config's `name` wins over the path.",
+          "PROOF-7: the test never shows that the config's `name` wins over a manifest's name, since no folder holds both; the rule's \"else\" order between those two is not observed."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-7 holds three cases, a config name, a manifest name and a path, where a proof holds one."
+        ],
+        "proof_hash": "593353dc1034d9376a9afa1894380f814d647ab8f7312a58507ba66365796c73",
+        "rule_hash": "a7fd3a642203568bb74396d9936a31bc969ca9b65b6548e5c44fab5b0f686fad",
+        "test_hash": "01bccd41820585bb3c499f3afc7f41a73ee28a583ea6544614915c31a5b364ae",
+        "verdict": "strong"
+      },
+      "RULE-7": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-8": {
+            "after": "    found = rows(root)\n    payload['projects'] = found",
+            "aim": "past the test",
+            "before": "    found = rows(root)\n    if found:\n        payload['projects'] = found",
+            "bug_key": "18495c5e2e2c9e0690bfaf27944be1cbecba8f5822bf121e1c22a20fdc00386f",
+            "case": "the sample lab, its tests run once, with no project below it; the proof says its dashboard data matches dev/fixtures/golden-0.10.3/sample_lab/, which holds no projects key; the changed code adds \"projects\": [] to the data",
+            "file": "scripts/mcp/purlin/nested.py",
+            "line": 372,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          },
+          "PROOF-9": {
+            "after": "            'path': None,",
+            "aim": "past the test",
+            "before": "            'path': audit.get('path'),",
+            "bug_key": "28f9b6a4ef219d15a8187d633ef9ae4633901c3d3b8416bdcdc39f338a35b957",
+            "case": "the login project with RULE-1 audited strong; the proof says its dashboard data matches dev/fixtures/golden-0.10.3/login/, where RULE-1's audit names its evidence path .purlin/evidence/local/login.json; the changed code gives that path as null",
+            "file": "scripts/mcp/purlin/payload.py",
+            "line": 818,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-8: the test calls _same_as_golden('sample_lab') and asserts nothing in its own lines, so whether it compares the whole status text and data with the kept fixture depends on a helper this audit was not shown.",
+          "PROOF-8: the spot-test finding holds because the test never names dev/fixtures/golden-0.10.3/sample_lab/; a helper that builds the path from the name 'sample_lab' would still read it, so the finding may be a false alarm.",
+          "PROOF-9: the test has the same shape, so whether it catches a changed audit field such as the evidence path depends on the helper comparing every key that is not a placeholder.",
+          "PROOF-8 and PROOF-9: a key added only where empty, and a stable value inside an audit entry, show whether the helper's placeholders mask more than the values that change from one build to the next."
+        ],
+        "findings": [
+          "dev/test_projects.py::test_the_sample_lab_reads_as_on_0_10_3: the proof expects dev/fixtures/golden-0.10.3/sample_lab/ and the test never checks it."
+        ],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-8 and PROOF-9 name a fixture folder of the test suite as the expected value, not the status lines or data fields a reader of the status would see.",
+          "PROOF-9 sets up three conditions at once (one passing proof, one failing proof, and an audit reading strong), and observes them in a single comparison."
+        ],
+        "proof_hash": "e6dadfce126cad278724e39cb7164b1ca37294f5dd061595426807f1a5aa8c92",
+        "rule_hash": "6fa06f8789645edeb326f5d09e5d891ff393b6f90548cfd6b7b654358e3fc753",
+        "test_hash": "9e0639a46b19b80b1b11f0242785c2c11df2c08f57b7d27464af0d9d5a41440a",
+        "verdict": "weak"
+      },
+      "RULE-8": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-10": {
+            "after": "    named = list(present)\n    try:\n        result = subprocess.run(\n            ['git', 'hash-object', '--stdin-paths'], capture_output=True,\n            cwd=project_root, input='\\n'.join(named).encode('utf-8'),\n            timeout=120)\n    except (subprocess.SubprocessError, OSError):\n        return ids\n    lines = result.stdout.decode('utf-8', 'replace').split()\n    if result.returncode != 0 or len(lines) != len(present):\n        return ids",
+            "aim": "past the test",
+            "before": "    named = [posixpath.normpath(prefix + path) if prefix else path\n             for path in present]\n    try:\n        result = subprocess.run(\n            ['git', 'hash-object', '--stdin-paths'], capture_output=True,\n            cwd=project_root, input='\\n'.join(named).encode('utf-8'),\n            timeout=120)\n    except (subprocess.SubprocessError, OSError):\n        return ids\n    lines = result.stdout.decode('utf-8', 'replace').split()\n    if result.returncode != 0 or len(lines) != len(present):\n        # One unreadable path fails the whole batch; hash one at a time so\n        # every other path still answers.\n        for path in present:\n            ids[path] = _one_blob_id(project_root, path)\n        return ids",
+            "bug_key": "284b95b95cef4452c84dd9ec70d0e20a0b751a56b1beb7cb8546f3771c647d96",
+            "case": "the sample lab built inside `sub/dir/` of a bigger repository; the proof says its status text and dashboard data match those kept in `dev/fixtures/golden-0.10.3/`; the changed code hashes every file as empty from a subfolder, so its evidence reads out of date and the status and dashboard data differ",
+            "file": "scripts/mcp/purlin/fingerprint.py",
+            "line": 92,
+            "model": "claude-opus-5-5",
+            "result": "survived",
+            "test_key": "978178d5d661adc3512e7ec9b3a5ad59eba6d19463c9a4b80f80229ca268fb86",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-10: the test calls `_same_as_golden(case, top=True)`, which by its argument builds each project at the top of its own checkout, so the case the proof names, a project inside `sub/dir/`, does not appear to be built or compared at all.",
+          "PROOF-10: a bug that changes only how a project in a subfolder is read, like the one planted, gets past a test that builds at the top. Whether the helper also builds in a subfolder decides that, and its source was not shown.",
+          "PROOF-10: the proof names a fixture folder, `dev/fixtures/golden-0.10.3/`, as its expected value. A person who cannot read code could not judge that path, and it stands in for a value the proof never states."
+        ],
+        "findings": [
+          "PROOF-10: the test still passes when scripts/mcp/purlin/fingerprint.py:92 reads \"named = list(present)\"",
+          "PROOF-10: the AI says this breaks: the sample lab built inside `sub/dir/` of a bigger repository; the proof says its status text and dashboard data match those kept in `dev/fixtures/golden-0.10.3/`; the changed code hashes every file as empty from a subfolder, so its evidence reads out of date and the status and dashboard data differ"
+        ],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "notes": [
+          "PROOF-10 holds two cases, the sample lab and the `login` project, each built in a subfolder and compared on its own."
+        ],
+        "proof_hash": "bd220e7a8755eccc6ae75d85160825a3f89692806c2660194677719b71bc085a",
+        "rule_hash": "f67aacc63c37158adb9bdf3cf723ae01a84e63e6f22b9a9de1308ff76b2b5fcb",
+        "test_hash": "5839ef6b466b04d71a62f0dcb10aae6e17dae98d01f109fdf07bb4912828d560",
+        "verdict": "weak"
+      },
+      "RULE-9": {
+        "at": "2026-12-08T09:07:58Z",
+        "bugs": {
+          "PROOF-11": {
+            "after": "    ids.update(zip(named, lines))",
+            "aim": "plain",
+            "before": "    ids.update(zip(present, lines))",
+            "bug_key": "632b709372f6cc1bf676ca6e63c79f457625ddb26fd6d436890df11c9d905e70",
+            "case": "the login project built inside sub/dir/ of a bigger repository and at the top of its own checkout; the proof says login gets the same fingerprint in both; the changed code gives login a different code and tests hash in sub/dir/, because each file is recorded under its path from the git top folder be",
+            "file": "scripts/mcp/purlin/fingerprint.py",
+            "line": 108,
+            "model": "claude-opus-5-5",
+            "result": "caught",
+            "why": ""
+          }
+        },
+        "code_hash": "7f3297a493e1cd2a59298853709bdb278fee154a355bf56d4b4c94e2d3884cb4",
+        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
+        "explanation": [
+          "PROOF-11: the test builds login once inside sub/dir/ and once at the top of its own checkout, then compares the two fingerprints whole for equality, which is what the proof names.",
+          "PROOF-11: no change that makes the two fingerprints differ can get past that comparison, so the planted bug is the plainest one: in a subfolder, file hashes are keyed by the path from the git top folder instead of the project's own path.",
+          "PROOF-11: the test leaves the building of the two checkouts to the helper _both and the fingerprints helper, so the check is only as strong as their fidelity to a real nested repository, which this reading cannot see."
+        ],
+        "findings": [],
+        "model": "claude-opus-5-5",
+        "no_bug": [],
+        "proof_hash": "b7e3c579c5dfb4d14493b3fbe06698863030a3a81d816968833133fc69f39c5e",
+        "rule_hash": "f64302c1dafb8fd4b60fb660916a9794595c8a6f68b23f4d6486ef31a0bfcd11",
+        "test_hash": "c6248f9c0ec4a84b2bb264a7099a3c953e3a0520084e93f21838195daab417b2",
+        "verdict": "strong"
+      }
+    }
+  },
   "feature": "projects",
   "platforms": {
     "macos": {
-      "at": "2026-12-08T06:45:03Z",
-      "commit": "0963ae644871043cf2be5b2fee639d00395da192",
+      "at": "2026-12-08T07:54:52Z",
+      "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
@@ -14,12 +1276,6 @@
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-1",
           "manual": false,
@@ -27,14 +1283,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 0.097,
+                "duration": 0.084,
                 "name": "test_the_git_prefix_is_the_path_from_the_top",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -42,12 +1298,6 @@
           "test": "dev/test_projects.py::test_the_git_prefix_is_the_path_from_the_top"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-2",
           "manual": false,
@@ -55,14 +1305,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 0.096,
+                "duration": 0.09,
                 "name": "test_a_file_at_a_commit_is_read_from_the_project_folder",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -70,12 +1320,6 @@
           "test": "dev/test_projects.py::test_a_file_at_a_commit_is_read_from_the_project_folder"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-3",
           "manual": false,
@@ -83,14 +1327,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 0.076,
+                "duration": 0.065,
                 "name": "test_paths_from_the_top_become_paths_from_the_project",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -98,12 +1342,6 @@
           "test": "dev/test_projects.py::test_paths_from_the_top_become_paths_from_the_project"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-19",
           "manual": false,
@@ -111,14 +1349,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 0.069,
+                "duration": 0.067,
                 "name": "test_paths_at_the_top_are_kept",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -126,12 +1364,6 @@
           "test": "dev/test_projects.py::test_paths_at_the_top_are_kept"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-4",
           "manual": false,
@@ -139,14 +1371,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 0.105,
+                "duration": 0.101,
                 "name": "test_projects_below_are_found_at_any_depth",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -154,12 +1386,6 @@
           "test": "dev/test_projects.py::test_projects_below_are_found_at_any_depth"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-21",
           "manual": false,
@@ -167,14 +1393,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 1.314,
+                "duration": 1.217,
                 "name": "test_the_root_reads_its_own_files_alone",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -182,12 +1408,6 @@
           "test": "dev/test_monorepo_boundary.py::test_the_root_reads_its_own_files_alone"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-5",
           "manual": false,
@@ -195,14 +1415,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 0.088,
+                "duration": 0.083,
                 "name": "test_parent_and_owner_are_the_nearest_project",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -210,12 +1430,6 @@
           "test": "dev/test_projects.py::test_parent_and_owner_are_the_nearest_project"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-6",
           "manual": false,
@@ -223,14 +1437,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 0.029,
+                "duration": 0.027,
                 "name": "test_a_project_above_the_checkout_is_no_parent",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -238,12 +1452,6 @@
           "test": "dev/test_projects.py::test_a_project_above_the_checkout_is_no_parent"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-7",
           "manual": false,
@@ -251,14 +1459,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 0.078,
+                "duration": 0.077,
                 "name": "test_a_project_is_labelled_by_name_manifest_or_path",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -266,12 +1474,6 @@
           "test": "dev/test_projects.py::test_a_project_is_labelled_by_name_manifest_or_path"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-8",
           "manual": false,
@@ -279,14 +1481,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 1.352,
+                "duration": 1.33,
                 "name": "test_the_sample_lab_reads_as_on_0_10_3",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -294,12 +1496,6 @@
           "test": "dev/test_projects.py::test_the_sample_lab_reads_as_on_0_10_3"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-9",
           "manual": false,
@@ -307,14 +1503,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 1.153,
+                "duration": 1.077,
                 "name": "test_the_login_project_reads_as_on_0_10_3",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -322,12 +1518,6 @@
           "test": "dev/test_projects.py::test_the_login_project_reads_as_on_0_10_3"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-10",
           "manual": false,
@@ -335,20 +1525,20 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 1.32,
+                "duration": 1.393,
                 "name": "test_a_project_in_a_subfolder_reads_as_at_the_top[sample_lab]",
                 "outcome": "pass"
               },
               {
                 "class": "dev.test_projects",
-                "duration": 1.14,
+                "duration": 1.105,
                 "name": "test_a_project_in_a_subfolder_reads_as_at_the_top[login]",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -356,12 +1546,6 @@
           "test": "dev/test_projects.py::test_a_project_in_a_subfolder_reads_as_at_the_top"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-11",
           "manual": false,
@@ -369,14 +1553,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 1.049,
+                "duration": 1.016,
                 "name": "test_a_subfolder_gives_the_same_fingerprints",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -384,12 +1568,6 @@
           "test": "dev/test_projects.py::test_a_subfolder_gives_the_same_fingerprints"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-12",
           "manual": false,
@@ -397,14 +1575,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 1.387,
+                "duration": 1.371,
                 "name": "test_a_change_beside_the_project_is_not_its_own",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -412,12 +1590,6 @@
           "test": "dev/test_projects.py::test_a_change_beside_the_project_is_not_its_own"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-13",
           "manual": false,
@@ -425,14 +1597,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 0.906,
+                "duration": 0.891,
                 "name": "test_a_change_in_the_project_is_its_own",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -440,12 +1612,6 @@
           "test": "dev/test_projects.py::test_a_change_in_the_project_is_its_own"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-20",
           "manual": false,
@@ -453,14 +1619,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 0.963,
+                "duration": 1.002,
                 "name": "test_records_below_the_project_are_not_changes",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -468,12 +1634,6 @@
           "test": "dev/test_projects.py::test_records_below_the_project_are_not_changes"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-14",
           "manual": false,
@@ -481,14 +1641,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 3.653,
+                "duration": 3.624,
                 "name": "test_a_committed_run_in_a_subfolder_matches_the_top",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -496,12 +1656,6 @@
           "test": "dev/test_projects.py::test_a_committed_run_in_a_subfolder_matches_the_top"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-15",
           "manual": false,
@@ -509,14 +1663,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 4.987,
+                "duration": 4.961,
                 "name": "test_a_change_selects_the_same_features_in_a_subfolder",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -524,12 +1678,6 @@
           "test": "dev/test_projects.py::test_a_change_selects_the_same_features_in_a_subfolder"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-16",
           "manual": false,
@@ -537,14 +1685,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 5.384,
+                "duration": 5.096,
                 "name": "test_a_project_in_a_subfolder_signs",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -552,12 +1700,6 @@
           "test": "dev/test_projects.py::test_a_project_in_a_subfolder_signs"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-17",
           "manual": false,
@@ -565,14 +1707,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 1.392,
+                "duration": 1.322,
                 "name": "test_drift_in_a_subfolder_names_the_same_rules",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -580,12 +1722,6 @@
           "test": "dev/test_projects.py::test_drift_in_a_subfolder_names_the_same_rules"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-18",
           "manual": false,
@@ -593,14 +1729,14 @@
             "cases": [
               {
                 "class": "dev.test_projects",
-                "duration": 1.168,
+                "duration": 1.136,
                 "name": "test_the_old_pre_push_hook_is_found_from_a_subfolder",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -608,12 +1744,6 @@
           "test": "dev/test_projects.py::test_the_old_pre_push_hook_is_found_from_a_subfolder"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-24",
           "manual": false,
@@ -621,14 +1751,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.179,
+                "duration": 0.173,
                 "name": "test_settings_in_the_records_mark_no_project",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -636,12 +1766,6 @@
           "test": "dev/test_monorepo_boundary.py::test_settings_in_the_records_mark_no_project"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-22",
           "manual": false,
@@ -649,14 +1773,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.177,
+                "duration": 0.196,
                 "name": "test_a_new_project_is_found_with_nothing_wired",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -664,12 +1788,6 @@
           "test": "dev/test_monorepo_boundary.py::test_a_new_project_is_found_with_nothing_wired"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-23",
           "manual": false,
@@ -677,14 +1795,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.445,
+                "duration": 0.436,
                 "name": "test_a_child_without_its_settings_folds_back",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -692,12 +1810,6 @@
           "test": "dev/test_monorepo_boundary.py::test_a_child_without_its_settings_folds_back"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-21",
           "manual": false,
@@ -705,14 +1817,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 1.314,
+                "duration": 1.217,
                 "name": "test_the_root_reads_its_own_files_alone",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -720,12 +1832,6 @@
           "test": "dev/test_monorepo_boundary.py::test_the_root_reads_its_own_files_alone"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-25",
           "manual": false,
@@ -733,14 +1839,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.13,
+                "duration": 0.132,
                 "name": "test_the_test_files_from_disk_leave_the_children_out",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -748,12 +1854,6 @@
           "test": "dev/test_monorepo_boundary.py::test_the_test_files_from_disk_leave_the_children_out"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-26",
           "manual": false,
@@ -761,14 +1861,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.155,
+                "duration": 0.149,
                 "name": "test_the_test_files_git_lists_leave_the_children_out",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -776,12 +1876,6 @@
           "test": "dev/test_monorepo_boundary.py::test_the_test_files_git_lists_leave_the_children_out"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-27",
           "manual": false,
@@ -789,14 +1883,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.22,
+                "duration": 0.207,
                 "name": "test_frameworks_are_read_from_the_project_alone",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -804,12 +1898,6 @@
           "test": "dev/test_monorepo_boundary.py::test_frameworks_are_read_from_the_project_alone"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-28",
           "manual": false,
@@ -817,14 +1905,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.206,
+                "duration": 0.187,
                 "name": "test_code_in_a_child_is_not_the_roots",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -832,12 +1920,6 @@
           "test": "dev/test_monorepo_boundary.py::test_code_in_a_child_is_not_the_roots"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-29",
           "manual": false,
@@ -845,14 +1927,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.208,
+                "duration": 0.202,
                 "name": "test_old_markers_in_a_child_are_the_childs",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -860,12 +1942,6 @@
           "test": "dev/test_monorepo_boundary.py::test_old_markers_in_a_child_are_the_childs"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-30",
           "manual": false,
@@ -873,14 +1949,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.169,
+                "duration": 0.161,
                 "name": "test_the_update_walks_leave_the_children_out",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -888,12 +1964,6 @@
           "test": "dev/test_monorepo_boundary.py::test_the_update_walks_leave_the_children_out"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-31",
           "manual": false,
@@ -901,14 +1971,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.167,
+                "duration": 0.163,
                 "name": "test_the_helper_search_reads_the_projects_own_files",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -916,12 +1986,6 @@
           "test": "dev/test_monorepo_boundary.py::test_the_helper_search_reads_the_projects_own_files"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-32",
           "manual": false,
@@ -929,14 +1993,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.939,
+                "duration": 0.875,
                 "name": "test_two_children_with_one_name_are_warned",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -944,12 +2008,6 @@
           "test": "dev/test_monorepo_boundary.py::test_two_children_with_one_name_are_warned"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-33",
           "manual": false,
@@ -957,14 +2015,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.131,
+                "duration": 0.127,
                 "name": "test_a_name_that_is_no_name_is_not_used",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -972,12 +2030,6 @@
           "test": "dev/test_monorepo_boundary.py::test_a_name_that_is_no_name_is_not_used"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-34",
           "manual": false,
@@ -985,14 +2037,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.498,
+                "duration": 0.492,
                 "name": "test_a_name_one_child_holds_goes_there",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1000,12 +2052,6 @@
           "test": "dev/test_monorepo_boundary.py::test_a_name_one_child_holds_goes_there"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-35",
           "manual": false,
@@ -1013,14 +2059,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.244,
+                "duration": 0.235,
                 "name": "test_a_name_two_children_hold_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1028,12 +2074,6 @@
           "test": "dev/test_monorepo_boundary.py::test_a_name_two_children_hold_is_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-36",
           "manual": false,
@@ -1041,14 +2081,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.266,
+                "duration": 0.256,
                 "name": "test_a_qualified_name_names_the_project",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1056,12 +2096,6 @@
           "test": "dev/test_monorepo_boundary.py::test_a_qualified_name_names_the_project"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-37",
           "manual": false,
@@ -1069,14 +2103,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.234,
+                "duration": 0.233,
                 "name": "test_a_folder_above_projects_names_them",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1084,12 +2118,6 @@
           "test": "dev/test_monorepo_boundary.py::test_a_folder_above_projects_names_them"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-38",
           "manual": false,
@@ -1097,14 +2125,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.008,
+                "duration": 0.009,
                 "name": "test_an_empty_folder_still_reads_no_project_root",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1112,12 +2140,6 @@
           "test": "dev/test_monorepo_boundary.py::test_an_empty_folder_still_reads_no_project_root"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-39",
           "manual": false,
@@ -1125,14 +2147,14 @@
             "cases": [
               {
                 "class": "dev.test_projects_cli",
-                "duration": 0.282,
+                "duration": 0.239,
                 "name": "test_owner_names_the_project_a_path_is_in",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1140,12 +2162,6 @@
           "test": "dev/test_projects_cli.py::test_owner_names_the_project_a_path_is_in"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-40",
           "manual": false,
@@ -1153,14 +2169,14 @@
             "cases": [
               {
                 "class": "dev.test_projects_cli",
-                "duration": 0.033,
+                "duration": 0.034,
                 "name": "test_owner_of_a_path_no_project_holds",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1168,12 +2184,6 @@
           "test": "dev/test_projects_cli.py::test_owner_of_a_path_no_project_holds"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-41",
           "manual": false,
@@ -1181,14 +2191,14 @@
             "cases": [
               {
                 "class": "dev.test_projects_cli",
-                "duration": 0.196,
+                "duration": 0.186,
                 "name": "test_tree_starts_at_the_project_of_the_working_folder",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1196,12 +2206,6 @@
           "test": "dev/test_projects_cli.py::test_tree_starts_at_the_project_of_the_working_folder"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-42",
           "manual": false,
@@ -1209,14 +2213,14 @@
             "cases": [
               {
                 "class": "dev.test_projects_cli",
-                "duration": 0.225,
+                "duration": 0.221,
                 "name": "test_tree_from_the_top_lists_every_project_in_order",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1224,12 +2228,6 @@
           "test": "dev/test_projects_cli.py::test_tree_from_the_top_lists_every_project_in_order"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-43",
           "manual": false,
@@ -1237,14 +2235,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_status",
-                "duration": 4.077,
+                "duration": 3.85,
                 "name": "test_the_root_reuses_each_unchanged_childs_summary",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1252,12 +2250,6 @@
           "test": "dev/test_monorepo_status.py::test_the_root_reuses_each_unchanged_childs_summary"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-49",
           "manual": false,
@@ -1265,14 +2257,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_status",
-                "duration": 4.383,
+                "duration": 3.803,
                 "name": "test_a_child_reading_shared_files_is_built_every_time",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1280,12 +2272,6 @@
           "test": "dev/test_monorepo_status.py::test_a_child_reading_shared_files_is_built_every_time"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-44",
           "manual": false,
@@ -1293,14 +2279,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_status",
-                "duration": 3.111,
+                "duration": 2.98,
                 "name": "test_a_child_commit_rebuilds_that_child_alone",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1308,12 +2294,6 @@
           "test": "dev/test_monorepo_status.py::test_a_child_commit_rebuilds_that_child_alone"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-45",
           "manual": false,
@@ -1321,14 +2301,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_status",
-                "duration": 3.969,
+                "duration": 3.723,
                 "name": "test_an_uncommitted_edit_rebuilds_the_child",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1336,12 +2316,6 @@
           "test": "dev/test_monorepo_status.py::test_an_uncommitted_edit_rebuilds_the_child"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-46",
           "manual": false,
@@ -1349,14 +2323,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_status",
-                "duration": 3.079,
+                "duration": 2.898,
                 "name": "test_a_config_change_rebuilds_the_child",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1364,12 +2338,6 @@
           "test": "dev/test_monorepo_status.py::test_a_config_change_rebuilds_the_child"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-47",
           "manual": false,
@@ -1377,14 +2345,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_status",
-                "duration": 3.257,
+                "duration": 3.084,
                 "name": "test_a_new_tag_of_the_childs_own_rebuilds_it",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1392,12 +2360,6 @@
           "test": "dev/test_monorepo_status.py::test_a_new_tag_of_the_childs_own_rebuilds_it"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-48",
           "manual": false,
@@ -1405,14 +2367,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_status",
-                "duration": 3.511,
+                "duration": 3.352,
                 "name": "test_another_plugin_version_rebuilds_every_child",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1420,12 +2382,6 @@
           "test": "dev/test_monorepo_status.py::test_another_plugin_version_rebuilds_every_child"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-50",
           "manual": false,
@@ -1433,14 +2389,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_status",
-                "duration": 2.579,
+                "duration": 2.456,
                 "name": "test_a_child_is_reached_from_the_root",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
@@ -1448,12 +2404,6 @@
           "test": "dev/test_monorepo_status.py::test_a_child_is_reached_from_the_root"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:03Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-51",
           "manual": false,
@@ -1461,14 +2411,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_status",
-                "duration": 0.233,
+                "duration": 0.217,
                 "name": "test_the_rules_of_one_spec_alone",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
             }
           },
           "result": "pass",
