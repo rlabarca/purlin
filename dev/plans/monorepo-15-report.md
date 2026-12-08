@@ -106,6 +106,12 @@ These predate #15.
 - Dashboard PROOF-328 fetches the commit it needs on a shallow clone, or skips with a reason where
   it cannot.
 - `purlin_output`'s scope names the root's own script folders instead of `scripts/**`.
+- `purlin:init --project <path|name>` sets up a child from a session at the root, the same as
+  running in its folder (scaffold RULE-88, 89). `docs/monorepos.md` "Set it up" walks three
+  cases with real output: a new repository, a repository with code adding Purlin, and a
+  single project splitting, plus adding a component later.
+- A root with no spec of its own and projects below it ends a run on its status and exits 0,
+  where it used to exit 1 on `No specs found` (run_script RULE-147).
 
 ## Known leftovers
 
