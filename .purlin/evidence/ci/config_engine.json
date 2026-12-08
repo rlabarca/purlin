@@ -2,14 +2,14 @@
   "feature": "config_engine",
   "platforms": {
     "windows": {
-      "at": "2026-12-08T11:21:24Z",
-      "commit": "40535fa19e2bf46578adc6a8910303fe1fa2aedc",
+      "at": "2026-12-08T16:23:52Z",
+      "commit": "5b1e5bf4d7b06840846240d22c1a87365730eb36",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
         "code": "4f60fb5a0f52bed3341cacd3b7fdd81178ca9c366f5fc3a511a2e9ff3ba9e3c8",
         "spec": "515a7eefe8a8080f5297b0c5356f56bede265cc768243c555d1dbad046dc7a0b",
-        "tests": "2d54abbc7958ea57d508f2c1a057b0130ae4712bb01c8f43f1e43dbe42f2a67c"
+        "tests": "c8a8c320b4eab7dc5f7a4afbaefc19150bc91dc632e1fda2e0453afc0133dc7c"
       },
       "machine": "runnervmadfh8",
       "proofs": [
@@ -28,7 +28,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "7ebe8bc2ee4c93d0c84c27757e9b37baf3b8533a2370ab3150e070dc82fbb2e3"
+              "sha256": "040a31414f03d0ee036b4049a625acc9a538c59ecf65fd6a30cb73ff444d744c"
             }
           },
           "result": "pass",
@@ -43,14 +43,14 @@
             "cases": [
               {
                 "class": "dev.test_config_engine.TestAtomicWrite",
-                "duration": 0.032,
+                "duration": 0.03,
                 "name": "test_on_windows_a_move_onto_a_file_held_open_leaves_it_whole",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "7ebe8bc2ee4c93d0c84c27757e9b37baf3b8533a2370ab3150e070dc82fbb2e3"
+              "sha256": "040a31414f03d0ee036b4049a625acc9a538c59ecf65fd6a30cb73ff444d744c"
             }
           },
           "result": "pass",

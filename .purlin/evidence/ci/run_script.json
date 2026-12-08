@@ -2,14 +2,14 @@
   "feature": "run_script",
   "platforms": {
     "windows": {
-      "at": "2026-12-08T11:21:24Z",
-      "commit": "40535fa19e2bf46578adc6a8910303fe1fa2aedc",
+      "at": "2026-12-08T16:23:53Z",
+      "commit": "5b1e5bf4d7b06840846240d22c1a87365730eb36",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
-        "code": "5c20ac62e7e9b3422e134435838c413f9e7ebd85e6938b075a373625c9da8103",
-        "spec": "cc8ce15af38c2d82766969c565d6f374b7d1f66db5c3e98805b48588b8deb578",
-        "tests": "c56f9a3de42851334288c8e82b3f9ede731bc1a761f2bd674048153e10402f1d"
+        "code": "be866c5950e662b339c96017aa7a0684eebbdcfe3f3e3e0c3f8b079861142cf1",
+        "spec": "9c8e1f7a3818ecc189307d684ce59de8d1e7a710cff720fdf3cb766a484731b2",
+        "tests": "7468db1e9731c14bd81f35399deb57ad88e68971d10014f239412d761eb8fd95"
       },
       "machine": "runnervmadfh8",
       "proofs": [
@@ -21,14 +21,14 @@
             "cases": [
               {
                 "class": "dev.test_run_script.TestNoTestCommand",
-                "duration": 0.2,
+                "duration": 0.183,
                 "name": "test_a_windows_machine_is_suggested_the_launcher",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "7ebe8bc2ee4c93d0c84c27757e9b37baf3b8533a2370ab3150e070dc82fbb2e3"
+              "sha256": "040a31414f03d0ee036b4049a625acc9a538c59ecf65fd6a30cb73ff444d744c"
             }
           },
           "result": "pass",
@@ -43,14 +43,14 @@
             "cases": [
               {
                 "class": "dev.test_run_script.TestTheConsoleCodecNeverEndsTheRun",
-                "duration": 1.442,
+                "duration": 1.309,
                 "name": "test_a_cp1252_console_gets_the_glyphs_and_no_traceback",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "7ebe8bc2ee4c93d0c84c27757e9b37baf3b8533a2370ab3150e070dc82fbb2e3"
+              "sha256": "040a31414f03d0ee036b4049a625acc9a538c59ecf65fd6a30cb73ff444d744c"
             }
           },
           "result": "pass",

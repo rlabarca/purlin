@@ -2,14 +2,14 @@
   "feature": "package",
   "platforms": {
     "windows": {
-      "at": "2026-12-08T11:21:24Z",
-      "commit": "40535fa19e2bf46578adc6a8910303fe1fa2aedc",
+      "at": "2026-12-08T16:23:53Z",
+      "commit": "5b1e5bf4d7b06840846240d22c1a87365730eb36",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
-        "code": "6f21abb0e1922dba524bd27e2834eb8f2b51ae6b092970f16a11aefbb1d4c5a3",
-        "spec": "0aea26e110d36109d9483a8431150608ea53d3aa76b4de736bb5320227ba1076",
-        "tests": "125d837368b5174617420a44336f1a16f171efdbae7d24d162362ba366c0d270"
+        "code": "f35fb6f75014ae7f889d9cbeea3c01313f1ca842bc9e07c9554764d96e1c718f",
+        "spec": "ad1e408c60ab8d467f337a5ba56128d5b365bec6bc513a2e55d8e45719703b25",
+        "tests": "96c0d6e40941199f98c7d43268e0dbcfc7d7c4b5933d9d650fe38e4eef8813a7"
       },
       "machine": "runnervmadfh8",
       "proofs": [
@@ -21,14 +21,14 @@
             "cases": [
               {
                 "class": "dev.test_export.TestTheBytes",
-                "duration": 11.191,
+                "duration": 10.328,
                 "name": "test_on_windows_two_clones_give_the_same_bytes",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "7ebe8bc2ee4c93d0c84c27757e9b37baf3b8533a2370ab3150e070dc82fbb2e3"
+              "sha256": "040a31414f03d0ee036b4049a625acc9a538c59ecf65fd6a30cb73ff444d744c"
             }
           },
           "result": "pass",

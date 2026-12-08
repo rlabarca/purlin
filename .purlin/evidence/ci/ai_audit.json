@@ -2,8 +2,8 @@
   "feature": "ai_audit",
   "platforms": {
     "windows": {
-      "at": "2026-12-08T11:21:24Z",
-      "commit": "40535fa19e2bf46578adc6a8910303fe1fa2aedc",
+      "at": "2026-12-08T16:23:52Z",
+      "commit": "5b1e5bf4d7b06840846240d22c1a87365730eb36",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
@@ -21,14 +21,14 @@
             "cases": [
               {
                 "class": "dev.test_ai_audit.TestTheCall",
-                "duration": 1.59,
+                "duration": 1.624,
                 "name": "test_the_prompt_goes_on_stdin_and_the_answer_is_read_to_the_end",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "7ebe8bc2ee4c93d0c84c27757e9b37baf3b8533a2370ab3150e070dc82fbb2e3"
+              "sha256": "040a31414f03d0ee036b4049a625acc9a538c59ecf65fd6a30cb73ff444d744c"
             }
           },
           "result": "pass",
