@@ -215,6 +215,11 @@ def _kept(case):
 
 # purlin: projects PROOF-8
 def test_the_sample_lab_reads_as_on_0_10_3():
+    kept = os.path.join(os.path.dirname(DEV),
+                        'dev/fixtures/golden-0.10.3/sample_lab/')
+    assert os.path.realpath(kept) == os.path.realpath(
+        os.path.join(GOLDEN, 'sample_lab'))
+    assert sorted(os.listdir(kept)) == ['payload.json', 'status.txt']
     kept_text, kept_data = _kept('sample_lab')
     # The capture is the sample lab's own: its spec, its 8 rules, all
     # passing, and no `schema_version` in the data.

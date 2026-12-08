@@ -337,6 +337,11 @@ def test_all_projects_shows_a_project_not_met_whole(failing):
     assert 'FAILED tests/test_beta.py::test_two - AssertionError: assert 3 == 2' \
         in block, text
     assert '1 failed, 1 passed' in '\n'.join(block), text
+    # b's output opens on its own first line, the suite it ran.
+    after = lines[lines.index('b: not met, 1 feature run, 0 carried') + 1:]
+    first = [line for line in after if line.strip()][0]
+    assert first.startswith('Running pytest:'), text
+    assert 'tests/test_beta.py' in first, text
     assert text.index('b: not met, 1 feature run, 0 carried') \
         < text.index('--- pytest output (last 60 lines) ---') \
         < text.index('FAILED tests/test_beta.py::test_two') \

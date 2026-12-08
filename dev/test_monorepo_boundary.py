@@ -383,11 +383,13 @@ def test_a_shared_path_no_project_owns_is_read(tmp_path):
     # No warning at all names the spec's scope or `/libs/common/**`.
     lines = [str(line) for line in specs.spec_mistakes(
         child, specs.scan_specs(child))]
-    assert [line for line in lines if 'libs/common' in line] == []
-    assert [line for line in lines if 'reaches' in line] == []
-    assert [line for line in lines if line.startswith('shared:')] == []
-    assert fingerprint.expand_scope(child, ['/libs/common/**']) == (
-        ['../../libs/common/util.py'], [])
+    assert lines == []
+    # The scope as read from the spec reaches the shared file.
+    scope = specs.scan_specs(child)['shared']['scope']
+    assert scope == ['src/alpha.py', '/libs/common/**']
+    files, missing = fingerprint.expand_scope(child, scope)
+    assert sorted(files) == ['../../libs/common/util.py', 'src/alpha.py']
+    assert missing == []
 
 
 # purlin: specs PROOF-47
