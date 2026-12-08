@@ -84,17 +84,20 @@ The version string lives in one file: `VERSION` at the root. Never hand-edit any
 
 1. `bash dev/bump_version.sh <semver>` writes `VERSION` and propagates it everywhere.
 2. Commit `VERSION` and every file the script touched in the same commit.
-3. Run `purlin:test --all --commit` and `python3 dev/windows_run.py`, then `purlin:sign`. The first
-   sign-off writes the signed tag `signed/<version>`.
+3. Sign the dashboard first: `purlin:test --all --commit --project dashboard`, then
+   `purlin:sign --project dashboard`, which writes `signed/dashboard/<version>`. Then run
+   `purlin:test --all --commit` and `python3 dev/windows_run.py` at the root, then `purlin:sign`.
+   The root's first sign-off writes the signed tag `signed/<version>`.
    A full run starts a real Claude Code session for each AI proof of `skill_build` and
    `skill_audit` whose results are not carried, three times each on `claude-opus-5-5`, so it
    needs the `claude` program signed in; `purlin:test --clean` starts them all again.
-4. The owner pushes the tag: `git push origin signed/<version>`.
+4. The owner pushes both tags: `git push origin signed/dashboard/<version> signed/<version>`.
 
 Derived locations, with the script's header comment as the authoritative list:
 `.claude-plugin/plugin.json` (what the plugin loader reports), `.purlin/config.json` (this
-repository's own project stamp) and `docs/running-and-evidence.md` (the tag `signed/<version>` its
-example clones Purlin at).
+repository's own project stamp), `docs/running-and-evidence.md` (the tag `signed/<version>` its
+example clones Purlin at), and the dashboard's `scripts/report/VERSION` and
+`scripts/report/.purlin/config.json`, which follow the root's version.
 Add a row there and `--check` guards it in the same edit. `scripts/mcp/purlin/__init__.py` reads
 `VERSION` at runtime through `_read_version()`, so it carries no literal (`purlin_version` RULE-2),
 and every other doc names the `VERSION` file rather than restating a number.
@@ -104,6 +107,17 @@ pull request touching a version-bearing file, then the `purlin_version` proofs. 
 `VERSION` beside each derived location marked `ok`, `DRIFT`, `FAIL` or `absent`. Run the same
 command locally before committing a bump. `specs/instructions/purlin_version.md` covers every
 location plus the script itself.
+
+## Nested project: the dashboard
+
+The dashboard, `scripts/report/`, is a Purlin project of its own, named `dashboard`, nested in
+this one. Its specs are in `scripts/report/specs/`, its tests in `scripts/report/tests/` and its
+evidence in `scripts/report/.purlin/evidence/`. The root's walks stop at its folder, so the root's
+`dev/test_*.py` never runs its tests. Run them with `purlin:test --project dashboard`, or by hand
+from its folder: `cd scripts/report && python3 -m pytest -q -p no:cacheprovider tests/`. The
+shipped page is `scripts/report/dist/purlin-report.html`, built by `dev/build_report.py`; the page
+at `scripts/report/purlin-report.html` is the dashboard project's own board, and git ignores it.
+A release signs the dashboard before the root, whose sign-off is refused while it is unsigned.
 
 ## Tool folder separation
 
