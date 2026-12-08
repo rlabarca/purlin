@@ -214,24 +214,18 @@
   "feature": "skill_audit",
   "platforms": {
     "macos": {
-      "at": "2026-11-11T17:24:55Z",
-      "commit": "ad5e2a79bbf64cf5911c9a40d87a7c45011029de",
+      "at": "2026-12-08T06:45:04Z",
+      "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
-        "code": "a9d37efb32ffcaf0369c43c2805566e5d83cb83043c0f6e760ea6dcd47babf81",
+        "code": "16d406fab0428b1b3d94236acf8792c1c4874e102ac8edc496188d8a18f5a48c",
         "spec": "91d96e09457591c376282c5db0e8e37ac5c853685343ddcf6b8736efa8466d04",
         "tests": "f913af0eb9a64f79d241a040a33a07a1a3566130ad57a991fcfd9ec2c29a6205"
       },
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
         {
-          "carried": {
-            "at": "2026-11-11T17:24:55Z",
-            "commit": "edf448a7e5bdbe08395193e9102c1854b4bc35d5",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-59",
           "manual": false,
@@ -239,14 +233,14 @@
             "cases": [
               {
                 "class": "dev.test_skill_audit",
-                "duration": 0.002,
+                "duration": 0.001,
                 "name": "test_a_reader_finds_each_command_and_path_named_the_settle_included",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "4278a5e8ef66f5723e0f1a00830b9a463db792d0723b05bd977ed8f3d4b6ebd2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -254,12 +248,6 @@
           "test": "dev/test_skill_audit.py::test_a_reader_finds_each_command_and_path_named_the_settle_included"
         },
         {
-          "carried": {
-            "at": "2026-11-11T17:24:55Z",
-            "commit": "edf448a7e5bdbe08395193e9102c1854b4bc35d5",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-56",
           "manual": false,
@@ -274,7 +262,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "4278a5e8ef66f5723e0f1a00830b9a463db792d0723b05bd977ed8f3d4b6ebd2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -282,12 +270,6 @@
           "test": "dev/test_skill_audit.py::test_a_copy_without_the_criteria_is_reported"
         },
         {
-          "carried": {
-            "at": "2026-11-11T17:24:55Z",
-            "commit": "edf448a7e5bdbe08395193e9102c1854b4bc35d5",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-60",
           "manual": false,
@@ -302,7 +284,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "4278a5e8ef66f5723e0f1a00830b9a463db792d0723b05bd977ed8f3d4b6ebd2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -310,12 +292,6 @@
           "test": "dev/test_skill_audit.py::test_the_skill_and_the_criteria_hold_the_two_lines_a_settle_prints"
         },
         {
-          "carried": {
-            "at": "2026-11-11T17:24:55Z",
-            "commit": "edf448a7e5bdbe08395193e9102c1854b4bc35d5",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-61",
           "manual": false,
@@ -330,7 +306,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "4278a5e8ef66f5723e0f1a00830b9a463db792d0723b05bd977ed8f3d4b6ebd2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -338,12 +314,6 @@
           "test": "dev/test_skill_audit.py::test_the_skill_and_the_criteria_hold_the_refusal_and_the_sound_sentence"
         },
         {
-          "carried": {
-            "at": "2026-11-11T17:24:55Z",
-            "commit": "edf448a7e5bdbe08395193e9102c1854b4bc35d5",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-62",
           "manual": false,
@@ -358,7 +328,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "4278a5e8ef66f5723e0f1a00830b9a463db792d0723b05bd977ed8f3d4b6ebd2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -366,12 +336,6 @@
           "test": "dev/test_skill_audit.py::test_the_skill_and_the_criteria_hold_the_line_for_a_bug_planted_again"
         },
         {
-          "carried": {
-            "at": "2026-11-11T17:24:55Z",
-            "commit": "edf448a7e5bdbe08395193e9102c1854b4bc35d5",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-63",
           "manual": false,
@@ -386,7 +350,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "4278a5e8ef66f5723e0f1a00830b9a463db792d0723b05bd977ed8f3d4b6ebd2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -394,23 +358,11 @@
           "test": "dev/test_skill_audit.py::test_the_skill_says_what_is_planted_for_an_ai_proof"
         },
         {
-          "carried": {
-            "at": "2026-10-07T22:08:28Z",
-            "commit": "defce018bd86a9bae4b7557686517211f851e334",
-            "email": "rich.labarca@gmail.com",
-            "machine": "Richs-MacBook-Pro.local"
-          },
           "env": null,
           "id": "PROOF-64",
           "manual": false,
           "models": [
             {
-              "carried": {
-                "at": "2026-10-07T22:08:28Z",
-                "commit": "defce018bd86a9bae4b7557686517211f851e334",
-                "email": "rich.labarca@gmail.com",
-                "machine": "Richs-MacBook-Pro.local"
-              },
               "graded": false,
               "model": "claude-opus-5-5",
               "of": 3,
@@ -418,57 +370,57 @@
               "runs": [
                 {
                   "made": "helper",
-                  "output": "3445a74395baaf4846eb2a144b238a49ed88aa031dcd029ee985b25f9cbd9d90",
+                  "output": "fab62af11eb0784893f9abcc88840b8d42f4521b47ceba076bba5b48df8fec21",
                   "reported": {
                     "cases": [
                       {
                         "class": "dev.test_skill_audit",
-                        "duration": 53.936,
+                        "duration": 43.184,
                         "name": "test_a_session_runs_the_audit_and_names_the_build_for_a_weak_rule",
                         "outcome": "pass"
                       }
                     ],
                     "report": {
                       "file": ".purlin/runtime/reports/pytest.xml",
-                      "sha256": "9e6681554ff3ab07b7609b6faa0670abb595f3035dd3b15993f5f59dded8d67c"
+                      "sha256": "ed823a59f51afa717b1d4f08e3aa2ef08fecceeffcbd79384627c5aece5ddaf4"
                     }
                   },
                   "result": "pass"
                 },
                 {
                   "made": "helper",
-                  "output": "e0be046cfc46e1e7a00687fac22a98e040cb8b730be997a0aeda1516000a60f1",
+                  "output": "89391068993d39515aeb88aaefd985451b65addf3806b62bf0af4c55712499aa",
                   "reported": {
                     "cases": [
                       {
                         "class": "dev.test_skill_audit",
-                        "duration": 56.71,
+                        "duration": 45.583,
                         "name": "test_a_session_runs_the_audit_and_names_the_build_for_a_weak_rule",
                         "outcome": "pass"
                       }
                     ],
                     "report": {
                       "file": ".purlin/runtime/reports/pytest.xml",
-                      "sha256": "e7100e05d3bd496640ac8e6993cbdf071ea608feaffb782c596f22df2b9c802e"
+                      "sha256": "c4949a24f82a126d24a63710a030e0b1a092ed3b9573c0a9f7897ace83049a71"
                     }
                   },
                   "result": "pass"
                 },
                 {
                   "made": "helper",
-                  "output": "4823ce042777576f746e0615c648447d49cae87029819df0b538902c762aeece",
+                  "output": "ea296fa532c1c7b644a02063e68edf44d1708dc19a75f8f7bb3166b46ab9b3ad",
                   "reported": {
                     "cases": [
                       {
                         "class": "dev.test_skill_audit",
-                        "duration": 68.284,
+                        "duration": 43.832,
                         "name": "test_a_session_runs_the_audit_and_names_the_build_for_a_weak_rule",
                         "outcome": "pass"
                       }
                     ],
                     "report": {
                       "file": ".purlin/runtime/reports/pytest.xml",
-                      "sha256": "5f80e91767000f6d1f53e166d6acf53420da5ca867bbc625ae379ca761e6880e"
+                      "sha256": "47dcee257828c63113f59668724a97aed5367033edc92c625fe286374214290d"
                     }
                   },
                   "result": "pass"

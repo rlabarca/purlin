@@ -266,14 +266,14 @@
   "feature": "purlin_docs",
   "platforms": {
     "macos": {
-      "at": "2026-11-18T13:37:07Z",
-      "commit": "ad5e2a79bbf64cf5911c9a40d87a7c45011029de",
+      "at": "2026-12-08T06:45:04Z",
+      "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
-        "code": "6c95d4feaeffbee8786a9229d6dbc7b1094846b299fee352c98dca760d453627",
-        "spec": "069b8debc29a650ee7ceb0b792e52a7ad6389952742ae30c9836a2d566565eaa",
-        "tests": "0b076fac071111b86bd0c095f6f7325a0a2dab5c1a4c95e7e659ac9145f2a2f3"
+        "code": "d47336b03fae2fdb47669d9f3577ff4c2ffefe79fe4863eac5d925e1dce8660f",
+        "spec": "0099207ea82c58cfe08161020c627f29e802f5a7ec424c17362ab99db871f58e",
+        "tests": "f183cb1b131e11d28947dd3ee355de9137268640f21c5ef36cc3311afcdb1657"
       },
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
@@ -285,14 +285,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_docs",
-                "duration": 0.019,
+                "duration": 0.086,
                 "name": "test_every_relative_link_on_the_docs_pages_names_a_file_and_a_heading",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f5b21a4178960e7c7cab1cbf42954b88df0fb21697fd5365a836cb2f01edc2e2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -314,7 +314,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f5b21a4178960e7c7cab1cbf42954b88df0fb21697fd5365a836cb2f01edc2e2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -336,7 +336,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f5b21a4178960e7c7cab1cbf42954b88df0fb21697fd5365a836cb2f01edc2e2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -358,7 +358,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f5b21a4178960e7c7cab1cbf42954b88df0fb21697fd5365a836cb2f01edc2e2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -380,7 +380,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f5b21a4178960e7c7cab1cbf42954b88df0fb21697fd5365a836cb2f01edc2e2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -402,7 +402,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f5b21a4178960e7c7cab1cbf42954b88df0fb21697fd5365a836cb2f01edc2e2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -424,7 +424,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f5b21a4178960e7c7cab1cbf42954b88df0fb21697fd5365a836cb2f01edc2e2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -446,7 +446,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f5b21a4178960e7c7cab1cbf42954b88df0fb21697fd5365a836cb2f01edc2e2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -468,7 +468,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f5b21a4178960e7c7cab1cbf42954b88df0fb21697fd5365a836cb2f01edc2e2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -483,19 +483,63 @@
             "cases": [
               {
                 "class": "dev.test_purlin_docs",
-                "duration": 0.004,
+                "duration": 0.003,
                 "name": "test_the_audit_pages_count_the_spot_tests_as_the_reference_does",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f5b21a4178960e7c7cab1cbf42954b88df0fb21697fd5365a836cb2f01edc2e2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
           "rule": "RULE-22",
           "test": "dev/test_purlin_docs.py::test_the_audit_pages_count_the_spot_tests_as_the_reference_does"
+        },
+        {
+          "env": null,
+          "id": "PROOF-31",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_purlin_docs",
+                "duration": 0.0,
+                "name": "test_the_guide_to_several_projects_is_linked_and_links_the_reference",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-23",
+          "test": "dev/test_purlin_docs.py::test_the_guide_to_several_projects_is_linked_and_links_the_reference"
+        },
+        {
+          "env": null,
+          "id": "PROOF-32",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_purlin_docs",
+                "duration": 0.594,
+                "name": "test_each_troubleshooting_message_is_one_the_code_prints",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-23",
+          "test": "dev/test_purlin_docs.py::test_each_troubleshooting_message_is_one_the_code_prints"
         }
       ],
       "rules": {
@@ -507,7 +551,8 @@
         "RULE-19": "passed",
         "RULE-20": "passed",
         "RULE-21": "passed",
-        "RULE-22": "passed"
+        "RULE-22": "passed",
+        "RULE-23": "passed"
       },
       "runner": "rich"
     }

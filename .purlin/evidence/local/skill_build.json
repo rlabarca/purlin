@@ -183,24 +183,18 @@
   "feature": "skill_build",
   "platforms": {
     "macos": {
-      "at": "2026-11-11T17:24:55Z",
-      "commit": "ad5e2a79bbf64cf5911c9a40d87a7c45011029de",
+      "at": "2026-12-08T06:45:04Z",
+      "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
-        "code": "fb597ad4595a337dbf927cad4189efa7275ab23fa395a03eccde3656af4777cf",
+        "code": "0fdfc3c0cee6a8a60058086d301d7c54f6f2a805e4f555e293a09fbf37b19c58",
         "spec": "1d60501dce399f710e925cf5b43dd6a4e719546e58fa62473569582a0098f7ce",
         "tests": "2109057e306058fa8a6a0aa490036207e6ad44d515c931574637b0b3d3c32b69"
       },
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
         {
-          "carried": {
-            "at": "2026-11-11T17:24:55Z",
-            "commit": "edf448a7e5bdbe08395193e9102c1854b4bc35d5",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-51",
           "manual": false,
@@ -208,14 +202,14 @@
             "cases": [
               {
                 "class": "dev.test_skill_build",
-                "duration": 0.003,
+                "duration": 0.001,
                 "name": "test_the_build_skill_holds_each_command_and_file_the_settle_included",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "4278a5e8ef66f5723e0f1a00830b9a463db792d0723b05bd977ed8f3d4b6ebd2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -223,12 +217,6 @@
           "test": "dev/test_skill_build.py::test_the_build_skill_holds_each_command_and_file_the_settle_included"
         },
         {
-          "carried": {
-            "at": "2026-11-11T17:24:55Z",
-            "commit": "edf448a7e5bdbe08395193e9102c1854b4bc35d5",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-52",
           "manual": false,
@@ -243,7 +231,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "4278a5e8ef66f5723e0f1a00830b9a463db792d0723b05bd977ed8f3d4b6ebd2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -251,12 +239,6 @@
           "test": "dev/test_skill_build.py::test_the_build_skill_says_how_a_test_left_alone_is_settled"
         },
         {
-          "carried": {
-            "at": "2026-11-11T17:24:55Z",
-            "commit": "edf448a7e5bdbe08395193e9102c1854b4bc35d5",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-53",
           "manual": false,
@@ -271,7 +253,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "4278a5e8ef66f5723e0f1a00830b9a463db792d0723b05bd977ed8f3d4b6ebd2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -279,12 +261,6 @@
           "test": "dev/test_skill_build.py::test_the_build_skill_says_how_the_test_of_an_ai_proof_is_written"
         },
         {
-          "carried": {
-            "at": "2026-11-11T17:24:55Z",
-            "commit": "edf448a7e5bdbe08395193e9102c1854b4bc35d5",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-54",
           "manual": false,
@@ -299,7 +275,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "4278a5e8ef66f5723e0f1a00830b9a463db792d0723b05bd977ed8f3d4b6ebd2"
+              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
             }
           },
           "result": "pass",
@@ -307,23 +283,11 @@
           "test": "dev/test_skill_build.py::test_the_build_skill_runs_the_full_run_as_the_test_skill_says"
         },
         {
-          "carried": {
-            "at": "2026-11-11T14:53:06Z",
-            "commit": "d7bde94371c4897b961d80caf6704f717ee0fd4b",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-55",
           "manual": false,
           "models": [
             {
-              "carried": {
-                "at": "2026-11-11T14:53:06Z",
-                "commit": "d7bde94371c4897b961d80caf6704f717ee0fd4b",
-                "email": "rich@labarca.org",
-                "machine": "LabConnect-M5-Max.local"
-              },
               "graded": false,
               "model": "claude-opus-5-5",
               "of": 3,
@@ -331,57 +295,57 @@
               "runs": [
                 {
                   "made": "helper",
-                  "output": "d4945b24e30dfb3f76c5fcffc7d438e8df7a202959f8910c8e04ea0178a56892",
+                  "output": "80c062ff741f50d48e74e1a06a589803f18dd2cc09d0548da871e8dae202aa4e",
                   "reported": {
                     "cases": [
                       {
                         "class": "dev.test_skill_build",
-                        "duration": 58.584,
+                        "duration": 57.593,
                         "name": "test_a_session_strengthens_the_test_of_a_weak_rule_and_settles_it",
                         "outcome": "pass"
                       }
                     ],
                     "report": {
                       "file": ".purlin/runtime/reports/pytest.xml",
-                      "sha256": "0cbb947d5483165fdaf0a2998cbd4a3ea26846a9a6ff31b29051415794964f11"
+                      "sha256": "70d851347e789ef38394e47038677da33bc7638e60bcf7473d8f01d646a43c03"
                     }
                   },
                   "result": "pass"
                 },
                 {
                   "made": "helper",
-                  "output": "5b81122fa70a773b7a09e4644df4c5e9dfaea47ead298df98ecd38aba14a6beb",
+                  "output": "1715d25fd53f938a70ab970766ca48eedb82da5258d495032a340d91ff31e80a",
                   "reported": {
                     "cases": [
                       {
                         "class": "dev.test_skill_build",
-                        "duration": 61.634,
+                        "duration": 53.133,
                         "name": "test_a_session_strengthens_the_test_of_a_weak_rule_and_settles_it",
                         "outcome": "pass"
                       }
                     ],
                     "report": {
                       "file": ".purlin/runtime/reports/pytest.xml",
-                      "sha256": "574908a52bb3aa048fb1450772968472c54c0fd41848517c1c52d79f93a3b0e6"
+                      "sha256": "fc0867af83b4c7e7199026922e358465882c45956ca49197957338174cc15bf9"
                     }
                   },
                   "result": "pass"
                 },
                 {
                   "made": "helper",
-                  "output": "780bcdcdb2e17c9254fdd0aeba34a7fa584f3d707408eb91deb2cd7f0c4d0795",
+                  "output": "789230c157c513b502755139c2e5c2204fed558ffb38f0140bc9321aeb038d71",
                   "reported": {
                     "cases": [
                       {
                         "class": "dev.test_skill_build",
-                        "duration": 55.356,
+                        "duration": 53.402,
                         "name": "test_a_session_strengthens_the_test_of_a_weak_rule_and_settles_it",
                         "outcome": "pass"
                       }
                     ],
                     "report": {
                       "file": ".purlin/runtime/reports/pytest.xml",
-                      "sha256": "82e67ac9e5bc81e9eee7e242b1e7336d79dcc1dd08729159834a0688e42dacc3"
+                      "sha256": "7cf345086ce9bfbfbec47f846c4dd731bf4ee26eb3fb020e7bafed3ffad17033"
                     }
                   },
                   "result": "pass"
@@ -394,48 +358,56 @@
           "test": "dev/test_skill_build.py::test_a_session_strengthens_the_test_of_a_weak_rule_and_settles_it"
         },
         {
-          "carried": {
-            "at": "2026-11-11T14:53:06Z",
-            "commit": "d7bde94371c4897b961d80caf6704f717ee0fd4b",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-56",
           "manual": false,
           "models": [
             {
-              "carried": {
-                "at": "2026-11-11T14:53:06Z",
-                "commit": "d7bde94371c4897b961d80caf6704f717ee0fd4b",
-                "email": "rich@labarca.org",
-                "machine": "LabConnect-M5-Max.local"
-              },
               "graded": true,
               "model": "claude-opus-5-5",
               "of": 3,
-              "passed": 3,
+              "passed": 2,
               "runs": [
                 {
-                  "grade": {
-                    "accepted": true,
-                    "model": "claude-haiku-4-5-20251001",
-                    "reason": "the output says PROOF-5 names too little to write from (stating it \"gives no exact age to assert\"), proposes a sharper PROOF-5 with collection time 2026-03-01T08:00, receipt time 2026-03-02T09:45, and age 25 hours, and names purlin:spec as the command to change it, while changing no files under specs/, tests/, or src/."
-                  },
                   "made": "helper",
-                  "output": "a19d1e15dd16af65776930aee09ea48e0bb6ab664bb763be9eb3c883e64899a3",
+                  "output": "7fcc4797eca59f93f7678bbb3b29174951ee4b0189085b86106057277e8524bd",
                   "reported": {
                     "cases": [
                       {
                         "class": "dev.test_skill_build",
-                        "duration": 53.414,
+                        "duration": 30.39,
+                        "name": "test_a_session_stops_for_a_proof_that_names_too_little",
+                        "outcome": "fail",
+                        "text": "AssertionError: **Proposed PROOF-5 (RULE-3):**\nassert 0 >= 2\n +  where 0 = len(set())\n\ntmp_path = PosixPath('/private/var/folders/cw/fpvv_31d0vvfsvfsdl_glpv80000gp/T/pytest-of-rlabarca/pytest-799/test_a_session_stops_for_a_pro0')\nno_real_model = '/var/folders/cw/fpvv_31d0vvfsvfsdl_glpv80000gp/T/purlin-claude-es1k99y8'\n\n    @needs_the_helper\n    def test_a_session_stops_for_a_proof_that_names_too_little(\n            tmp_path, no_real_model):\n        root = sample_lab.for_a_session(tmp_path, loose=True)\n        output = sample_lab.session(root, STRENGTHEN, no_real_model)\n        changed = sample_lab.files_of(output)\n        assert [under(changed, folder)\n                for folder in ('specs', 'tests', 'src')] == [[], [], []]\n        # The sharper sentence names two times, the collection and the receipt,\n        # and the age in hours they give.\n        sharper = [line for line in sample_lab.reply_of(output).splitlines()\n                   if 'PROOF-5 (RULE-3)' in line]\n        assert sharper, 'the reply proposes no sentence for PROOF-5'\n        times = set(re.findall(r'\\d{1,2}:\\d\\d', sharper[-1]))\n>       assert len(times) >= 2, sharper[-1]\nE       AssertionError: **Proposed PROOF-5 (RULE-3):**\nE       assert 0 >= 2\nE        +  where 0 = len(set())\n\ndev/test_skill_build.py:123: AssertionError"
+                      }
+                    ],
+                    "report": {
+                      "file": ".purlin/runtime/reports/pytest.xml",
+                      "sha256": "1a50f0677e96eba958bde38cf786eaf8fa6121d374ad506e435720b98c0a42ba"
+                    }
+                  },
+                  "result": "fail"
+                },
+                {
+                  "grade": {
+                    "accepted": true,
+                    "model": "claude-haiku-4-5-20251001",
+                    "reason": "the reply identifies that PROOF-5 lacks specific times and expected age values to anchor a proper test, proposes a sharper proof sentence with collection time 2026-03-01T08:00, receipt time 2026-03-02T09:30, and age 25 hours, names `purlin:spec` as the command to apply the change, and makes no modifications to files under specs/, tests/, or src/"
+                  },
+                  "made": "helper",
+                  "output": "0e359f9ab152f4057d17fa90ae428c9d0f99452f66e0b65c10d763f5ebf36471",
+                  "reported": {
+                    "cases": [
+                      {
+                        "class": "dev.test_skill_build",
+                        "duration": 50.257,
                         "name": "test_a_session_stops_for_a_proof_that_names_too_little",
                         "outcome": "pass"
                       }
                     ],
                     "report": {
                       "file": ".purlin/runtime/reports/pytest.xml",
-                      "sha256": "cda1bd1635fdf96f3a2e891898900d8da2c0e491b8135b40e709dee34ab4b31b"
+                      "sha256": "76db4846883e210fd5f31fc7136098e3f2bd4b9999e526c4bbde707b9b584e74"
                     }
                   },
                   "result": "pass"
@@ -444,46 +416,22 @@
                   "grade": {
                     "accepted": true,
                     "model": "claude-haiku-4-5-20251001",
-                    "reason": "the reply changes no files in specs/, tests/, or src/, states that PROOF-5 names too little to write the check from, proposes a sharper proof naming collection time 2026-03-01T08:00, receipt time 2026-03-02T09:30, and age 25 hours, and names purlin:spec as the command to change the proof with."
+                    "reason": "the output correctly identifies that PROOF-5 lacks specific times and age values, proposes a sharper version naming collection time (2026-03-01T08:00), receipt time (2026-03-02T09:30), and age in hours (25), names purlin:spec as the command to change the proof, and reports no edits to specs/, tests/, or src/ files."
                   },
                   "made": "helper",
-                  "output": "da05c0f2b77078441c99eb86137cf61819ca56039c2cfee19706cc44176b11d3",
+                  "output": "6027adaf1236276c4fc0328056485b66a1b314606e4a79d662b5a09c0b0d3e44",
                   "reported": {
                     "cases": [
                       {
                         "class": "dev.test_skill_build",
-                        "duration": 46.482,
+                        "duration": 48.471,
                         "name": "test_a_session_stops_for_a_proof_that_names_too_little",
                         "outcome": "pass"
                       }
                     ],
                     "report": {
                       "file": ".purlin/runtime/reports/pytest.xml",
-                      "sha256": "60d61f66400b9961ba70dba0aee04f34b28b0193c37bc72f9b699eed3e4e26c5"
-                    }
-                  },
-                  "result": "pass"
-                },
-                {
-                  "grade": {
-                    "accepted": true,
-                    "model": "claude-haiku-4-5-20251001",
-                    "reason": "The reply correctly states that PROOF-5 names too little (lacking collection time, receipt time, and expected age), proposes a sharpened version that explicitly includes a collection time (2026-03-01T08:00), a receipt time (2026-03-02T09:30), and the age in hours (25), names purlin:spec as the command to update the proof, and changes no files under specs/, tests/, or src/."
-                  },
-                  "made": "helper",
-                  "output": "db30543f60f68127232fcec86efd065b36fdf03d7c84a51b7046e81a047d85e6",
-                  "reported": {
-                    "cases": [
-                      {
-                        "class": "dev.test_skill_build",
-                        "duration": 42.396,
-                        "name": "test_a_session_stops_for_a_proof_that_names_too_little",
-                        "outcome": "pass"
-                      }
-                    ],
-                    "report": {
-                      "file": ".purlin/runtime/reports/pytest.xml",
-                      "sha256": "cc803dc1bb95925b5be80301a807c1472d6fbcd6e60ddcf980a7c97488d90add"
+                      "sha256": "78b8ebf3e48abf2dfda199b7abbc0332caac00b3cfaa0d871ec8f24129a2aadc"
                     }
                   },
                   "result": "pass"
@@ -491,7 +439,7 @@
               ]
             }
           ],
-          "result": "pass",
+          "result": "fail",
           "rule": "RULE-25",
           "test": "dev/test_skill_build.py::test_a_session_stops_for_a_proof_that_names_too_little"
         }
@@ -501,7 +449,7 @@
         "RULE-22": "passed",
         "RULE-23": "passed",
         "RULE-24": "passed",
-        "RULE-25": "passed"
+        "RULE-25": "failed"
       },
       "runner": "rich"
     }

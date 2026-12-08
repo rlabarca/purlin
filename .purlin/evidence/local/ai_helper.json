@@ -1795,7 +1795,7 @@
   "platforms": {
     "macos": {
       "at": "2026-11-11T17:24:53Z",
-      "commit": "ad5e2a79bbf64cf5911c9a40d87a7c45011029de",
+      "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
