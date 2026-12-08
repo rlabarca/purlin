@@ -53,7 +53,7 @@ descendants by file name alone, `*/specs/**/<name>.md` through `git ls-files`, a
 spec to route:
 
 - found in this project, or in none: the command runs here, as for any name;
-- found in one project below: the command runs there and says `login is in the project components/a.`;
+- found in one project below: the command runs there and says `alpha is in the project components/a.`;
 - found in more than one below: the command is refused, naming each, as "Messages" below gives.
 
 `<name>:<spec>` names a spec of one project outright, such as `vision:login`; the child's path
@@ -89,8 +89,9 @@ two spaces for each level down.
 
 ## A project's name
 
-`purlin:init` in a child writes `"name": "<folder name>"` into its `.purlin/config.json`. You
-may edit it: a name holds letters, digits, `.`, `_` and `-`, opening on a letter or a digit,
+A child's name is the `name` of its `.purlin/config.json`. `purlin:init --split` writes the
+folder's own name there, or `--name <name>`; `purlin:init` run in a child's folder writes none,
+so add one by hand. A name holds letters, digits, `.`, `_` and `-`, opening on a letter or a digit,
 and one that does not is warned of and not used. Where a child carries no `name`, Purlin reads the name its own manifest gives
 (`package.json`, `pyproject.toml`, `Cargo.toml` or a `*.csproj`), and then its path from the git
 top folder. It never reads the `origin` remote, which every child shares.
@@ -138,7 +139,8 @@ A root feature's fingerprint leaves out every descendant's folder.
 **A root anchor covers the whole tree**, children included, and the root's own tests prove it.
 Its evidence holds one part per direct child's folder and one for the root's own files
 (`references/formats/evidence_format.md`, "The fingerprint"). A commit in a child puts only that
-child's part out of date, and the rule's cell reads `out of date in <name>`.
+child's part out of date, and the rule's reason in `purlin:status --spec <anchor>` reads
+`out of date in <name>`.
 
 - A clean part records the folder's git trees at `HEAD`, Purlin's records left out at any
   depth, as `tree:<sha256>`, read with one `git ls-tree`. A part with uncommitted changes is
@@ -196,7 +198,8 @@ and a table above its anchors and specs, one row per direct child:
 - A child with children of its own appends `· <k> projects, <j> not met` to its row.
 - A child whose `.purlin/config.json` `version` differs from the plugin's shows
   `→ purlin:init --update --project <name>` in its row.
-- Rows with work left come first. With more than 5 children, those met and signed at their code
+- Rows not both met and signed at their code come first, then the rest, each group by name.
+  With more than 5 children, those met and signed at their code
   fold into one line, `<n> more projects: met and signed. purlin:status --projects lists them.`
   The dashboard shows every row.
 - A parent with no specs of its own gets the full status and dashboard, its table alone.
@@ -204,7 +207,7 @@ and a table above its anchors and specs, one row per direct child:
 
 **The dashboard.** A parent's page has a `Projects` section between the notices and the
 anchors. Each row links to the child's own `purlin-report.html`; a child with no page yet reads
-`no dashboard yet: run purlin:status --project <path>`. The parent's refresh writes each child's
+`no dashboard yet: run purlin:status --project <name>`. The parent's refresh writes each child's
 page first. A child's page names `Part of <parent>` in its top bar, linking to the parent's page,
 and shows the `Anchors from <parent>` table.
 
@@ -240,8 +243,13 @@ The output is one line per project below, `not met` where its status does not re
 then this project's own full output last:
 
 ```
-dashboard: met, 4 features run, 26 carried
+sub: met, 0 features run, 1 carried
+a: not met, 1 feature run, 0 carried
+b: not met, 1 feature run, 0 carried
 ```
+
+A project's own output names its commands as run in that project, `Run purlin:build alpha.`,
+without `--project`.
 
 Each project's full output is added to its `.purlin/runtime/run.log`. The exit code is the
 highest of the runs'. Under `--all` a project below proves no part of an anchor it inherits:
@@ -277,18 +285,20 @@ Each project signs at its own pace. A parent's sign-off is strict:
 - It is refused while a direct child is not signed at its code, never signed or changed by a
   commit since:
   `No sign-off: the project at <path> is not signed at this code. Run purlin:sign --project <name>.`
-- `purlin:sign` at the parent offers to sign each such child first, deepest first, asking
+- `purlin:sign` at the parent offers to sign each such child first, each after the projects below it, asking
   `Sign <path> first? yes / no`. Each child gets its own walk, signed commit and tag, then the
   parent's walk runs. Any answer but yes ends on the refusal above.
-- `--show` prints each such child's walk under `Sign <path> first? yes / no`, deepest first,
-  then the parent's, and one `Answer each stop` line at the end.
+- `--show` prints each such child's walk under `Sign <path> first? yes / no`, in the same
+  order, then the parent's, and ends on `Answer each stop, then run purlin:sign --answers <file>.`
 - `--answers <file>` reads each child's answers under `projects`, keyed by its name, as
   `{"projects": {"sub": {"answer": "yes", "audit": "go on", "stops": {...}}}}`, beside the
   parent's own `audit`, `stops` and `sign`. A child's `sign` is the file's own where it names
   none. Every answer is read before anything is signed.
 - The rule is the same at every depth: a child with children of its own signs after them.
 - `purlin:sign --check <folder>` checks every package of the project at that folder and of each
-  project below it, one line each, `<path>: The package matches its fingerprint.`
+  project below it: `<package path>: The package matches its fingerprint.` for each, the path
+  from the folder checked, such as `components/a/.purlin/evidence/package/1.4.0.json`, then its
+  `Reports beside the package` line.
 - `purlin:sign --project <name>` runs in the child of that name, or the folder named.
 
 ## Splitting a project
@@ -346,8 +356,9 @@ It refuses, exits 1 and changes nothing for:
   under `<folder>/tests/`, or a tracked `<folder>/purlin-report.html`, which the child's
   dashboard would overwrite.
 
-`purlin:init` in a folder below a project sets a child up and says
-`Nested project under <parent>. Its status lists this project from its next run.`
+`purlin:init` in a folder below a project sets a child up as it sets up any project; the
+parent's status lists it from its next run. It writes no `name`: add one, as "A project's name"
+says.
 
 ## Sparse checkouts
 

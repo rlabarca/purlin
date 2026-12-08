@@ -1,5 +1,88 @@
 # Release Notes
 
+## v0.10.4
+
+One repository can hold several Purlin projects, each with its own specs, tests, evidence and
+sign-off, under a root that holds the rules for all of them. Closes
+[#15](https://github.com/rlabarca/purlin/issues/15).
+
+### Nested projects
+
+- **A project is a folder holding `.purlin/config.json`.** One repository may hold several, at
+  any depth. The nearest project folder above another is its parent. There is no list of
+  projects to keep: a folder becomes a child when it is set up, and its parent lists it from its
+  next run. Each file belongs to the nearest project above it, and siblings never read each
+  other. A repository with one `.purlin/` folder reads exactly as before.
+- **A new guide, [Several projects in one repository](docs/monorepos.md)**, with real output for
+  each step, and a new reference, `references/projects.md`, which holds every rule.
+- **The root shows its children.** Its status adds `Projects: 2 · 1 met · 1 signed` and a table,
+  one row per direct child: its `Tests`, its `Sign-off`, its rules passing and its next step.
+  More than 5 children fold those met and signed into one line. A child's status reads
+  `Part of: <parent>`. The dashboard has a `Projects` section that links each child's own page.
+- **A root anchor covers every project**, proven in one part per child. A commit in one child
+  puts only that part out of date. A child shows the anchors it inherits under
+  `Anchors from the root`, read-only, and they never block it.
+- **Each project signs at its own pace.** A child's tag is `signed/<name>/<version>` and its
+  commit subjects open `<name>: `. The root is refused a sign-off while a child is not signed at
+  its code, and `purlin:sign` at the root offers to sign each such child first.
+- **A child's name** is the `name` in its `.purlin/config.json`, else its manifest's name, else
+  its path from the git top folder.
+
+### Commands added
+
+- `--project <name|path>` runs `purlin:status`, `purlin:test`, `purlin:audit`, `purlin:drift`,
+  `purlin:sign` and `purlin:init --update` in the project of that name or path. `<name>:<spec>`
+  names a spec of one project, and a spec name the root does not have is looked up below it.
+- `--all-projects` runs `purlin:test`, `purlin:audit` and `purlin:init --update` in each project
+  below, deepest first, then here, with one line per project and its own commits.
+  `scripts/run/purlin_run.py --ci --commit --all-projects` does the same on another system.
+- `purlin:status --projects` lists every child row, none folded. `purlin:status --rules <spec>`
+  prints a spec's rule lines alone, for an agent to read an inherited anchor before it builds.
+- `purlin:init --split <folder>` makes a folder of a project into a child: a dry run first, then
+  one commit with `--apply` that moves the specs scoped inside it and writes its setup.
+  `--include <spec>` moves a spec scoped across the edge, `--move-tests <glob>` moves tests from
+  outside, and `--name <name>` names the child.
+- A `tests` entry takes `cwd`, the folder its command runs in, and `{project}`, the child's path,
+  for a workspace that runs every test from the top folder.
+- A scope entry opening with `/`, such as `/libs/common/**`, names shared code from the git top
+  folder.
+
+### Formats
+
+Each format a consumer reads changed, except the anchor's:
+
+| File | Format-Version | What changed |
+|---|---|---|
+| `spec_format.md` | 25 to 26 | `/` scope entries; an entry reaching into another project is warned of |
+| `marker_format.md` | 6 to 7 | the walk stops at a child's folder; `cwd` and `{project}` in a `tests` entry; a marker naming a parent's anchor |
+| `evidence_format.md` | 19 to 20 | a root anchor's section holds one part per child |
+| `signature_format.md` | 18 to 19 | a child's tag and subject |
+| `package_format.md` | 19 to 20 | `projects[]`, each direct child's signed state |
+
+The dashboard's payload is at schema 21, adding `projects`, `parent` and `inherited`.
+
+### Fixed
+
+- **A project in a subfolder of a repository misread itself.** Git names paths from its top
+  folder, so a project below it misread its own evidence, its uncommitted changes and what made
+  its sign-off stale. Every git read now runs from the project folder, and the same project
+  reads, runs, signs and drifts the same in a subfolder as at the top.
+- **A sign-off in a child named another project's commit.** `Signing <version> at <sha>` stepped
+  back to a sibling's or the root's commit; it now steps back over the project's own folder.
+- **`purlin:init --update` would have dropped a child's `name`**, reading it as a 0.9.5 setting.
+
+### Purlin's own repository
+
+- **The dashboard is a nested project**, `dashboard` at `scripts/report/`, with its own specs,
+  tests, evidence and tag `signed/dashboard/<version>`. A release signs it first, then the root.
+- **The shipped page moved to `scripts/report/dist/purlin-report.html`**, so the dashboard
+  project's own board never overwrites it. `purlin:init` copies it from there.
+
+### Upgrading from 0.10.3
+
+Nothing to do for a single project. To split one, run `purlin:init --split <folder>` and read
+its dry run first.
+
 ## v0.10.3
 
 A guide to spending less on models, with two measured trials, and the evidence names the model

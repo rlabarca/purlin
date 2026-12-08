@@ -1,6 +1,6 @@
 """Capture the board screenshots the docs embed.
 
-Two images, from the same fixture payloads the dashboard's
+Three images, from the same fixture payloads the dashboard's
 `scripts/report/tests/test_purlin_report.py` renders
 (`scripts/report/tests/fixtures/`) rather than from whatever this checkout
 happens to hold: a screenshot taken from live data is out of date the moment
@@ -15,6 +15,10 @@ the data moves, and shows one project's names to every reader.
     dashboard-rule.png    one rule the audit found weak: its cells, what the
                           audit found, the planted bug its test missed and
                           its proofs
+    dashboard-projects.png
+                          the root board of a repository holding nested
+                          projects: its `Projects` section, one row per
+                          child with its cells and its next step
 
 Each is the dark theme at 1440 wide, captured at 2x so the type stays crisp.
 Uses scripts/report/tests/browser_launch.py, so it drives an installed Google
@@ -50,12 +54,15 @@ SHOTS = (
     # the findings, the explanation and the planted bug its test missed.
     ('dashboard-rule.png', 'regulated',
      ('[data-act="feature"][data-feature="login"]', '.rule[data-rule="RULE-3"]')),
+    # The root of a repository holding three projects: the `Projects`
+    # section between the notices and the anchors.
+    ('dashboard-projects.png', 'monorepo_root', ()),
 )
 
 
 def stage(root, fixture):
     """A directory holding the page with one fixture payload written into it."""
-    sys.path.insert(0, os.path.join(os.path.dirname(PAGE), '..', 'mcp'))
+    sys.path.insert(0, os.path.join(PROJECT_ROOT, 'scripts', 'mcp'))
     from purlin import payload as payload_module
     with open(os.path.join(FIXTURES, fixture + '.json'),
               encoding='utf-8') as handle:

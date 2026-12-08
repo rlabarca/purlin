@@ -19,7 +19,8 @@ is the authority for its half. They bind the dashboard, the CLI output, the docs
   `theme-light.css`, never a raw palette value. Both themes ship.
 - **Copy voice** follows `references/writing_style.md`: plain and declarative, second person for
   the reader, third person for the system, exact numbers, limits stated, no superlatives.
-- Docs diagrams are plain mermaid. The two screenshots, the board and one rule, are taken by
+- Docs diagrams are plain mermaid. The three screenshots, the board, one rule and a root's
+  `Projects` section, are taken by
   `dev/capture_doc_screenshots.py` from the rebuilt dashboard and the fixtures; the logo is
   `design/assets/logo.svg`.
 

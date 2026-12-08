@@ -87,7 +87,8 @@ No run writes a sign-off, so an evidence commit never carries one.
 `sign(<version>): <signer email>` is signed, always: one commit per sign-off, made by
 `purlin:sign` with your git identity. The first sign-off of a version carries the evidence
 package, the outputs kept with it and the sign-off; a later one adds its own file and nothing
-else. The first also writes the signed tag `signed/<version>` on its commit.
+else. The first also writes the signed tag `signed/<version>` on its commit, `signed/<name>/<version>`
+in a child project.
 `references/evidence_and_signoff.md` says when a sign-off counts ("When a sign-off counts") and
 gives the tag's message and meaning ("What `signed/<version>` means").
 

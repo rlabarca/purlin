@@ -104,7 +104,12 @@ noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, 4 commits since: 
 In a repository with several projects, the root's page has a `Projects` section between the
 notices and the anchors. Each row is one child: its path, its `Tests` and `Sign-off`, how many
 of its rules pass and its next step. Press a row to open that child's own page, whose top bar
-reads `Part of <parent>` and links back.
+reads `Part of <parent>` and links back. A child with no page yet reads
+`no dashboard yet: run purlin:status --project <path>`, and a child set up by another version of
+Purlin shows `→ purlin:init --update --project <name>`.
+
+![The root board of a repository holding three projects: the Projects section lists billing, search and auth, each with its path, its Tests and Sign-off badges, its rules passing and its next step, above the Anchors and Specs sections](images/dashboard-projects.png)
+
 [monorepos.md](monorepos.md#reading-the-root) has the whole picture.
 
 ## It reads on any screen, in both themes

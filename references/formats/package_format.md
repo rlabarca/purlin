@@ -23,7 +23,8 @@ for a reviewer who cannot open the repository. It holds, in this order:
 
 `purlin:sign` builds it, and nothing else writes it. The first sign-off of a
 version commits it, in the same signed commit as that sign-off, and writes
-the tag `signed/<version>` on that commit. A later sign-off of the version
+the tag `signed/<version>` on that commit, `signed/<name>/<version>` in a
+child project. A later sign-off of the version
 leaves the package as committed and adds its own file beside it. The file is
 tracked like the rest of `.purlin/evidence/`.
 
