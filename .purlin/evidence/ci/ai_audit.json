@@ -3,7 +3,7 @@
   "platforms": {
     "windows": {
       "at": "2026-12-08T07:39:48Z",
-      "commit": "af52ca23837b61c2ffac3a2c0a00dd870032eea7",
+      "commit": "147cbcdf12aad8322ddbb5f73960a8c36bb1ada5",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
@@ -14,6 +14,12 @@
       "machine": "runnervmadfh8",
       "proofs": [
         {
+          "carried": {
+            "at": "2026-12-08T07:39:48Z",
+            "commit": "af52ca23837b61c2ffac3a2c0a00dd870032eea7",
+            "email": "41898282+github-actions[bot]@users.noreply.github.com",
+            "machine": "runnervmadfh8"
+          },
           "env": "windows",
           "id": "PROOF-82",
           "manual": false,
