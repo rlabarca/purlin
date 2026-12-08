@@ -10,8 +10,8 @@
 >   project below it reads exactly as it did on Purlin 0.10.3.
 > Scope: scripts/mcp/purlin/projects.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/signatures.py, scripts/mcp/purlin/drift.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/status.py, scripts/run/purlin_run.py, scripts/run/evidence.py, scripts/review/sign.py, scripts/review/planted_bug.py, scripts/export/package.py, scripts/spec/renumber.py, scripts/init/update.py, scripts/init/scaffold.py, scripts/mcp/purlin/markers.py, scripts/mcp/purlin/frameworks.py, scripts/mcp/purlin/project.py, scripts/mcp/purlin/specs.py, scripts/review/plain_checks.py, scripts/run/purlin_status.py
 > Stack: python/stdlib (subprocess, json), git plumbing (rev-parse --show-prefix, <rev>:./<path>, --relative, -- .)
-> Highest-Rule: 20
-> Highest-Proof: 38
+> Highest-Rule: 22
+> Highest-Proof: 42
 
 ## Rules
 
@@ -35,6 +35,8 @@
 - RULE-18: Two or more descendants carrying one name are warned of at their project, the warning naming each path and ending on changing `name` in one settings file, and a `name` that is not a name is not used as the project's label
 - RULE-19: A spec name a project does not have is looked up among its descendants by file name alone: held by one, it names that project and says `<spec> is in the project <path>.`; held by two or more, it is refused naming each and the qualified form for each; `<name>:<spec>` and `<path>:<spec>` name the project outright
 - RULE-20: A folder holding no `.purlin/config.json` with projects below it answers `No Purlin project here. <n> projects below: <paths>. Run purlin:init here to see them together.`, from the status script and from every tool, and nothing is read or written; a folder with no project below it answers as before
+- RULE-21: `projects.py --owner <path>` prints one line, the path from the git top folder of the project that owns the path, `.` for the top folder itself, a tab and that project's label, and exits 0; a path no project owns prints `<path>: no Purlin project holds it.` and exits 1
+- RULE-22: `projects.py --tree` prints one line per project from the project of the working folder, or of `--project-root`, down: that project first, then each project below it, a child after its parent and children by path, each line its label, a tab and its path from the git top folder, indented two spaces for each level below the first
 
 ## Proof
 
@@ -76,3 +78,7 @@
 - PROOF-36 (RULE-19): With `beta` in both, `a:beta` and `components/a:beta` name `components/a` at the root, `sub:gamma` names `components/b/sub` at `components/b`, and `nowhere:beta` is refused with `nowhere: no project below this one has that name or path. Run purlin:status to see the projects.`
 - PROOF-37 (RULE-20): The root's settings file is deleted; the status script at the root prints exactly `No Purlin project here. 2 projects below: components/a, components/b. Run purlin:init here to see them together.` and exits 1, `sync_status` answers the same line, and no dashboard page is written
 - PROOF-38 (RULE-20): An empty folder with no project below it is refused with `No Purlin project root at <folder>: .purlin/config.json is not there. Run purlin:init.`
+- PROOF-39 (RULE-21): In the repository of four projects, `projects.py --owner components/b/sub/src/gamma.py` run at the top prints exactly `components/b/sub<TAB>sub`, `--owner components/b/src` prints `components/b<TAB>b`, and `--owner src/integration.py` prints `.<TAB>` and the top folder's own name
+- PROOF-40 (RULE-21): `projects.py --owner <a folder outside any checkout>` prints `<that folder>: no Purlin project holds it.` and exits 1
+- PROOF-41 (RULE-22): `projects.py --tree` run in `components/b/src` prints exactly `b<TAB>components/b` and `  sub<TAB>components/b/sub`
+- PROOF-42 (RULE-22): `projects.py --tree --project-root <top>` prints the top folder's line, then `  a<TAB>components/a`, `  b<TAB>components/b` and `    sub<TAB>components/b/sub`, in that order
