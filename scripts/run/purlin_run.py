@@ -1964,6 +1964,11 @@ def main(argv=None):
     config = resolve_config(project_root)
 
     features = specs_module.scan_specs(project_root)
+    if not features and projects_module.children(project_root):
+        # A root with no spec of its own and projects below it has nothing
+        # to run; its status, the projects' table, is the run's answer.
+        print(status_module.sync_status(project_root))
+        return 0
     if not features:
         for line in status_module.no_spec_lines(project_root):
             print(line)

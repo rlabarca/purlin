@@ -256,7 +256,8 @@ output of a project below, each command ends `--project <name>`, as the `Next` c
 `.purlin/runtime/run.log` keeps them as run in that project.
 
 Each project's full output is added to its `.purlin/runtime/run.log`. The exit code is the
-highest of the runs'. Under `--all` a project below proves no part of an anchor it inherits:
+highest of the runs'. A project with no spec of its own and projects below it runs nothing
+itself: its part is its status, and it exits 0. Under `--all` a project below proves no part of an anchor it inherits:
 this project's own run proves every part. A run on another system takes it too:
 `scripts/run/purlin_run.py --ci --commit --all-projects` runs each project's `@env` proofs and
 commits each project's `ci/` evidence.

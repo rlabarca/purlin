@@ -124,12 +124,15 @@ On a yes the run writes each project's setting, commits it in that project and r
 cart: met, 1 feature run, 0 carried
 search: met, 1 feature run, 0 carried
 
-No specs found under specs/.
-→ Run: purlin:spec <name> to write the first spec.
+Purlin status: shop, plugin 0.10.4
+Tests: met
+Sign-off: not signed
+Projects: 2 · 2 met · 0 signed
+...
 ```
 
-The root has no spec of its own yet, so its part ends on `No specs found` and the run exits 1.
-Its anchors and integration tests come later ("Rules across the repo").
+The root has no spec of its own yet, so it runs nothing and ends on its status, which step 5
+shows whole. Its anchors and integration tests come later ("Rules across the repo").
 
 **5. Read the root.** `purlin:status` lists each project below:
 
@@ -313,7 +316,7 @@ ship    components/ship    met    not signed  1 of 1  purlin:sign --project ship
 
 ```json
 {
-  "version": "0.10.3",
+  "version": "0.10.4",
   "name": "a",
   "tests": []
 }

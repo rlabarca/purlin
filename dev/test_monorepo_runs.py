@@ -755,3 +755,15 @@ def test_a_cwd_that_is_no_path_from_the_top_is_warned():
             dict(entry, name='plain')]
     assert config_engine.settings_warnings(
         {'version': '1', 'tests': good}) == []
+
+
+# purlin: run_script PROOF-390
+def test_a_root_with_no_spec_of_its_own_ends_on_its_projects(tmp_path):
+    made = Monorepo(str(tmp_path / 'repo'))
+    git(made.top, 'rm', '-r', '-q', 'specs')
+    made.commit('chore: the root holds no spec')
+    done = made.run('', '--all', '--test', '--commit', '--all-projects')
+    assert done.returncode == 0, done.stdout + done.stderr
+    lines = done.stdout.splitlines()
+    assert 'Projects: 2 · 2 met · 0 signed' in lines, done.stdout
+    assert 'No specs found under specs/.' not in lines, done.stdout
