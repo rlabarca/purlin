@@ -112,6 +112,16 @@ These predate #15.
   single project splitting, plus adding a component later.
 - A root with no spec of its own and projects below it ends a run on its status and exits 0,
   where it used to exit 1 on `No specs found` (run_script RULE-147).
+- `purlin:init --project components/c1` creates a missing component folder inside the
+  checkout and sets it up. Paths with `..`, `.purlin` or `.git`, or outside the checkout, are
+  refused (scaffold RULE-88, 89, PROOF-189, 190).
+- A child with no spec shows its spec step in `Next` (`purlin:spec <name> --project c1`, or
+  `purlin:spec-from-code --project c1` where it holds code), not the sign command (states
+  PROOF-361).
+- `dev/build_report.py` refreshes the boards with their data instead of copying the empty page
+  over the root's board (dashboard RULE-2).
+- The last audit round was limited to `package`, which holds the config staleness rule. The
+  other features' morning changes rest on their proofs and the hand-off, with no planted bug.
 
 ## Known leftovers
 
