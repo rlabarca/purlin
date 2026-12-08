@@ -292,6 +292,8 @@ class TestTheSettings:
             assert sorted(config) == ['tests', 'version'], config
             assert config['tests'] == []
             assert config['version'] == VERSION
+            assert not [line for line in out.splitlines()
+                        if line.startswith('Nested project')], out
         finally:
             made.close()
 
@@ -314,6 +316,69 @@ class TestTheSettings:
 # ---------------------------------------------------------------------------
 # The evidence folder and the ignore file
 # ---------------------------------------------------------------------------
+
+NESTED = ('Nested project under %s. Its status lists this project from '
+          'its next run.')
+
+
+def set_up_below(made, rel):
+    """Init with `--yes` in the folder `rel` of `made`: its output and its
+    settings, read in the file's own key order."""
+    folder = made.path(rel)
+    os.makedirs(folder, exist_ok=True)
+    out = io.StringIO()
+    saved = dict(os.environ)
+    os.environ.pop('CLAUDE_PLUGIN_ROOT', None)
+    try:
+        with contextlib.redirect_stdout(out), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code = scaffold_module.main(['--project-root', folder, '--yes'])
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
+    assert (code or 0) == 0, out.getvalue()
+    with open(os.path.join(folder, '.purlin', 'config.json'),
+              encoding='utf-8') as handle:
+        config = json.load(handle)
+    return out.getvalue(), config
+
+
+class TestANestedProject:
+
+    # purlin: scaffold PROOF-179
+    def test_a_child_is_named_for_its_folder(self, project):
+        project.run()
+        out, config = set_up_below(project, 'components/a')
+        assert list(config) == ['version', 'name', 'tests'], config
+        assert config['name'] == 'a'
+        assert NESTED % 'the root' in out.splitlines(), out
+        before = tree(project.root)
+        set_up_below(project, 'components/a')
+        assert tree(project.root) == before
+
+    # purlin: scaffold PROOF-180
+    def test_a_grandchild_names_its_parent(self, project):
+        project.run()
+        set_up_below(project, 'components/a')
+        settings = project.path('components/a/.purlin/config.json')
+        config = json.loads(read(settings))
+        config['name'] = 'alpha'
+        write(settings, json.dumps(config, indent=2) + '\n')
+        out, config = set_up_below(project, 'components/a/sub')
+        assert config['name'] == 'sub', config
+        assert NESTED % 'alpha' in out.splitlines(), out
+
+    # purlin: scaffold PROOF-181
+    def test_a_name_taken_below_the_root_takes_two_parts(self, project):
+        project.run()
+        set_up_below(project, 'components/a')
+        set_up_below(project, 'components/a/sub')
+        out, config = set_up_below(project, 'components/b/sub')
+        assert config['name'] == 'b-sub', config
+        assert (NESTED % 'the root' + ' Named b-sub: sub is already the '
+                'name of the project at components/a/sub.'
+                in out.splitlines()), out
+
 
 class TestTheEvidenceFolder:
 

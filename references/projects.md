@@ -90,8 +90,10 @@ two spaces for each level down.
 ## A project's name
 
 A child's name is the `name` of its `.purlin/config.json`. `purlin:init --split` writes the
-folder's own name there, or `--name <name>`; `purlin:init` run in a child's folder writes none,
-so add one by hand. A name holds letters, digits, `.`, `_` and `-`, opening on a letter or a digit,
+folder's own name there, or `--name <name>`. `purlin:init` run in a child's folder writes the
+folder's own name too, or, where another project below the same root already goes by it, the
+folder path's last two parts joined by `-`: `components/b/sub` becomes `b-sub`. Change it in
+the file. A name holds letters, digits, `.`, `_` and `-`, opening on a letter or a digit,
 and one that does not is warned of and not used. Where a child carries no `name`, Purlin reads the name its own manifest gives
 (`package.json`, `pyproject.toml`, `Cargo.toml` or a `*.csproj`), and then its path from the git
 top folder. It never reads the `origin` remote, which every child shares.
@@ -248,8 +250,10 @@ a: not met, 1 feature run, 0 carried
 b: not met, 1 feature run, 0 carried
 ```
 
-A project's own output names its commands as run in that project, `Run purlin:build alpha.`,
-without `--project`.
+This project's own output names its commands as run here, `Run purlin:build alpha.`. In the
+output of a project below, each command ends `--project <name>`, as the `Next` column does:
+`Run purlin:build beta --project b.` and `1 rule to fix: purlin:build --project b`. Its
+`.purlin/runtime/run.log` keeps them as run in that project.
 
 Each project's full output is added to its `.purlin/runtime/run.log`. The exit code is the
 highest of the runs'. Under `--all` a project below proves no part of an anchor it inherits:
@@ -356,9 +360,16 @@ It refuses, exits 1 and changes nothing for:
   under `<folder>/tests/`, or a tracked `<folder>/purlin-report.html`, which the child's
   dashboard would overwrite.
 
-`purlin:init` in a folder below a project sets a child up as it sets up any project; the
-parent's status lists it from its next run. It writes no `name`: add one, as "A project's name"
-says.
+`purlin:init` in a folder below a project sets a child up as it sets up any project, writes its
+`name` as "A project's name" says, and prints, after the files it wrote:
+
+```
+Nested project under the root. Its status lists this project from its next run.
+```
+
+The parent is named `the root` where it has no parent of its own, and by its name otherwise.
+Where the folder's own name was taken, the line goes on
+` Named b-sub: sub is already the name of the project at components/a/sub.`
 
 ## Sparse checkouts
 
@@ -372,6 +383,7 @@ Each line Purlin prints about projects, and what to do.
 
 | Message | What to do |
 |---------|------------|
+| `Nested project under <parent>. Its status lists this project from its next run.` | Nothing: `purlin:init` set a child up. A ` Named <name>: ...` after it says the folder's own name was taken and which name it wrote |
 | `No Purlin project here. <n> projects below: <paths>. Run purlin:init here to see them together.` | Run `purlin:init` in this folder, or start the session in one of the folders named |
 | `<name>: project name used twice. <path> and <path> both carry it. Change "name" in one .purlin/config.json.` | Give one of the two children another `name` |
 | `<spec>: scope reaches into another project. <entry> is in the project at <path>; its files are that project's. Run purlin:spec <spec>.` | Take the entry out of the scope, or write the rule in the owning project. A shared path, `/...`, owned by a sibling or a descendant reads the same |
