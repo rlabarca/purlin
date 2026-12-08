@@ -1,0 +1,139 @@
+{
+  "feature": "open_page",
+  "platforms": {
+    "macos": {
+      "at": "2026-12-08T06:11:49Z",
+      "commit": "dec5ac8c28888ada8834c9b5103f782d70fcc545",
+      "dirty": false,
+      "email": "rich@labarca.org",
+      "fingerprint": {
+        "code": "29a218d2385acb92f949165aa96f94de50252b4af8f05da6a84ebb33ad884edf",
+        "spec": "98c3d92d088d8375f8405dc51b25f095b38239c2d783438a196d1cbd1b03aa73",
+        "tests": "6a652c06792fbd9e9af496c97f3a69d5bf0cd288ec86ab6b9c6d1af4772da9ea"
+      },
+      "machine": "LabConnect-M5-Max.local",
+      "proofs": [
+        {
+          "env": null,
+          "id": "PROOF-1",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "tests.test_open_page",
+                "duration": 0.103,
+                "name": "test_a_browser_that_opens_the_page_is_named",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "d3b1c329a0fe388e67c4abf02ecacc79e4d88c2697336d47a36475bae6b12052"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-1",
+          "test": "tests/test_open_page.py::test_a_browser_that_opens_the_page_is_named"
+        },
+        {
+          "env": null,
+          "id": "PROOF-2",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "tests.test_open_page",
+                "duration": 0.001,
+                "name": "test_a_browser_that_opens_nothing_leaves_the_path",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "d3b1c329a0fe388e67c4abf02ecacc79e4d88c2697336d47a36475bae6b12052"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-2",
+          "test": "tests/test_open_page.py::test_a_browser_that_opens_nothing_leaves_the_path"
+        },
+        {
+          "env": null,
+          "id": "PROOF-3",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "tests.test_open_page",
+                "duration": 0.001,
+                "name": "test_on_ci_no_browser_is_started",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "d3b1c329a0fe388e67c4abf02ecacc79e4d88c2697336d47a36475bae6b12052"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-2",
+          "test": "tests/test_open_page.py::test_on_ci_no_browser_is_started"
+        },
+        {
+          "env": null,
+          "id": "PROOF-4",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "tests.test_open_page",
+                "duration": 0.059,
+                "name": "test_a_project_with_no_page_names_the_command",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "d3b1c329a0fe388e67c4abf02ecacc79e4d88c2697336d47a36475bae6b12052"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-3",
+          "test": "tests/test_open_page.py::test_a_project_with_no_page_names_the_command"
+        },
+        {
+          "env": null,
+          "id": "PROOF-5",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "tests.test_open_page",
+                "duration": 0.001,
+                "name": "test_a_folder_with_a_space_and_an_accent_is_percent_encoded",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "d3b1c329a0fe388e67c4abf02ecacc79e4d88c2697336d47a36475bae6b12052"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-4",
+          "test": "tests/test_open_page.py::test_a_folder_with_a_space_and_an_accent_is_percent_encoded"
+        }
+      ],
+      "rules": {
+        "RULE-1": "passed",
+        "RULE-2": "passed",
+        "RULE-3": "passed",
+        "RULE-4": "passed"
+      },
+      "runner": "rich"
+    }
+  },
+  "schema": "purlin-evidence/2",
+  "source": "local",
+  "spec": "specs/dashboard/open_page.md"
+}
