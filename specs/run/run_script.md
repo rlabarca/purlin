@@ -15,8 +15,8 @@
 >   tool it knows.
 > Scope: scripts/run/purlin_run.py, scripts/mcp/purlin/frameworks.py, references/supported_frameworks.md
 > Stack: python/stdlib (subprocess, re, hashlib), bash, pytest, sqlite3
-> Highest-Rule: 145
-> Highest-Proof: 385
+> Highest-Rule: 146
+> Highest-Proof: 389
 
 ## Rules
 
@@ -93,6 +93,7 @@
 - RULE-143: Under `--all-projects` with `--all` or `--clean`, a project below proves no part of an anchor it inherits: the run in the project above runs every anchor over every part
 - RULE-144: A change in a sibling project's folder, committed or not, selects none of a child's features and leaves the child's runs reading no uncommitted change; a change in a child's folder makes its parent's run read one
 - RULE-145: In a project with children, a run over every feature records an anchor's results over every part, so a commit in one child puts only that child's part out of date and the child's own run over every feature makes the anchor current again
+- RULE-146: In the whole output `--all-projects` prints of a project below, each command its lines name ends ` --project <name>`, the project's name as the parent's `Next` column gives it, unless it names a project already or is followed by `in <project>`; the lines a test tool printed and the project's own `.purlin/runtime/run.log` keep its commands as that project runs them
 
 
 ## Proof
@@ -270,3 +271,4 @@
 - PROOF-386 (RULE-143): `--all --test --all-projects` at the root after a commit in `components/a` prints no `Ran the tests of security` line in `a`'s log, and the root's `security` reads `passed` after it
 - PROOF-387 (RULE-144): After `--all --test --commit --all-projects`, a commit changing `components/b/src/beta.py` and an uncommitted edit to it select nothing in `components/a`, and `a`'s next run writes `dirty` false; an uncommitted edit to `components/a/src/alpha.py` makes the root's run write `dirty` true
 - PROOF-388 (RULE-145): After `--all --test --commit --all-projects`, a commit changing `components/b/src/beta.py` leaves the root's `security` part `components/a` and its own part `.` as recorded and changes only `components/b`; the cell reads `out of date in b`, and a commit in `components/b/sub` reads `out of date in b` too
+- PROOF-389 (RULE-146): With `beta`'s PROOF-2 failing, `--all --test --commit --all-projects` at the root prints `beta RULE-2: rule to fix. tests/test_beta.py::test_two fails. Run purlin:build beta --project b.` and `  1 rule to fix: purlin:build --project b`, and no line ending `Run purlin:build beta.` or `: purlin:build`; `components/b/.purlin/runtime/run.log` holds `Run purlin:build beta.`

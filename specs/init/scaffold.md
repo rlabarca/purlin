@@ -9,8 +9,8 @@
 >   runs its tests, commits the evidence and signs it off.
 > Scope: scripts/init/scaffold.py, templates/config.json, templates/gitignore.purlin, templates/evidence-readme.md
 > Stack: python3 (stdlib only, 3.9 floor)
-> Highest-Rule: 84
-> Highest-Proof: 178
+> Highest-Rule: 86
+> Highest-Proof: 181
 
 ## Rules
 
@@ -27,8 +27,10 @@
 - RULE-68: Setup commits only on `y`, `yes` or `--yes`, in one commit `chore(init): set up Purlin`, the project's first where it has none; any other answer, an empty one or the end of input commits nothing
 - RULE-70: The commit carries only setup's own files that git does not ignore and does not hold as they stand, whether this run wrote them or an earlier one did: a file the project had already staged stays staged and out of it
 - RULE-82: Each refusal of setup names what is wrong and what fixes it, and writes nothing more: a folder that is not a git repository exits 2, a `.purlin/config.json` that cannot be read exits 1, and a commit git refuses leaves the files staged with git's own message
-- RULE-83: Setup asks one question, `Commit the files setup wrote? [y/N] `, and nothing about how the tests run, and writes a settings file holding exactly `version`, the plugin's `VERSION` file, and `tests`, an empty list where the project carried none
+- RULE-83: Setup asks one question, `Commit the files setup wrote? [y/N] `, and nothing about how the tests run, and writes a settings file holding exactly `version`, the plugin's `VERSION` file, and `tests`, an empty list where the project carried none; a project set up below another also gets `name`, between `version` and `tests`
 - RULE-84: Setup takes `--project-root` and `--yes`, `--update` with its `--apply`, `--test-command`, `--project` and `--all-projects`, and `--split` with its `--apply`, `--include`, `--move-tests` and `--name`, and no other flag: one it does not take is refused with exit 2 and nothing is written
+- RULE-85: Setup in a folder that has a parent project writes the folder's own name as `name` in its settings, keeping a valid `name` they already carry, and prints `Nested project under <parent>. Its status lists this project from its next run.`, `<parent>` reading `the root` for a parent that has no parent and the parent's name otherwise
+- RULE-86: Where another project below the same root already goes by the folder's own name, setup writes the folder path's last two parts joined by `-` as `name` instead, and the nested line goes on ` Named <name>: <folder name> is already the name of the project at <path>.`
 
 ## Proof
 
@@ -66,6 +68,9 @@
 - PROOF-128 (RULE-82): A project whose `.purlin/config.json` holds a comma after its last value is set up; it exits 1, prints `.purlin/config.json cannot be read: <the JSON reader's own message> at line <n>. Fix the file by hand; nothing ran and nothing was saved.`, and every file reads as before
 - PROOF-161 (RULE-82): A project whose git has no author email, with guessing it turned off, is set up with `--yes`; it prints `The files setup wrote are staged and not committed: no email was given and auto-detection is disabled.`, and `.purlin/config.json` is staged
 - PROOF-171 (RULE-83): A new pytest project, one of whose proofs is tagged `@env` for a system this machine is not, is set up with no flag and nothing to answer from; its output holds `[y/N]` exactly once, on the line `Commit the files setup wrote? [y/N] `
-- PROOF-172 (RULE-83): A new pytest project is set up with nothing to answer from; its `.purlin/config.json` holds exactly the keys `tests` and `version`, `tests` an empty list and `version` the text of the plugin's `VERSION` file
+- PROOF-172 (RULE-83): A new pytest project is set up with nothing to answer from; its `.purlin/config.json` holds exactly the keys `tests` and `version`, `tests` an empty list and `version` the text of the plugin's `VERSION` file, and its output holds no line starting `Nested project`
 - PROOF-88 (RULE-83): An empty git project is set up with nothing to answer from; it exits 0, the one question it asks is `Commit the files setup wrote?`, and its settings read `tests` as an empty list
 - PROOF-178 (RULE-84): Setup's usage, asked for with `--help`, lists exactly the flags `--all-projects`, `--apply`, `--help`, `--include`, `--move-tests`, `--name`, `--project`, `--project-root`, `--split`, `--test-command`, `--update` and `--yes`; run on a project with `--colour` it exits 2, its error output holds `unrecognized arguments: --colour`, and every file of the project reads as before
+- PROOF-179 (RULE-85): In a project set up at the git top folder, `components/a` is set up with `--yes`; its `.purlin/config.json` holds the keys `version`, `name` and `tests` in that order, `name` reading `a`, and its output holds the line `Nested project under the root. Its status lists this project from its next run.`; set up again, every file reads the same
+- PROOF-180 (RULE-85): Below that `components/a`, now carrying `"name": "alpha"`, `components/a/sub` is set up with `--yes`; its `name` reads `sub` and its output holds `Nested project under alpha. Its status lists this project from its next run.`
+- PROOF-181 (RULE-86): With `components/a/sub` set up as `sub`, `components/b/sub` is set up with `--yes`; its `name` reads `b-sub` and its output holds `Nested project under the root. Its status lists this project from its next run. Named b-sub: sub is already the name of the project at components/a/sub.`
