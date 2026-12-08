@@ -177,6 +177,13 @@ You push the branch and the tag. Purlin pushes nothing.
 To sign code that changed after the tag, name a new version. After a `git pull` the tag may be
 missing, since a pull fetches no tags: run `git fetch --tags`.
 
+## In a repository with several projects, each signs on its own
+
+A project below the root signs at its own pace, under its own tag: `signed/vision/1.4.0` for
+the project named `vision`. The root's sign-off is refused while one of its projects is not
+signed at its code, and `purlin:sign` at the root offers to sign each such project first.
+[monorepos.md](monorepos.md#signing) walks through it.
+
 ## Anyone can check a package
 
 ```

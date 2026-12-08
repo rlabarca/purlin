@@ -93,6 +93,13 @@ next run clears it.
 `purlin:test` writes the evidence and does not commit it. `purlin:test --commit` commits the
 work the results describe, then the evidence.
 
+## A repository can hold several projects
+
+A project is a folder holding `.purlin/config.json`. A repository may hold several, one per
+component, each with its own specs, evidence and sign-off. The project above them is their
+parent: its anchors cover them, and its status lists each with its two facts.
+[monorepos.md](monorepos.md) walks one through.
+
 ## Each rule reads one word for its tests and one for the audit
 
 | Its tests | What the word means |

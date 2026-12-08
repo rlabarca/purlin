@@ -155,3 +155,6 @@ machine.
 - [docs/testing-ai.md](docs/testing-ai.md): testing a prompt or a skill, on the models you
   name.
 - [docs/graded-by-ai.md](docs/graded-by-ai.md): a proof a second model grades.
+
+A repository with several components holds one project per `.purlin/` folder:
+[docs/monorepos.md](docs/monorepos.md) says how.

@@ -1,6 +1,6 @@
 # Purlin documentation
 
-Fourteen guides, and the references behind them.
+Fifteen guides, and the references behind them.
 
 Purlin shows, rule by rule, that your software does what you said it must. It keeps two
 things: the evidence of what your tests saw, and a person's sign-off over it. It shows them as
@@ -26,6 +26,7 @@ two facts:
 | [The audit](audit.md) | anyone who asks whether the tests are sound | Whether your tests would catch a bug |
 | [The research behind the audit](audit-research.md) | a reader who wants the evidence | The papers, the quotes and a trial behind the audit's design |
 | [The dashboard](dashboard.md) | everyone | The page that shows where every rule stands |
+| [Several projects in one repository](monorepos.md) | a team with several components in one repository | Nested projects, the root that summarizes them, anchors across the tree and signing each at its own pace |
 | [Upgrading](upgrading.md) | a project set up with Purlin 0.9.5 | `purlin:init --update` and what it changes |
 
 ## Reference
@@ -33,6 +34,7 @@ two facts:
 | File | What it covers |
 |------|----------------|
 | [Commands](../references/purlin_commands.md) | Every command, its syntax and what it writes |
+| [Projects](../references/projects.md) | Nested projects: the boundary, the root, inherited anchors, tags in a child |
 | [Evidence and sign-off](../references/evidence_and_signoff.md) | The two facts, and which evidence counts for a sign-off |
 | [Glossary](../references/glossary.md) | The one word for each concept |
 | [Spec format](../references/formats/spec_format.md) | The spec, field by field |

@@ -39,7 +39,7 @@ behaves.
 | test comment to correct | A marker that ties its test to no proof or rule, or names a proof reworded after the test last changed | `formats/marker_format.md`, "What is reported"; `evidence_and_signoff.md`, "What is left to do" |
 | suite | One entry of the `tests` setting: the project's own test command, where its report lands, the report's format and the globs its test files live under | `formats/marker_format.md`, "The `tests` setting"; `supported_frameworks.md` |
 | report | The file a suite's command writes its results to | `formats/marker_format.md`, "The four report formats" |
-| settings | `.purlin/config.json`, which holds `version`, `tests` and `runs`, and nothing else | `drift_criteria.md`, "Config field ownership" |
+| settings | `.purlin/config.json`, which holds `version`, `tests` and `runs`, and `name` in a child project, and nothing else | `drift_criteria.md`, "Config field ownership"; `projects.md`, "A project's name" |
 | system | An operating system: stored as `windows`, `macos` or `linux`, read by a person as `Windows`, `macOS` or `Linux/Unix` | `writing_style.md`; `formats/evidence_format.md` |
 | platform | One system a current section covered | `formats/evidence_format.md`, "A platform section" |
 | run | One execution of the project's suites by `purlin:test` or `purlin:audit` | `purlin_commands.md` |
@@ -94,7 +94,7 @@ behaves.
 | version | The name of what is signed, read from the project or given as `purlin:sign --version <version>` | `evidence_and_signoff.md`, "When a sign-off counts" |
 | evidence package | One data file describing one version of the code, `.purlin/evidence/package/<version>.json`, which `purlin:sign` builds from the committed evidence | `formats/package_format.md` |
 | sign-off | One person's signature over an evidence package: a file in a signed commit | `formats/signature_format.md`; `evidence_and_signoff.md`, "When a sign-off counts" |
-| tag | `signed/<version>`, written as a signed tag by the first sign-off of a version. It never moves, and a person pushes it | `evidence_and_signoff.md`, "What `signed/<version>` means" |
+| tag | `signed/<version>`, or `signed/<name>/<version>` in a child project, written as a signed tag by the first sign-off of a version. It never moves, and a person pushes it | `evidence_and_signoff.md`, "What `signed/<version>` means" |
 
 ## People and places
 
@@ -104,6 +104,11 @@ behaves.
 | checkout | One working copy of a repository. Each has its own results, status and dashboard; nothing is shared until the work is merged | this row |
 | worktree | A checkout git adds beside the first. It is a checkout like any other | this row |
 | git host | Where a project's repository is kept, such as GitHub or Azure DevOps. Purlin calls none | `evidence_and_signoff.md`, "A run on another system" |
+| project | A folder holding `.purlin/config.json`, less the folders of the projects below it. Every file belongs to the nearest one above it | `projects.md`, "The boundary" |
+| parent project | The nearest project folder above a project's own, in the same git top folder | `projects.md`, "The boundary" |
+| child project | A project whose parent is this project. It has its own specs, evidence, sign-off and `name` | `projects.md`, "The boundary" |
+| root | A project with no parent. Where it has children, its status lists them under `Projects:` | `projects.md`, "What a project shows" |
+| inherited anchor | An anchor of an ancestor project, shown read-only in a child with the ancestor's cells. It never counts in the child's `Tests:` | `projects.md`, "Anchors across projects" |
 | drift | `purlin:drift`: the facts your last pull, merge, rebase, checkout, clone or reset brought in, in one view | `drift_criteria.md` |
 
 ## The chain

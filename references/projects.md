@@ -1,0 +1,279 @@
+# Projects in one repository
+
+The one home of nested projects: one git repository holding several Purlin projects, a parent
+and its children. Read it where the status shows `Projects:` or `Part of:`, or where a command
+carries `--project` or `--all-projects`. A repository with one `.purlin/` folder holds one
+project, and nothing on this page applies to it.
+
+Other pages own the parts this page points at: `references/evidence_and_signoff.md` the two
+facts and the tag, `references/formats/evidence_format.md` the evidence and its fingerprint,
+`references/formats/marker_format.md` the `tests` setting, `references/formats/package_format.md`
+the package, `references/commit_conventions.md` the subjects and `references/purlin_commands.md`
+the syntax of every command.
+
+## The boundary
+
+**A project is a folder holding `.purlin/config.json`**, tracked or untracked and not ignored
+by git. That file is the only boundary. There is no list of projects to keep.
+
+| Word | Meaning |
+|------|---------|
+| project folder | The nearest folder at or above a path that holds `.purlin/config.json`, inside the same git top folder |
+| parent | The nearest project folder above a project's own folder |
+| child | A project whose parent is this project |
+| descendant | A child, a child's child, and so on, at any depth |
+| root | A project with no parent |
+| sibling | Another child of the same parent |
+
+- **A project owns its folder less its descendants' folders.** Every file belongs to exactly
+  one project: the nearest project folder above it. That project is the file's owner.
+- **Any depth.** Each project summarizes its direct children, and each child's row rolls up its
+  own descendants.
+- **Siblings are never listed or read.** One exception, the boundary: where a path is touched,
+  Purlin names the project that owns it and stops there.
+- **Deleting a child's `.purlin/` folds it back.** Its files join the parent's walk and
+  fingerprint on the next run. Adding `.purlin/config.json` to a folder makes it a child on the
+  next run of its parent; nothing is registered.
+
+## The project a command acts on
+
+Every command acts on one project folder, found in this order:
+
+1. `--project <name|path>`, where the command carries it: a project's `name`, or its path from
+   the git top folder.
+2. The project folder of the session's working folder.
+
+Every Purlin tool call names `project_root`: the project folder, as above. A session started at
+the root reaches a child by passing the child's folder. The tools take no other argument for it.
+
+**A spec name is routed.** At a project that has no spec of that name, Purlin looks it up in the
+descendants by file name alone, `*/specs/**/<name>.md` through `git ls-files`, and parses no
+spec to route:
+
+- found in one project: the command runs there and says `login is in the project components/a.`;
+- found in more than one: the command is refused, naming each, as "Messages" below gives;
+- found in none: the usual line for a name no spec has.
+
+`<name>:<spec>` names a spec of one project outright, such as `vision:login`; the child's path
+is accepted in place of its name, `components/vision:login`.
+
+**The boundary stops work.** `purlin:spec` writes only to the owning project's `specs/`, and
+`purlin:build` edits only inside its project. A change needed in another project is named with
+its owner, and the work stops there.
+
+## A project's name
+
+`purlin:init` in a child writes `"name": "<folder name>"` into its `.purlin/config.json`. You
+may edit it. Where a child carries no `name`, Purlin reads the name its own manifest gives
+(`package.json`, `pyproject.toml`, `Cargo.toml` or a `*.csproj`), and then its path from the git
+top folder. It never reads the `origin` remote, which every child shares.
+
+The name is used in the tag `signed/<name>/<version>`, in the prefix `<name>: ` of every commit
+subject Purlin writes in that child, in the root's table, and in `<name>:<spec>`. Moving the
+folder keeps the name, so the tags and the history still match. The root has no name: it keeps
+`signed/<version>` and unprefixed subjects. Two children with one name are a warning at their
+parent.
+
+## The `tests` setting in a child
+
+Two additions to a `tests` entry (`references/formats/marker_format.md`, "The `tests` setting"):
+
+- **`cwd`**, a folder from the git top folder, written `"cwd": "."` for the top itself. The
+  suite's command runs there. Without it the command runs in the project folder.
+- **`{project}`** in `run` becomes the child's path from the git top folder, for a workspace
+  command such as `pnpm -w --filter ./{project} test`.
+
+`files` and `report` stay relative to the project folder. The first run suggests a `cwd` when
+it finds the test configuration at the git top folder: `pytest.ini`, a `pyproject.toml` with
+`[tool.pytest]`, a workspace `package.json`, a `*.sln`, a `Cargo.toml` with `[workspace]` or a
+`settings.gradle`.
+
+## Scope across projects
+
+A feature's `> Scope:` covers files of its own project. Two forms reach further:
+
+- **A shared path**, written from the git top folder with a leading `/`, such as
+  `/libs/common/**`. It names code no project owns. A change there puts the feature's results
+  out of date.
+- **An entry reaching into another project** is warned and dropped, naming the owner. A root
+  feature's scope never covers a child's files; a child's never covers a sibling's.
+
+A root feature's fingerprint leaves out every descendant's folder.
+
+## Anchors across projects
+
+**A root anchor covers the whole tree**, children included, and the root's own tests prove it.
+Its evidence holds one part per direct child's folder and one for the root's own files
+(`references/formats/evidence_format.md`, "The fingerprint"). A commit in a child puts only that
+child's part out of date, and the rule's cell reads `out of date in <name>`.
+
+- A clean part records the folder's git tree hash as its fingerprint, `tree:<sha>`. A part with
+  uncommitted changes is hashed file by file, which a `tree:` record never matches.
+- A run that proves some parts sets `PURLIN_PARTS` to their folders, from the git top folder,
+  separated by `:`. A test that reads it scans those folders only. A test that ignores it scans
+  everything, which is still correct and slower.
+- `purlin:test --all` in a child proves the stale parts of the anchors it inherits: it runs the
+  root's suites in the root's `cwd`, with `PURLIN_PARTS` set to the child's folder, and writes
+  the root's evidence file for that anchor. The child's evidence commit carries that file.
+- A child's own test names no anchor of an ancestor. Its marker is a test comment to correct,
+  as "Messages" gives.
+
+**What a child shows of them.** The inherited anchors are read-only in the child and carry the
+root's cells. They never count in the child's `Tests:` and never block its sign-off. Those with
+work left are rows under `Anchors from <parent>`; the rest fold into
+`Anchors from <parent>: <n>, all pass`. Before building in a child, read the `## Rules` section
+of each inherited anchor (`purlin:status --rules <spec>` prints a spec's rule lines alone), and
+read its proofs only where a test you write or change touches one.
+
+A child's own anchors cover its own folder and its descendants'.
+
+## What a project shows
+
+**A child** shows its status as any project does, with two additions: the line
+`Part of: <parent>` below the two facts, and the `Anchors from <parent>` section.
+
+Wherever a line names a parent, `<parent>` is its path from the git top folder, and a parent at
+the git top folder itself reads `the root`: `Part of: components/b`, `Part of: the root`,
+`Anchors from the root: 4, all pass`. `<path>` in `the project at <path>` follows the same rule.
+
+**A parent** keeps `Tests:` and `Sign-off:` as its own, then adds a third line:
+
+```
+Projects: 2 · 1 met · 1 signed
+```
+
+and a table above its anchors and specs, one row per direct child:
+
+| Column | It reads |
+|--------|----------|
+| `Project` | the child's name, with its path beside it |
+| `Tests` | `met` or `not met` |
+| `Sign-off` | the child's sign-off fact |
+| `Rules` | `<passing> of <n>` |
+| `Next` | the child's first `Left to do` line, its command ending `--project <name>` |
+
+- A child with children of its own appends `· <k> projects, <j> not met` to its row.
+- A child whose `.purlin/config.json` `version` differs from the plugin's shows
+  `→ purlin:init --update --project <name>` in its row.
+- Rows with work left come first. With more than 5 children, those met and signed at their code
+  fold into one line, `<n> more projects: met and signed. purlin:status --projects lists them.`
+  The dashboard shows every row.
+- A parent with no specs of its own gets the full status and dashboard, its table alone.
+- With no children, the status and the dashboard are those of a single project, unchanged.
+
+**The dashboard.** A parent's page has a `Projects` section between the notices and the
+anchors. Each row links to the child's own `purlin-report.html`; a child with no page yet reads
+`no dashboard yet: run purlin:status --project <path>`. The parent's refresh writes each child's
+page first. A child's page names `Part of <parent>` in its top bar, linking to the parent's page,
+and shows the `Anchors from <parent>` table.
+
+## Staleness and dirtiness span the folder
+
+A project's sign-off goes stale, and its runs read uncommitted changes, on any change in its
+folder, its descendants' folders included, except Purlin's records: `.purlin/evidence/` and
+`.purlin/runtime/` at any depth. A sibling's change never counts. The root's sign-off covers its
+children this way.
+
+## Caching
+
+Each project's status and test runs write `.purlin/runtime/summary.json`, which git ignores. Its
+key is:
+
+- the git tree hash of the folder at HEAD, `git rev-parse HEAD:<path>`;
+- the folder's `git status --porcelain -- .` lines;
+- the hash of its `.purlin/config.json`;
+- its list of `signed/<name>/*` tags;
+- the plugin's version.
+
+A parent reuses a child's summary while its key matches, and rebuilds only the children whose
+key changed. Delete the file to have it rebuilt.
+
+## Running every project
+
+`--all-projects` is taken by `purlin:test`, `purlin:audit` and `purlin:init --update`. It runs
+each descendant, deepest first, then this project, each in its own folder with its own
+settings. With `--commit` each project gets its own commits.
+
+The output is one line per project, then the full output of any project with work left, then
+this project's own full output last:
+
+```
+dashboard: met, 4 features run, 26 carried
+```
+
+Each project's full log stays in its `.purlin/runtime/run.log`. `purlin:init --update
+--all-projects` makes one commit per project. A run on another system takes it too:
+`scripts/run/purlin_run.py --ci --commit --all-projects` runs each project's `@env` proofs and
+commits each project's `ci/` evidence.
+
+## Commits and tags in a child
+
+- **Subjects.** Every subject Purlin writes in a child opens `<name>: `, as
+  `dashboard: purlin: evidence at a1b2c3d` and `dashboard: sign(0.10.4): <email>`. The root's
+  are unchanged.
+- **Tags.** A child's first sign-off of a version writes `signed/<name>/<version>`; the root's
+  writes `signed/<version>`. Each project reads only the tags whose rest, after its own prefix,
+  holds no `/`, so the root never reads `signed/dashboard/0.10.4` as its own.
+- **The version** is read from the child's own folder, as `references/evidence_and_signoff.md`
+  says for any project.
+
+## Signing a parent
+
+Each project signs at its own pace. A parent's sign-off is strict:
+
+- Its package records each direct child's signed state (`projects[]`,
+  `references/formats/package_format.md`).
+- It is refused while a direct child is not signed at its code, naming the child.
+- `purlin:sign` at the parent offers to sign each such child first, asking
+  `Sign <path> first? yes / no`. Each child gets its own walk, signed commit and tag, then the
+  parent's walk runs.
+- The rule is the same at every depth: a child with children of its own signs after them.
+- `purlin:sign --check` at a parent checks every package in the tree.
+
+## Splitting a project
+
+`purlin:init --split <folder>` makes a folder of a project into a child:
+
+1. It writes the child's `.purlin/config.json` with `name` set to the folder's name.
+2. It moves each spec whose `> Scope:` lies wholly inside the folder into
+   `<folder>/specs/<category>/`, rewriting each scope path from the child's folder. An entry
+   outside the folder becomes a shared path, `/...`, or is refused where another project owns
+   it.
+3. It moves the marked test files inside the folder, and lists those outside with the specs they
+   cite: `move these into <folder>, or keep them as root integration tests`.
+4. It proposes the child's `tests` entry, with a `cwd` where the parent's test configuration is
+   a workspace.
+5. A spec whose scope straddles the folder's edge is split only on your confirmation.
+
+It shows all of this as a dry run first, then makes one commit,
+`chore(init): split <folder> into project <name>`. The moved evidence is not carried: it ends on
+`Run purlin:test --all --project <name>`.
+
+`purlin:init` in a folder below a project sets a child up and says
+`Nested project under <parent>. Its status lists this project from its next run.`
+
+## Sparse checkouts
+
+A child works without its parent in the checkout. Its status reads
+`Part of: the project at <path>, not in this checkout`, and its inherited anchors are left out
+with that one line.
+
+## Messages
+
+Each line Purlin prints about projects, and what to do.
+
+| Message | What to do |
+|---------|------------|
+| `No Purlin project here. <n> projects below: <paths>. Run purlin:init here to see them together.` | Run `purlin:init` in this folder, or start the session in one of the folders named |
+| `<name>: project name used twice. <path> and <path> both carry it. Change "name" in one .purlin/config.json.` | Give one of the two children another `name` |
+| `<spec>: scope reaches into the project at <path>. Its files are that project's. Run purlin:spec <spec>.` | Take the entry out of the scope, or write the rule in the owning project |
+| `<path>: shared path owned by a project. The project at <path> owns it. Run purlin:spec <spec>.` | Write the entry as a path of the owning project's, in that project |
+| `<feature> <ID>: test comment to correct. <anchor> is an anchor of the project at <path>; its tests belong there. Run purlin:build.` | Move the test to the project that owns the anchor, or take the marker off |
+| `<spec>: spec name in more than one project. <path> and <path> each have one. Name it as <name>:<spec>.` | Run the command again with `<name>:<spec>` |
+| `<spec> is in the project <path>.` | Nothing: the command ran in that project |
+| `<path>: in the project at <owner>. Its code and rules are that project's. Run purlin:build --project <owner>.` | Make the change in the owning project, in its own session or with `--project` |
+| `→ purlin:init --update --project <name>` | Run it to bring the child up to the plugin's version |
+| `No sign-off: the project at <path> is not signed at this code. Run purlin:sign --project <path>.` | Sign the child first, or answer yes where `purlin:sign` offers to |
+| `Part of: the project at <path>, not in this checkout` | Nothing, or add the parent's folder to the sparse checkout to see its anchors |
+| `<name>: <n> rules changed. Run purlin:drift --project <name>.` | Run it to see the child's changes |
+| `inherited anchor changed` | Read the anchor's rules again before building, then run `purlin:test --all` |

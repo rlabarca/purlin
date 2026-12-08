@@ -307,6 +307,14 @@ For Azure DevOps or any other git host, ask the agent to
 host. The five things every such file does are in
 [evidence_and_signoff.md](../references/evidence_and_signoff.md#a-run-on-another-system).
 
+## Several projects run in one command
+
+In a repository with several projects, `purlin:test --all --commit --all-projects` runs each
+project below this one, deepest first, then this one. Each writes its own evidence and makes its
+own commits, and the run prints one line per project, such as
+`vision: met, 4 features run, 26 carried`. `--project <name>` runs one of them from where you
+are. [monorepos.md](monorepos.md#running-everything) says what each prints.
+
 ## Next
 
 - [how-purlin-works.md](how-purlin-works.md): the model in one page, and who writes each file.

@@ -167,6 +167,14 @@ security_baseline: written to specs/_anchors/security_baseline.md, pinned 71abd3
 - **Read-only.** Your copy is never edited in your project. The next sync overwrites an edit,
   with no trace. A change is made at the source, by the team that owns it.
 
+### An anchor at the root of several projects
+
+In a repository with several projects, an anchor at the root covers every project below it, and
+the root's tests prove it, one part per project. Each project shows the anchors it inherits,
+read-only, under `Anchors from <parent>`. They never block its own `Tests:`.
+[monorepos.md](monorepos.md#rules-across-the-repo) says how a change in one project reaches
+them.
+
 [anchor_format.md](../references/formats/anchor_format.md) is the format, and
 [spec_quality_guide.md](../references/spec_quality_guide.md#a-good-anchor) the checklist for a
 good anchor.
