@@ -1,0 +1,105 @@
+# Monorepo support (#15): morning report
+
+Branch `monorepo-15`, not pushed. Version 0.10.4. The plan is
+`~/.claude/plans/look-at-the-newest-drifting-sundae.md`.
+
+## Your commands
+
+1. `purlin:sign` at the root. It asks `Sign scripts/report first?`. Answer yes, and it signs
+   `dashboard` (tag `signed/dashboard/0.10.4`), then the root (tag `signed/0.10.4`).
+2. `git push origin monorepo-15 signed/dashboard/0.10.4 signed/0.10.4`, then merge and close #15.
+
+## What was built, per layer
+
+| Layer | What |
+|---|---|
+| 0 Setup | Branch, venv, and golden 0.10.3 captures in `dev/fixtures/golden-0.10.3/` (sample lab and an mcp fixture). |
+| 1 Subfolder correctness | `scripts/mcp/purlin/projects.py`: the git prefix, `REV:./path`, prefix strip and `-- .` scoping. Every top-folder-relative git call was fixed in fingerprint, signatures, drift, wording, sign, renumber, package, payload, purlin_run, status, scaffold and update. |
+| 2 Boundary | Discovery by `.purlin/config.json` at any depth, parent and owner, and pruning in every walk. Root anchors are fingerprinted per part (`tree:<sha>` over a clean subtree). Also: the scope-into-child warning, `/shared/**` scope, the child-anchor marker reason, the `name` key with a duplicate warning, spec routing and `<name>:<spec>`, suite `cwd` and `{project}`, and `purlin:init --split` (`scripts/init/split.py`). |
+| 3 Dogfood | `scripts/report/` is the child project `dashboard`, with its own specs, tests (167), evidence and VERSION. The shipped page moved to `scripts/report/dist/purlin-report.html`. |
+| 4 Status and payload | Schema 21 adds `projects`, `parent` and `inherited` (each omitted when empty). The `Projects:` line and table, `Part of:`, the folded inherited anchors, `--rules`, folding over 5 children, the empty-root status and the no-project-here line. The `summary.json` cache is keyed by tree, porcelain, config, tags and plugin. |
+| 5 Dashboard | The Projects section with links to child pages, the `Part of` link and the inherited rows, in both themes. |
+| 6 Runs | `--project`, and `--all-projects` with compact output. Child commit subjects carry `<name>: `. A child's `--all` re-proves stale inherited anchor parts using `PURLIN_PARTS`. |
+| 7 Sign | `signed/<name>/<version>` with own-prefix filtering, the root package's `projects[]`, the strict refusal, the child-first walk, and `--check` over the tree. |
+| 8 Other skills | Drift (relative range, inherited anchor changed, per-child lines), init (nested line, `name`, hook path, `--update --all-projects`), anchor, spec, build and spec-from-code boundaries. |
+| 9 Docs | `references/projects.md` (the one home) and `docs/monorepos.md` (10 sections, real outputs, a "Purlin itself" section, and the Projects screenshot). Each SKILL.md gains one cue line (at most 40 words of growth). Formats bumped: spec 26, marker 7, evidence 20, signature 19, package 20. Glossary, commands, sign-off, commit conventions, drift criteria, CLAUDE.md and RELEASE_NOTES 0.10.4 are updated. |
+
+## Numbers
+
+- Root suite: 1751 passed. Dashboard child suite: 167 passed. The 176 monorepo tests pass after the
+  audit fixes.
+- The last hand-off (`--all --test --commit --all-projects`) passed 799 of 812 rules on macOS. The
+  other 13 are Windows proofs whose tests changed in the audit fixes, and `dev/windows_run.py`
+  re-proves them (see the session's last message for its result).
+- `purlin:test --all --all-projects --commit` at the root: 812 of 812 rules pass. The dashboard
+  passes 59 of 59.
+- `dev/windows_run.py`: green.
+- `bash dev/bump_version.sh --check`: clean.
+- Status at the root: `Tests: met`, `Projects: 1 · 1 met · 0 signed`.
+- `purlin:sign --show` at the root asks `Sign scripts/report first?` and shows the dashboard's walk
+  first.
+
+## Risk-based audit
+
+The first pass audited projects, split, specs, signatures, package, run_script and evidence. It read
+220 of 249 rules strong (88%). The 17 weak monorepo rules were strengthened, each checked by
+applying the planted bug by hand and seeing the test fail, then re-audited. Round 2 read 14 of 17
+strong, round 3 read 16 of 17 and round 4 read the last one strong: **all 17 are strong**. The
+audited features now read 92% strong. Only tests changed; no product code did, and no proof was
+weakened.
+
+| Risk | Rule | First pass | After |
+|---|---|---|---|
+| 1 Single-project users broken | projects RULE-7 (golden) | weak: the capture was never read | strong (round 2) |
+| 2 Subfolder misreads | projects RULE-8, RULE-9 | RULE-8 weak, RULE-9 strong | strong |
+| 3 False `signed` | signatures RULE-154, RULE-156 | weak | strong |
+| 4 Root signs over an unsigned child | package RULE-56 | weak (PROOF-128) | strong |
+| 5 Stale pass reads current | package RULE-57, projects RULE-10 | RULE-57 weak, RULE-10 strong | strong |
+| 6 Cache serves old state | projects RULE-23, RULE-24 | strong | strong |
+| 7 Anchor part reads current | evidence (parts, `tree:<sha>`) | 29 of 30 strong; RULE-32 spot-checked (a Windows-only proof) | unchanged |
+| 8 Root walks into a child | projects RULE-16, RULE-17 | RULE-16 weak, RULE-17 strong | strong |
+| 9 Scope boundary | specs RULE-23 | weak | strong (round 2) |
+| 10 Split loses work | split RULE-2, 11, 12 | weak | strong |
+| 11 Suite runs in the wrong place | run_script RULE-134, 135 (and RULE-140, fan-out output) | RULE-134, 140 weak | strong (RULE-140 in round 3) |
+| 12 Wrong project acted on | projects RULE-19 | strong | strong |
+
+**PROOF-128 (package RULE-56).** In round 1 the planted bug narrowed `RECORDS_DIR` to
+`.purlin/evidence/package/`. That cannot change the outcome, because `projects.is_record` already
+treats any path under `.purlin/evidence/` or `.purlin/runtime/` as records. The test was still
+tightened to assert the evidence-only commit and an empty refusal, and round 2's planted bug was
+caught.
+
+**A gap worth a look.** `RECORDS_DIR = '.purlin/'` counts every `.purlin/` path as records,
+`config.json` included (outside its `tests` setting). This is unchanged from 0.10.3. RULE-57 names
+only `evidence/` and `runtime/`, so a strict reading says a child's `config.json` edit should stale
+its sign-off. The code was not changed; decide whether the rule or the code is right.
+
+**Older weak rules, reported and not chased:**
+- package RULE-26, 29
+- run_script RULE-11, 58, 63, 83, 106, 107, 115
+- signatures RULE-110
+- specs RULE-22
+
+These predate #15.
+
+## Simulated versus run
+
+- Run for real: every proof, the dashboard Playwright proofs in both themes, the AI proofs of
+  `skill_build`/`skill_audit` (3 runs each on claude-opus-5-5), the Windows run on GitHub Actions,
+  and the split of `scripts/report/` with `purlin:init --split`.
+- Simulated in fixtures only: deep trees (grandchildren), 6 or more children (folding), workspace
+  `cwd` with `{project}` (pytest only, not pnpm, Cargo or Gradle), sparse checkouts, and renamed
+  child folders.
+
+## Known leftovers
+
+- `purlin:init`'s own commit subject in a child lacks the `<name>: ` prefix.
+- A child with `/shared/**` scope entries always misses the `summary.json` cache, which is correct
+  but slow.
+- The root table's `Next` cell is empty for a child that is met but unsigned. It could name
+  `purlin:sign --project <name>`.
+- `sign --show` names the child by path (`scripts/report`) where the docs say name. Both are
+  accepted.
+- Dashboard PROOF-328 needs full git history; a shallow CI clone fails it.
+- `purlin_output`'s `scripts/**` scope straddles into the child (warned and dropped). Narrowing it to
+  exclude `scripts/report/**` would silence the warning.
