@@ -24,8 +24,9 @@ from config_engine import config_problem
 
 NO_PROJECT_HERE = ('No Purlin project root at %s: .purlin/config.json is not there. '
                    'Run purlin:init.')
-PLUGIN_FOLDER = ("%s is Purlin's own folder, not your project. Pass the top folder of "
-                 "the git checkout you are working in.")
+PLUGIN_FOLDER = ("%s is Purlin's own folder, not your project. Pass the project "
+                 "folder, the nearest folder at or above the files you work on "
+                 "that holds .purlin/config.json.")
 
 
 def plugin_root():

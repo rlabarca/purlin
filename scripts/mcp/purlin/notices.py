@@ -75,6 +75,8 @@ KINDS = (
     ('number_twice', 'number written twice'),
     ('merge', 'merge in progress'),
     ('fetch_age', 'last fetch'),
+    # An anchor of a project above this one that the range changed.
+    ('anchor_inherited', 'inherited anchor changed'),
     # Information: nothing here stops the tests being met.
     ('not_written', 'spec ahead of its code'),
     ('nothing_to_check', 'nothing to check here'),

@@ -483,6 +483,19 @@ class TestStaleness:
         assert fact(tree.root)['word'] == 'signed 1.0.0, 2 commits since'
 
 
+    # purlin: package PROOF-132
+    def test_another_projects_commit_is_not_where_the_evidence_was_taken(
+            self, tree):
+        taken = tree.root_project.head()
+        tree.change_code('beta')
+        tree.change_code('root')
+        alpha = tree.folder('alpha')
+        assert package_module.build(alpha, VERSION)['commit'] == taken
+        out = _Out()
+        assert sign_module.show(alpha, out=out) == 0
+        assert 'Signing 1.0.0 at %s.' % taken[:7] in out.text().splitlines()
+
+
 def test_project_option_names_a_child_by_name_or_folder(tree):
     assert os.path.samefile(sign_module.project_named(tree.root, 'sub'),
                             tree.folder('sub'))

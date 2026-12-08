@@ -54,13 +54,20 @@ specs, tests and settings, then the evidence that names them, and the project's 
 same for a proof tagged for another system. Nothing is signed while the specs
 change. When a person chooses to, they run `purlin:sign`: it builds the evidence package from the
 committed evidence, refuses results not recorded on this version of the code, stops only at hand
-checks, and signs the package; the first sign-off of a version writes `signed/<version>`. Then
+checks, and signs the package; the first sign-off of a version writes `signed/<version>`, or
+`signed/<name>/<version>` in a child project. Then
 hand the push over: the `git push origin` line the sign-off printed.
 
 Get the status, with the tool `mcp__plugin_purlin_purlin__sync_status` or the script
 `scripts/run/purlin_status.py`, before you answer any question about state. Pass `project_root`
-on every Purlin tool call: the top folder of the git checkout you are working in. A call that names none
-is refused. It returns the two facts and the two cells of every rule, `passed` and `strong`, each
+on every Purlin tool call: the project folder, the nearest folder at or above the files you work on
+that holds `.purlin/config.json`. A call that names none is refused.
+
+One repository may hold several projects, and `references/projects.md` is the one home of how
+they nest. Before you edit a file, run `scripts/mcp/purlin/projects.py --owner <path>`: where it
+names another project, print the boundary line naming that owner and stop. Before building in a
+project with a project above it, read the `## Rules` section of each inherited anchor the status
+lists, and read its proofs only where a test you write or change cites one. It returns the two facts and the two cells of every rule, `passed` and `strong`, each
 cell carrying the reasons behind its word. `out of date` means the spec, the code or the tests
 moved since the run, and the next run clears it.
 

@@ -9,6 +9,8 @@ view: a list of facts read from git. This skill writes nothing and judges nothin
 **Paths in this skill:** every `references/`, `templates/`, `scripts/` and `agents/` path below
 is relative to the plugin root; see `references/purlin_commands.md#path-resolution`.
 
+Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.
+
 **Pending migrations:** when the status opens with a pending-migrations advisory, stop and
 follow `references/purlin_commands.md#pending-migrations` before doing this skill's work.
 
@@ -41,12 +43,12 @@ person gave `--since`. Where the session lists it as a deferred tool, load it wi
 first. Where the session does not have it, run the script, which prints the view's lines:
 
 ```bash
-sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/run/purlin_drift.py" --project-root . [--since <N or date>]
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/run/purlin_drift.py" --project-root . [--project <name>] [--since <N or date>]
 ```
 
-`project_root` is the top folder of the git checkout you are working in. The tool returns the range, `since`, and the one
-view: `lines`, the sentences to print, beside the facts each was built from: the rules added,
-changed and removed, the proofs added, changed and moved, the numbers written twice, the test
+`project_root` is the project folder, the nearest folder at or above the files you work on that
+holds `.purlin/config.json`. The tool returns the range, `since`, and the one view: `lines`, the
+sentences to print, beside the facts each was built from: the rules added, changed and removed, the proofs added, changed and moved, the numbers written twice, the test
 comments whose proof's wording changed, and the anchors behind their source. What each line means
 and which git facts it comes from live in `references/drift_criteria.md`; do not restate them
 here and do not invent a line the tool does not return.
@@ -80,5 +82,6 @@ One line per kind of thing the view showed, in the order below, then stop.
 | A number written twice | `→ Run: purlin:spec <feature>` |
 | A test comment whose proof's wording changed | `→ Run: purlin:spec <feature>` where its old wording is now another id, else `→ Run: purlin:build <feature>` |
 | An anchor behind its source | `→ Run: purlin:anchor sync <name>` |
+| A line naming another project | The command it ends on |
 | How old the copy of the default branch is | `→ Run git fetch, then purlin:drift again.` |
 | Only the first line, or only `No rule was added, ...` | `→ Nothing changed that the specs or the tests need. Run: purlin:status` |

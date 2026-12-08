@@ -44,8 +44,9 @@ Every command acts on one project folder, found in this order:
    the git top folder.
 2. The project folder of the session's working folder.
 
-Every Purlin tool call names `project_root`: the project folder, as above. A session started at
-the root reaches a child by passing the child's folder. The tools take no other argument for it.
+Every Purlin tool call names `project_root`: the project folder, the nearest folder at or above
+the files you work on that holds `.purlin/config.json`. A session started at the root reaches a
+child by passing the child's folder. The tools take no other argument for it.
 
 **A spec name is routed.** At a project that has no spec of that name, Purlin looks it up in the
 descendants by file name alone, `*/specs/**/<name>.md` through `git ls-files`, and parses no
@@ -61,6 +62,30 @@ is accepted in place of its name, `components/vision:login`.
 **The boundary stops work.** `purlin:spec` writes only to the owning project's `specs/`, and
 `purlin:build` edits only inside its project. A change needed in another project is named with
 its owner, and the work stops there.
+
+Before you write or edit a file, find the project that owns it:
+
+```bash
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/mcp/purlin/projects.py" --owner <path>
+```
+
+It prints one line: the owner's path from the git top folder, `.` for the top folder, a tab and
+its name. A path no project owns prints `<path>: no Purlin project holds it.` and exits 1. Where
+the owner is not the project you work in, print the boundary line from "Messages",
+`<path>: in the project at <owner>. Its code and rules are that project's. Run purlin:build --project <owner>.`,
+with `<owner>` the path it printed, and stop. `--tree [--project-root <dir>]` prints the project
+of that folder and each project below it, one line each, its name, a tab and its path, indented
+two spaces for each level down.
+
+## What each command does in a tree
+
+| Command | In any project | At a project with projects below it |
+|---------|----------------|-------------------------------------|
+| `purlin:spec` | Writes to the owning project's `specs/`. A rule about code another project owns is refused with the boundary line, naming the owner. Rule ids are numbered per spec, as in any project | The same |
+| `purlin:spec-from-code` | Reads the code of its own folder, the folders of the projects below it left out | The same, then one line per child holding no spec: `purlin:spec-from-code --project <path>` |
+| `purlin:build` | Edits only inside its project, after reading the `## Rules` of each anchor it inherits. A change needed elsewhere is named with its owner, and the work stops. Its commits carry the child's subject prefix ("Commits and tags in a child") | The same |
+| `purlin:anchor` | `create`, `add` and `sync` write this project's `specs/_anchors/`; an anchor covers this folder and the folders below it. The anchors of the projects above already cover this one: do not copy one down | The same. A root anchor covers the whole tree |
+| `purlin:drift` | Reads its own `specs/` and the commits that changed its own folder. Each anchor of a project above that the range changed is a line, `<anchor>: inherited anchor changed. <n> rules changed in <place>. Read its rules again, then run purlin:test --all.` | The same, plus one line per child whose rules changed: `<name>: <n> rules changed. Run purlin:drift --project <name>.` |
 
 ## A project's name
 
@@ -327,4 +352,5 @@ Each line Purlin prints about projects, and what to do.
 | `No sign-off: the project at <path> is not signed at this code. Run purlin:sign --project <name>.` | Sign the child first, or answer yes where `purlin:sign` offers to |
 | `Part of: the project at <path>, not in this checkout` | Nothing, or add the parent's folder to the sparse checkout to see its anchors |
 | `<name>: <n> rules changed. Run purlin:drift --project <name>.` | Run it to see the child's changes |
-| `inherited anchor changed` | Read the anchor's rules again before building, then run `purlin:test --all` |
+| `<anchor>: inherited anchor changed. <n> rules changed in <place>. Read its rules again, then run purlin:test --all.` | Read the anchor's `## Rules` again before building, then run `purlin:test --all`. `Its proofs changed in <place>.` stands in for the count where no rule changed |
+| `<path>: no Purlin project holds it.` | `projects.py --owner` found no project above the path: it is outside every project |

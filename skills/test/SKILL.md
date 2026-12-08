@@ -10,9 +10,11 @@ another operating system (Step 5).
 
 **Paths in this skill:** every `references/`, `templates/`, `scripts/` and `agents/` path below is
 relative to the plugin root; see `references/purlin_commands.md#path-resolution`. Pass
-`project_root` on every Purlin tool call: the top folder of the git checkout you are working in.
+`project_root` on every Purlin tool call: the project folder, the nearest folder at or above the files you work on that holds `.purlin/config.json`.
 **Pending migrations:** when the status opens with a pending-migrations advisory, stop and
 follow `references/purlin_commands.md#pending-migrations` before doing this skill's work.
+
+Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.
 
 A line marked **Stop and ask** is a question for the person: print it, end your turn, and act
 only on their answer. Never answer it yourself.

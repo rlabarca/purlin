@@ -11,8 +11,8 @@
 >   system of record; Purlin makes no claim of compliance.
 > Scope: scripts/export/package.py, scripts/mcp/purlin/outputs.py
 > Stack: python/stdlib (json, hashlib, subprocess), git worktree
-> Highest-Rule: 57
-> Highest-Proof: 131
+> Highest-Rule: 58
+> Highest-Proof: 132
 
 ## Rules
 
@@ -59,6 +59,7 @@
 - RULE-55: `purlin:sign --check` reads a package written in `purlin-package/4`, which holds no `projects`, as it reads one in `purlin-package/5`: one that matches its fingerprint still matches
 - RULE-56: `purlin:sign` refuses while a direct child project is not signed at its code, never signed or changed by a commit since its sign-off, printing only `No sign-off: the project at <path> is not signed at this code. Run purlin:sign --project <name>.`, writing nothing and exiting 1; the rule holds at every depth
 - RULE-57: A sign-off, and a result for a sign-off, are out of date after a commit changing any file in the project's folder, the folders of the projects below it included, except Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` at any depth; a commit changing only files outside the folder, a sibling project's among them, leaves them current
+- RULE-58: In a project below the git top folder, the step back to the commit the evidence was taken at also passes over each commit that changed files elsewhere in the checkout and none in the project's folder, the folders of the projects below it included, so `commit`, and the `Signing <version> at <sha7>.` line, never name a commit that changed only another project's files
 
 ## Proof
 
@@ -155,3 +156,4 @@
 - PROOF-129 (RULE-57): The root is signed `1.0.0` after its children, then one commit changes `sub`'s code; the root's status reads `signed 1.0.0, 1 commit since`
 - PROOF-130 (RULE-57): `alpha` is signed `1.0.0`, then one commit changes `beta`'s code and another the root's own code; `alpha`'s status still reads `signed 1.0.0 at <sha7>`
 - PROOF-131 (RULE-57): The root is signed `1.0.0` after its children, then one commit changes only `sub`'s `.purlin/runtime/` and `.purlin/evidence/` files; the root's status still reads `signed 1.0.0 at <sha7>`
+- PROOF-132 (RULE-58): In the tree, with every project's evidence committed at `<c>`, a commit changing only `beta`'s code, then one changing only the root's code; `alpha`'s package names `<c>` as its `commit`, and `purlin:sign --show` in `alpha` prints `Signing 1.0.0 at <c7>.`

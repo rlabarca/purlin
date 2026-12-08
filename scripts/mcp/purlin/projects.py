@@ -342,7 +342,8 @@ def _count(number, word):
 
 
 # A project's descendants that carry one name between them.
-NAME_TWICE = '%s %s it.'
+NAME_TWICE = '%s both carry it.'
+NAME_MANY = '%s each carry it.'
 NAME_TWICE_DO = 'Change "name" in one .purlin/config.json.'
 
 
@@ -361,9 +362,8 @@ def name_warnings(root):
         if len(paths) < 2:
             continue
         lines.append(notices.line(
-            'name_twice', name, NAME_TWICE % (
-                _joined(paths),
-                'both carry' if len(paths) == 2 else 'each carry'),
+            'name_twice', name,
+            (NAME_TWICE if len(paths) == 2 else NAME_MANY) % _joined(paths),
             NAME_TWICE_DO))
     return lines
 
@@ -567,3 +567,73 @@ def routed_line(root, folder, spec):
     if os.path.abspath(folder) == os.path.abspath(root):
         return None
     return ROUTED % (spec, place(folder))
+
+
+
+# ---------------------------------------------------------------------------
+# The command line, for an agent applying the boundary
+# ---------------------------------------------------------------------------
+
+USAGE = 'Usage: projects.py --owner <path> | --tree [--project-root DIR]'
+NO_OWNER = '%s: no Purlin project holds it.'
+
+
+def _from_top(folder):
+    """A project folder's path from the git top folder, `.` for the top."""
+    return git_prefix(folder).rstrip('/') or '.'
+
+
+def tree_lines(start):
+    """One line per project from `start` down: `start` first, then each
+    project below it, a child after its parent and children by path, each
+    `<label>\\t<path from the git top folder>`, indented two spaces for
+    each level below `start`."""
+    lines = []
+
+    def visit(folder, depth):
+        lines.append('%s%s\t%s' % ('  ' * depth, project_label(folder),
+                                   _from_top(folder)))
+        for child in children(folder):
+            visit(child, depth + 1)
+    visit(start, 0)
+    return lines
+
+
+def main(argv=None):
+    """`--owner <path>` prints the path from the git top folder of the
+    project owning `path`, `.` for the top, a tab and its label, or
+    NO_OWNER and exits 1. `--tree` prints `tree_lines` from the project of
+    `--project-root`, the working folder by default. A wrong command line
+    prints one `purlin:` line and the usage to stderr and exits 2."""
+    import sys
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args[:1] in (['--help'], ['-h']):
+        print(USAGE)
+        return 0
+    if len(args) == 2 and args[0] == '--owner':
+        found = owner(os.path.abspath(args[1]))
+        if not found:
+            print(NO_OWNER % args[1])
+            return 1
+        print('%s\t%s' % (_from_top(found), project_label(found)))
+        return 0
+    if args[:1] == ['--tree'] and (len(args) == 1 or (
+            len(args) == 3 and args[1] == '--project-root')):
+        here = os.path.abspath(args[2] if len(args) == 3 else '.')
+        print('\n'.join(tree_lines(owner(here) or here)))
+        return 0
+    wrong = ('unknown argument %s' % args[0]
+             if args and args[0] not in ('--owner', '--tree')
+             else 'name --owner <path> or --tree')
+    print('purlin: %s.' % wrong, file=sys.stderr)
+    print(USAGE, file=sys.stderr)
+    return 2
+
+
+if __name__ == '__main__':
+    import sys as _sys
+    # Run as a script, the folder this file sits in comes first on the path;
+    # the folder above it takes its place, so `purlin.*` is found.
+    _sys.path[0] = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    from purlin import projects as _projects
+    _sys.exit(_projects.main())

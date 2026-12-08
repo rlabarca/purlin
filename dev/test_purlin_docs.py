@@ -405,7 +405,8 @@ def test_the_example_clones_purlin_at_the_signed_tag_of_this_version():
 
 # --- The index --------------------------------------------------------------
 
-COUNT_WORDS = {11: 'Eleven', 12: 'Twelve', 13: 'Thirteen', 14: 'Fourteen'}
+COUNT_WORDS = {11: 'Eleven', 12: 'Twelve', 13: 'Thirteen', 14: 'Fourteen',
+               15: 'Fifteen'}
 GUIDES_LINE = '%s guides, and the references behind them.'
 
 
@@ -437,9 +438,9 @@ def test_the_index_lists_every_page_once_and_says_how_many():
               if page != 'docs/index.md']
     listed = guides_listed(text)
     assert sorted(listed) == others, (listed, others)
-    assert len(listed) == 14, listed
+    assert len(listed) == 15, listed
     assert line_under_title(text) == (
-        'Fourteen guides, and the references behind them.')
+        'Fifteen guides, and the references behind them.')
     assert line_under_title(text) == GUIDES_LINE % COUNT_WORDS[len(others)]
     # A page listed twice, a page left out and a row that links nothing are
     # each seen: the list is the rows as they stand.
@@ -588,3 +589,97 @@ def test_the_audit_pages_count_the_spot_tests_as_the_reference_does():
         'eight', '7']
     assert check_counts('The six checks are in. The seven checks') == [
         'six', 'seven']
+
+
+# --- The guide to several projects ------------------------------------------
+
+import ast  # noqa: E402
+
+MONOREPOS = os.path.join(DOCS, 'monorepos.md')
+SCRIPTS = os.path.join(ROOT, 'scripts')
+# A placeholder of a format string: `%s`, `%d`, `%r` or `%(name)s`.
+_PLACEHOLDER = re.compile(r'%(?:\([a-z_]+\))?[sdr]')
+# A sentence ends at a full stop followed by a space.
+_SENTENCE_END = re.compile(r'(?<=\.)\s+')
+
+
+def troubleshooting_messages(text):
+    """The message in the first cell of each row of the table under
+    `## Troubleshooting`, its backticks taken off."""
+    part = under(text, 'Troubleshooting')
+    rows = [line for line in part.splitlines() if line.startswith('|')][2:]
+    found = []
+    for row in rows:
+        cell = re.match(r'\|\s*`(.+?)`\s*\|', row)
+        assert cell, row
+        found.append(cell.group(1))
+    return found
+
+
+def printed_strings():
+    """Every string constant of the Python files under `scripts/` that is not
+    a docstring, its parts read whole where the code writes one string over
+    several lines."""
+    found = set()
+    for folder, _dirs, files in os.walk(SCRIPTS):
+        for name in files:
+            if not name.endswith('.py'):
+                continue
+            tree = ast.parse(read(os.path.join(folder, name)))
+            docs = set()
+            for node in ast.walk(tree):
+                body = getattr(node, 'body', None)
+                if isinstance(body, list) and body and isinstance(
+                        body[0], ast.Expr) and isinstance(
+                            getattr(body[0], 'value', None), ast.Constant):
+                    docs.add(id(body[0].value))
+            for node in ast.walk(tree):
+                if (isinstance(node, ast.Constant)
+                        and isinstance(node.value, str)
+                        and id(node) not in docs):
+                    found.add(node.value)
+    return found
+
+
+def _sentence_patterns(strings):
+    """A pattern per sentence of each string: its words as written, each
+    placeholder standing for any words. A sentence of fewer than 5
+    characters besides its placeholders, as `%s: %s.`, matches too much
+    to say anything and is left out."""
+    patterns = set()
+    for string in strings:
+        for sentence in _SENTENCE_END.split(string.strip()):
+            if len(_PLACEHOLDER.sub('', sentence).strip(' .:')) < 5:
+                continue
+            parts = _PLACEHOLDER.split(sentence)
+            patterns.add('.+'.join(re.escape(part) for part in parts))
+    return [re.compile(r'(?:.+: )?(?:Run )?(?:%s)\.?' % pattern)
+            for pattern in patterns]
+
+
+def unprinted(messages, strings):
+    """Each message one of whose sentences no string of `strings` prints."""
+    patterns = _sentence_patterns(strings)
+    return [message for message in messages
+            if not all(any(pattern.fullmatch(sentence)
+                           for pattern in patterns)
+                       for sentence in _SENTENCE_END.split(message))]
+
+
+# purlin: purlin_docs PROOF-31
+def test_the_guide_to_several_projects_is_linked_and_links_the_reference():
+    assert os.path.isfile(MONOREPOS)
+    assert 'monorepos.md' in pages_linked(read(os.path.join(DOCS, 'index.md')))
+    assert 'docs/monorepos.md' in pages_linked(
+        read(os.path.join(ROOT, 'README.md')))
+    assert '../references/projects.md' in pages_linked(read(MONOREPOS))
+
+
+# purlin: purlin_docs PROOF-32
+def test_each_troubleshooting_message_is_one_the_code_prints():
+    messages = troubleshooting_messages(read(MONOREPOS))
+    assert len(messages) >= 6, messages
+    strings = printed_strings()
+    assert unprinted(messages, strings) == []
+    made_up = 'x: project renamed. Run purlin:init.'
+    assert unprinted([made_up], strings) == [made_up]

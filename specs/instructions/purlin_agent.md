@@ -3,12 +3,12 @@
 > Description: What `agents/purlin.md` must name. The agent definition is the only text every
 >   Purlin session loads before it does anything, so it names the commands of the work, the
 >   hand-off and the sign-off, and the files that say what each word means; this spec holds
->   the one list of those commands and files. It also holds seven checks on what every skill,
+>   the one list of those commands and files. It also holds ten checks on what every skill,
 >   the agent definition and the references tell an agent to run.
 > Scope: agents/purlin.md, skills/, references/
 > Stack: markdown, Claude Code agent definition
-> Highest-Rule: 27
-> Highest-Proof: 61
+> Highest-Rule: 30
+> Highest-Proof: 65
 
 ## Rules
 
@@ -22,6 +22,9 @@
 - RULE-25: `references/purlin_commands.md` and `references/glossary.md` each name the command that settles a weak rule, `purlin:audit <feature> RULE-N --settle`
 - RULE-26: The agent definition says a proof about what an AI does is an AI proof, and names the two references that say how one is written and how its test makes the output
 - RULE-27: `references/purlin_commands.md` gives the helper's command line, and no skill and no agent definition restates it
+- RULE-28: Each `SKILL.md` holds once the line `Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.`, holds at most 40 words more than it held at Purlin 0.10.3, commit `83c479e46`, and names a child, a parent or `--all-projects` on no line but that one and the command lines of its usage block
+- RULE-29: The agent definition says, in two sentences, that before it edits a file the agent finds the project that owns it with `scripts/mcp/purlin/projects.py --owner` and, where that is another project, names the owner and stops; and that before building in a project with a project above it the agent reads the `## Rules` section of each anchor it inherits, and its proofs only where a test it writes or changes cites one
+- RULE-30: The agent definition, every `SKILL.md` that says what to pass as `project_root`, `references/purlin_commands.md`, `references/drift_criteria.md` and the server's refusals call it the project folder, the nearest folder at or above the files you work on that holds `.purlin/config.json`, and none of them names the top folder of the git checkout
 
 ## Proof
 
@@ -38,3 +41,7 @@
 - PROOF-57 (RULE-26): The text of `agents/purlin.md` holds one sentence that names `AI proof`, `@ai(<model>)`, `references/spec_quality_guide.md` and `references/purlin_commands.md`
 - PROOF-58 (RULE-27): The text of `references/purlin_commands.md` holds the three lines `purlin_ai.py run --skill <folder> | --plugin <folder> | --instructions <file>...`, `purlin_ai.py record --from <folder> [--model <name>]` and `purlin_ai.py grade --feature <name> --proof PROOF-N`
 - PROOF-59 (RULE-27): No `SKILL.md` and not `agents/purlin.md` holds `--instructions`, `--from <folder>` or `--proof PROOF-N`; the same check on a copy of the build skill with the line `purlin_ai.py record --from <folder>` added lists `--from <folder>`
+- PROOF-62 (RULE-28): Each of the ten `SKILL.md` files holds the line exactly once, and its words, split at white space, number at most 40 more than those of `git show 83c479e46:skills/<name>/SKILL.md`
+- PROOF-63 (RULE-28): No line of the ten `SKILL.md` files but the cue line and the lines opening `purlin:` inside the fenced block under `## Usage` holds `child`, `children`, `parent`, `parents` or `--all-projects` as a word; the same check on a copy of the build skill holding `Edit the parent's files.` lists that line
+- PROOF-64 (RULE-29): The text of `agents/purlin.md` holds one sentence naming `scripts/mcp/purlin/projects.py --owner` and `stop`, and the sentence after it names `## Rules`, `inherited` and `proofs`
+- PROOF-65 (RULE-30): No file among `agents/purlin.md`, `skills/*/SKILL.md`, `references/**/*.md`, `scripts/mcp/purlin/server.py` and `scripts/mcp/purlin/project.py` holds `top folder of the git checkout`, with each line break read as a space, and `agents/purlin.md`, `references/purlin_commands.md` and each `SKILL.md` naming `project_root` hold `the nearest folder at or above the files you work on that holds`

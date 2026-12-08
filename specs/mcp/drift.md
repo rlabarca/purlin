@@ -7,11 +7,14 @@
 >   writes twice, with the line that moves and how old the copy of the default
 >   branch is; each test comment whose proof's wording changed after its test
 >   was last changed; and each anchor behind its source, checked without
->   pulling. It reads only this checkout, reports facts and judges nothing.
-> Scope: scripts/mcp/purlin/drift.py, scripts/mcp/purlin/wording.py
+>   pulling. In a repository of several projects it reads the project's own
+>   specs, names each anchor of a project above it that the range changed, and,
+>   at a project with others below it, how many rules each of its children
+>   changed. It reads only this checkout, reports facts and judges nothing.
+> Scope: scripts/mcp/purlin/drift.py, scripts/mcp/purlin/wording.py, scripts/run/purlin_drift.py
 > Stack: python/stdlib, json, re, subprocess (list-only)
-> Highest-Rule: 46
-> Highest-Proof: 92
+> Highest-Rule: 50
+> Highest-Proof: 100
 
 ## Rules
 
@@ -29,11 +32,15 @@
 - RULE-35: A test is last changed at the newest commit that changed its lines below its marker comment, or any line of its file when the file is run whole; a test with a line not committed is never named
 - RULE-40: When drift cannot read the project, because `.purlin/config.json` cannot be read or HEAD names no commit, its whole answer names what is wrong and how to fix it, in place of the report, and no process starts beyond reading git
 - RULE-41: Drift changes nothing: it writes no file, leaves HEAD and the working tree as they were, fetches nothing from the remote, and checks an anchor's source without pulling it, so the anchor's file, its pin and this checkout's git objects stay as they were
-- RULE-42: The report carries exactly `since` and `view`, and the view carries its lines and the facts they were built from under fixed keys
+- RULE-42: The report carries exactly `since` and `view`, and the view carries its lines and the facts they were built from under fixed keys, with `anchors_inherited` only in a project that has a project above it and `projects_changed` only in one that has a project below it
 - RULE-43: The view names the proofs the range added, in one count line by feature; each proof whose wording the range changed, as `<spec> PROOF-N (RULE-N): changed.` and the words that changed, never either wording whole; and each proof whose text the range moved, unchanged, to another id of the same spec
 - RULE-44: While a merge is in progress and not committed, the view's second line says so and what to do, and `merge_in_progress` is true
 - RULE-45: Where a rule written twice moves, the view names each proof that follows it to the new number
 - RULE-46: Drift reads git's output as UTF-8 whatever the operating system's own encoding, so a commit message holding `”` or `←` never stops it
+- RULE-47: In a project that has another project above or below it in its checkout, drift reads only the specs of its own folder, and the range counts only the commits that changed a file of its own folder, the folders of the projects below it left out, so a commit that changed only another project's files is neither counted nor read for a rule
+- RULE-48: Each anchor of a project above this one, in that project's `specs/_anchors/`, that the range changed is named in one line, `<anchor>: inherited anchor changed. <n> rules changed in <place>. Read its rules again, then run purlin:test --all.`, where `<n>` counts the rules added, changed and removed, `Its proofs changed` stands in for the count where no rule changed, and `<place>` is that project's path from the git top folder or `the root`
+- RULE-49: At a project with projects below it, each direct child whose own specs the range added, changed or removed a rule in is named in one line, `<name>: <n> rules changed. Run purlin:drift --project <name>.`, `1 rule changed` for one, and a child whose rules the range left alone is not named
+- RULE-50: `purlin_drift.py --project <name or path>` reports the drift of the project below the one it runs in that carries that name or sits at that path, and one that names no such project prints only `<given>: no project below this one has that name or path. Run purlin:status to see the projects.` and exits 1
 
 ## Proof
 
@@ -76,3 +83,11 @@
 - PROOF-89 (RULE-44): A merge of a branch stops on a conflict in `specs/auth/login.md` and is not committed; the view's second line reads `MERGE_HEAD: merge in progress. The range above stops before it. Commit the merge, then run purlin:drift.`, and `merge_in_progress` is true
 - PROOF-90 (RULE-45): After a merge, `login` writes `RULE-2` twice, the branch's with its proof `PROOF-3`; the view holds, directly after the line naming `RULE-2`, `login: PROOF-3 will name RULE-3.`
 - PROOF-92 (RULE-46): With the system's encoding taken as Windows' `cp1252`, a project whose last commit reads `Fix “quotes” ← arrows` has its drift read; it answers with its view and raises no error
+- PROOF-93 (RULE-47): In the repository of four projects, one merged branch rewords `alpha` `RULE-1` in `components/a`, then `beta` `RULE-1` in `components/b`, then `gamma` `RULE-1` in `components/b/sub`; the drift of `components/a` reads `Since your last merge, <when> (<from>..<to>, 1 commit).` and then exactly `1 rule changed: alpha RULE-1.`, and no line names `beta` or `gamma`
+- PROOF-94 (RULE-47): After that merge, the drift of `components/b` counts 1 commit and names `1 rule changed: beta RULE-1.`, and no rule line names `gamma`
+- PROOF-95 (RULE-47): In the repository of four projects, `purlin_drift.py --since 1` at the root, after a commit rewording `integration` `RULE-1` and then a commit rewording `alpha` `RULE-2`, reads `The last commit (` and names `1 rule changed: integration RULE-1.`
+- PROOF-96 (RULE-48): A merged branch rewords `RULE-1` of the root's anchor `security`; the drift of `components/a` and of `components/b/sub` each holds `security: inherited anchor changed. 1 rule changed in the root. Read its rules again, then run purlin:test --all.`, and the root's own drift names `1 rule changed: security RULE-1.` and no line holding `inherited anchor changed`
+- PROOF-97 (RULE-48): A merged branch adds the anchor `style`, of one rule, to `components/b` and rewords only the proof of the root's `security`; the drift of `components/b/sub` holds `style: inherited anchor changed. 1 rule changed in components/b. Read its rules again, then run purlin:test --all.` and `security: inherited anchor changed. Its proofs changed in the root. Read its rules again, then run purlin:test --all.`, and the drift of `components/a` names no `style`
+- PROOF-98 (RULE-49): The merge of PROOF-93 read at the root holds exactly the lines `a: 1 rule changed. Run purlin:drift --project a.` and `b: 1 rule changed. Run purlin:drift --project b.`, after `No rule was added, changed or removed since your last merge.`, and no line names `sub` or `gamma`
+- PROOF-99 (RULE-50): After the merge of PROOF-93, `purlin_drift.py --project sub` at the root prints the drift of `components/b/sub`, naming `1 rule changed: gamma RULE-1.`, as does `--project components/b/sub`; `--project nowhere` prints only `nowhere: no project below this one has that name or path. Run purlin:status to see the projects.` and exits 1
+- PROOF-100 (RULE-42): After the merge of PROOF-93 the view of `components/a` carries `anchors_inherited` and no `projects_changed`, the root's `projects_changed` and no `anchors_inherited`, `components/b`'s both, and a project alone in its checkout neither

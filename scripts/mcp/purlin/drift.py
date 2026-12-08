@@ -17,6 +17,14 @@ and each remote anchor that is not current, checked against its source
 without pulling it. Lines the status already prints are not repeated here.
 While a merge is in progress and not committed, the second line says so.
 
+In a repository of several projects (`references/projects.md`), drift
+reads the specs of the project's own folder, and the range counts only the
+commits that changed a file of that folder, the folders of the projects
+below it left out (`own_paths`). It names each anchor of a project above
+this one that the range changed (`inherited_anchors`), and, at a project
+with projects below it, how many rules each direct child changed
+(`projects_changed`). A project alone in its checkout reads as before.
+
 Drift reads only this checkout: it writes no file, fetches nothing and
 pulls no anchor. The view is a list of lines beside the facts each line was
 built from.
@@ -43,6 +51,11 @@ VIEW_KEYS = ('anchors_behind', 'comments_changed', 'default_branch', 'lines',
              'merge_in_progress', 'numbers_twice', 'proofs_added',
              'proofs_changed', 'proofs_moved', 'rules_added', 'rules_changed',
              'rules_removed')
+
+# The keys only a project in a repository of several projects carries: one
+# with a project above it, and one with a project below it.
+INHERITED_KEY = 'anchors_inherited'
+PROJECTS_KEY = 'projects_changed'
 
 # How far back drift reads when git's log of HEAD names no action that
 # brought changes in, or names only the clone.
@@ -309,30 +322,46 @@ def last_action(project_root):
     return None
 
 
-def _last_commits(project_root, count, head):
-    """`(from_sha or None, commits)` for the last `count` commits to `head`.
+def own_paths(project_root):
+    """The pathspecs naming the project's own folder, those of the projects
+    below it left out, or `[]` where the project is alone in its checkout:
+    at its top folder, with no project below it, so every commit is its
+    own."""
+    prunes = sorted(projects_module.prune_dirs(project_root))
+    if not prunes and not projects_module.git_prefix(project_root):
+        return []
+    return ['.'] + [':(exclude)%s' % folder for folder in prunes]
+
+
+def _last_commits(project_root, count, head, paths=()):
+    """`(from_sha or None, commits)` for the last `count` commits to `head`
+    that changed `paths`, every commit where none is named.
 
     With fewer commits than that the range reaches the first commit, and
     there is no sha before it.
     """
     shas = _lines(_git(project_root, ['rev-list', '--max-count=%d' % (count + 1),
-                                      '--end-of-options', head, '--']))
+                                      '--end-of-options', head, '--']
+                       + list(paths)))
     if len(shas) > count:
         return shas[count], count
     return None, len(shas)
 
 
-def _count(project_root, from_sha):
+def _count(project_root, from_sha, paths=()):
     rev = 'HEAD' if from_sha is None else '%s..HEAD' % from_sha
-    text = _git(project_root, ['rev-list', '--count', '--end-of-options', rev])
+    text = _git(project_root, ['rev-list', '--count', '--end-of-options', rev]
+                + (['--'] + list(paths) if paths else []))
     return int(text) if text.isdigit() else 0
 
 
-def resolve_range(project_root, since_arg=None):
+def resolve_range(project_root, since_arg=None, paths=None):
     """The range a report measures, or `{'error', 'reason', ...}`.
 
     `{'from', 'to', 'commits', 'action', 'when', 'phrase', 'line'}`. `from`
-    is None where the range reaches the first commit.
+    is None where the range reaches the first commit. `paths`, `own_paths`'
+    answer where None is given, limits the commits counted to those that
+    changed them; it is asked only once `since` is taken.
     """
     if since_arg is not None and str(since_arg).strip() != '':
         since_arg = str(since_arg).strip()
@@ -350,18 +379,21 @@ def resolve_range(project_root, since_arg=None):
     if not head:
         return {'error': 'no commits',
                 'reason': 'drift reads git, and HEAD names no commit here'}
+    if paths is None:
+        paths = own_paths(project_root)
 
     if since_arg:
         if _SINCE_DAYS_RE.match(since_arg):
             from_sha, commits = _last_commits(project_root, int(since_arg),
-                                              head)
+                                              head, paths)
             phrase = 'in %s' % _last(commits)
             opening = 'The %s' % _last(commits)
             action = 'commits'
         else:
             first = _git(project_root, ['log', '--reverse',
                                         '--since=%s' % since_arg,
-                                        '--format=%H', 'HEAD', '--'])
+                                        '--format=%H', 'HEAD', '--']
+                         + list(paths))
             first = first.splitlines()[0] if first else ''
             if first:
                 from_sha = _git(project_root, ['rev-parse', '--verify', '-q',
@@ -369,7 +401,7 @@ def resolve_range(project_root, since_arg=None):
                                                first + '^']) or None
             else:
                 from_sha = head
-            commits = _count(project_root, from_sha)
+            commits = _count(project_root, from_sha, paths)
             phrase = 'since %s' % since_arg
             opening = 'Since %s' % since_arg
             action = 'date'
@@ -380,10 +412,11 @@ def resolve_range(project_root, since_arg=None):
         from_sha = found['old']
         phrase = 'since %s' % _ACTIONS[found['action']]
         opening = 'Since %s, %s' % (_ACTIONS[found['action']], found['when'])
-        return _range(from_sha, head, _count(project_root, from_sha),
+        return _range(from_sha, head, _count(project_root, from_sha, paths),
                       found['action'], found['when'], phrase, opening)
 
-    from_sha, commits = _last_commits(project_root, DEFAULT_WINDOW, head)
+    from_sha, commits = _last_commits(project_root, DEFAULT_WINDOW, head,
+                                      paths)
     phrase = 'in %s' % _last(commits)
     if found:
         opening = 'Since the clone, %s, %s' % (found['when'], _last(commits))
@@ -912,6 +945,86 @@ def comments_changed(project_root, rng, features, before, after):
 
 
 # ---------------------------------------------------------------------------
+# Projects above and below
+# ---------------------------------------------------------------------------
+
+_ANCHORS_DIR = 'specs/_anchors/'
+
+# An anchor of a project above this one that the range changed: what
+# changed and where, then what to do.
+INHERITED_RULES = '%s changed in %s.'
+INHERITED_PROOFS = 'Its proofs changed in %s.'
+INHERITED_DO = 'Read its rules again, then run purlin:test --all.'
+# A direct child whose own rules the range changed.
+CHILD_CHANGED = '%s: %s changed. Run purlin:drift --project %s.'
+
+
+def _specs_changed(folder, rng, paths):
+    """`(before, after)`: the specs among `paths` of the project at
+    `folder` that the range changed, parsed at each end."""
+    changed = [path for path in _changed_files(folder, rng, paths)
+               if path.endswith('.md')]
+    return (_spec_map(folder, rng['from'], changed),
+            _spec_map(folder, rng['to'], changed))
+
+
+def _rules_moved(before, after):
+    """How many rules the range added, changed and removed between the two
+    readings, numbers written twice left out as `_rules_view` leaves them."""
+    view, _lines_out = _rules_view({'phrase': ''}, before, after)
+    return sum(_rule_count(view[key]) for key in
+               ('rules_added', 'rules_changed', 'rules_removed'))
+
+
+def inherited_anchors(project_root, rng):
+    """One entry per anchor of a project above this one that the range
+    changed, nearest project first, then by name: `{'anchor', 'project',
+    'rules', 'line'}`, `project` its path from the git top folder or `the
+    root`, and `rules` how many rules it added, changed or removed."""
+    found = []
+    for folder in projects_module.ancestors(project_root):
+        before, after = _specs_changed(folder, rng, [_ANCHORS_DIR])
+        place = projects_module.place(folder)
+        for name in sorted(set(before) | set(after)):
+            if before.get(name) == after.get(name):
+                continue
+            count = _rules_moved({name: before[name]} if name in before
+                                 else {},
+                                 {name: after[name]} if name in after else {})
+            wrong = (INHERITED_RULES % (_plural(count, 'rule'), place)
+                     if count else INHERITED_PROOFS % place)
+            found.append({'anchor': name, 'project': place, 'rules': count,
+                          'line': notices.line('anchor_inherited', name,
+                                               wrong, INHERITED_DO,
+                                               feature=name)})
+    return found
+
+
+def projects_changed(project_root, rng):
+    """One entry per direct child whose own specs the range added, changed
+    or removed a rule in, by path: `{'name', 'path', 'rules', 'line'}`."""
+    found = []
+    for folder in projects_module.children(project_root):
+        before, after = _specs_changed(folder, rng, _own_specs(folder))
+        count = _rules_moved(before, after)
+        if not count:
+            continue
+        name = projects_module.project_label(folder)
+        found.append({'name': name, 'path': projects_module.place(folder),
+                      'rules': count,
+                      'line': CHILD_CHANGED % (name, _plural(count, 'rule'),
+                                               name)})
+    return found
+
+
+def _own_specs(folder):
+    """The pathspecs of the project's own `specs/`, the folders of the
+    projects below it left out."""
+    return [_SPECS_DIR] + [':(exclude)%s' % below for below in
+                           sorted(projects_module.prune_dirs(folder))]
+
+
+# ---------------------------------------------------------------------------
 # The report
 # ---------------------------------------------------------------------------
 
@@ -923,13 +1036,23 @@ def compute_drift(project_root, since=None, network=True):
 
     features = specs_module.scan_specs(project_root)
 
-    spec_paths = _spec_paths(_changed_files(project_root, rng, [_SPECS_DIR]))
+    spec_paths = _spec_paths(_changed_files(project_root, rng,
+                                            _own_specs(project_root)))
     before = _spec_map(project_root, rng['from'], spec_paths)
     after = _spec_map(project_root, rng['to'], spec_paths)
     view, lines = _rules_view(rng, before, after)
     proofs_view, proof_lines = _proofs_view(before, after)
     view.update(proofs_view)
     lines += proof_lines
+    keys = VIEW_KEYS
+    if projects_module.parent(project_root):
+        view[INHERITED_KEY] = inherited_anchors(project_root, rng)
+        lines += [entry['line'] for entry in view[INHERITED_KEY]]
+        keys += (INHERITED_KEY,)
+    if projects_module.children(project_root):
+        view[PROJECTS_KEY] = projects_changed(project_root, rng)
+        lines += [entry['line'] for entry in view[PROJECTS_KEY]]
+        keys += (PROJECTS_KEY,)
 
     ref = default_branch(project_root)
     branch = ({'ref': ref, 'age_seconds': fetched_age(project_root, ref)}
@@ -956,7 +1079,8 @@ def compute_drift(project_root, since=None, network=True):
                            + lines)})
     since_out = {key: rng[key] for key in ('from', 'to', 'commits', 'action',
                                            'when', 'line')}
-    return {'since': since_out, 'view': {key: view[key] for key in VIEW_KEYS}}
+    return {'since': since_out,
+            'view': {key: view[key] for key in sorted(keys)}}
 
 
 def drift(project_root, since=None):
