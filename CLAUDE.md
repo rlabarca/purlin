@@ -76,6 +76,7 @@ concept and consolidate any duplicate in the same commit.
 | `references/supported_frameworks.md` | Test framework detection, the `tests` entry the first test run suggests for each, and what each needs added |
 | `references/rule_examples.md` | Worked rules and proofs |
 | `references/writing_style.md` | How Purlin writes: voice, person, casing, numbers, machine text |
+| `references/projects.md` | Nested projects: the boundary, parent and children, `--project` and `--all-projects`, inherited anchors, a child's name, tags and subjects, the root's sign-off, and every monorepo message |
 
 ## Releasing a new version
 

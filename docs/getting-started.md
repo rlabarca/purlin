@@ -74,6 +74,10 @@ Every rule passes its tests on the committed evidence. Optional: sign this versi
 In a project that already holds code, run `purlin:spec-from-code` once after step 2. It reads
 the code and writes the specs that code already implies.
 
+In a repository with several components, run the steps in the component's folder. It becomes a
+project of its own, and a `purlin:init` at the top folder lists it with the others.
+[monorepos.md](monorepos.md) covers that setup.
+
 ## Every run ends on what to do next
 
 - **`Tests: met`** means every rule's tests pass on the committed evidence. Before

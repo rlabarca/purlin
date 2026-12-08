@@ -95,6 +95,13 @@ Each checkout of a repository, a worktree included, has its own results, its own
 its own dashboard. Nothing is shared until the work is merged. After you merge, run
 `purlin:status` in the main checkout to bring its status and dashboard up to date.
 
+## Several teams, one repository
+
+Where each team owns a component, each component can be a project of its own, with its own
+specs, evidence and sign-off. A team works in its own folder and signs at its own pace. Purlin
+stops at the edge of a project and names the project that owns the code beyond it. The root
+holds the rules every team follows. [monorepos.md](monorepos.md) covers the setup.
+
 ## Next
 
 - Writing the rules themselves: [specs-and-anchors.md](specs-and-anchors.md)
