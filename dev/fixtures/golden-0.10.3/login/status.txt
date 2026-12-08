@@ -1,0 +1,14 @@
+Purlin status: dir, plugin <version>
+Tests: not met
+Sign-off: not signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec   Rules  Proofs  Tests               Strong
+────────────────────────────────────────────────
+login  2      2       1 of 2 · 1 failing  1 of 1
+────────────────────────────────────────────────
+
+→ Run: purlin:init --update
+2 rules. 1 passes its tests. The audit found 1 of 1 rules strong (100%): 1 strong.
+Left to do:
+  1 rule to fix: purlin:build
