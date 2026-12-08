@@ -36,8 +36,8 @@ Run `purlin:init` at the root, then in each component:
 purlin:init
 ```
 
-It sets the child up as it sets up any project, and the root's status lists the child from its
-next run:
+It sets the child up as it sets up any project, writes the folder's name as the child's `name`,
+and says the root's status lists the child from its next run. In `components/a`:
 
 ```text
 wrote .purlin/
@@ -47,13 +47,29 @@ wrote .gitignore
 wrote .purlin/evidence/
 wrote .purlin/evidence/README.md
 copied scripts/report/dist/purlin-report.html to purlin-report.html
+Nested project under the root. Its status lists this project from its next run.
 ```
 
-Then add a `name` to the child's `.purlin/config.json`, such as `"name": "a"` in
-`components/a`. The name is used in the child's tags, its commit subjects and its row at the
-root. Without one, Purlin reads the name the child's own manifest gives (`package.json`,
-`pyproject.toml`, `Cargo.toml` or a `*.csproj`), then its path from the git top folder.
-`purlin:init --split` writes the name for you.
+and the child's `.purlin/config.json` reads:
+
+```json
+{
+  "version": "0.10.3",
+  "name": "a",
+  "tests": []
+}
+```
+
+The name is used in the child's tags, its commit subjects and its row at the root. Where another
+project below the root already goes by the folder's name, the child takes the folder path's
+last two parts joined by `-`, and the line says so:
+
+```text
+Nested project under the root. Its status lists this project from its next run. Named b-sub: sub is already the name of the project at components/a/sub.
+```
+
+A child set up below another child names that parent: `Nested project under a.` Change the
+name in `.purlin/config.json`; "Moving, renaming, removing" below says what a rename keeps.
 
 ### A repository that is already one project
 
@@ -393,22 +409,26 @@ project's own output last:
 ```text
 sub: met, 0 features run, 1 carried
 a: not met, 1 feature run, 0 carried
-b: not met, 1 feature run, 0 carried
+b: met, 1 feature run, 0 carried
 
 Running pytest: python3 -m pytest -q -p no:cacheprovider tests/test_alpha.py --junitxml=.purlin/runtime/reports/pytest.xml
 ...
-alpha RULE-2: rule to fix. tests/test_alpha.py::test_two fails. Run purlin:build alpha.
+alpha RULE-2: rule to fix. tests/test_alpha.py::test_two fails. Run purlin:build alpha --project a.
 ...
 Purlin status: a, plugin 0.10.3
 Tests: not met
 ...
+Left to do:
+  1 rule to fix: purlin:build --project a
+...
 Purlin status: mono, plugin 0.10.3
-Tests: not met
+Tests: met
 ...
 ```
 
-A project's own output names its commands as they run in that project, `purlin:build alpha`;
-the root's `Next` column carries `--project a`.
+Each command in a project's output below ends `--project <name>`, as the root's `Next` column
+does, so you run it from where you started. The project's own `.purlin/runtime/run.log` keeps
+them as run in that project, `purlin:build alpha`.
 
 Each project's full output is in its own `.purlin/runtime/run.log`, and the run exits with
 the highest exit code of the projects'.

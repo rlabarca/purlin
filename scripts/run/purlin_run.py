@@ -216,6 +216,7 @@ writes.
 
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -2376,6 +2377,66 @@ def project_line(name, text):
                            carried)
 
 
+# A command a line names, `purlin:<command>` and its words: each runs until
+# a word of the sentence around it (`_PROSE`), or a word that ends the
+# sentence or the bracket it stands in.
+_COMMAND_RE = None
+_PROSE = frozenset((
+    'above', 'again', 'and', 'answers', 'first', 'for', 'from', 'if', 'in',
+    'names', 'on', 'opens', 'or', 'runs', 'skill', 'still', 'then', 'to',
+    'with'))
+_ENDS = '.,;:)`'
+# The lines a test tool printed, which the run quotes between these.
+_QUOTED_FROM = re.compile(r'^--- .* output .*---$')
+_QUOTED_TO = re.compile(r'^--- end of .* output ---$')
+
+
+def _with_project_command(found, name):
+    """One command found by `_COMMAND_RE`, ending ` --project <name>`, and
+    each command in the rest of the line the same way."""
+    words = found.group(0).split(' ')
+    kept = [words[0]]
+    for word in words[1:]:
+        if word in _PROSE:
+            break
+        kept.append(word)
+        if word[-1] in _ENDS:
+            break
+    rest = ' '.join(words[len(kept):])
+    if rest:
+        rest = ' ' + _COMMAND_RE.sub(
+            lambda more: _with_project_command(more, name), rest)
+    # A command that names a project already, or is followed by
+    # `in <project>`, is left as it is.
+    if '--project' in kept or rest.startswith(' in '):
+        return ' '.join(kept) + rest
+    last = kept[-1]
+    tail = ''
+    while last and last[-1] in _ENDS:
+        tail, last = last[-1] + tail, last[:-1]
+    command = ' '.join(kept[:-1] + ([last] if last else []))
+    return '%s --project %s%s%s' % (command, name, tail, rest)
+
+
+def with_project(text, name):
+    """A project's output as the run that started above it shows it: each
+    command its lines name carries ` --project <name>`, as the parent's
+    `Next` column does, unless it names a project already. The lines a
+    test tool printed are left as they are."""
+    global _COMMAND_RE
+    if _COMMAND_RE is None:
+        _COMMAND_RE = re.compile(r'purlin:[a-z][a-z-]*(?: [^ ]+)*')
+    out, quoted = [], False
+    for line in (text or '').split('\n'):
+        if quoted or _QUOTED_FROM.match(line):
+            quoted = not _QUOTED_TO.match(line)
+            out.append(line)
+            continue
+        out.append(_COMMAND_RE.sub(
+            lambda found: _with_project_command(found, name), line))
+    return '\n'.join(out)
+
+
 def keep_project_log(folder, text, started):
     """A project's whole output, added to its `.purlin/runtime/run.log`
     after what the run wrote there, or in place of a log an earlier run
@@ -2421,7 +2482,7 @@ def all_projects(project_root, argv):
         name = projects_module.project_label(folder)
         lines.append(project_line(name, text))
         if done.returncode or not tests_met(text):
-            shown.append(text.rstrip('\n'))
+            shown.append(with_project(text.rstrip('\n'), name))
         worst = max(worst, done.returncode)
     for line in lines:
         print(line)

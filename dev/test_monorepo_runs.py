@@ -330,6 +330,21 @@ def test_all_projects_shows_a_project_not_met_whole(failing):
     assert 'Purlin status: a,' not in text
 
 
+# purlin: run_script PROOF-389
+def test_all_projects_names_a_childs_commands_with_its_project(failing):
+    repo, done = failing
+    lines = done.stdout.splitlines()
+    assert ('beta RULE-2: rule to fix. tests/test_beta.py::test_two fails. '
+            'Run purlin:build beta --project b.') in lines, done.stdout
+    assert '  1 rule to fix: purlin:build --project b' in lines, done.stdout
+    assert not [line for line in lines
+                if line.endswith(('Run purlin:build beta.',
+                                  ': purlin:build'))], done.stdout
+    with open(repo.path('components/b', '.purlin/runtime/run.log'),
+              encoding='utf-8') as handle:
+        assert 'Run purlin:build beta.' in handle.read()
+
+
 # ---------------------------------------------------------------------------
 # A root anchor, part by part
 # ---------------------------------------------------------------------------

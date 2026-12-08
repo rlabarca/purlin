@@ -21,7 +21,9 @@ It writes, in this order and naming every one in the summary: `.purlin/` and
 `specs/`, the settings file, the `.gitignore` block, `.purlin/evidence/` with
 its README, and the dashboard. The settings file holds `version`, the
 plugin's `VERSION` file, and `tests`, an empty list where the project carried
-none: the first test run suggests the command. Nothing is written into the
+none: the first test run suggests the command. In a folder below another
+project it also holds `name`, and setup says the project is nested (see
+`child_name`). Nothing is written into the
 project's test suite or its test runner's configuration, and no git hook is
 installed. On `y`, `yes` or `--yes` it commits exactly its own files that are
 not committed as they stand, whichever run wrote them, in one commit. It ends on the lines `purlin:status` ends on for the project as
@@ -206,20 +208,67 @@ class Plan(object):
 
 # --- The steps -------------------------------------------------------------
 
-def write_config(plan, existing):
-    """`.purlin/config.json`, holding exactly `version` and `tests`.
+def write_config(plan, existing, name=None):
+    """`.purlin/config.json`, holding exactly `version` and `tests`, and
+    `name` between them in a nested project.
 
     `version` is the plugin's `VERSION` file. `tests` is the setting the
     project already carries, kept as it is, or the template's empty list.
+    `name` is the one `child_name` chose, None at a project with no parent.
     """
     template = json.loads(_read(PLUGIN_ROOT, 'templates', 'config.json'))
     written = (existing or {}).get('tests')
-    config = {'version': _read(PLUGIN_ROOT, 'VERSION').strip(),
-              'tests': written if isinstance(written, list)
-              else template['tests']}
+    config = {'version': _read(PLUGIN_ROOT, 'VERSION').strip()}
+    if name:
+        config['name'] = name
+    config['tests'] = (written if isinstance(written, list)
+                       else template['tests'])
     plan.write('.purlin/config.json', json.dumps(config, indent=2) + '\n',
                own=True)
     return config
+
+
+# A project set up below another (`references/projects.md`).
+NESTED = ('Nested project under %s. Its status lists this project from its '
+          'next run.')
+NESTED_RENAMED = ' Named %s: %s is already the name of the project at %s.'
+
+
+def child_name(root, existing):
+    """`(name, line)` for a project set up below another, `(None, None)` at
+    one with no parent.
+
+    The name is the one the settings already carry, or the folder's own
+    name, or, where another project below the same root already goes by
+    that, the folder path's last two parts joined by `-`. The line is
+    `NESTED`, naming the parent, with `NESTED_RENAMED` where the folder's
+    own name was taken.
+    """
+    above = projects_module.parent(root)
+    if above is None:
+        return None, None
+    where = ('the root' if projects_module.parent(above) is None
+             else projects_module.project_label(above))
+    line = NESTED % where
+    carried = (existing or {}).get('name')
+    if projects_module.name_ok(carried):
+        return carried, line
+    top = (projects_module.ancestors(root) or [above])[-1]
+    here = os.path.normcase(os.path.realpath(root))
+    taken = {}
+    for folder in projects_module.descendants(top):
+        if os.path.normcase(os.path.realpath(folder)) != here:
+            taken.setdefault(projects_module.project_label(folder),
+                             projects_module.place(folder))
+    name = os.path.basename(os.path.realpath(root))
+    if name in taken:
+        parts = (projects_module.git_prefix(root).strip('/')
+                 or name).split('/')
+        line += NESTED_RENAMED % ('-'.join(parts[-2:]), name, taken[name])
+        name = '-'.join(parts[-2:])
+    if not projects_module.name_ok(name):
+        return None, line
+    return name, line
 
 
 def write_gitignore(plan):
@@ -437,13 +486,17 @@ def main(argv=None):
     plan = Plan(root)
     for name in ('.purlin', 'specs'):
         plan.directory(name)
-    write_config(plan, _existing_config(root))
+    existing = _existing_config(root)
+    name, nested = child_name(root, existing)
+    write_config(plan, existing, name)
     write_gitignore(plan)
     write_evidence(plan)
     plan.copy(os.path.join(PLUGIN_ROOT, 'scripts', 'report', 'dist',
                            'purlin-report.html'), 'purlin-report.html')
     for line in plan.lines:
         print(line)
+    if nested:
+        print(nested)
 
     # The one question: whether setup may commit its files, asked while one
     # of them is on disk and not committed. `--yes` answers yes without asking.
