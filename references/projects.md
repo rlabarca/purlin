@@ -40,13 +40,21 @@ copies of other projects). That file is the only boundary. There is no list of p
 
 Every command acts on one project folder, found in this order:
 
-1. `--project <name|path>`, where the command carries it: a project's `name`, or its path from
-   the git top folder.
+1. `--project <name|path>`: a project's `name`, or its path from the git top folder. Every
+   command takes it, as `references/purlin_commands.md` gives.
 2. The project folder of the session's working folder.
 
 Every Purlin tool call names `project_root`: the project folder, the nearest folder at or above
 the files you work on that holds `.purlin/config.json`. A session started at the root reaches a
 child by passing the child's folder. The tools take no other argument for it.
+
+**`--project` on a skill the agent runs.** For `purlin:spec`, `purlin:build`,
+`purlin:spec-from-code`, `purlin:anchor`, `purlin:status`, `purlin:drift` and `purlin:sign`,
+`--project <name|path>` makes that project's folder the project for the whole skill: pass the
+folder as `project_root` to every Purlin tool call, pass `--project-root <folder>` to every
+script the skill names in place of `--project-root .`, and write every file under that folder.
+`purlin:spec <name> --project cart` writes `components/cart/specs/`, as `purlin:spec cart:<name>`
+does.
 
 **A spec name is routed.** At a project that has no spec of that name, Purlin looks it up in the
 descendants by file name alone, `*/specs/**/<name>.md` through `git ls-files`, and parses no
@@ -180,6 +188,8 @@ A child's own anchors cover its own folder and its descendants'.
 Wherever a line names a parent, `<parent>` is its path from the git top folder, and a parent at
 the git top folder itself reads `the root`: `Part of: components/b`, `Part of: the root`,
 `Anchors from the root: 4, all pass`. `<path>` in `the project at <path>` follows the same rule.
+One line differs: `Nested project under <parent>.`, which setup prints, names a parent that has
+a parent of its own by its name, and one with none as `the root`.
 
 **A parent** keeps `Tests:` and `Sign-off:` as its own, then adds a third line:
 
@@ -266,10 +276,11 @@ commits each project's `ci/` evidence.
 project below with nothing pending, and `<name>: <n> pending.` then that project's whole update
 for one with work pending, asking its questions as any update does, with one commit per project.
 
-`--project <name|path>` runs one command in the project below of that name or path instead:
-`purlin:test`, `purlin:audit`, `purlin:init --update` and `scripts/run/purlin_run.py --ci` take
-it. A name or path no project below has is refused with exit 2. `purlin:init` takes it to set a
-folder up ("Setting up every project from the root").
+`--project <name|path>` runs one command in the project below of that name or path instead.
+Every command takes it, `references/purlin_commands.md` gives each one's syntax, and
+`scripts/run/purlin_run.py --ci` takes it too. A name or path no project below has is refused
+with exit 2. `purlin:init` takes it to set a folder up ("Setting up every project from the
+root").
 
 ## Commits and tags in a child
 
@@ -327,12 +338,34 @@ Any other value is refused with exit 2 and nothing written. One folder per run.
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/init/scaffold.py" --project-root . --project <folder> [--yes]
 ```
 
+Setup asks one question, `Commit the files setup wrote? [y/N]`. `--yes` commits without asking:
+pass it only where the person has agreed to the commit.
+
+A folder set up below a project prints, after the files it wrote:
+
+```
+Nested project under the root. Its status lists this project from its next run.
+```
+
+The parent is named `the root` where it has no parent of its own, and by its name otherwise.
+Where the folder's own name was taken ("A project's name"), the line goes on
+` Named b-sub: sub is already the name of the project at components/a/sub.`
+
 | The repository | The commands, in order, at the root |
 |---|---|
 | New | `purlin:init`; `purlin:init --project <folder>` for each component; `purlin:spec <name>:<spec>` for each spec; `purlin:test --all --commit --all-projects`; `purlin:status` |
-| Code, no Purlin | `purlin:init`; `purlin:init --project <folder>` for each component; `purlin:spec-from-code --project <folder>` for each; `purlin:test --all --commit --all-projects`; `purlin:status` |
+| Code, no Purlin | `purlin:init`; `purlin:init --project <folder>` for each component; `purlin:spec-from-code --project <folder>` for each; `purlin:test --all --commit --all-projects`; `purlin:status`; then the root's own specs, its anchors and integration tests |
+| Components set up, no root | `purlin:init` at the top folder, which printed `No Purlin project here. <n> projects below: <paths>. ...`; `purlin:test --all --commit --all-projects` |
 | One Purlin project | `purlin:init --split <folder>` for each component ("Splitting a project"); `purlin:test --all --commit --all-projects` |
 | A component added later | `purlin:init --project <folder>`; `purlin:test --all --commit --all-projects` |
+
+**Code, no Purlin: set up every component before writing any spec.** Until the components are
+set up, the root sees their code as its own, so its setup ends on
+`→ Run: purlin:spec-from-code to write the specs this code already implies.` Pass over that line:
+specs written then are the root's, scoped into the components, and each is dropped later as
+`scope reaches into another project`. Set up each component, write each one's specs with
+`purlin:spec-from-code --project <folder>`, and write the root's own specs, its anchors and
+integration tests, only after.
 
 The first test run in a project with an empty `tests` setting suggests one and asks, per project;
 where the test setup is at the git top folder the suggestion carries `"cwd": "."` ("The `tests`
@@ -393,17 +426,6 @@ It refuses, exits 1 and changes nothing for:
   under `<folder>/tests/`, or a tracked `<folder>/purlin-report.html`, which the child's
   dashboard would overwrite.
 
-`purlin:init` in a folder below a project sets a child up as it sets up any project, writes its
-`name` as "A project's name" says, and prints, after the files it wrote:
-
-```
-Nested project under the root. Its status lists this project from its next run.
-```
-
-The parent is named `the root` where it has no parent of its own, and by its name otherwise.
-Where the folder's own name was taken, the line goes on
-` Named b-sub: sub is already the name of the project at components/a/sub.`
-
 ## Sparse checkouts
 
 A child works without its parent in the checkout. Its status reads
@@ -423,7 +445,7 @@ Each line Purlin prints about projects, and what to do.
 | `<feature> <ID>: test comment to correct. <anchor> is an anchor of the project at <path>; its tests belong there. Run purlin:build.` | Move the test to the project that owns the anchor, or take the marker off |
 | `<spec>: spec name in several projects. <path> and <path> each have one. Name it as <name>:<spec> or <name>:<spec>.` | Run the command again with one of the forms named |
 | `<name>: no project below this one has that name or path. Run purlin:status to see the projects.` | Name the project as its `name` or its path |
-| `<value>: no folder to set up. No project below this one has that name, and setup creates a folder only at a relative path inside this project, with no .., .purlin or .git part. Run purlin:init --project with a path below this project.` | Name the folder by its path from the root, below the root, or run setup from the project above it |
+| `<value>: no folder to set up. No project below this one has that name, and setup creates a folder only at a relative path inside this project, with no .., .purlin or .git part. Run purlin:init --project with a path below this project.` | Give a relative path inside the root, or run setup from the project that holds the folder |
 | `<spec> is in the project <path>.` | Nothing: the command ran in that project |
 | `<path>: in the project at <owner>. Its code and rules are that project's. Run purlin:build --project <owner>.` | Make the change in the owning project, in its own session or with `--project` |
 | `→ purlin:init --update --project <name>` | Run it to bring the child up to the plugin's version |

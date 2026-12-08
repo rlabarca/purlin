@@ -25,14 +25,18 @@ sign-off, under a root that holds the rules for all of them. Closes
 - **Each project signs at its own pace.** A child's tag is `signed/<name>/<version>` and its
   commit subjects open `<name>: `. The root is refused a sign-off while a child is not signed at
   its code, and `purlin:sign` at the root offers to sign each such child first.
+- **A root with no spec of its own** may exist only to list its children: it gets the full
+  status and dashboard, its table alone.
 - **A child's name** is the `name` in its `.purlin/config.json`, else its manifest's name, else
   its path from the git top folder.
 
 ### Commands added
 
-- `--project <name|path>` runs `purlin:status`, `purlin:test`, `purlin:audit`, `purlin:drift`,
-  `purlin:sign` and `purlin:init --update` in the project of that name or path. `<name>:<spec>`
-  names a spec of one project, and a spec name the root does not have is looked up below it.
+- `purlin:init --project <path|name>` sets a folder up from the root, creating it where it is
+  missing, one folder per run.
+- Every command takes `--project <name|path>` and runs in the project of that name or path;
+  `references/purlin_commands.md` gives each one's syntax. `<name>:<spec>` names a spec of one
+  project, and a spec name the root does not have is looked up below it.
 - `--all-projects` runs `purlin:test`, `purlin:audit` and `purlin:init --update` in each project
   below, deepest first, then here, with one line per project and its own commits.
   `scripts/run/purlin_run.py --ci --commit --all-projects` does the same on another system.
@@ -86,8 +90,10 @@ The dashboard's payload is at schema 21, adding `projects`, `parent` and `inheri
 ### Upgrading from 0.10.3
 
 For a single project, `purlin:init --update` writes the new `version` into
-`.purlin/config.json`, so run `purlin:test --all --commit` before the next sign-off. To split
-one, run `purlin:init --split <folder>` and read its dry run first.
+`.purlin/config.json` and commits it, so a 0.10.3 sign-off then reads
+`signed <version>, 1 commit since`. Run `purlin:test --all --commit`, then `purlin:sign`, to
+sign again at the new code. To split one, run `purlin:init --split <folder>` and read its dry
+run first.
 
 ## v0.10.3
 

@@ -170,31 +170,35 @@ input, takes the end of input as no, and goes on only with a typed answer or the
 
 | Command | Purpose | Who runs it, and when |
 |---------|---------|------------------------|
-| `purlin:spec <name>` | Write or change a spec: turn a requirement into rules and proofs, or add, sharpen, reword or remove a rule, a case or a proof of an existing spec. Use it for any change to a file under specs/, instead of editing the file by hand | A developer's agent, or product or QA in Claude Code, at intake and whenever a rule turns out to be wrong. It resolves a conflict in the spec where both sides only added lines |
-| `purlin:build [name]` | Write the code and the marked tests for a spec's rules, fix a failing rule, strengthen a weak test, and commit the changeset | A developer, on every change. With no name it reads the status and names the specs with rules that have no passing test. It repairs a marker comment that is nearly right, corrects a test whose proof was reworded, and ends by running `purlin:test` |
+| `purlin:spec <name> [--project <name\|path>]` | Write or change a spec: turn a requirement into rules and proofs, or add, sharpen, reword or remove a rule, a case or a proof of an existing spec. Use it for any change to a file under specs/, instead of editing the file by hand | A developer's agent, or product or QA in Claude Code, at intake and whenever a rule turns out to be wrong. It resolves a conflict in the spec where both sides only added lines |
+| `purlin:build [name] [--project <name\|path>]` | Write the code and the marked tests for a spec's rules, fix a failing rule, strengthen a weak test, and commit the changeset | A developer, on every change. With no name it reads the status and names the specs with rules that have no passing test. It repairs a marker comment that is nearly right, corrects a test whose proof was reworded, and ends by running `purlin:test` |
 | `purlin:test [feature ...] [--all \| --clean] [--commit] [--arm-timeout <seconds>] [--project <name\|path> \| --all-projects]` | Run the project's marked tests and record the results as evidence; with --all --commit, the hand-off before a sign-off | A developer, constantly. Seconds; tests only, and never a slow proof's without `--all`. The first run in a project with no test command suggests one for each test tool it recognises, asks before it writes them, and runs on your yes. It writes the evidence, commits it with `--commit`, and never pushes. `purlin:test --all --commit` is the hand-off to a sign-off |
 | `purlin:audit [feature ...] [--all] [--commit] [--arm-timeout <seconds>] [--project <name\|path> \| --all-projects]`, `purlin:audit <feature> RULE-N --settle [--sound PROOF-N]` | Check how much the tests are worth: heuristic spot tests and one planted bug per proof, written into the evidence | A developer, by hand, any time. It writes the evidence, commits it with `--commit`, and never pushes. Nothing waits on it. `purlin:build` runs it with `--settle` on a weak rule, and with `--sound` for a proof whose test it read and left as it was, as `references/review_criteria.md`, "Settling a finding", says |
-| `purlin:sign [--version <version>]` | Sign off a version: build the evidence package from the committed evidence, walk its hand checks with a person, and sign it in a signed commit; also check a package against its fingerprint | Anyone with a key to sign with, in any project, at any time, after the hand-off; the sign-off names them, and several people may sign. The first sign-off of a version writes `signed/<version>`, or `signed/<name>/<version>` in a child project |
-| `purlin:drift` | Report what a pull, a merge, a rebase or a checkout changed in the rules, the proofs and the tests, and name a number two branches both took | Everyone, after a pull, a merge, a rebase, a checkout, a clone or a reset |
+| `purlin:sign [--version <version>] [--project <name\|path>]` | Sign off a version: build the evidence package from the committed evidence, walk its hand checks with a person, and sign it in a signed commit; also check a package against its fingerprint | Anyone with a key to sign with, in any project, at any time, after the hand-off; the sign-off names them, and several people may sign. The first sign-off of a version writes `signed/<version>`, or `signed/<name>/<version>` in a child project |
+| `purlin:drift [--project <name\|path>]` | Report what a pull, a merge, a rebase or a checkout changed in the rules, the proofs and the tests, and name a number two branches both took | Everyone, after a pull, a merge, a rebase, a checkout, a clone or a reset |
 
 ## Supporting
 
 | Command | Purpose | Who runs it, and when |
 |---------|---------|------------------------|
-| `purlin:init` | Set a project up for Purlin, bring a project Purlin 0.9.5 set up to this version, or restore a file setup writes | A developer, once. One question: whether to commit what it wrote |
-| `purlin:anchor <cmd>` | Write rules that hold across the whole project as an anchor, pull an anchor from another repository, and keep its pin current | A developer, or product in Claude Code |
-| `purlin:status [name] [--open]` | Show where the project stands: whether the tests are met, whether it is signed, each rule's two cells, and what is left to do | Anyone with a checkout, any time; with a name, to see one spec's rules; with `--open`, to see the dashboard. After merging work from a worktree, in the main checkout |
-| `purlin:spec-from-code [dir]` | Write the specs for a codebase that has none, from the code and the tests it already has | A developer, once, on a codebase that has no specs. Optional |
+| `purlin:init [--project <path\|name>]` | Set a project up for Purlin, bring a project Purlin 0.9.5 set up to this version, or restore a file setup writes | A developer, once. One question: whether to commit what it wrote |
+| `purlin:anchor <cmd> [--project <name\|path>]` | Write rules that hold across the whole project as an anchor, pull an anchor from another repository, and keep its pin current | A developer, or product in Claude Code |
+| `purlin:status [name] [--open] [--project <name\|path>]` | Show where the project stands: whether the tests are met, whether it is signed, each rule's two cells, and what is left to do | Anyone with a checkout, any time; with a name, to see one spec's rules; with `--open`, to see the dashboard. After merging work from a worktree, in the main checkout |
+| `purlin:spec-from-code [dir] [--project <name\|path>]` | Write the specs for a codebase that has none, from the code and the tests it already has | A developer, once, on a codebase that has no specs. Optional |
 
 ## Syntax
 
 ```
   Specifying
   purlin:spec <name>              Write or edit a feature spec
+  purlin:spec <name> --project <name|path>  The same, in the project below of that name or path
+  purlin:spec <name>:<spec>       The same, for that spec of the project of that name; build, status and test take this form too
   purlin:spec-from-code [dir]     Write the specs an existing codebase implies
+  purlin:spec-from-code --project <name|path>  The same, in the project below of that name or path
 
   Building
   purlin:build [name]             Write a spec's code and its marked tests
+  purlin:build [name] --project <name|path>  The same, in the project below of that name or path
   purlin:test                     Run the features the change touched, write the evidence
   purlin:test <feature> [...]     The same, for the features named
   purlin:test --all               The same, for every feature: what changed runs, the rest is carried forward
@@ -222,17 +226,18 @@ input, takes the end of input as no, and goes on only with a typed answer or the
   purlin:sign --answers <file>    The walk, with the answers a file gives
   purlin:sign --check <file>      Check a package file against its fingerprint
   purlin:sign --check <folder>    The same, for every package of the projects at and below it
+  purlin:sign --project <name|path>  The same, in the project below of that name or path
 
   Reporting
   purlin:status                   The two facts, every rule's cells, the summary and Left to do
   purlin:status <name>            One spec: its rules and their cells
   purlin:status --open            The status, then the dashboard opened in a browser
-  purlin:status --project <name>  The status of a project below this one, by its name or path
+  purlin:status --project <name|path>  The status of a project below this one, by its name or path
   purlin:status --projects        The status with every row of the project table
   purlin:status --rules <name>    One spec's rule lines alone, an inherited anchor's included
   purlin:drift                    What changed since your last pull
   purlin:drift --since <N|date>   A window other than since your last pull
-  purlin:drift --project <name>   The drift of a project below this one
+  purlin:drift --project <name|path>  The drift of a project below this one, by its name or path
 
   Project
   purlin:init                     Set the project up
@@ -244,9 +249,12 @@ input, takes the end of input as no, and goes on only with a typed answer or the
   purlin:anchor create <name>     A local anchor
   purlin:anchor add <url> --path <file> [--name <name>] [--json]   Pin an anchor from another repository
   purlin:anchor sync [name|--all] [--check] [--json]   Advance a pin; with --check, report only
+  purlin:anchor <cmd> --project <name|path>  The same, in the project below of that name or path
 ```
 
-`--json` prints the anchor script's answer as JSON.
+`--json` prints the anchor script's answer as JSON. Every command takes `--project <name|path>`;
+`references/projects.md`, "The project a command acts on", says what it means for a skill the
+agent runs.
 
 ## What each command writes
 

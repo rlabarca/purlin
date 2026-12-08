@@ -36,7 +36,8 @@ session is needed. Pick the case that matches the repository:
 | The repository | Steps |
 |---|---|
 | New, no code yet | `purlin:init`, `purlin:init --project <folder>` for each component, specs, then the first test run |
-| Code, no Purlin yet | The same, with `purlin:spec-from-code --project <folder>` writing each component's specs |
+| Code, no Purlin yet | The same, with `purlin:spec-from-code --project <folder>` writing each component's specs once every component is set up, and the root's own specs last |
+| Components set up, no root | The top folder prints `No Purlin project here. <n> projects below: <paths>. ...`: run `purlin:init` there, then the first test run |
 | One Purlin project already | `purlin:init --split <folder>` for each component; `purlin:init --project <folder>` for one added later |
 
 The examples below are a shop with two components, `components/cart` and
@@ -44,7 +45,9 @@ The examples below are a shop with two components, `components/cart` and
 
 ### A new repository
 
-**1. Set up the root.** Run `purlin:init` and answer yes to its one question:
+**1. Set up the root.** Run `purlin:init` and answer yes to its one question,
+`Commit the files setup wrote? [y/N]`. `--yes` commits without asking: an agent passes it only
+where you have agreed to the commit.
 
 ```text
 wrote .purlin/
@@ -65,8 +68,9 @@ No specs found under specs/.
 
 **2. Set up each component.** Run `purlin:init --project components/cart`, then
 `purlin:init --project components/search`. A folder that is not there yet is created first,
-and the output opens on `wrote <folder>/`. Each sets its folder up as `purlin:init` run in that
-folder would, and commits with the child's name in front:
+and the output opens on `wrote <folder>/`; the `wrote` lines after it are paths from the
+child's folder. Each sets its folder up as `purlin:init` run in that folder would, and commits
+with the child's name in front:
 
 ```text
 wrote components/cart/
@@ -95,7 +99,7 @@ chore(init): set up Purlin
 
 `--project` takes one folder per run, as a path from the root or, for a project already set up,
 its name. Setup creates a missing folder only at a relative path inside the root's folder, with
-no `..`, `.purlin` or `.git` part; a bare name no project has, such as `cart`, is the folder
+no `..`, `.`, `.purlin` or `.git` part; a bare name no project has, such as `cart`, is the folder
 `cart` at the root. Any other path is refused, and nothing is written:
 
 ```text
@@ -172,14 +176,20 @@ cart: purlin: specs, tests and settings
 The same shop, its code and tests already committed, with a `pytest.ini` at the top folder that
 runs every test from there.
 
-**1. Set up the root, then each component.** `purlin:init`, then
+**1. Set up the root, then each component, before any spec.** `purlin:init`, then
 `purlin:init --project components/cart` and `purlin:init --project components/search`, each
-answered yes. The output is the one above; where a folder holds code, it ends on:
+answered yes to `Commit the files setup wrote? [y/N]`. The output is the one above; where a
+folder holds code, it ends on:
 
 ```text
 No specs found under specs/.
 → Run: purlin:spec-from-code to write the specs this code already implies.
 ```
+
+Pass over that line at the root until every component is set up. Until then the root sees the
+components' code as its own: specs written then are the root's, scoped into the components, and
+each is dropped later as `scope reaches into another project`. The root's own specs, its anchors
+and integration tests, come after step 3 ("Rules across the repo").
 
 **2. Write each component's specs from its code.** `purlin:spec-from-code --project components/cart`,
 then `purlin:spec-from-code --project components/search`. Each reads the code and tests of its
@@ -559,7 +569,7 @@ b: 1 rule changed. Run purlin:drift --project b.
 At a root with children, the status adds one line after the two facts, and a table:
 
 ```text
-Purlin status: mono, plugin 0.10.3
+Purlin status: mono, plugin 0.10.4
 Tests: not met
 Sign-off: signed 1.2.0, 1 commit since
 Projects: 2 · 1 met · 1 signed
@@ -590,14 +600,14 @@ Here one commit changed `components/a/src/alpha.py` after every project was sign
 | `Tests:`, `Sign-off:` | the root's own facts, about its own rules |
 | `Projects: 2 · 1 met · 1 signed` | its direct children: how many, how many met, how many signed at their code |
 | `Rules` | how many of the child's rules pass, of its total |
-| `Next` | The command that writes its first spec where the child has none, `purlin:spec-from-code --project <name>` over code, else `purlin:spec <name> --project <name>`; else `purlin:sign --project <name>` where the child is met and not signed at its code; else its first line of `Left to do`, its command carrying `--project` |
+| `Next` | the child's next step, its command ending `--project <name>`; [projects.md](../references/projects.md#what-a-project-shows) gives how it is chosen |
 | `· 1 project, 0 not met` | a child with children of its own: how many it has, and how many of those are not met |
 
 - **Work comes first.** Rows not both met and signed at their code are listed first, then the
   rest, each group by name.
 - **A long table folds.** With more than 5 children, those met and signed at their code fold
   into one line: `27 more projects: met and signed. purlin:status --projects lists them.`
-- **A child behind the plugin** shows `→ purlin:init --update --project <name>` in its row.
+- **A child on another version than the plugin** shows `→ purlin:init --update --project <name>` in its row.
 - **A root with no specs of its own** still gets the status and the dashboard, the table alone.
 - **A repository with no children** reads exactly as a single project does.
 
@@ -605,7 +615,7 @@ In a child, the status adds `Part of: <parent>` below the two facts. In `compone
 has a child of its own, it reads:
 
 ```text
-Purlin status: b, plugin 0.10.3
+Purlin status: b, plugin 0.10.4
 Tests: met
 Sign-off: not signed
 Projects: 1 · 1 met · 0 signed
@@ -652,13 +662,13 @@ Running pytest: python3 -m pytest -q -p no:cacheprovider tests/test_alpha.py --j
 ...
 alpha RULE-2: rule to fix. tests/test_alpha.py::test_two fails. Run purlin:build alpha --project a.
 ...
-Purlin status: a, plugin 0.10.3
+Purlin status: a, plugin 0.10.4
 Tests: not met
 ...
 Left to do:
   1 rule to fix: purlin:build --project a
 ...
-Purlin status: mono, plugin 0.10.3
+Purlin status: mono, plugin 0.10.4
 Tests: met
 ...
 ```
@@ -764,15 +774,8 @@ Part of: the project at the root, not in this checkout
 and leaves out its inherited anchors with that one line.
 
 **The root reads cached summaries.** Each project writes `.purlin/runtime/summary.json` when its
-status or a run finishes. The root reuses a child's summary while nothing behind it changed:
-
-- the child's committed folder, by git's tree hash;
-- its uncommitted changes;
-- its `.purlin/config.json`;
-- its sign-off tags;
-- the plugin's version.
-
-A change to any of these rebuilds that child alone. A root anchor's part over a clean folder is
+status or a run finishes. The root rebuilds a child's row only when its folder, its config, its
+tags or the plugin changed ([projects.md](../references/projects.md#caching) gives the key). A root anchor's part over a clean folder is
 fingerprinted by the same tree hash, so an unchanged child costs no hashing.
 
 ## Purlin itself
@@ -786,7 +789,7 @@ project named `dashboard`: its own `.purlin/config.json`, `VERSION`, specs under
 taken mid-change on a branch:
 
 ```text
-Purlin status: purlin, plugin 0.10.3
+Purlin status: purlin, plugin 0.10.4
 Tests: not met
 Sign-off: signed 0.10.3, 49 commits since
 Projects: 1 · 0 met · 0 signed
@@ -812,7 +815,7 @@ holds every one.
 | `security PROOF-1: test comment to correct. security is an anchor of the project at the root; its tests belong there. Run purlin:build.` | Move the test to the root, or take its marker off. |
 | `alpha: spec name in several projects. components/a and components/b each have one. Name it as a:alpha or b:alpha.` | Type the command again with `<name>:<spec>`. |
 | `zed: no project below this one has that name or path. Run purlin:status to see the projects.` | Name the project by its `name` or its path. |
-| `../elsewhere: no folder to set up. No project below this one has that name, and setup creates a folder only at a relative path inside this project, with no .., .purlin or .git part. Run purlin:init --project with a path below this project.` | Name the folder by its path from the root, below the root, or run setup from the project above it. |
+| `../elsewhere: no folder to set up. No project below this one has that name, and setup creates a folder only at a relative path inside this project, with no .., .purlin or .git part. Run purlin:init --project with a path below this project.` | Give a relative path inside the root, or run setup from the project that holds the folder. |
 | `→ purlin:init --update --project billing` | Run it: the child was set up by another version of Purlin. |
 | `No sign-off: the project at components/a is not signed at this code. Run purlin:sign --project a.` | Sign the child, or answer yes where `purlin:sign` offers to. |
 

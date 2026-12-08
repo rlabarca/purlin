@@ -76,7 +76,11 @@ the code and writes the specs that code already implies.
 
 In a repository with several components, run `purlin:init` at the top folder, then
 `purlin:init --project <folder>` for each component, from the same session. Each component
-becomes a project of its own, and the top folder's status lists them together.
+becomes a project of its own, and the top folder's status lists them together. Set up every
+component before you write any spec: until then the top folder sees the components' code as its
+own, so pass over the `→ Run: purlin:spec-from-code` line its setup ends on. Write each
+component's specs with `purlin:spec-from-code --project <folder>`, and the top folder's own
+specs only after.
 [monorepos.md](monorepos.md#set-it-up) walks a new repository, one with code and one that is
 already a project.
 
