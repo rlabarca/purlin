@@ -157,19 +157,34 @@ def _holds_code(project_root):
     return False
 
 
+def no_spec_command(project_root):
+    """The command that is a project's next step while it has no spec: by
+    the state of the project, not set up, set up over code, or set up over
+    no code. A parent's `Next` cell names the same command for a child
+    (`nested.next_line`)."""
+    if not os.path.isfile(os.path.join(project_root, '.purlin', 'config.json')):
+        return 'purlin:init'
+    if _holds_code(project_root):
+        return 'purlin:spec-from-code'
+    return 'purlin:spec <name>'
+
+
+# What each no-spec command does, as the second line names it.
+_NO_SPEC_PURPOSE = {
+    'purlin:init': 'to set this project up.',
+    'purlin:spec-from-code': 'to write the specs this code already implies.',
+    'purlin:spec <name>': 'to write the first spec.',
+}
+
+
 def no_spec_lines(project_root):
     """The two lines every surface prints for a project with no spec.
 
-    The second names the next step by the state of the project: not set up,
-    set up over code, or set up over no code.
+    The second names the next step by the state of the project
+    (`no_spec_command`).
     """
-    if not os.path.isfile(os.path.join(project_root, '.purlin', 'config.json')):
-        second = '%s Run: purlin:init to set this project up.' % ARROW
-    elif _holds_code(project_root):
-        second = ('%s Run: purlin:spec-from-code to write the specs this code '
-                  'already implies.' % ARROW)
-    else:
-        second = '%s Run: purlin:spec <name> to write the first spec.' % ARROW
+    command = no_spec_command(project_root)
+    second = '%s Run: %s %s' % (ARROW, command, _NO_SPEC_PURPOSE[command])
     return ['No specs found under specs/.', second]
 
 

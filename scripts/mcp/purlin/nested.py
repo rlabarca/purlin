@@ -9,9 +9,11 @@ project does:
   name. Each is `{name, path, report, report_exists, met, signoff,
   rules: {total, passing}, next, stamp_drift, descendants}`: `path` from
   the git top folder; `report` the child's page as a link from this
-  project's own; `next` `purlin:sign --project <name>` where the child's
-  tests are met, nothing of a blocking kind is left and its code is not
-  signed, else its first line of `Left to do`, its command ending
+  project's own; `next`, where the child has no spec, the command its own
+  status names for one (`status.no_spec_command`) ending
+  ` --project <name>`, else `purlin:sign --project <name>` where the
+  child's tests are met, nothing of a blocking kind is left and its code is
+  not signed, else its first line of `Left to do`, its command ending
   ` --project <name>`, else None (`next_line`); `stamp_drift` true where
   the child's settings name another version than the plugin's;
   `descendants` `{count, not_met}` over the child's own descendants, or
@@ -223,19 +225,32 @@ def summary_from(root, payload):
         'signoff': signoff,
         'rules': {'total': summary.get('rules') or 0,
                   'passing': (summary.get('steps') or {}).get('passed') or 0},
-        'next': next_line(name, payload.get('met'), left, signoff),
+        'next': next_line(name, payload.get('met'), left, signoff,
+                          no_spec=_no_spec(root, payload)),
         'stamp_drift': stamp_drift(root),
         'descendants': descendants(payload.get('projects')),
     }
 
 
-def next_line(name, met, left, signoff):
-    """A child's `next`: `summary.SIGN_NEXT` where its tests are met, no line
-    of `left` is of a blocking kind and its sign-off is not at its code;
-    else its first line of `left`, its command ending ` --project <name>`;
-    else None."""
+def _no_spec(root, payload):
+    """The command a project's own status names while it has no spec, else
+    None: a project with no rule to sign has nothing to sign yet."""
+    if payload.get('features'):
+        return None
+    from purlin import status as status_module
+    return status_module.no_spec_command(root)
+
+
+def next_line(name, met, left, signoff, no_spec=None):
+    """A child's `next`: `no_spec`, the command that writes its first spec,
+    ending ` --project <name>`, where it has no spec; else
+    `summary.SIGN_NEXT` where its tests are met, no line of `left` is of a
+    blocking kind and its sign-off is not at its code; else its first line
+    of `left`, its command ending ` --project <name>`; else None."""
     from purlin import facts
     from purlin import summary as summary_module
+    if no_spec:
+        return summary_module.PROJECT_COMMAND % (no_spec, name)
     blocking = any(item.get('kind') in summary_module.BLOCKING
                    for item in left or ())
     if met and not blocking and not facts.is_signed_here(signoff):

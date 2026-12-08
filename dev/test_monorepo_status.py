@@ -381,6 +381,36 @@ def test_a_child_met_and_not_signed_at_its_code_is_next_to_sign():
         '2 rules to test: purlin:test --project a'
 
 
+# purlin: states PROOF-361
+def test_a_child_with_no_spec_is_next_to_write_one(repo):
+    from monorepo_project import config
+    for rel, name in (('components/c', 'c'), ('components/d', 'd')):
+        repo.write(rel, '.purlin/config.json',
+                   json.dumps(config(name), indent=2) + '\n')
+        repo.write(rel, '.gitignore', suites.ignored())
+    repo.write('components/c', 'src/c.py', 'def one():\n    return 1\n')
+    repo.write('components/d', 'README.md', 'Nothing yet.\n')
+    repo.commit('chore: set up c and d')
+    wanted = {'c': 'purlin:spec-from-code --project c',
+              'd': 'purlin:spec <name> --project d'}
+    rows = {row['name']: row for row in repo.payload()['projects']}
+    assert {name: rows[name]['next'] for name in wanted} == wanted
+    # The same command the child's own status names on its `Run:` line.
+    for name, rel in (('c', 'components/c'), ('d', 'components/d')):
+        command = wanted[name][:-len(' --project ' + name)]
+        assert any(line.startswith('\u2192 Run: %s to ' % command)
+                   for line in _lines(repo, rel)), name
+    # Read again from each child's summary, the cache gives the same.
+    before = dict(nested.COUNTS)
+    lines = _lines(repo)
+    assert nested.COUNTS['reused'] - before['reused'] >= 2
+    rows = {row['name']: row for row in repo.payload()['projects']}
+    assert {name: rows[name]['next'] for name in wanted} == wanted
+    for name in wanted:
+        assert _cells(_row_line(lines, name))[-1] == wanted[name]
+        assert 'purlin:sign' not in _row_line(lines, name)
+
+
 # purlin: states PROOF-356
 def test_a_child_payload_names_its_parent(built):
     a = built.payload('components/a')

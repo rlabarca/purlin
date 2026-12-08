@@ -137,6 +137,10 @@ LAST_LINE = 'Every rule passes its tests on the committed evidence. Optional: si
 # nothing of a blocking kind is left and its code is not signed: `%s` its
 # name.
 SIGN_NEXT = 'purlin:sign --project %s'
+# A child's `next` while it has no spec: the command its own status names for
+# one, `status.no_spec_command`, then its name. A child with no rule is never
+# next to sign.
+PROJECT_COMMAND = '%s --project %s'
 # The last line where the sign-off would refuse the results as they stand:
 # the run to make first, then why. `%s` is `run_again`'s commands.
 LAST_LINE_RUN_FIRST = ('Every rule passes its tests on the committed evidence. Before a '
