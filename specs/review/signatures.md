@@ -10,7 +10,7 @@
 > Scope: scripts/mcp/purlin/signatures.py, scripts/review/sign.py, scripts/mcp/purlin/facts.py
 > Stack: python/stdlib (json, subprocess), git signed commits, SSH keys
 > Highest-Rule: 158
-> Highest-Proof: 332
+> Highest-Proof: 333
 
 ## Rules
 
@@ -64,7 +64,7 @@
 - RULE-153: A project with no parent project and no `name` in its `.purlin/config.json` writes and reads the tag `signed/<version>`; every other project, a child, writes and reads `signed/<name>/<version>`, `<name>` its config's `name`, else its manifest's name, else its path from the git top folder
 - RULE-154: Each project reads as its own only the `signed/` tags whose rest after its own prefix holds no `/`: the root never reads a child's tag as its own or warns of one, and a child never reads the root's tag or another project's
 - RULE-155: In a child the sign-off commit's subject opens on the child's name, `<name>: sign(<version>): <email>`; at a root it reads `sign(<version>): <email>`
-- RULE-156: At a project with projects below it that must sign first, `--show` prints, deepest first, `Sign <path> first? yes / no` above each such project's own walk, then this project's walk with no refusal for them; the walk asks that question of each and walks it on yes, and refuses on any other answer; `--answers` reads each one's answers under `projects` by its name and walks them, deepest first, before this project's
+- RULE-156: At a project with projects below it that must sign first, `--show` prints, deepest first, `Sign <name> (<path>) first? yes / no` above each such project's own walk, `<name>` the project's name and `<path>` its path from the git top folder, or the path alone where its name is its path, then this project's walk with no refusal for them; the walk asks that question of each and walks it on yes, and refuses on any other answer; `--answers` reads each one's answers under `projects` by its name and walks them, deepest first, before this project's
 - RULE-157: `--check <folder>` checks every package file the project at that folder and each project below it hold, one line per package opening on its path from that folder, and exits 1 where any does not match its fingerprint
 - RULE-158: A child whose folder is moved in one commit keeps its sign-off: its status still reads the version from `signed/<name>/<version>`, with no warning, counting the move as a commit since, and the sign-off still counts
 
@@ -197,9 +197,10 @@
 - PROOF-324 (RULE-154): The tags `signed/1.0.0` and `signed/beta/1.0.0` stand on `HEAD` and `alpha` has no sign-off; `alpha`'s status reads `not signed` with no warning, while the root's warns of `signed/1.0.0`, which holds no package
 - PROOF-325 (RULE-154): A child at `components/a` whose config names nothing has its own child at `components/a/sub`, whose config names nothing, and the tag `signed/components/a/sub/1.0.0` stands on `HEAD`; the child at `components/a` reads `not signed` with no warning, while `sub` warns of that tag
 - PROOF-326 (RULE-155): `alpha` signs `1.0.0` as `jane@acme.com`; its signed commit's subject reads `alpha: sign(1.0.0): jane@acme.com`, and the root's sign-off after it reads `sign(1.0.0): jane@acme.com`
-- PROOF-327 (RULE-156): Neither `alpha` nor its child `sub` at `components/a/sub` is signed; `--show` at the root prints `Sign components/a/sub first? yes / no`, then later `Sign components/a first? yes / no`, each followed by that project's `Signing 1.0.0 at <sha7>.` line, then the root's, no line opening `No sign-off`, exits 0 and writes nothing
+- PROOF-327 (RULE-156): Neither `alpha` nor its child `sub` at `components/a/sub` is signed; `--show` at the root prints `Sign sub (components/a/sub) first? yes / no`, then later `Sign alpha (components/a) first? yes / no`, each followed by that project's `Signing 1.0.0 at <sha7>.` line, then the root's, no line opening `No sign-off`, exits 0 and writes nothing
 - PROOF-328 (RULE-156): With `sub` and `alpha` unsigned and `beta` signed, the answers file holds `yes` and the answers of `sub` and `alpha` under `projects`; `--answers` at the root makes three signed commits, `sub: sign(1.0.0): jane@acme.com`, `alpha: sign(1.0.0): jane@acme.com` and `sign(1.0.0): jane@acme.com`, in that order, with their three tags
-- PROOF-329 (RULE-156): With `sub` unsigned the walk at the root is answered `no` to `Sign components/a/sub first? yes / no `; it prints `No sign-off: the project at components/a/sub is not signed at this code. Run purlin:sign --project sub.`, exits 1 and writes nothing
+- PROOF-329 (RULE-156): With `sub` unsigned the walk at the root is answered `no` to `Sign sub (components/a/sub) first? yes / no `; it prints `No sign-off: the project at components/a/sub is not signed at this code. Run purlin:sign --project sub.`, exits 1 and writes nothing
 - PROOF-330 (RULE-157): With the root, `alpha`, `sub` and `beta` each signed `1.0.0`, `--check` of the root's folder prints exactly four lines, each `<path>: The package matches its fingerprint.`, `components/a/.purlin/evidence/package/1.0.0.json` among them, and exits 0
 - PROOF-331 (RULE-157): In that tree `alpha`'s package has `met` changed; `--check` of the root's folder prints its line as `components/a/.purlin/evidence/package/1.0.0.json: The package does not match its fingerprint: ...` and exits 1, the other three lines still matching
 - PROOF-332 (RULE-158): `alpha` is signed `1.0.0`, then `components/a` is moved to `components/alpha` in one commit; `alpha`'s status reads `signed 1.0.0, 1 commit since` with no warning, and its sign-off counts
+- PROOF-333 (RULE-156): Neither `sub` nor `beta` is signed and `beta`'s name reads as its path, `components/b`; `--show` at the root prints `Sign components/b first? yes / no` and `Sign sub (components/a/sub) first? yes / no`, and no line holds `(components/b)`

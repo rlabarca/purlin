@@ -40,8 +40,8 @@ and `package_format.md` the package.
 commit's subject on `<name>: `. **A project with projects below it** is
 refused while a direct child is not signed at its code, naming the child;
 the walk first offers each project below that must sign, deepest first,
-`Sign <path> first? yes / no`, and walks it on yes. `--show` shows each
-such walk, then this project's. `--answers` reads each one's answers under
+`Sign <name> (<path>) first? yes / no`, and walks it on yes. `--show`
+shows each such walk, then this project's. `--answers` reads each one's answers under
 `projects`, by its name. `--project <name or path>` runs in the project of
 that name or folder below `--project-root`. `references/projects.md` is the
 one home of nested projects.
@@ -235,7 +235,9 @@ TAGGED = 'Tagged %s at %s.'
 SIGNED_PUSH = 'Push the branch and the tag: git push origin %s'
 TAG_STAYS = '%s stays at %s; this sign-off is added after it. Push it: git push origin%s'
 SHOW_NEXT = 'Answer each stop, then run purlin:sign --answers <file>.'
-# A project below that must sign first: its path from the git top folder.
+# A project below that must sign first: its name, then its path from the git
+# top folder, as the root's table shows them; the path alone where the name
+# is the path (`first_words`).
 SIGN_FIRST = 'Sign %s first? yes / no'
 SIGN_FIRST_ASK = SIGN_FIRST + ' '
 # `--check FOLDER`: each package's path from the folder, then what the check
@@ -1151,6 +1153,12 @@ def _say(lines, out):
         print(line, file=out)
 
 
+def first_words(path, label):
+    """`<name> (<path>)` for a project below that must sign first, or the
+    path alone where its name is its path."""
+    return path if not label or label == path else '%s (%s)' % (label, path)
+
+
 def _first(project_root):
     """`[(folder, path, name)]` for each project below that must sign before
     this one, deepest first."""
@@ -1164,13 +1172,13 @@ def show(project_root, name=None, out=None):
     Asks nothing, writes nothing and needs no key.
 
     Where projects below must sign first, each is shown under
-    `Sign <path> first? yes / no`, deepest first, then this project's walk,
-    with no refusal for them."""
+    `Sign <name> (<path>) first? yes / no`, deepest first, then this
+    project's walk, with no refusal for them."""
     out = sys.stdout if out is None else out
     first = _first(project_root)
     worst, walks = EXIT_OK, False
-    for folder, path, _label in first:
-        print(SIGN_FIRST % path, file=out)
+    for folder, path, label in first:
+        print(SIGN_FIRST % first_words(path, label), file=out)
         code, shown = _show_one(folder, None, out, children=False)
         if not shown:
             print('', file=out)
@@ -1231,7 +1239,8 @@ def walk(project_root, name=None, ask=None, out=None):
     out = sys.stdout if out is None else out
     ask = terminal_ask if ask is None else ask
     for folder, path, label in _first(project_root):
-        given = ask('project', label, SIGN_FIRST_ASK % path)
+        given = ask('project', label,
+                    SIGN_FIRST_ASK % first_words(path, label))
         if str(given or '').strip().lower() not in ('y', 'yes'):
             print(package_module.CHILD_NOT_SIGNED % (path, label), file=out)
             return EXIT_NOTHING
@@ -1591,8 +1600,8 @@ def walk_with_answers(project_root, path, name=None, out=None):
         own = answers if label is None else _child_answers(answers, label)
         if label is not None and str(own.get('answer') or '').strip().lower() \
                 not in ('y', 'yes'):
-            print('%s%s' % (SIGN_FIRST_ASK % at, own.get('answer') or ''),
-                  file=out)
+            print('%s%s' % (SIGN_FIRST_ASK % first_words(at, label),
+                            own.get('answer') or ''), file=out)
             print(package_module.CHILD_NOT_SIGNED % (at, label), file=out)
             return EXIT_NOTHING
         if not info['tag_only']:
@@ -1605,7 +1614,8 @@ def walk_with_answers(project_root, path, name=None, out=None):
         walks.append((folder, at, label, own, info))
     for index, (folder, at, label, own, info) in enumerate(walks):
         if label is not None:
-            print('%s%s' % (SIGN_FIRST_ASK % at, own.get('answer')), file=out)
+            print('%s%s' % (SIGN_FIRST_ASK % first_words(at, label),
+                            own.get('answer')), file=out)
         if index:
             # A sign-off before this one moved HEAD: read it again.
             lines, code, info = refusal(folder,

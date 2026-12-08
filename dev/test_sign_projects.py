@@ -239,9 +239,9 @@ class TestWalk:
         code = sign_module.show(tree.root, out=out)
         lines = out.text().splitlines()
         assert code == 0
-        sub = lines.index('Sign components/a/sub first? yes / no')
-        alpha = lines.index('Sign components/a first? yes / no')
-        beta = lines.index('Sign components/b first? yes / no')
+        sub = lines.index('Sign sub (components/a/sub) first? yes / no')
+        alpha = lines.index('Sign alpha (components/a) first? yes / no')
+        beta = lines.index('Sign beta (components/b) first? yes / no')
         assert sub < alpha < beta
         signing = [i for i, line in enumerate(lines)
                    if line.startswith('Signing 1.0.0 at ')]
@@ -276,22 +276,40 @@ class TestWalk:
             assert git(signed.root, 'log', '-n', '1', '--format=%s',
                        tag).stdout.strip() == said
         lines = signed.lines
-        assert lines.index('Sign components/a/sub first? yes / no yes') < \
-            lines.index('Sign components/a first? yes / no yes')
+        assert lines.index(
+            'Sign sub (components/a/sub) first? yes / no yes') < \
+            lines.index('Sign alpha (components/a) first? yes / no yes')
 
     # purlin: signatures PROOF-329
     def test_no_to_the_question_refuses_and_writes_nothing(self, tree):
         before = tree.root_project.head()
         code, lines, asked = walked(tree.root, ['no'])
         assert code == 1
-        assert asked == ['Sign components/a/sub first? yes / no ']
+        assert asked == ['Sign sub (components/a/sub) first? yes / no ']
         assert lines == [NOT_SIGNED_HERE % ('components/a/sub', 'sub')]
         assert tree.root_project.head() == before
         assert tags(tree.root) == []
 
+    # purlin: signatures PROOF-333
+    def test_a_project_named_by_its_path_is_asked_by_its_path_once(
+            self, tree, monkeypatch):
+        label = sign_module.projects_module.project_label
+
+        def unnamed(folder):
+            found = label(folder)
+            return 'components/b' if found == 'beta' else found
+        monkeypatch.setattr(sign_module.projects_module, 'project_label',
+                            unnamed)
+        out = _Out()
+        assert sign_module.show(tree.root, out=out) == 0
+        lines = out.text().splitlines()
+        assert 'Sign components/b first? yes / no' in lines
+        assert 'Sign sub (components/a/sub) first? yes / no' in lines
+        assert not [line for line in lines if '(components/b)' in line]
+
     def test_the_walk_signs_each_on_yes(self, tree):
         code, lines, asked = walked(tree.folder('alpha'), ['yes', 'y', 'y'])
-        assert asked[0] == 'Sign components/a/sub first? yes / no '
+        assert asked[0] == 'Sign sub (components/a/sub) first? yes / no '
         assert code == 0, lines
         assert sorted(tags(tree.root)) == ['signed/alpha/1.0.0', 'signed/sub/1.0.0']
 
@@ -427,7 +445,7 @@ class TestStrict:
         assert sign_module.refusal(tree.root)[:2] == ([refused], 1)
         code, lines, asked = walked(tree.root, ['no'])
         assert (code, lines) == (1, [refused])
-        assert asked == ['Sign components/b first? yes / no ']
+        assert asked == ['Sign beta (components/b) first? yes / no ']
         assert tree.root_project.head() == before
         assert 'signed/1.0.0' not in tags(tree.root)
 

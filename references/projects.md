@@ -290,9 +290,11 @@ Each project signs at its own pace. A parent's sign-off is strict:
   commit since:
   `No sign-off: the project at <path> is not signed at this code. Run purlin:sign --project <name>.`
 - `purlin:sign` at the parent offers to sign each such child first, each after the projects below it, asking
-  `Sign <path> first? yes / no`. Each child gets its own walk, signed commit and tag, then the
-  parent's walk runs. Any answer but yes ends on the refusal above.
-- `--show` prints each such child's walk under `Sign <path> first? yes / no`, in the same
+  `Sign <name> (<path>) first? yes / no`, naming the child as the parent's `Projects` table does;
+  a child whose name is its path is named by the path alone, `Sign <path> first? yes / no`. Each
+  child gets its own walk, signed commit and tag, then the parent's walk runs. Any answer but yes
+  ends on the refusal above.
+- `--show` prints each such child's walk under `Sign <name> (<path>) first? yes / no`, in the same
   order, then the parent's, and ends on `Answer each stop, then run purlin:sign --answers <file>.`
 - `--answers <file>` reads each child's answers under `projects`, keyed by its name, as
   `{"projects": {"sub": {"answer": "yes", "audit": "go on", "stops": {...}}}}`, beside the

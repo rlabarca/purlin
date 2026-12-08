@@ -461,7 +461,7 @@ Every commit Purlin writes in a child opens on its name, such as
 is refused while a child is not signed at its code:
 
 ```text
-Sign components/a first? yes / no
+Sign a (components/a) first? yes / no
 No sign-off: the project at components/a is not signed at this code. Run purlin:sign --project a.
 ```
 
@@ -469,7 +469,7 @@ No sign-off: the project at components/a is not signed at this code. Run purlin:
 below it. On yes, the child gets its own walk, signed commit and tag, then the root's walk runs:
 
 ```text
-Sign components/a first? yes / no yes
+Sign a (components/a) first? yes / no yes
 ...
 Signing 1.4.0 at bd28a95.
   2 rules on macOS: 2 pass their tests, no hand check.
@@ -482,7 +482,7 @@ Signing 1.2.0 at dde1ace.
 Tagged signed/1.2.0 at f324a9d.
 ```
 
-`purlin:sign --show` prints each unsigned child's walk under its `Sign <path> first?` line, then
+`purlin:sign --show` prints each unsigned child's walk under its `Sign <name> (<path>) first?` line, then
 the root's, and ends on `Answer each stop, then run purlin:sign --answers <file>.`
 
 ```mermaid
