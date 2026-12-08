@@ -123,9 +123,26 @@ These predate #15.
 - The last audit round was limited to `package`, which holds the config staleness rule. The
   other features' morning changes rest on their proofs and the hand-off, with no planted bug.
 
+## Final check (three fresh reviews)
+
+- **Fixed, correctness:** a child with a shared `/lib/...` scope kept `signed ... at <sha>` after
+  the shared file changed, and the root accepted it (package RULE-59). `init --project` now
+  applies its path checks to existing folders (`../other`, `.purlin`, links outside).
+- **Fixed, routing:** `purlin:test <name>:<spec>`, or a spec held by one child, runs in that
+  child, as the docs said. An unknown `--project` exits 2 with one message everywhere.
+- **Fixed, output:** in the root's sign walk, a child's version and refusal lines name the child
+  and carry `--project`, and `--answers` takes a version per child. A root with no rules ends
+  on its children's work, not "Optional: sign". Commands named by a run through `--project`
+  carry `--project`, and an `--all-projects` question names its project.
+- **Docs:** setup order (components before any spec), `--project` for agent-run skills, the
+  setup question and `--yes`, a named root signs as a child, VERSION before the test run.
+
 ## Known leftovers
 
 - A child with `/shared/**` scope entries always misses the `summary.json` cache. The result is
   correct but slow.
 - A `summary.json` written before the `Next` change shows the old `next` until that child changes.
   This checkout holds none.
+- Not fixed (chosen): the `--split` dry run does not warn that a straddling spec's outside
+  entry will be dropped; sign walk prints zero co-author lines and one push line per tag; a run
+  with no test tool installed reads as evidence missing (older than #15).
