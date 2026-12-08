@@ -9,7 +9,7 @@
 >   writes it in the background. It is assembled from the parts under `scripts/report/src/`
 >   by `dev/build_report.py`, which inlines the design tokens so every colour on
 >   the page resolves to one block and both themes ship in the same file.
-> Scope: scripts/report/src/page.html, scripts/report/src/styles.css, scripts/report/src/theme.js, scripts/report/src/board.js, scripts/report/src/rule.js, scripts/report/src/app.js, scripts/report/dist/purlin-report.html, scripts/mcp/purlin/report_data.py, dev/build_report.py
+> Scope: src/page.html, src/styles.css, src/theme.js, src/board.js, src/rule.js, src/app.js, dist/purlin-report.html, /scripts/mcp/purlin/report_data.py, /dev/build_report.py
 > Stack: html/css/javascript, no framework and no build-time dependency, design tokens inlined by a python assembler
 > Highest-Rule: 105
 > Highest-Proof: 330
