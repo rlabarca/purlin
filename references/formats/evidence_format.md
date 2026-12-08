@@ -1,4 +1,4 @@
-> Format-Version: 19
+> Format-Version: 20
 
 # Evidence format
 
@@ -123,7 +123,7 @@ present only once an audit has run.
 | `runner` | string | the slug of `email`, made from its part before the `@`; `unknown` where there is none |
 | `email` | string | the `git config user.email` of the checkout the run was made in, or `unknown` where git has none. Kept and never compared |
 | `machine` | string | where the tests ran: the host's name, or `unknown` where it reports none. Compared: a run on another machine replaces the section |
-| `fingerprint` | object | `spec`, `code` and `tests`, three sha256 hex strings. See "The fingerprint" |
+| `fingerprint` | object | `spec`, `code` and `tests`, three sha256 hex strings, and `parts` for an anchor of a project with children. See "The fingerprint" |
 | `rules` | object | `RULE-N` to one word for what this run saw |
 | `proofs` | array | one entry per (proof, test) pair |
 
@@ -503,6 +503,30 @@ so an edit counts before it is committed.
 | `code` | for a feature, the tracked files the `> Scope:` entries reach, each as `<path> <blob>`. A file names itself, a directory names every tracked file under it, and an entry holding `*`, `?` or `[` is a git glob, so `scripts/**/*.py` reaches every Python file under `scripts/`. For an anchor, every tracked file but the records Purlin writes, `.purlin/evidence/` whole, the results, the evidence package and its sign-offs, and but the settings file `.purlin/config.json`, whose `tests` setting the `tests` part covers. Any other change to the project changes it; writing a record does not, and neither does changing the settings file's `version` |
 | `tests` | every tracked test file carrying a marker for the feature, each as `<path> <blob>`, and, where `.purlin/config.json` holds `tests`, the line `tests-setting <sha256>`, the sha256 of that setting as JSON with sorted keys and no spaces. A test file is one a suite of the `tests` setting names. The setting is read from the working tree, so changing a suite's command puts every feature's sections out of date on `tests`; the file's layout and its other keys, `version` and `runs` included, change nothing |
 
+**An anchor in a project with children** (`references/projects.md`) has its
+`code` taken part by part, and its fingerprint holds the parts as `parts`:
+
+```json
+"fingerprint": {"spec": "<sha256>", "code": "<sha256>", "tests": "<sha256>",
+                "parts": {".": "<sha256>",
+                          "components/a": "tree:<sha256>",
+                          "components/b": "<sha256>"}}
+```
+
+| Key | What it covers |
+|---|---|
+| `.` | the project's own files: every tracked file but the records and the settings file outside its children's folders, each as `<path> <blob>` |
+| `<folder>` | one direct child's folder, its path from the project folder, the child's own children included, Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` left out at any depth |
+
+A child's part over a folder where git sees no change outside those records
+reads `tree:` and a sha256 over the folder's entries in git's trees at
+`HEAD`, each `<path> <object id>`, read with one `git ls-tree`. A part over a
+folder with a change, staged or not, is hashed file by file from the working
+tree, a bare sha256, which never equals a `tree:` part. `code` is then the
+sha256 over the lines `<folder> <part>`. A commit in one child changes that
+child's part alone; writing a record changes none. A project with no project
+below holds no `parts`, and its anchors' `code` is taken as the table says.
+
 A file git does not track is in no part: it would change the fingerprint on
 the one machine that holds it and nowhere else. It joins the fingerprint once
 `git add` tracks it, and until then Purlin names it when it sits under the
@@ -517,7 +541,17 @@ A section is **current** when all three of its stored parts equal a
 fingerprint taken now. Otherwise it is `out of date`, and the reason names
 each part that differs: `code changed since 4f1c2ab`, `spec changed since
 4f1c2ab`, `tests changed since 4f1c2ab`, where the sha is the section's
-`commit`. Only current sections decide a rule's passed cell.
+`commit`. A section whose fingerprint differs from one taken now in
+children's parts alone is out of date in those children, and its reason
+names each by its name: `out of date in a`, `out of date in a and b`. Only
+current sections decide a rule's passed cell.
+
+A child's `purlin:test --all` writes the section of an anchor it inherits
+again, in the evidence file of the project that owns the anchor, where that
+section passes and only the child's part is out of date: it runs the
+anchor's tests over that part and records the part as it is now, every
+other part as it was (`references/projects.md`, "Anchors across
+projects").
 
 ## How a writer merges
 

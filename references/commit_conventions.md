@@ -22,6 +22,11 @@ Every commit Purlin makes, or asks you to make, uses one of these. There is no o
 | `chore:` | Project setup, config changes, renames, cleanup | Anyone |
 | `docs:` | Documentation | Anyone |
 
+**In a child project**, one with a parent project or a `name` in its `.purlin/config.json`,
+every subject Purlin writes opens on the project's name and `: `: `dashboard: purlin: evidence at
+a1b2c3d`, `dashboard: chore(update): restore .gitignore`, `dashboard: sign(0.10.4): <email>`. A
+root's subjects carry no name (`references/projects.md`, "Commits and tags in a child").
+
 ## Examples
 
 ```
@@ -56,7 +61,9 @@ covered, the test files carrying their markers, and `.purlin/config.json`.
 
 - the files under `.purlin/evidence/local/`;
 - each file under `.purlin/evidence/ci/` in which the run carried a section forward;
-- any evidence file the run removed because its feature has no spec.
+- any evidence file the run removed because its feature has no spec;
+- in a child, under `--all`, the evidence file of each anchor it inherits whose part over the
+  child the run proved again, in the folder of the project that owns the anchor.
 
 `<commit7>` is the first seven characters of the first commit, or of HEAD when there was nothing
 to commit. It names the commit of the code the results describe, not the evidence commit itself.

@@ -42,6 +42,7 @@ for _path in (_HERE, _MCP):
         sys.path.insert(0, _path)
 
 import scaffold                                               # noqa: E402
+from purlin import frameworks as frameworks_module            # noqa: E402
 from purlin import markers as markers_module                  # noqa: E402
 from purlin import projects as projects_module                # noqa: E402
 from purlin import specs as specs_module                      # noqa: E402
@@ -69,10 +70,6 @@ NOT_APPLIED = 'The split was not made; nothing was changed.'
 LIST_TESTS = '  move these into %s, or keep them as root integration tests'
 TAIL = 'Run purlin:test --all --project %s.'
 
-# A test configuration at the parent's folder that runs every test from
-# there, so the child's suite runs there too.
-_WORKSPACE_FILES = ('pytest.ini', 'settings.gradle', 'settings.gradle.kts',
-                    'pnpm-workspace.yaml')
 
 
 # --- Paths -----------------------------------------------------------------
@@ -384,24 +381,9 @@ class Split(object):
 
     def workspace_cwd(self):
         """The parent's path from the git top folder where its folder holds
-        a test configuration that runs every test from there, else None."""
-        def has(name):
-            return os.path.isfile(os.path.join(self.root, name))
-
-        def holds(name, pattern):
-            try:
-                with open(os.path.join(self.root, name),
-                          encoding='utf-8') as handle:
-                    return re.search(pattern, handle.read(), re.M)
-            except (IOError, OSError, UnicodeDecodeError):
-                return None
-        found = (any(has(name) for name in _WORKSPACE_FILES)
-                 or holds('pyproject.toml', r'^\[tool\.pytest')
-                 or holds('Cargo.toml', r'^\[workspace\]')
-                 or holds('package.json', r'"workspaces"\s*:')
-                 or any(name.endswith('.sln')
-                        for name in os.listdir(self.root)))
-        if not found:
+        a test configuration that runs every test from there
+        (`frameworks.workspace_config`), else None."""
+        if not frameworks_module.workspace_config(self.root):
             return None
         return self.prefix.rstrip('/') or '.'
 

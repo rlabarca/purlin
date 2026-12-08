@@ -13,6 +13,8 @@ import re
 import subprocess
 import sys
 
+import pytest
+
 PROJECT_ROOT = os.path.join(os.path.dirname(__file__), '..')
 SCRIPTS_DIR = os.path.join(PROJECT_ROOT, 'scripts')
 
@@ -26,11 +28,34 @@ from purlin import status as purlin_status  # noqa: E402
 SCRIPT_EXTENSIONS = ('.py', '.sh', '.js')
 
 
+def _parts():
+    """The folders `PURLIN_PARTS` names, paths from the git top folder
+    joined by `:`, that a run proving some parts of this anchor sets
+    (`references/projects.md`); `[]` where it is not set."""
+    return [part.strip().strip('/') for part in
+            os.environ.get('PURLIN_PARTS', '').split(':')
+            if part.strip().strip('/') not in ('', '.')]
+
+
+def _in_parts(path, parts):
+    rel = os.path.relpath(path, PROJECT_ROOT).replace(os.sep, '/')
+    return any(rel == part or rel.startswith(part + '/') for part in parts)
+
+
 def _all_script_files(root=SCRIPTS_DIR, extensions=SCRIPT_EXTENSIONS):
+    """Every file under `root` ending in one of `extensions`. Under
+    `scripts/`, with `PURLIN_PARTS` set, only those in the folders it
+    names; where none is, the test skips with `nothing to check:`."""
     files = []
     for ext in extensions:
         files.extend(glob.glob(os.path.join(root, '**', '*' + ext),
                                recursive=True))
+    parts = _parts() if root == SCRIPTS_DIR else []
+    if parts:
+        files = [path for path in files if _in_parts(path, parts)]
+        if not files:
+            pytest.skip('nothing to check: no file under scripts/ lies in '
+                        '%s' % ', '.join(parts))
     return files
 
 
@@ -257,6 +282,18 @@ def _assert_each_credential_named(root, samples):
 def _assert_no_credential_counted(root, samples):
     for path, (name, text) in zip(_plant_each(root, samples), samples):
         assert not _credential_hits([path]), f"{name} holding {text!r} was counted"
+
+
+def test_the_parts_a_run_names_narrow_the_files(monkeypatch):
+    monkeypatch.setenv('PURLIN_PARTS', 'scripts/run:scripts/review')
+    files = _all_script_files(extensions=('.py',))
+    assert files
+    assert all(os.path.relpath(path, PROJECT_ROOT).replace(os.sep, '/')
+               .startswith(('scripts/run/', 'scripts/review/'))
+               for path in files)
+    monkeypatch.setenv('PURLIN_PARTS', 'docs')
+    with pytest.raises(pytest.skip.Exception):
+        _all_script_files()
 
 
 class TestRule1RunsNoStringAsCode:

@@ -4,6 +4,7 @@ files setup writes to a project that lacks one.
 
     python3 scripts/init/update.py [--yes | --apply ID[,ID...]]
         [--test-command TOOL=COMMAND ...] [--project-root DIR]
+        [--project NAME|PATH] [--all-projects]
 
 `purlin:init --update` is the command you run, and init hands it here. This
 file is the part of the upgrade that has to be deterministic, so the skill
@@ -35,6 +36,12 @@ file is for, asks `Restore <file>? [y/N]`, prints one line for each file
 restored, commits them as `chore(update): restore <files>`, and ends on the
 lines `purlin:status` ends on. It keeps no copy and writes no log there, and
 `set_up_by_095` is what tells the two kinds of project apart.
+
+`--project <name|path>` updates the project below of that name or path
+instead. `--all-projects` updates each project below, deepest first, then
+this one, each with its own commit, which in a child opens `<name>: `
+(`projects.subject`): one line for each with nothing pending, the whole
+update of each with work pending.
 
 Exit codes: 0 nothing pending or the run applied what was, 1 the settings
 file cannot be read, 2 no Purlin project at that root or a flag's value
@@ -215,8 +222,10 @@ TEST_EXTENSIONS = ('.py', '.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.cs',
                    '.sh', '.bash', '.sql')
 SKIP_DIRS = ('node_modules', 'bin', 'obj')
 _COMMIT = 'chore(update): migrate to %s (%s)'
-# The two settings this release reads; the config step removes every other.
-SETTINGS = ('version', 'tests')
+# The settings this release reads, `config_engine.KNOWN_KEYS`: the config
+# step keeps them and removes every other. A file holding `version` and
+# `tests` needs no step; `name` and `runs` are kept where they stand.
+SETTINGS = config_engine.KNOWN_KEYS
 REMOVED_KEYS = 'removed from .purlin/config.json: %s'
 EVIDENCE_TEMPLATE = 'templates/evidence-readme.md'
 
@@ -671,7 +680,7 @@ def _detect_config(root):
     config = _config(root)
     if not config:
         return []
-    stale = (sorted(config) != sorted(SETTINGS)
+    stale = (any(key not in SETTINGS for key in config)
              or not isinstance(config.get('tests'), list)
              or config.get('version') != _version())
     return ['.purlin/config.json'] if stale else []
@@ -883,7 +892,8 @@ def _proposal_lines(entries, sources):
 
 
 def _apply_config(root, files, args, out):
-    """`version` and `tests`, and every other key removed and named.
+    """`version` and `tests`, `name` and `runs` kept where the file holds
+    them, and every other key removed and named.
 
     The command proposed for each test tool is shown, and the owner accepts
     it or types the one to use; `--yes` accepts each.
@@ -901,7 +911,13 @@ def _apply_config(root, files, args, out):
                 print(line)
             entry['run'] = _answer(COMMAND_QUESTION % entry['name'],
                                    entry['run'])
-    config = {'version': _version(), 'tests': tests}
+    config = {'version': _version()}
+    # `name` and `runs`, which this release reads, stay where they stand.
+    if 'name' in old:
+        config['name'] = old['name']
+    config['tests'] = tests
+    if 'runs' in old:
+        config['runs'] = old['runs']
     _write(path, json.dumps(config, indent=2) + '\n')
     out.done('.purlin/config.json')
     names = [entry.get('name') for entry in tests if isinstance(entry, dict)]
@@ -2402,7 +2418,7 @@ def _restores(root, item):
         return not _old_ignore(lines)
     if name == 'config':
         config = _config(root)
-        return (sorted(config) == sorted(SETTINGS)
+        return (all(key in SETTINGS for key in config)
                 and isinstance(config.get('tests'), list))
     if name == 'dashboard':
         return not os.path.islink(os.path.join(root, DASHBOARD_PAGE))
@@ -2662,13 +2678,83 @@ def _parse(argv):
                         help='the command to write for one test tool, in '
                              'place of the one proposed')
     parser.add_argument('--project-root', default='.')
+    parser.add_argument('--project', metavar='NAME|PATH',
+                        help='update the project below of this name or path')
+    parser.add_argument('--all-projects', action='store_true',
+                        help='update each project below too, deepest first')
     return parser.parse_args(argv)
+
+
+# One line per project below that `--all-projects` found nothing pending
+# in: its name and the release it is at.
+PROJECT_AT = '%s: nothing pending, at %s.'
+# The line before the whole output of a project below with work pending.
+PROJECT_PENDING = '%s: %d pending.'
+
+
+def _project_argv(argv, folder):
+    """`argv` for the update of the project `folder`: `--project`,
+    `--all-projects` and `--project-root` taken out, `--project-root
+    folder` put in."""
+    out = []
+    index = 0
+    while index < len(argv):
+        token = argv[index]
+        if token in ('--project', '--project-root'):
+            index += 2
+            continue
+        if token.startswith(('--project=', '--project-root=')):
+            index += 1
+            continue
+        if token != '--all-projects':
+            out.append(token)
+        index += 1
+    return out + ['--project-root', folder]
+
+
+def _all_projects(root, argv):
+    """`--all-projects`: each project below `root`, deepest first, then
+    `root`. A project below with nothing pending is one line,
+    `PROJECT_AT`; one with work pending gets `PROJECT_PENDING` and the
+    whole update, in a process of its own that asks on this one's input,
+    with one commit of its own. The exit code is the highest of the
+    runs'."""
+    below = sorted(projects_module.descendants(root),
+                   key=lambda folder: (-folder.count(os.sep), folder))
+    worst = EXIT_OK
+    for folder in below:
+        name = projects_module.project_label(folder)
+        try:
+            items = pending(folder)
+        except (IOError, OSError, ValueError):
+            items = None
+        if items == []:
+            print(PROJECT_AT % (name, _version()))
+            continue
+        print(PROJECT_PENDING % (name, len(items or ())))
+        sys.stdout.flush()
+        done = subprocess.run([sys.executable, os.path.abspath(__file__)]
+                              + _project_argv(argv, folder), cwd=folder)
+        worst = max(worst, done.returncode)
+        print('')
+    sys.stdout.flush()
+    return max(worst, main(_project_argv(argv, root)))
 
 def main(argv=None):
     console_module.force_utf8_stdio()
+    argv = list(sys.argv[1:] if argv is None else argv)
     args = _parse(argv)
 
     root = os.path.abspath(args.project_root)
+    if args.project:
+        try:
+            root = projects_module.named_project(root, args.project)
+        except projects_module.RouteError as error:
+            print(str(error), file=sys.stderr)
+            return EXIT_BAD_INVOCATION
+        return main(_project_argv(argv, root))
+    if args.all_projects:
+        return _all_projects(root, argv)
     if not os.path.isdir(os.path.join(root, '.purlin')):
         print('There is no .purlin/ under %s, so there is nothing to update. '
               'Run purlin:init first.' % root, file=sys.stderr)
@@ -2771,6 +2857,7 @@ def main(argv=None):
             if rel in report.paths)
     else:
         subject = _COMMIT % (_version(), ', '.join(applied))
+    subject = projects_module.subject(root, subject)
     sha = _commit(root, subject, report.paths)
     if sha:
         print('  committed %s as %s' % (sha, subject))

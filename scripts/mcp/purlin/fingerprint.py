@@ -6,7 +6,10 @@ A fingerprint has three parts, each a sha256 hex string:
     code   the files its `> Scope:` names, less those of the projects below
            it; for an anchor, the project: every tracked file but `RECORDS`,
            Purlin's records and the settings file, the projects below it
-           included less their records
+           included less their records. In a project with children an
+           anchor's code is split in parts, one per child's folder and one
+           for the project's own files (`anchor_parts`), which its
+           fingerprint holds as `parts`
     tests  the test files that carry a marker for it, and the `tests`
            setting of `.purlin/config.json`
 
@@ -214,8 +217,10 @@ def project_files(project_root):
                       if not projects_module.is_record(path)))
 
 
-def project_hash(project_root):
-    """The `code` part of an anchor: `_files_part` over `project_files`.
+def project_hash(project_root, skip=()):
+    """The `code` part of an anchor: `_files_part` over `project_files`,
+    less each file in one of the folders `skip` names, `/` separated paths
+    from the project folder.
 
     The blob id of a regular file git reads as unchanged comes from the
     index (`git ls-files -s`); only the files `git ls-files -m` names, and
@@ -227,14 +232,17 @@ def project_hash(project_root):
                         ['ls-files', '-s', '-z', '--'] + list(RECORDS))
     changed = _git_lines(project_root,
                          ['ls-files', '-m', '-z', '--'] + list(RECORDS))
+    skip = set(skip)
     if staged is None or changed is None:
-        return _files_part(project_root, project_files(project_root))
+        return _files_part(project_root, projects_module.keep_own(
+            project_files(project_root), skip))
     changed = set(changed)
     ids = {}
     slow = []
     for entry in staged:
         head, _, path = entry.partition('\t')
-        if projects_module.is_record(path):
+        if projects_module.is_record(path) \
+                or projects_module.pruned(path, skip):
             continue
         fields = head.split()
         if (len(fields) == 3 and fields[0] in ('100644', '100755')
@@ -246,20 +254,149 @@ def project_hash(project_root):
     return _hash_lines('%s %s' % (path, ids[path]) for path in ids)
 
 
+# The part of an anchor's code that is the project's own files, beside one
+# part per direct child's folder.
+OWN_PART = '.'
+# How a part read from a clean folder's git trees opens.
+TREE = 'tree:'
+
+
 def code_part(project_root, info, cache=None):
     """The `code` part of one spec's fingerprint.
 
-    `project_hash` for an anchor, `code_hash` of its `> Scope:` otherwise.
-    `cache` is a dict a caller passes to take the project hash once for
-    many anchors.
+    `project_hash` for an anchor of a project with no project below it,
+    `parts_hash` of `anchor_parts` for an anchor of one with children, and
+    `code_hash` of its `> Scope:` otherwise. `cache` is a dict a caller
+    passes to take the project hash once for many anchors.
     """
     if not info.get('is_anchor'):
         return code_hash(project_root, info.get('scope') or [])
+    parts = anchor_parts(project_root, cache)
+    if parts is not None:
+        return parts_hash(parts)
     if cache is None:
         return project_hash(project_root)
     if 'project_hash' not in cache:
         cache['project_hash'] = project_hash(project_root)
     return cache['project_hash']
+
+
+def parts_hash(parts):
+    """The `code` part of an anchor whose code is split in parts: sha256
+    over `<folder> <part>` for each part."""
+    return _hash_lines('%s %s' % (folder, value)
+                       for folder, value in parts.items())
+
+
+def anchor_parts(project_root, cache=None):
+    """`{folder: part}` for an anchor of a project with children, or None
+    for a project with no project below it, whose anchors keep one `code`
+    part over every file.
+
+    One part is the project's own files, under `OWN_PART`: every tracked
+    file but `RECORDS` outside the children's folders, hashed file by
+    file. Each direct child's folder, its own descendants included, is one
+    more, keyed by its path from the project folder, Purlin's records at
+    any depth left out of each:
+
+    - a folder with no change git sees outside those records is read from
+      git's trees at HEAD (`tree_part`), `tree:<sha256>`;
+    - a folder with such a change, or a checkout with no commit, is hashed
+      file by file from the working tree, a bare sha256, which no `tree:`
+      part ever equals.
+
+    So a commit in one child changes that child's part alone.
+    """
+    if cache is not None and 'parts' in cache:
+        return cache['parts']
+    found = None
+    kids = projects_module.children(project_root)
+    if kids:
+        base = os.path.abspath(project_root)
+        folders = [os.path.relpath(kid, base).replace(os.sep, '/')
+                   for kid in kids]
+        found = {OWN_PART: project_hash(project_root, folders)}
+        holders = projects_module.prune_dirs(project_root)
+        changed = changed_folders(project_root, folders)
+        for folder in folders:
+            tree = None if folder in changed else tree_part(
+                project_root, folder, holders)
+            found[folder] = tree or folder_hash(project_root, folder)
+    if cache is not None:
+        cache['parts'] = found
+    return found
+
+
+def changed_folders(project_root, folders):
+    """The folders of `folders` holding a tracked file git sees changed,
+    staged or not, outside Purlin's records."""
+    entries = projects_module.status_entries(
+        project_root, '--untracked-files=no', '--no-renames',
+        paths=[':(literal)' + folder for folder in folders])
+    found = set()
+    for _code, path in entries or ():
+        if projects_module.is_record(path):
+            continue
+        for folder in folders:
+            if projects_module.pruned(path, {folder}):
+                found.add(folder)
+    return found
+
+
+def folder_hash(project_root, folder):
+    """A part hashed file by file: `_files_part` over the tracked files
+    under `folder`, Purlin's records left out."""
+    listed = _git_lines(project_root,
+                        ['ls-files', '-z', '--', ':(literal)' + folder])
+    return _files_part(project_root, [
+        path for path in listed or () if not projects_module.is_record(path)])
+
+
+def tree_part(project_root, folder, holders=None):
+    """`tree:<sha256>` for a folder read from git's trees at HEAD, or None
+    where HEAD holds none.
+
+    The folder's entries are listed with `git ls-tree`, and so are those of
+    each folder between it and a project folder inside it, and of that
+    project's `.purlin/`, leaving out `.purlin/evidence/` and
+    `.purlin/runtime/`. Every other entry is named by its own object id, a
+    folder by its tree's: one git call, whatever the size of the folder.
+    `holders` is `projects.prune_dirs(project_root)`.
+    """
+    holders = projects_module.prune_dirs(project_root) \
+        if holders is None else holders
+    inside = sorted(holder for holder in set(holders) | {folder}
+                    if holder == folder or holder.startswith(folder + '/'))
+    opened = set()
+    for holder in inside:
+        parts = holder.split('/')
+        for depth in range(folder.count('/') + 1, len(parts) + 1):
+            opened.add('/'.join(parts[:depth]))
+        opened.add(holder + '/.purlin')
+    listed = _git_lines(project_root, ['ls-tree', '-z', 'HEAD', '--']
+                        + [path + '/' for path in sorted(opened)])
+    if not listed:
+        return None
+    lines = []
+    for entry in listed:
+        head, _, path = entry.partition('\t')
+        fields = head.split()
+        if len(fields) != 3 or path in opened \
+                or projects_module.is_record(path + '/'):
+            continue
+        lines.append('%s %s' % (path, fields[2]))
+    return TREE + _hash_lines(lines)
+
+
+def stale_parts(stored, now):
+    """The folders, sorted, whose part differs between a stored fingerprint
+    and one taken now, where both hold `parts`; else `[]`."""
+    stored = stored.get('parts') if isinstance(stored, dict) else None
+    now = now.get('parts') if isinstance(now, dict) else None
+    if not isinstance(stored, dict) or not isinstance(now, dict):
+        return []
+    return sorted(folder for folder in set(stored) | set(now)
+                  if stored.get(folder) != now.get(folder))
 
 
 # The two reasons a feature spec is incomplete.
@@ -455,7 +592,9 @@ def tests_hash(project_root, feature, index=None):
 # ---------------------------------------------------------------------------
 
 def fingerprint(project_root, feature, features=None, index=None, cache=None):
-    """`{spec, code, tests}` for one feature, taken from the working tree now.
+    """`{spec, code, tests}` for one feature, taken from the working tree now,
+    and `parts` beside them for an anchor of a project with children
+    (`anchor_parts`).
 
     `features` is `specs.scan_specs`'s answer, `index` is `marker_index`'s
     and `cache` is `code_part`'s; a caller taking many fingerprints passes
@@ -464,11 +603,17 @@ def fingerprint(project_root, feature, features=None, index=None, cache=None):
     """
     features = _features(project_root, features)
     info = _info(feature, features)
-    return {
+    if cache is None:
+        cache = {}
+    found = {
         'spec': spec_hash(feature, features),
         'code': code_part(project_root, info, cache),
         'tests': tests_hash(project_root, feature, index),
     }
+    if info.get('is_anchor') and cache.get('parts') is not None:
+        # An anchor of a project with children: its code, part by part.
+        found['parts'] = dict(cache['parts'])
+    return found
 
 
 def differing_parts(stored, now):

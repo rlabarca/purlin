@@ -142,6 +142,17 @@ NO_RUN_YET = '%s: no run yet'
 SOURCES = ('ci', 'local')
 
 OUT_OF_DATE = 'out of date'
+# The reason of an anchor's passed cell where only children's parts of its
+# code changed, naming them (`evidence.check`'s `stale_in`).
+OUT_OF_DATE_IN = 'out of date in %s'
+
+
+def joined(names):
+    """`a`, `a and b`, `a, b and c`."""
+    names = list(names)
+    if len(names) < 2:
+        return ''.join(names)
+    return '%s and %s' % (', '.join(names[:-1]), names[-1])
 
 # The word the strong cell reads while the tests have not passed. It is
 # never met.
@@ -195,7 +206,10 @@ def rule_cells(inp):
                     a marked test no run has reached reads `not run`
     `sections`      every evidence section of the rule's own feature, each
                     `{source, os, path, section, current, out_of_date}` as
-                    `evidence.checked_sections` gives them
+                    `evidence.checked_sections` gives them, and `stale_in`
+                    where only children's parts of an anchor's code
+                    changed: the cell then holds `stale_in` too and its
+                    one reason reads `out of date in <names>`
     `anchor`        true for a rule of an anchor, whose proof a test skipped
                     with `nothing to check:` counts as passed
     `audit`         the rule's audit entry as `evidence.audit_entry` gives
@@ -561,6 +575,10 @@ def _passed_cell(inp):
         commit = str(newest['section'].get('commit') or '')[:7]
         cell['reasons'] = [CHANGED_SINCE % (part, commit)
                            for part in newest.get('out_of_date') or ()]
+        if newest.get('stale_in'):
+            # A root anchor whose code changed in some children alone.
+            cell['stale_in'] = list(newest['stale_in'])
+            cell['reasons'] = [OUT_OF_DATE_IN % joined(newest['stale_in'])]
         return cell
 
     current = [entry for entry in answering if entry.get('current')]
