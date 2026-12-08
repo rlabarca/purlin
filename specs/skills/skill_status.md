@@ -3,8 +3,8 @@
 > Description: The instructions in `skills/status/SKILL.md`: the commands and paths they must name.
 > Scope: skills/status/SKILL.md
 > Stack: markdown, Claude Code skill definition
-> Highest-Rule: 22
-> Highest-Proof: 51
+> Highest-Rule: 23
+> Highest-Proof: 54
 
 ## Rules
 
@@ -15,6 +15,7 @@
 - RULE-20: The second example in the skill's part `With a name` is, line for line, what `purlin_status.py --spec login` prints for `login` of 2 rules whose `PROOF-2` is an AI proof naming `claude-opus-5-5` and `claude-sonnet-5-5`, passed 3 of 3 on the first and not run on the second
 - RULE-21: The skill shows the summary with its count of graded rules, and gives the next step for the line `<n> rules to test on <model>`
 - RULE-22: The skill gives `purlin:status --open`: it gets the status, which writes the page, then opens the page, in a browser pane where the session shows a local file in one, and otherwise with `scripts/report/open_page.py`
+- RULE-23: The skill's usage gives `purlin:status --project <name>`, `purlin:status --projects` and `purlin:status --rules <name>`, and it holds the line `Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.`
 
 ## Proof
 
@@ -32,3 +33,6 @@
 - PROOF-49 (RULE-21): The status skill as shipped holds the line `40 rules. 40 pass their tests, 6 of them graded by an AI.` and one table row that holds both `<n> rules to test on <model>` and `→ Run: purlin:test --all`
 - PROOF-50 (RULE-22): The status skill as shipped holds a line naming both `--open` and `scripts/report/open_page.py`
 - PROOF-51 (RULE-22): A copy of the status skill with every `open_page.py` taken out holds no such line
+- PROOF-52 (RULE-23): The usage block of the status skill as shipped holds a line opening each of `purlin:status --project <name>`, `purlin:status --projects` and `purlin:status --rules <name>`
+- PROOF-53 (RULE-23): The status skill as shipped holds, as a line of its own, `Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.`, and a copy with every `references/projects.md` taken out holds no such line
+- PROOF-54 (RULE-23): The status skill as shipped holds at most 1918 words, split on white space: 40 more than the 1878 it held at Purlin 0.10.3

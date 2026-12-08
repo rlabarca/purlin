@@ -91,7 +91,7 @@
 - PROOF-45 (RULE-24): An uncommitted edit to `components/a/src/alpha.py` changes `a`'s `porcelain_sha` and the root builds `a` again; a second, different, uncommitted edit to the same file changes it again and the root builds `a` again
 - PROOF-46 (RULE-24): A change to `components/a/.purlin/config.json` changes `a`'s `config_sha` and the root builds `a` again
 - PROOF-47 (RULE-24): The tag `signed/a/1.0.0` changes `a`'s `tags_sha` and the root builds `a` again, and leaves `b`'s key as it was; `signed/b/1.0.0` leaves `a`'s key as it was
-- PROOF-48 (RULE-24): Another plugin version changes `a`'s `plugin` and the root builds both children again
+- PROOF-48 (RULE-24): Another plugin version changes `a`'s `plugin`, and the root's status builds `components/a`, `components/b` and `components/b/sub` again
 - PROOF-49 (RULE-23): `components/a`'s spec naming the shared path `/libs/**` in its `> Scope:` has no key, and the root builds `a` on each status
 - PROOF-50 (RULE-25): The MCP server started at the root answers `sync_status` with `project_root` naming `components/a` with a status opening `Purlin status: a, plugin <version>` and holding `Part of: the root`, the text `sync_status` gives at `components/a`; `purlin_status.py --project a` and `--project components/a` at the root print what it prints at `components/a`
 - PROOF-51 (RULE-26): `purlin_status.py --rules security` in `components/a` prints exactly `- RULE-1: No source file holds the word password` and exits 0; `--rules gamma` at the root prints exactly gamma's two rule lines; `--rules nothing` prints `nothing: no spec of this checkout has that name. Run purlin:status to see its specs.` and exits 1
