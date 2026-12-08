@@ -236,7 +236,7 @@
         "verdict": "weak"
       },
       "RULE-23": {
-        "at": "2026-12-08T09:07:58Z",
+        "at": "2026-12-08T09:57:05Z",
         "bugs": {
           "PROOF-44": {
             "after": "SCOPE_REACH = \"%s is in the project at %s.\"",
@@ -263,37 +263,41 @@
             "why": ""
           },
           "PROOF-46": {
-            "after": "            owner = projects.scope_reach(project_root, entry, prunes)\n            if not owner and entry.startswith('/'):\n                lines.append(_mistake('line_unread', name, UNREAD_FIELD % entry))\n            if owner:",
+            "after": "            if owner:\n                lines.append(_mistake('scope_reach', name, SCOPE_REACH % (\n                    entry, projects.place(owner))))\n            elif entry.startswith('/'):\n                lines.append(_mistake('line_unread', name,\n                                      UNREAD_FIELD % '> Scope:',\n                                      about=info['spec_path']))",
             "aim": "past the test",
-            "before": "            owner = projects.scope_reach(project_root, entry, prunes)\n            if owner:",
-            "bug_key": "c1ee85fb2a16eb4a4401e22d30cd908a403fa4975f4e1da585293cf4da9bf4de",
-            "case": "a spec of components/a scoped to src/alpha.py, /libs/common/** in a repository whose top folder is no project; the proof says it is not warned of; the changed code warns of /libs/common/** in a line that does not hold the word \"reaches\"",
+            "before": "            if owner:\n                lines.append(_mistake('scope_reach', name, SCOPE_REACH % (\n                    entry, projects.place(owner))))",
+            "bug_key": "613067b3fcb8139f3ad7e51c871cb7687a64e19b13c3692e790fb80472d493d4",
+            "case": "a spec of components/a scoped to src/alpha.py, /libs/common/** in a repository whose top folder is no project; the proof says it is not warned of; the changed code warns of it as \"specs/core/shared.md: ... > Scope: is not read.\"",
             "file": "scripts/mcp/purlin/specs.py",
-            "line": 780,
+            "line": 783,
             "model": "claude-opus-5-5",
             "result": "survived",
-            "test_key": "aa2ee7c05902e2f251a06e39c4fdc881dd2690c9a10fa21cfcd71e39aac99d0d",
+            "test_key": "f6a2efb70c866794abe59de020d9753499aaab465aa6b734e1e235bec0d5c468",
             "why": ""
           }
         },
         "code_hash": "1c08761c789b28c9a5338aba99e5a733c444c2153ecc31e5dc9b31bc88a1de33",
-        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "commit": "718827bf9efe4e2cd1554bb4b976ff7bc7f4afa4",
         "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
         "explanation": [
-          "PROOF-44: the test compares the whole list of spec mistakes with the exact sentence the proof names, and compares the fingerprint's expanded scope with `src/integration.py` alone, so a change to the wording or to which entry is named fails it.",
-          "PROOF-45: the test compares the whole list of spec mistakes with the exact warning naming `/components/b/src/**` and `components/b`, and compares the feature's code hash before and after a commit to `components/b/src/beta.py`, which observes what the proof names.",
-          "PROOF-46: the test keeps only the lines that hold the word \"reaches\" before asserting the list is empty, so a warning about `/libs/common/**` worded any other way passes, although the proof says the entry is not warned of at all.",
-          "PROOF-46: the expansion of `/libs/common/**` to `../../libs/common/util.py` is compared exactly, but that logic lives outside the file shown here, so no bug in this file reaches it."
+          "PROOF-44: the test compares the whole list of warnings with the exact sentence the proof names, and the expanded scope with `src/integration.py` alone, so it observes both results the proof names.",
+          "PROOF-45: the test compares the whole warning list with one sentence naming `/components/b/src/**` and `components/b`, and checks that the code part of the fingerprint is unchanged after a commit to `components/b/src/beta.py`, which matches the proof.",
+          "PROOF-46: the test does not check that the warning list is empty. It drops only the lines that mention `libs/common`, mention `reaches` or start with `shared:`, so a warning about the spec under another name and in other words still passes.",
+          "PROOF-46: the test calls the scope expansion with the entry written directly into the call, not with the scope read from the spec, so it would not notice if the spec's `> Scope:` line were read differently.",
+          "PROOF-44, PROOF-45 and PROOF-46: the spot tests found nothing, and each test asserts against literal values taken from its proof."
         ],
         "findings": [
-          "PROOF-46: the test still passes when scripts/mcp/purlin/specs.py:780 reads \"if not owner and entry.startswith('/'):\"",
-          "PROOF-46: the AI says this breaks: a spec of components/a scoped to src/alpha.py, /libs/common/** in a repository whose top folder is no project; the proof says it is not warned of; the changed code warns of /libs/common/** in a line that does not hold the word \"reaches\""
+          "PROOF-46: the test still passes when scripts/mcp/purlin/specs.py:783 reads \"elif entry.startswith('/'):\"",
+          "PROOF-46: the AI says this breaks: a spec of components/a scoped to src/alpha.py, /libs/common/** in a repository whose top folder is no project; the proof says it is not warned of; the changed code warns of it as \"specs/core/shared.md: ... > Scope: is not read.\""
         ],
         "model": "claude-opus-5-5",
         "no_bug": [],
+        "notes": [
+          "PROOF-44 names a source file path that the scope entry itself holds, which is what a caller writes and sees, not a test file."
+        ],
         "proof_hash": "b4acf5b9ac70e58abcbd04efb918fc7ee0dec676195bcae545f45af9e4ffccaf",
         "rule_hash": "91e023d5b2f762c163dcdc7f02ee8c63d4a4a144b053dbcb6adb731f882c9e7a",
-        "test_hash": "607051d066438d751c8ce410c8134447264f370cac4712888a20f554e3d89d13",
+        "test_hash": "734f3363e94f53de6ca59fdf7d92ef583f6eb3b0fa54e360dd6b5e585e54d7d7",
         "verdict": "weak"
       },
       "RULE-24": {
@@ -381,14 +385,14 @@
   "feature": "specs",
   "platforms": {
     "macos": {
-      "at": "2026-12-08T07:54:52Z",
-      "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
-      "dirty": false,
+      "at": "2026-12-08T09:52:54Z",
+      "commit": "718827bf9efe4e2cd1554bb4b976ff7bc7f4afa4",
+      "dirty": true,
       "email": "rich@labarca.org",
       "fingerprint": {
         "code": "1c08761c789b28c9a5338aba99e5a733c444c2153ecc31e5dc9b31bc88a1de33",
         "spec": "83a6641cd2cd692a861deeb68df0ae7c789b560e04e198b592970e72f0b3d1a7",
-        "tests": "2550786f99729742e79fa17de24f204881b1db3d8d0f515831c02206a56b0f7b"
+        "tests": "6f6e704db823065cd8818ed999741f5432af1c296645410a125dd0879beba9c0"
       },
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
@@ -400,14 +404,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestOldTagsAndFields",
-                "duration": 0.081,
+                "duration": 0.093,
                 "name": "test_a_stamped_manual_still_reads_manual_and_is_listed",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -422,14 +426,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestOldTagsAndFields",
-                "duration": 0.075,
+                "duration": 0.085,
                 "name": "test_a_visual_reference_field_is_ignored_and_listed",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -444,14 +448,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestTheWarning",
-                "duration": 0.181,
+                "duration": 0.191,
                 "name": "test_one_warning_names_both_files",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -466,14 +470,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestSource",
-                "duration": 0.087,
+                "duration": 0.085,
                 "name": "test_a_git_url_and_a_path_are_read_apart",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -488,14 +492,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestSource",
-                "duration": 0.086,
+                "duration": 0.084,
                 "name": "test_an_option_shaped_source_is_not_split",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -510,14 +514,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestSource",
-                "duration": 0.085,
+                "duration": 0.089,
                 "name": "test_a_path_field_supplies_the_path_for_a_bare_url",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -532,14 +536,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestAnchors",
-                "duration": 0.086,
+                "duration": 0.085,
                 "name": "test_an_anchor_carries_its_source_and_its_pin",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -554,14 +558,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestAnchors",
-                "duration": 0.085,
+                "duration": 0.09,
                 "name": "test_the_anchors_folder_alone_makes_an_anchor",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -576,14 +580,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestAnchors",
-                "duration": 0.086,
+                "duration": 0.084,
                 "name": "test_the_anchor_heading_alone_makes_an_anchor",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -605,7 +609,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -627,7 +631,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -642,14 +646,14 @@
             "cases": [
               {
                 "class": "dev.test_specs_reader.TestTheScan",
-                "duration": 0.085,
+                "duration": 0.081,
                 "name": "test_a_spec_that_cannot_be_decoded_is_skipped",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -671,7 +675,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -686,14 +690,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.481,
+                "duration": 0.438,
                 "name": "test_a_shared_path_in_a_sibling_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -708,14 +712,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.257,
+                "duration": 0.253,
                 "name": "test_a_shared_path_no_project_owns_is_read",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -730,14 +734,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_boundary",
-                "duration": 0.117,
+                "duration": 0.114,
                 "name": "test_nested_project_specs_are_not_the_parents",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",

@@ -101,44 +101,43 @@
         "verdict": "strong"
       },
       "RULE-11": {
-        "at": "2026-12-08T09:07:58Z",
+        "at": "2026-12-08T09:57:05Z",
         "bugs": {
           "PROOF-20": {
-            "after": "    print('')\n    print(TAIL % split.name)\n    print('')\n    return EXIT_OK",
-            "aim": "past the test",
-            "before": "    print('')\n    print(TAIL % split.name)\n    return EXIT_OK",
-            "bug_key": "7e2f24ab8a60c5c38fe799e75778fcf1d02d9e0c821bb5825a574de84011fba3",
-            "case": "a project with .purlin/evidence/local/detect.json committed, split with --apply; the proof says the last line printed is \"Run purlin:test --all --project vision.\"; the changed code prints an empty line after it, so the output ends on a blank line",
+            "after": "TAIL = 'Run purlin:test --project %s.'",
+            "aim": "plain",
+            "before": "TAIL = 'Run purlin:test --all --project %s.'",
+            "bug_key": "8aa8369239850ef1e5225555d5e0b1e8cf5e016acb261fe797019285628cb999",
+            "case": "a project with .purlin/evidence/local/detect.json committed, split with --apply; the proof says the last line printed is \"Run purlin:test --all --project vision.\"; the changed code prints \"Run purlin:test --project vision.\"",
             "file": "scripts/init/split.py",
-            "line": 655,
+            "line": 73,
             "model": "claude-opus-5-5",
-            "result": "survived",
-            "test_key": "31b8e5fbf0b1990d50a71f0d4f90683f9cce9fb1669eec8882a9146ba362cf14",
+            "result": "caught",
             "why": ""
           }
         },
         "code_hash": "dc03f206b08e3cd9ddded50d398f2743626ab201a18f5736efe5e8e3e048b3a4",
-        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "commit": "718827bf9efe4e2cd1554bb4b976ff7bc7f4afa4",
         "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
         "explanation": [
-          "PROOF-20: the test compares the evidence file's bytes before and after the split, so a moved or rewritten file fails it.",
-          "PROOF-20: the test checks that the child's `.purlin/evidence/local` path does not exist, which covers the child having no `local/` evidence.",
-          "PROOF-20: the test strips trailing newlines before taking the last line of the output, so blank lines printed after the tail line still pass even though the output no longer ends on it.",
-          "No spot test fired: the test asserts, its checks can fail, it compares with literals and does not mock the split."
+          "PROOF-20: the test commits the evidence file, applies the split and compares the file's bytes after the split with those read before, so moving or rewriting the evidence would fail it.",
+          "PROOF-20: the test asserts that the child's .purlin/evidence/local does not exist, which is the \"no local/ evidence\" result the proof names.",
+          "PROOF-20: the test compares both the end of stdout and its last line with the exact sentence the proof names, so a changed, reordered or trailing line would fail it, and no way past it is left.",
+          "PROOF-20: no spot-test finding holds, since every assertion can fail and the expected values come from the proof rather than from the code."
         ],
-        "findings": [
-          "PROOF-20: the test still passes when scripts/init/split.py:655 reads \"print('')\"",
-          "PROOF-20: the AI says this breaks: a project with .purlin/evidence/local/detect.json committed, split with --apply; the proof says the last line printed is \"Run purlin:test --all --project vision.\"; the changed code prints an empty line after it, so the output ends on a blank line"
-        ],
+        "findings": [],
         "model": "claude-opus-5-5",
         "no_bug": [],
+        "notes": [
+          "PROOF-20 names the project \"vision\" in its expected line but never says that the folder being split is named vision, so a reader cannot tell where that name comes from."
+        ],
         "proof_hash": "6db38abe9f39b423ccfa896b7666669e866246602d4cc67ebc7180e1216c3e02",
         "rule_hash": "c841228002cd55040cd78905dfe28222a2569ae4500c81a72469359c9ed89702",
-        "test_hash": "d0d581448b0a299086460911ae91e2ad710cd7f770edd20ebcc87441352937a8",
-        "verdict": "weak"
+        "test_hash": "f644b1eb254e059dd7abe75056d1f775630e92ae274870b2579fe6652c402b8c",
+        "verdict": "strong"
       },
       "RULE-12": {
-        "at": "2026-12-08T09:07:58Z",
+        "at": "2026-12-08T09:57:05Z",
         "bugs": {
           "PROOF-21": {
             "after": "    if os.path.isfile(os.path.join(path, *CONFIG.split('/'))):\n        return rel, None",
@@ -166,32 +165,30 @@
           },
           "PROOF-23": {
             "after": "            return None, IN_PROJECT % (rel, rel, other)",
-            "aim": "past the test",
+            "aim": "plain",
             "before": "            return None, IN_PROJECT % (rel, other, other)",
-            "bug_key": "b3ac6e46df2bde31d5155fce94fab66f91a69c2741bfd1fb8a360aa65f8b10ae",
-            "case": "split of components/b/sub where components/b holds .purlin/config.json; the proof says it exits 1 and names components/b as the project it lies in; the changed code exits 1 and names components/b/sub instead",
+            "bug_key": "21297b9bec80cf5fdfdf3607c16a21e849575073bcaaf8f827e0da24a7fef909",
+            "case": "a split of components/b/sub where components/b holds .purlin/config.json; the proof says it exits 1 and names components/b as the project it lies in; the changed code exits 1 and names components/b/sub as the project",
             "file": "scripts/init/split.py",
             "line": 584,
             "model": "claude-opus-5-5",
-            "result": "survived",
-            "test_key": "c5ec05604c1f0ea9f1902ad9fccab3c2185a85b8c9fa6b2c45a80819fec7cfff",
+            "result": "caught",
             "why": ""
           }
         },
         "code_hash": "dc03f206b08e3cd9ddded50d398f2743626ab201a18f5736efe5e8e3e048b3a4",
-        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "commit": "718827bf9efe4e2cd1554bb4b976ff7bc7f4afa4",
         "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
         "explanation": [
-          "PROOF-21: the test checks the exit code, that a reason word is in the error, and that HEAD and the tree are unchanged, but the reason it looks for comes from a parameter not shown here, so how exactly each refusal is named depends on those values.",
-          "PROOF-21: the rule also refuses a folder that holds the project, and no proof or test case names such a folder; only `.` is tried.",
-          "PROOF-22: the test checks the exit code, the words `uncommitted changes`, HEAD, the tree and the porcelain status, which covers everything the proof names.",
-          "PROOF-23: the test only checks that `in the project at components/b` appears somewhere in the error, so a message naming `components/b/sub` as the project still passes.",
-          "PROOF-23: neither the proof nor its test checks that HEAD and the files are left as before, even though the rule says the split changes nothing."
+          "PROOF-21: the test is parametrized over the folder and the reason, and checks exit 1, the reason in stderr, and an unchanged HEAD and tree for each case.",
+          "PROOF-21: the test reads `why` from its parameters, so how strictly it checks the reason depends on the parameter values, which are not shown here.",
+          "PROOF-21: the rule refuses a folder that holds the project, but the proof names only `.`, so a parent folder of the project is not proved.",
+          "PROOF-22: the test checks exit 1, `uncommitted changes` in stderr, and an unchanged HEAD, tree and porcelain status, which covers the index the proof names.",
+          "PROOF-22: the test passes no folder, so it relies on the fixture's default being `components/vision`.",
+          "PROOF-23: the test checks exit 1 and the full refusal line naming components/b, and checks that the line does not name components/b/sub as the project, so a wrong owner or exit code fails it.",
+          "PROOF-23: neither the proof nor the test checks that HEAD and the files are left as before, which the rule's \"changes nothing\" asks for this case."
         ],
-        "findings": [
-          "PROOF-23: the test still passes when scripts/init/split.py:584 reads \"return None, IN_PROJECT % (rel, rel, other)\"",
-          "PROOF-23: the AI says this breaks: split of components/b/sub where components/b holds .purlin/config.json; the proof says it exits 1 and names components/b as the project it lies in; the changed code exits 1 and names components/b/sub instead"
-        ],
+        "findings": [],
         "model": "claude-opus-5-5",
         "no_bug": [],
         "notes": [
@@ -199,8 +196,8 @@
         ],
         "proof_hash": "c82bcc7fd88dae281e57e65e084ad8b6d9be204b47eab5905cdfa27a77df422b",
         "rule_hash": "979fe96685710db3674b40a99869c78e7dba7386d6e34002a866bee76d6879cc",
-        "test_hash": "31a48f3c23f57364f2fbdecdfe17ef0699c42b048dd85cf45cc4e6572126bb14",
-        "verdict": "weak"
+        "test_hash": "400246dd80b5bf5f280d78544f0132e8b0fd3f4c3a3d800d7b57697ba7e37d29",
+        "verdict": "strong"
       },
       "RULE-13": {
         "at": "2026-12-08T09:07:58Z",
@@ -308,7 +305,7 @@
         "verdict": "strong"
       },
       "RULE-2": {
-        "at": "2026-12-08T09:07:58Z",
+        "at": "2026-12-08T09:57:05Z",
         "bugs": {
           "PROOF-3": {
             "after": "COMMIT_SUBJECT = 'chore(init): split %s into %s'",
@@ -323,41 +320,38 @@
             "why": ""
           },
           "PROOF-4": {
-            "after": "    entries = projects_module.status_entries(root, '--untracked-files=no')",
-            "aim": "past the test",
-            "before": "    entries = projects_module.status_entries(root, '--untracked-files=all')",
-            "bug_key": "98821e492a70b55219cc1c93d2645616b28abe914ffa17d0698aacf131e262b0",
-            "case": "a split with --apply on a tree made dirty by an untracked file; the proof says a split refused for a dirty tree adds no commit; the changed code goes on and adds the split's commit",
+            "after": "    entries = projects_module.status_entries(root, '--untracked-files=all')\n    return False",
+            "aim": "plain",
+            "before": "    entries = projects_module.status_entries(root, '--untracked-files=all')\n    return bool(entries)",
+            "bug_key": "8cc403af6192d6e77c2d83d40988445d9bcc9692939ea166efaa55ff99185e4d",
+            "case": "a split with `--apply` on a tree with an uncommitted change; the proof says it is refused and adds no commit; the changed code splits anyway and HEAD advances by one commit",
             "file": "scripts/init/split.py",
-            "line": 594,
+            "line": 595,
             "model": "claude-opus-5-5",
-            "result": "survived",
-            "test_key": "18857971cf48f1484b238ee6eda7edcefae76500158eec323609569d955aa9b2",
+            "result": "caught",
             "why": ""
           }
         },
         "code_hash": "dc03f206b08e3cd9ddded50d398f2743626ab201a18f5736efe5e8e3e048b3a4",
-        "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
+        "commit": "718827bf9efe4e2cd1554bb4b976ff7bc7f4afa4",
         "criteria": "4e2f411f38f00928b8f3d0676c36bf00e5129d781c2808af0b18142d42c21958",
         "explanation": [
-          "PROOF-3: the test reads the parent, the commit count, the subject and the porcelain status, but it compares the subject with SUBJECT, whose source is not shown, so a subject changed in the code passes if SUBJECT comes from the code.",
-          "PROOF-4: the first test compares the commit's changed paths with the exact list the proof names, including the spec's old and new path as a rename.",
-          "PROOF-4: the second test makes the tree dirty only by changing src/main.py, so a split that ignores untracked files and commits anyway still passes.",
-          "No finding of the spot tests was reported, and none is apparent in these tests."
+          "PROOF-3: the test compares the parent of HEAD with the commit before, the subject with SUBJECT, the commit count since with 1, and the porcelain output with empty, which together observe every value the proof names.",
+          "PROOF-4: test_the_commit_holds_exactly_the_split compares the sorted status letters and paths of the commit with exactly the three added child files and the rename of the spec, so an extra, missing or wrongly kinded path fails it, though what it observes depends on the `changed()` helper, whose source is not shown.",
+          "PROOF-4: test_a_refused_split_adds_no_commit and test_an_untracked_file_alone_refuses_and_adds_no_commit check a modified tracked file and an untracked file each give exit 1 and leave HEAD where it was, so a dirty check that ignored either kind of change would be caught.",
+          "No spot test finding was reported, and none of the tests swallows an error, mocks the split or takes an expected value from the code."
         ],
-        "findings": [
-          "PROOF-4: the test still passes when scripts/init/split.py:594 reads \"entries = projects_module.status_entries(root, '--untracked-files=no')\"",
-          "PROOF-4: the AI says this breaks: a split with --apply on a tree made dirty by an untracked file; the proof says a split refused for a dirty tree adds no commit; the changed code goes on and adds the split's commit"
-        ],
+        "findings": [],
         "model": "claude-opus-5-5",
         "no_bug": [],
         "notes": [
-          "PROOF-4 holds two cases: the commit's exact paths after a split, and a refused split on a dirty tree."
+          "PROOF-4 holds two cases: the paths a successful split commits and a split refused for a dirty tree.",
+          "PROOF-4 names `.purlin/config.json`, `.gitignore` and `.purlin/evidence/README.md` as file paths; these are paths the split itself writes, so naming them is output a caller sees."
         ],
         "proof_hash": "01b6e252226ad8f7a434018008e9264329eaa6e6268d75e0a1c2bdfdf710e233",
         "rule_hash": "f1ad5596a740587024a34a5d3b909a574a467b251b315db055ac65def81ec3ff",
-        "test_hash": "305cb5d5b7924a12824ac3e0cdedb95c428dc8308f8fdd82664eb2fa0689bd43",
-        "verdict": "weak"
+        "test_hash": "a1ff9a3ef010358bf23570d1d6d0ecd12277ab3e0d0ea25a4f5b25ff9707d67d",
+        "verdict": "strong"
       },
       "RULE-3": {
         "at": "2026-12-08T09:07:58Z",
@@ -688,14 +682,14 @@
   "feature": "split",
   "platforms": {
     "macos": {
-      "at": "2026-12-08T07:54:52Z",
-      "commit": "6793de2cfa4d6fc7f5b2f1cbb8c2075aecb74483",
-      "dirty": false,
+      "at": "2026-12-08T09:52:54Z",
+      "commit": "718827bf9efe4e2cd1554bb4b976ff7bc7f4afa4",
+      "dirty": true,
       "email": "rich@labarca.org",
       "fingerprint": {
         "code": "dc03f206b08e3cd9ddded50d398f2743626ab201a18f5736efe5e8e3e048b3a4",
         "spec": "41906192f6f1b214a92be48b8fe70333f4237861ec0fb7014186ea7ed5900990",
-        "tests": "1e2f7cda0550ab8841a80296a4ffeee55532cfd5811c8e9c65202d69eab3d41b"
+        "tests": "1d0b3ccce8cca55d6c3fe45b1f5ddac7f7e3d76a1890f831e6aa9ea1a035f467"
       },
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
@@ -707,14 +701,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheDryRun",
-                "duration": 0.283,
+                "duration": 0.293,
                 "name": "test_the_dry_run_prints_the_moves_and_changes_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -729,14 +723,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheDryRun",
-                "duration": 0.247,
+                "duration": 0.24,
                 "name": "test_the_dry_run_names_the_test_moves_and_makes_none",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -751,14 +745,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheCommit",
-                "duration": 0.454,
+                "duration": 0.378,
                 "name": "test_apply_makes_one_commit_and_leaves_the_tree_clean",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -773,14 +767,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheCommit",
-                "duration": 0.545,
+                "duration": 0.355,
                 "name": "test_the_commit_holds_exactly_the_split",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -795,19 +789,41 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheCommit",
-                "duration": 0.258,
+                "duration": 0.205,
                 "name": "test_a_refused_split_adds_no_commit",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
           "rule": "RULE-2",
           "test": "dev/test_init_split.py::TestTheCommit::test_a_refused_split_adds_no_commit"
+        },
+        {
+          "env": null,
+          "id": "PROOF-4",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_init_split.TestTheCommit",
+                "duration": 0.206,
+                "name": "test_an_untracked_file_alone_refuses_and_adds_no_commit",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-2",
+          "test": "dev/test_init_split.py::TestTheCommit::test_an_untracked_file_alone_refuses_and_adds_no_commit"
         },
         {
           "env": null,
@@ -817,14 +833,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheChild",
-                "duration": 0.313,
+                "duration": 0.325,
                 "name": "test_the_child_config_names_the_folder",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -839,14 +855,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheChild",
-                "duration": 0.856,
+                "duration": 0.859,
                 "name": "test_the_child_is_a_project_holding_the_spec",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -861,14 +877,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheSpecs",
-                "duration": 0.376,
+                "duration": 0.377,
                 "name": "test_a_spec_inside_moves_with_its_scope_rewritten",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -883,14 +899,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheSpecs",
-                "duration": 0.416,
+                "duration": 0.415,
                 "name": "test_each_spec_moves_once_to_its_category",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -905,14 +921,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheSpecs",
-                "duration": 0.376,
+                "duration": 0.403,
                 "name": "test_the_folder_itself_becomes_everything",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -927,14 +943,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheSpecs",
-                "duration": 0.522,
+                "duration": 0.52,
                 "name": "test_a_straddling_spec_is_listed_and_stays",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -949,14 +965,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheSpecs",
-                "duration": 0.386,
+                "duration": 0.366,
                 "name": "test_include_moves_it_with_shared_paths",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -971,14 +987,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheSpecs",
-                "duration": 0.395,
+                "duration": 0.376,
                 "name": "test_a_spec_reaching_another_project_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -993,14 +1009,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheSpecs",
-                "duration": 0.351,
+                "duration": 0.324,
                 "name": "test_anchors_loose_and_outside_specs_stay",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -1015,14 +1031,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheTests",
-                "duration": 0.504,
+                "duration": 0.525,
                 "name": "test_a_test_inside_stays_in_place",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -1037,14 +1053,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheTests",
-                "duration": 0.274,
+                "duration": 0.28,
                 "name": "test_a_test_inside_citing_a_spec_that_stays_is_named",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -1059,14 +1075,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheTests",
-                "duration": 0.245,
+                "duration": 0.228,
                 "name": "test_tests_outside_are_listed_with_their_specs",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -1081,14 +1097,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheTests",
-                "duration": 0.405,
+                "duration": 0.403,
                 "name": "test_move_tests_moves_the_matched_files_alone",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -1103,14 +1119,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheTestsSetting",
-                "duration": 0.415,
+                "duration": 0.389,
                 "name": "test_the_setting_is_rewritten_from_the_parent",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -1125,14 +1141,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheTestsSetting",
-                "duration": 0.367,
+                "duration": 0.386,
                 "name": "test_a_folder_glob_is_rewritten_and_a_workspace_gets_cwd",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -1147,14 +1163,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheEvidence",
-                "duration": 0.372,
+                "duration": 0.384,
                 "name": "test_evidence_stays_and_the_run_is_named",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -1169,26 +1185,26 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheRefusals",
-                "duration": 0.159,
+                "duration": 0.17,
                 "name": "test_a_folder_that_cannot_be_split[../elsewhere-not inside the project]",
                 "outcome": "pass"
               },
               {
                 "class": "dev.test_init_split.TestTheRefusals",
-                "duration": 0.155,
+                "duration": 0.147,
                 "name": "test_a_folder_that_cannot_be_split[.-holds the project itself]",
                 "outcome": "pass"
               },
               {
                 "class": "dev.test_init_split.TestTheRefusals",
-                "duration": 0.223,
+                "duration": 0.205,
                 "name": "test_a_folder_that_cannot_be_split[components/vision-already a project]",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -1203,14 +1219,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheRefusals",
-                "duration": 0.217,
+                "duration": 0.216,
                 "name": "test_uncommitted_changes_are_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -1225,14 +1241,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheRefusals",
-                "duration": 0.189,
+                "duration": 0.191,
                 "name": "test_a_folder_inside_another_project_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -1254,7 +1270,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -1269,14 +1285,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheRefusals",
-                "duration": 0.424,
+                "duration": 0.426,
                 "name": "test_a_tracked_dashboard_page_in_the_folder_stops_apply",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -1291,14 +1307,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheRefusals",
-                "duration": 0.29,
+                "duration": 0.289,
                 "name": "test_a_move_onto_a_file_already_there_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -1313,14 +1329,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheName",
-                "duration": 0.337,
+                "duration": 0.345,
                 "name": "test_name_names_the_child_in_config_subject_and_tail",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
@@ -1335,14 +1351,14 @@
             "cases": [
               {
                 "class": "dev.test_init_split.TestTheName",
-                "duration": 0.165,
+                "duration": 0.161,
                 "name": "test_a_name_a_config_cannot_hold_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b8574b3623044c3e7bca3b6bb0e9a32966c89bd07432fc8aad3f151e85690a98"
+              "sha256": "0348f1a600e280e50345b9a6492462df058ca698a3449596922d8776a1e1bf9b"
             }
           },
           "result": "pass",
