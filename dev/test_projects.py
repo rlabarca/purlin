@@ -311,6 +311,22 @@ def test_records_below_the_project_are_not_changes(scratch):
     assert purlin_payload.build_payload(root)['dirty'] is False
 
 
+# purlin: projects PROOF-52
+def test_a_settings_change_is_the_projects_own(scratch):
+    root, _repository = _lab_in_a_subfolder(scratch)
+    path = os.path.join(root, '.purlin', 'config.json')
+    with open(path, encoding='utf-8') as handle:
+        settings = json.load(handle)
+    settings['runs'] = 5
+    with open(path, 'w', encoding='utf-8') as handle:
+        json.dump(settings, handle, indent=2)
+        handle.write('\n')
+    assert purlin_payload.build_payload(root)['dirty'] is True
+    done = built_project.run(root, '--all', '--test', '--clean')
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert _section(root)['dirty'] is True
+
+
 def _subjects(root, count):
     return git(root, 'log', '-n', str(count), '--format=%s').splitlines()
 

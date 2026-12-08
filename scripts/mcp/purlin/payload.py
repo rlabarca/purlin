@@ -1040,12 +1040,14 @@ def head_sha(project_root):
 def _is_dirty(project_root):
     """True when the working tree differs from the commit the payload names.
 
-    `.purlin/` is excluded. What Purlin writes about a project is not a change
-    to the project, and counting it would make the answer depend on whether
-    the report had been written yet: two builds of one unchanged tree would
-    then disagree. Only the project's own folder is read, the folders below
-    it included and the records under any `.purlin/` there left out: a
-    change beside the project, in a bigger checkout, is not one of its own.
+    Purlin's records, under `.purlin/evidence/` and `.purlin/runtime/` at
+    any depth, are excluded. What Purlin writes about a project is not a
+    change to the project, and counting it would make the answer depend on
+    whether the report had been written yet: two builds of one unchanged
+    tree would then disagree. A change to `.purlin/config.json` counts, as
+    it does for a run and a sign-off. Only the project's own folder is read,
+    the folders below it included: a change beside the project, in a bigger
+    checkout, is not one of its own.
     """
     try:
         result = subprocess.run(
@@ -1061,8 +1063,7 @@ def _is_dirty(project_root):
         if len(line) <= 3:
             continue
         path = projects_module.strip_prefix(prefix, line[3:].strip('"'))
-        if (path and not path.startswith('.purlin/')
-                and not projects_module.is_record(path)):
+        if path and not projects_module.is_record(path):
             return True
     return False
 

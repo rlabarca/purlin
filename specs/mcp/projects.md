@@ -11,7 +11,7 @@
 > Scope: scripts/mcp/purlin/projects.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/signatures.py, scripts/mcp/purlin/drift.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/status.py, scripts/run/purlin_run.py, scripts/run/evidence.py, scripts/review/sign.py, scripts/review/planted_bug.py, scripts/export/package.py, scripts/spec/renumber.py, scripts/init/update.py, scripts/init/scaffold.py, scripts/mcp/purlin/markers.py, scripts/mcp/purlin/frameworks.py, scripts/mcp/purlin/project.py, scripts/mcp/purlin/specs.py, scripts/review/plain_checks.py, scripts/run/purlin_status.py, scripts/mcp/purlin/nested.py
 > Stack: python/stdlib (subprocess, json), git plumbing (rev-parse --show-prefix, <rev>:./<path>, --relative, -- .)
 > Highest-Rule: 26
-> Highest-Proof: 51
+> Highest-Proof: 52
 
 ## Rules
 
@@ -95,3 +95,4 @@
 - PROOF-49 (RULE-23): `components/a`'s spec naming the shared path `/libs/**` in its `> Scope:` has no key, and the root builds `a` on each status
 - PROOF-50 (RULE-25): The MCP server started at the root answers `sync_status` with `project_root` naming `components/a` with a status opening `Purlin status: a, plugin <version>` and holding `Part of: the root`, the text `sync_status` gives at `components/a`; `purlin_status.py --project a` and `--project components/a` at the root print what it prints at `components/a`
 - PROOF-51 (RULE-26): `purlin_status.py --rules security` in `components/a` prints exactly `- RULE-1: No source file holds the word password` and exits 0; `--rules gamma` at the root prints exactly gamma's two rule lines; `--rules nothing` prints `nothing: no spec of this checkout has that name. Run purlin:status to see its specs.` and exits 1
+- PROOF-52 (RULE-10): The sample lab inside `sub/dir/` with its `.purlin/config.json` changed and not committed reads dirty, and its next test run records an uncommitted change
