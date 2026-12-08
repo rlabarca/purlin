@@ -714,7 +714,9 @@ class TestAChildSetUpFromTheRoot:
             code, out, err = from_the_root(
                 twins[0], '--project', 'components/a', '--yes')
             assert code == 0, out + err
-            outs.append(masked(out, twins[0].root))
+            # The one difference: the next step names `--project a`.
+            outs.append(masked(out, twins[0].root).replace(
+                ' --project a ', ' '))
             out, _config = set_up_below(twins[1], 'components/a')
             outs.append(masked(out, twins[1].root))
             assert outs[0] == outs[1], outs
@@ -724,6 +726,19 @@ class TestAChildSetUpFromTheRoot:
         finally:
             for made in twins:
                 made.close()
+
+    # purlin: scaffold PROOF-192
+    def test_the_next_step_names_the_project_set_up(self, project):
+        project.run()
+        code, out, err = from_the_root(project, '--project', 'components/a',
+                                       '--yes')
+        assert code == 0, out + err
+        assert out.splitlines()[-2:] == [
+            'No specs found under specs/.',
+            '→ Run: purlin:spec <name> --project a to write the first spec.']
+        out, _config = set_up_below(project, 'components/a')
+        assert out.splitlines()[-1] == (
+            '→ Run: purlin:spec <name> to write the first spec.')
 
     # purlin: scaffold PROOF-185
     def test_a_known_name_is_resolved_first(self, project):

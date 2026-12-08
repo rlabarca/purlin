@@ -13,10 +13,10 @@
 >   test it checks that the settings file is there and can be read, that no older Purlin set the
 >   project up without an upgrade, and that a test command is set, suggesting one for every test
 >   tool it knows.
-> Scope: scripts/run/purlin_run.py, scripts/mcp/purlin/frameworks.py, references/supported_frameworks.md
+> Scope: scripts/run/purlin_run.py, scripts/mcp/purlin/frameworks.py, references/supported_frameworks.md, scripts/mcp/purlin/projects.py
 > Stack: python/stdlib (subprocess, re, hashlib), bash, pytest, sqlite3
-> Highest-Rule: 148
-> Highest-Proof: 394
+> Highest-Rule: 149
+> Highest-Proof: 397
 
 ## Rules
 
@@ -87,7 +87,7 @@
 - RULE-137: In a project below the git top folder, where the top holds a workspace test configuration, `pytest.ini`, a `pyproject.toml` with `[tool.pytest`, a `package.json` with `workspaces`, a `*.sln`, a `Cargo.toml` with `[workspace]`, a `settings.gradle` or a `pnpm-workspace.yaml`, the first run suggests each entry with `"cwd": "."`; at the top, or with none of those, it suggests no `cwd`
 - RULE-138: `--project <name|path>` runs the command in the project below this one of that `name`, or of that path from this project's folder or from the git top folder, as if it were started there, and nowhere else; a name or path no project below has is refused with exit 2 and `<name>: no project below this one has that name or path. Run purlin:status to see the projects.`
 - RULE-139: `--all-projects` runs the same command in each project below this one, deepest first, then in this one, each in its own folder with its own settings, and under `--commit` with its own commits, so each project records its own evidence; it exits with the highest exit code of those runs
-- RULE-140: `--all-projects` prints one line per project below, `<name>: met, <n> features run, <m> carried`, `not met` in place of `met` where its status does not read `Tests: met`, then the whole output of each project below that is not met or exited non-zero, then this project's own output whole; each project's whole output is added to its own `.purlin/runtime/run.log`
+- RULE-140: `--all-projects` prints one line per project below, `<name>: met, <n> features run, <m> carried`, `not met` in place of `met` where its status does not read `Tests: met`, then the whole output of each project below that is not met or exited non-zero, each opening on the line `<name>:`, so a question it asks, as the one for the tests setting, names the project it is about, then this project's own output whole; each project's whole output is added to its own `.purlin/runtime/run.log`
 - RULE-141: `--test --all` in a child proves the part over it of each anchor it inherits whose part there is out of date, where the anchor's `local` section for this system passes, was taken with nothing uncommitted and was taken over the spec and tests as they are now: it runs the anchor's tests once, from the project that owns the anchor with that project's suites and their `cwd`, with `PURLIN_PARTS` set to the part's folder from the git top folder, writes that project's evidence file for the anchor with that one part as it is now and the results of that run, prints `Ran the tests of <anchor>, an anchor of <place>, over <folder>: passed.`, or `failed.`, and its evidence commit carries that file
 - RULE-142: An inherited anchor whose part over the child is out of date and whose section fails, was taken with uncommitted changes or was taken over another spec or tests is left as it was, and the child's run over every feature prints `<anchor>, an anchor of <place>, is out of date beyond this project. Run purlin:test --all in <place>.`; no inherited anchor changes the child's exit code
 - RULE-143: Under `--all-projects` with `--all` or `--clean`, a project below proves no part of an anchor it inherits: the run in the project above runs every anchor over every part
@@ -96,6 +96,7 @@
 - RULE-146: In the whole output `--all-projects` prints of a project below, each command its lines name ends ` --project <name>`, the project's name as the parent's `Next` column gives it, unless it names a project already or is followed by `in <project>`; the lines a test tool printed and the project's own `.purlin/runtime/run.log` keep its commands as that project runs them
 - RULE-147: A run at a project with no spec of its own and projects below it runs nothing there, prints its status, the projects' table, and exits 0
 - RULE-148: A `--feature` written `<name>:<spec>` or `<path>:<spec>`, or a spec name this project does not have and exactly one project below holds, runs in that project as `--project` would with the bare spec name, after the line `<spec> is in the project <path>.`; a spec name two or more projects below hold is refused with exit 2 and the line naming each and the qualified form to give, and features that fall in two or more projects are refused with exit 2 and `purlin: the features named are in the projects <paths>. Run the features of each project on their own.`; in each refusal nothing runs and nothing is written
+- RULE-149: A run given `--project`, or a `--feature` that runs in a project below, prints that project's output with each command its lines name ending ` --project <name>`, `<name>` the project's name, unless it names a project already or is followed by `in <project>`; the lines a test tool printed keep their own
 
 
 ## Proof
@@ -266,7 +267,7 @@
 - PROOF-379 (RULE-139): `--all --test --commit --all-projects` at the root exits 0, writes the evidence of `gamma` in `components/b/sub`, `beta` in `components/b`, `alpha` in `components/a` and `integration` and `security` at the root, and makes the evidence commits in the order `sub: `, `a: `, `b: `, then the root's with no name before it
 - PROOF-380 (RULE-139): With `beta`'s test made to fail, `--all --test --all-projects` exits 1, and the other projects' evidence is still written
 - PROOF-381 (RULE-140): `--all --test --all-projects` prints `sub: met, 1 feature run, 0 carried`, `a: met, 1 feature run, 0 carried` and `b: met, 1 feature run, 0 carried`, prints `Purlin status: a` nowhere, and ends on the root's status; `components/a/.purlin/runtime/run.log` holds `Purlin status: a`
-- PROOF-382 (RULE-140): With `beta`'s test made to fail, the line for `b` reads `b: not met, 1 feature run, 0 carried`, and `b`'s whole output, its `rule to fix` line included, is printed before the root's
+- PROOF-382 (RULE-140): With `beta`'s test made to fail, the line for `b` reads `b: not met, 1 feature run, 0 carried`, and `b`'s whole output, opening on the line `b:` and its `rule to fix` line included, is printed before the root's
 - PROOF-383 (RULE-141, RULE-145): After `--all --test --commit` at the root, a commit changing `components/a/src/alpha.py` makes the root's `security` RULE-1 read `out of date` with the reason `out of date in a`; `--all --test --commit` in `components/a` prints `Ran the tests of security, an anchor of the root, over components/a: passed.`, the root's `security` RULE-1 then reads `passed`, its section's part `components/a` equals the one taken now, and the child's evidence commit holds `.purlin/evidence/local/security.json`
 - PROOF-384 (RULE-141): The root's anchor test reads `PURLIN_PARTS`, writing it to a file; the child's run over every feature leaves that file reading `components/a`
 - PROOF-385 (RULE-142): With the root's `security` section rewritten to `fail`, a commit in `components/a` and `--all --test` there prints `security, an anchor of the root, is out of date beyond this project. Run purlin:test --all in the root.`, leaves the root's evidence file as it was and exits 0
@@ -279,3 +280,6 @@
 - PROOF-392 (RULE-148): With `components/b/sub` also holding a spec `alpha`, `--test --feature alpha` at the root exits 2, prints a line naming `components/a and components/b/sub` and `a:alpha or sub:alpha`, and writes no evidence file
 - PROOF-393 (RULE-148): `--test --feature alpha --feature beta` at the root exits 2, prints `purlin: the features named are in the projects components/a and components/b. Run the features of each project on their own.` and writes no evidence file
 - PROOF-394 (RULE-148): `--test --feature nope:alpha` at the root exits 2 with `nope: no project below this one has that name or path. Run purlin:status to see the projects.` and writes nothing
+- PROOF-395 (RULE-140): With `b`'s config holding an empty `tests`, `--all --test --all-projects` at the root prints `b: not met, 0 features run, 0 carried`, and the one line opening `No test command is set` has `b:` as the last line before it that is not empty
+- PROOF-396 (RULE-149): With `beta`'s PROOF-2 failing, `--test --all --project components/b` at the root exits 1 and prints `  1 rule to fix: purlin:build --project b` and `beta RULE-2: rule to fix. tests/test_beta.py::test_two fails. Run purlin:build beta --project b.`; each command any line names ends ` --project b` or names the project below it, and no line between `--- pytest output (last 60 lines) ---` and `--- end of pytest output ---` holds `--project b`
+- PROOF-397 (RULE-149): With `beta`'s PROOF-2 failing, `--test --feature beta` at the root exits 1, opens on `beta is in the project components/b.`, prints `  1 rule to fix: purlin:build --project b`, and each command any line names ends ` --project b` or names the project below it

@@ -46,6 +46,12 @@ than `root` a `> Scope:` entry reaches into, and `shared_files` keeps, of
 what an entry written from the git top folder (`/libs/**`) reaches, the
 files no other project owns.
 
+A project's commands as a session in the project above runs them:
+`with_project(text, name)` ends each command its lines name with
+` --project <name>`, and `commands_for(name)` does so to everything printed
+while it holds; `--project`, `--all-projects` and the walk of a sign-off
+above print a project below through them.
+
 Routing: `route(root, spec)` gives the project a spec name names, from
 `<name>:<spec>`, `<path>:<spec>`, or the one descendant holding
 `specs/**/<spec>.md`; a name two descendants hold raises RouteError.
@@ -55,6 +61,7 @@ import functools
 import json
 import os
 import posixpath
+import re
 import subprocess
 
 CONFIG = '.purlin/config.json'
@@ -652,6 +659,137 @@ def routed_line(root, folder, spec):
         return None
     return ROUTED % (spec, place(folder))
 
+
+
+# ---------------------------------------------------------------------------
+# A project's commands as a session in another project runs them
+# ---------------------------------------------------------------------------
+
+# A command a line names, `purlin:<command>` and its words: each runs until
+# a word of the sentence around it (`_PROSE`), or a word that ends the
+# sentence or the bracket it stands in.
+_COMMAND_RE = re.compile(r'purlin:[a-z][a-z-]*(?: [^ ]+)*')
+_PROSE = frozenset((
+    'above', 'again', 'and', 'answers', 'first', 'for', 'from', 'if', 'in',
+    'names', 'on', 'opens', 'or', 'runs', 'skill', 'still', 'then', 'to',
+    'with'))
+_ENDS = '.,;:)`'
+# The lines a test tool printed, which a run quotes between these.
+_QUOTED_FROM = re.compile(r'^--- .* output .*---$')
+_QUOTED_TO = re.compile(r'^--- end of .* output ---$')
+
+
+def _with_project_command(found, name):
+    """One command found by `_COMMAND_RE`, ending ` --project <name>`, and
+    each command in the rest of the line the same way."""
+    words = found.group(0).split(' ')
+    kept = [words[0]]
+    for word in words[1:]:
+        if word in _PROSE:
+            break
+        kept.append(word)
+        if word[-1] in _ENDS:
+            break
+    rest = ' '.join(words[len(kept):])
+    if rest:
+        rest = ' ' + _COMMAND_RE.sub(
+            lambda more: _with_project_command(more, name), rest)
+    # A command that names a project already, or is followed by
+    # `in <project>`, is left as it is.
+    if '--project' in kept or rest.startswith(' in '):
+        return ' '.join(kept) + rest
+    last = kept[-1]
+    tail = ''
+    while last and last[-1] in _ENDS:
+        tail, last = last[-1] + tail, last[:-1]
+    command = ' '.join(kept[:-1] + ([last] if last else []))
+    return '%s --project %s%s%s' % (command, name, tail, rest)
+
+
+def project_command_line(line, name):
+    """One line with each command it names ending ` --project <name>`,
+    unless it names a project already."""
+    return _COMMAND_RE.sub(lambda found: _with_project_command(found, name),
+                           line)
+
+
+def with_project(text, name):
+    """A project's output as a session in another project reads it: each
+    command its lines name carries ` --project <name>`, as a parent's
+    `Next` column does, unless it names a project already. The lines a
+    test tool printed are left as they are."""
+    out, quoted = [], False
+    for line in (text or '').split('\n'):
+        if quoted or _QUOTED_FROM.match(line):
+            quoted = not _QUOTED_TO.match(line)
+            out.append(line)
+            continue
+        out.append(project_command_line(line, name))
+    return '\n'.join(out)
+
+
+class ProjectOutput(object):
+    """A stream that writes what it is given to `stream` as `with_project`
+    gives it, a line at a time. A part of a line is written as it stands
+    when the stream is flushed, so a question asked with `input()` shows
+    before the answer is read."""
+
+    def __init__(self, stream, name):
+        self._stream = stream
+        self._name = name
+        self._held = ''
+        self._quoted = False
+
+    def _line(self, line):
+        if self._quoted or _QUOTED_FROM.match(line):
+            self._quoted = not _QUOTED_TO.match(line)
+            return line
+        return project_command_line(line, self._name)
+
+    def write(self, text):
+        self._held += text
+        while '\n' in self._held:
+            line, self._held = self._held.split('\n', 1)
+            self._stream.write(self._line(line) + '\n')
+        return len(text)
+
+    def flush(self):
+        if self._held:
+            self._stream.write(self._line(self._held))
+            self._held = ''
+        self._stream.flush()
+
+    def __getattr__(self, name):
+        return getattr(self._stream, name)
+
+
+class commands_for(object):
+    """`with commands_for(name):` every line printed to stdout and stderr
+    inside names each command with ` --project <name>`, as a session in the
+    project above runs it. `name` None changes nothing."""
+
+    def __init__(self, name):
+        self._name = name
+        self._kept = None
+
+    def __enter__(self):
+        import sys
+        if self._name:
+            self._kept = (sys.stdout, sys.stderr)
+            sys.stdout = ProjectOutput(sys.stdout, self._name)
+            sys.stderr = ProjectOutput(sys.stderr, self._name)
+        return self
+
+    def __exit__(self, *_exc):
+        import sys
+        if self._kept:
+            for stream in (sys.stdout, sys.stderr):
+                try:
+                    stream.flush()
+                except (IOError, OSError, ValueError):
+                    pass
+            sys.stdout, sys.stderr = self._kept
+        return False
 
 
 # ---------------------------------------------------------------------------

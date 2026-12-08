@@ -617,8 +617,12 @@ def main(argv=None):
         commit(root, paths)
 
     print('')
+    # Set up through `--project`, the next step names each command as this
+    # session runs it, with ` --project <name>`.
+    name = projects_module.project_label(root) if args.project else None
     for line in next_step(root):
-        print(line)
+        print(projects_module.project_command_line(line, name) if name
+              else line)
     return EXIT_OK
 
 

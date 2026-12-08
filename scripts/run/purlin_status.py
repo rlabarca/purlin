@@ -295,6 +295,16 @@ def main(argv=None):
         except projects_module.RouteError as error:
             print(str(error))
             return 2
+        # Its output names each command as this session runs it, with
+        # ` --project <name>`.
+        with projects_module.commands_for(
+                projects_module.project_label(project_root)):
+            return _report(project_root, found)
+    return _report(project_root, found)
+
+
+def _report(project_root, found):
+    """What the command line asks of the project at `project_root`."""
     refused = project_module.refusal(project_root, os.getcwd())
     if refused:
         print(refused)

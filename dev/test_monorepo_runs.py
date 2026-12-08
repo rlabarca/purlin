@@ -379,9 +379,12 @@ def test_all_projects_shows_a_project_not_met_whole(failing):
     assert 'FAILED tests/test_beta.py::test_two - AssertionError: assert 3 == 2' \
         in block, text
     assert '1 failed, 1 passed' in '\n'.join(block), text
-    # b's output opens on its own first line, the suite it ran.
+    # b's output opens on the line naming it, then its own first line, the
+    # suite it ran.
     after = lines[lines.index('b: not met, 1 feature run, 0 carried') + 1:]
-    first = [line for line in after if line.strip()][0]
+    opening = [line for line in after if line.strip()]
+    assert opening[0] == 'b:', text
+    first = opening[1]
     assert first.startswith('Running pytest:'), text
     assert 'tests/test_beta.py' in first, text
     # Line for line, b's output is the one its run.log ends on, from that
@@ -419,6 +422,65 @@ def test_all_projects_names_a_childs_commands_with_its_project(failing):
     with open(repo.path('components/b', '.purlin/runtime/run.log'),
               encoding='utf-8') as handle:
         assert 'Run purlin:build beta.' in handle.read()
+
+
+# purlin: run_script PROOF-395
+def test_all_projects_names_the_project_a_tests_question_is_about(repo):
+    _set_tests(repo, 'components/b', [])
+    repo.commit('chore: b sets no test command')
+    done = repo.run('', '--all', '--test', '--all-projects')
+    lines = done.stdout.splitlines()
+    asked = [index for index, line in enumerate(lines)
+             if line.startswith('No test command is set')]
+    assert len(asked) == 1, done.stdout
+    above = [line for line in lines[:asked[0]] if line.strip()]
+    assert above[-1] == 'b:', done.stdout
+    assert 'b: not met, 0 features run, 0 carried' in lines, done.stdout
+
+
+def _failing_beta(repo):
+    repo.write('components/b', 'src/beta.py', FAILING)
+    repo.commit('feat: beta answers 3')
+
+
+def _named_with(lines, name):
+    """The lines naming a command, and those among them with a command
+    that names no project: `(lines, those)`. One at least ends
+    ` --project <name>`."""
+    named = [line for line in lines if 'purlin:' in line]
+    assert any(' --project %s' % name in line for line in named), named
+    return named, [line for line in named if line.count('purlin:')
+                   != line.count(' --project ')]
+
+
+# purlin: run_script PROOF-396
+def test_project_names_each_command_with_the_project(repo):
+    _failing_beta(repo)
+    done = repo.run('', '--test', '--all', '--project', 'components/b')
+    assert done.returncode == 1, done.stdout + done.stderr
+    lines = done.stdout.splitlines()
+    assert '  1 rule to fix: purlin:build --project b' in lines, done.stdout
+    assert ('beta RULE-2: rule to fix. tests/test_beta.py::test_two fails. '
+            'Run purlin:build beta --project b.') in lines, done.stdout
+    named, bare = _named_with(lines, 'b')
+    assert named and bare == [], done.stdout
+    # The lines pytest printed are its own.
+    opened = lines.index('--- pytest output (last 60 lines) ---')
+    closed = lines.index('--- end of pytest output ---')
+    assert not [line for line in lines[opened:closed]
+                if '--project b' in line]
+
+
+# purlin: run_script PROOF-397
+def test_a_feature_run_below_names_each_command_with_its_project(repo):
+    _failing_beta(repo)
+    done = repo.run('', '--test', '--feature', 'beta')
+    assert done.returncode == 1, done.stdout + done.stderr
+    lines = done.stdout.splitlines()
+    assert lines[0] == 'beta is in the project components/b.', done.stdout
+    assert '  1 rule to fix: purlin:build --project b' in lines, done.stdout
+    named, bare = _named_with(lines, 'b')
+    assert named and bare == [], done.stdout
 
 
 # ---------------------------------------------------------------------------

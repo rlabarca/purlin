@@ -30,6 +30,7 @@ for _path in (DEV, os.path.join(ROOT, 'scripts', 'mcp'),
 
 import mcp_project  # noqa: E402
 import projects_project as built_project  # noqa: E402
+import purlin_run  # noqa: E402
 import purlin_status  # noqa: E402
 import suites  # noqa: E402
 from monorepo_project import Monorepo, git  # noqa: E402
@@ -607,7 +608,14 @@ def test_a_child_is_reached_from_the_root(built, capsys):
         capsys.readouterr()
         assert purlin_status.main(['--project-root', built.top,
                                    '--project', named]) == 0
-        assert capsys.readouterr().out.rstrip('\n') == text
+        out = capsys.readouterr().out.rstrip('\n')
+        assert out == purlin_run.with_project(text, 'a')
+        assert ('Dashboard: purlin-report.html (purlin:status --open '
+                '--project a opens it)') in out.splitlines()
+        named_lines = [line for line in out.splitlines() if 'purlin:' in line]
+        assert named_lines
+        assert all(line.count('purlin:') == line.count(' --project a')
+                   for line in named_lines), named_lines
 
 
 def _script(root, *args):
