@@ -37,6 +37,7 @@ if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
 from purlin import markers as markers_module                    # noqa: E402
+from purlin import projects as projects_module                  # noqa: E402
 from purlin import specs as specs_module                        # noqa: E402
 
 CHECKS = ('The test checks nothing', 'The check cannot fail', 'The test swallows the error',
@@ -262,7 +263,9 @@ def _list_files(project_root):
         done = subprocess.run(['git', 'ls-files', '-co', '--exclude-standard', '-z'],
                               capture_output=True, cwd=project_root, timeout=60)
         if done.returncode == 0:
-            return [p for p in done.stdout.decode('utf-8', 'replace').split('\0') if p]
+            return projects_module.keep_own(
+                [p for p in done.stdout.decode('utf-8', 'replace').split('\0') if p],
+                projects_module.prune_dirs(project_root))
     except (subprocess.SubprocessError, OSError):
         pass
     return list(markers_module._walk(project_root))

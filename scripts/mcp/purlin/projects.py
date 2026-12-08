@@ -30,17 +30,65 @@ The tree of projects:
 - `project_label(root)`: the config's `name`, else a manifest's name, else
   the path from the git top folder.
 - `prune_dirs(root)`: each descendant's folder relative to `root`, which a
-  walk of `root`'s files skips.
+  walk of `root`'s files skips; `pruned(path, folders)` and
+  `keep_own(paths, folders)` apply it.
+- `name_warnings(root)`: a line per name two descendants carry.
+- `no_project_here(folder)`: the line for a folder that is no project, with
+  projects below it.
+
+Scope across projects: `scope_reach(root, entry)` names the project another
+than `root` a `> Scope:` entry reaches into, and `shared_files` keeps, of
+what an entry written from the git top folder (`/libs/**`) reaches, the
+files no other project owns.
+
+Routing: `route(root, spec)` gives the project a spec name names, from
+`<name>:<spec>`, `<path>:<spec>`, or the one descendant holding
+`specs/**/<spec>.md`; a name two descendants hold raises RouteError.
 """
 
+import functools
 import json
 import os
+import posixpath
 import subprocess
 
 CONFIG = '.purlin/config.json'
 # Purlin's own records, which no fingerprint and no dirtiness reads, at any
 # depth of a project's folder.
 RECORD_DIRS = ('.purlin/evidence/', '.purlin/runtime/')
+
+
+# What a call `held` wraps has asked git already, by question and folder.
+# Empty, and not read, outside such a call.
+_HELD = {'depth': 0, 'answers': {}}
+
+
+def held(function):
+    """`function`, with each question these helpers ask git answered once
+    while it runs: where a project sits and which projects lie below it do
+    not change while one status is built or one run is made, and a status
+    asks them once for each walk of the files. Calls nest; the answers are
+    let go when the outermost returns."""
+    @functools.wraps(function)
+    def holding(*args, **kwargs):
+        _HELD['depth'] += 1
+        try:
+            return function(*args, **kwargs)
+        finally:
+            _HELD['depth'] -= 1
+            if not _HELD['depth']:
+                _HELD['answers'].clear()
+    return holding
+
+
+def _kept(question, root, ask):
+    """`ask()`, kept for `question` in `root` while a `held` call runs."""
+    if not _HELD['depth']:
+        return ask()
+    key = (question, os.path.abspath(root))
+    if key not in _HELD['answers']:
+        _HELD['answers'][key] = ask()
+    return _HELD['answers'][key]
 
 
 def _git(root, *args):
@@ -57,13 +105,15 @@ def _git(root, *args):
 def git_prefix(root):
     """`root`'s path from the git top folder, ending `/`; `''` at the top
     folder or outside a checkout."""
-    found = _git(root, 'rev-parse', '--show-prefix')
+    found = _kept('prefix', root,
+                  lambda: _git(root, 'rev-parse', '--show-prefix'))
     return (found or '').strip()
 
 
 def toplevel(root):
     """The git top folder of `root`'s checkout, or None outside one."""
-    found = _git(root, 'rev-parse', '--show-toplevel')
+    found = _kept('top', root,
+                  lambda: _git(root, 'rev-parse', '--show-toplevel'))
     return os.path.normpath(found.strip()) if found and found.strip() else None
 
 
@@ -133,16 +183,39 @@ def is_record(path, folders=RECORD_DIRS):
 
 def _configs(root):
     """Every `.purlin/config.json` below `root`, tracked or untracked and
-    not ignored, as paths from `root`, `root`'s own left out."""
+    not ignored, as paths from `root`, `root`'s own left out, and those
+    inside Purlin's records, where a run keeps copies of other projects,
+    left out too."""
+    return list(_kept('configs', root, lambda: _find_configs(root)))
+
+
+def _find_configs(root):
     listed = _git(root, '-c', 'core.quotepath=false', 'ls-files', '-z',
                   '--cached', '--others', '--exclude-standard', '--',
                   ':(glob)**/' + CONFIG)
     found = set()
     for path in (listed or '').split('\0'):
-        if path.endswith('/' + CONFIG) and os.path.isfile(
-                os.path.join(root, *path.split('/'))):
+        if path.endswith('/' + CONFIG) and not is_record(path) \
+                and os.path.isfile(os.path.join(root, *path.split('/'))):
             found.add(path[:-len('/' + CONFIG)])
     return sorted(found)
+
+
+def pruned(path, folders):
+    """True where `path`, `/` separated from a project folder, is one of
+    `folders` (`prune_dirs`' answer) or lies under one."""
+    if not folders:
+        return False
+    parts = path.replace('\\', '/').strip('/').split('/')
+    return any('/'.join(parts[:depth]) in folders
+               for depth in range(1, len(parts) + 1))
+
+
+def keep_own(paths, folders):
+    """`paths`, in their order, less each lying in one of `folders`."""
+    if not folders:
+        return list(paths)
+    return [path for path in paths if not pruned(path, folders)]
 
 
 def prune_dirs(root):
@@ -217,8 +290,8 @@ def project_label(root):
     except (IOError, OSError, ValueError):
         config = None
     name = config.get('name') if isinstance(config, dict) else None
-    if isinstance(name, str) and name.strip():
-        return name.strip()
+    if name_ok(name):
+        return name
     from purlin import project as project_module
     names = project_module._pyproject_names(root)
     for found in (names.get('project'), names.get('tool.poetry'),
@@ -228,3 +301,269 @@ def project_label(root):
             return found
     prefix = git_prefix(root).rstrip('/')
     return prefix or os.path.basename(os.path.abspath(root))
+
+
+# ---------------------------------------------------------------------------
+# Names, places and the lines about them
+# ---------------------------------------------------------------------------
+
+def name_ok(value):
+    """True where `value` is a name a project's `name` may hold
+    (`config_engine.name`)."""
+    from config_engine import name
+    return name({'name': value}) is not None
+
+
+def place(folder):
+    """How a line names a project folder: its path from the git top folder,
+    and `the root` for the git top folder itself."""
+    return git_prefix(folder).rstrip('/') or 'the root'
+
+
+def ancestors(root):
+    """`root`'s parent, its parent's parent and so on, nearest first."""
+    found = []
+    here = parent(root)
+    while here and here not in found:
+        found.append(here)
+        here = parent(here)
+    return found
+
+
+def _joined(items):
+    items = list(items)
+    if len(items) < 2:
+        return ''.join(items)
+    return '%s and %s' % (', '.join(items[:-1]), items[-1])
+
+
+def _count(number, word):
+    return '%d %s' % (number, word if number == 1 else word + 's')
+
+
+# A project's descendants that carry one name between them.
+NAME_TWICE = '%s %s it.'
+NAME_TWICE_DO = 'Change "name" in one .purlin/config.json.'
+
+
+def name_warnings(root):
+    """One line per name two or more of `root`'s descendants carry, by name:
+    `<name>: project name used twice. <path> and <path> both carry it.
+    Change "name" in one .purlin/config.json.` `[]` where no name is
+    carried twice."""
+    from purlin import notices
+    by_name = {}
+    for folder in descendants(root):
+        by_name.setdefault(project_label(folder), []).append(place(folder))
+    lines = []
+    for name in sorted(by_name):
+        paths = sorted(by_name[name])
+        if len(paths) < 2:
+            continue
+        lines.append(notices.line(
+            'name_twice', name, NAME_TWICE % (
+                _joined(paths),
+                'both carry' if len(paths) == 2 else 'each carry'),
+            NAME_TWICE_DO))
+    return lines
+
+
+# A folder that is no project, with projects below it.
+NO_PROJECT_BELOW = ('No Purlin project here. %s below: %s. Run purlin:init '
+                    'here to see them together.')
+
+
+def no_project_here(folder):
+    """The line for a folder holding no `.purlin/config.json` with projects
+    below it, naming the nearest of them by their paths from the git top
+    folder; None where it is a project or holds none below."""
+    if _holds_config(folder):
+        return None
+    found = children(folder)
+    if not found:
+        return None
+    return NO_PROJECT_BELOW % (_count(len(found), 'project'),
+                               ', '.join(place(child) for child in found))
+
+
+# ---------------------------------------------------------------------------
+# Scope across projects
+# ---------------------------------------------------------------------------
+
+_GLOB_CHARS = ('*', '?', '[')
+
+
+def literal_head(entry):
+    """The folder or file a `> Scope:` entry names before its first glob
+    character, `/` separated, with no leading or trailing `/`."""
+    entry = entry.strip().replace('\\', '/').lstrip('/').rstrip('/')
+    cuts = [entry.index(char) for char in _GLOB_CHARS if char in entry]
+    if not cuts:
+        return entry
+    head = entry[:min(cuts)]
+    return head.rsplit('/', 1)[0] if '/' in head else ''
+
+
+def is_shared(entry):
+    """True where a `> Scope:` entry is written from the git top folder,
+    with a leading `/`."""
+    return entry.strip().startswith('/')
+
+
+def _nearest(rel, folders):
+    """The deepest of `folders`, `/` separated paths, at or above the path
+    `rel`; None where none is. `''` in `folders` stands for the top."""
+    parts = rel.split('/') if rel else []
+    for depth in range(len(parts), -1, -1):
+        head = '/'.join(parts[:depth])
+        if head in folders:
+            return head
+    return None
+
+
+def _top_projects(top):
+    """Every project folder in the checkout at `top`, as paths from it,
+    `''` for `top` itself where it is one."""
+    found = set(_configs(top))
+    if _holds_config(top):
+        found.add('')
+    return found
+
+
+def _own_and_above(root):
+    """`root` and its ancestors, as paths from the git top folder."""
+    return {git_prefix(folder).rstrip('/')
+            for folder in [root] + ancestors(root)}
+
+
+def scope_reach(root, entry, prunes=None):
+    """The folder of the project, another than `root`, that a `> Scope:`
+    entry reaches into, or None where the entry stays in `root`'s own files
+    or in files no other project owns.
+
+    An entry from `root`'s folder reaches into a descendant where the path
+    it names before its first glob character lies in one: an entry wider
+    than that, such as `**/*.py`, reaches none, and the files it matches in
+    a descendant are simply not `root`'s. A shared entry, written
+    `/<path>` from the git top folder, reaches into the nearest project at
+    or above that path, unless that project is `root` or one of its
+    ancestors, whose own files a shared entry may name. `prunes` is
+    `prune_dirs(root)` where the caller has it."""
+    head = literal_head(entry)
+    if not is_shared(entry):
+        prunes = prune_dirs(root) if prunes is None else prunes
+        found = _nearest(head, prunes) if head else None
+        return (os.path.join(os.path.abspath(root), *found.split('/'))
+                if found else None)
+    top = toplevel(root)
+    if not top:
+        return None
+    found = _nearest(head, _top_projects(top))
+    if found is None or found in _own_and_above(root):
+        return None
+    return os.path.join(top, *found.split('/')) if found else top
+
+
+def shared_files(root, paths):
+    """`paths`, those a shared entry reached, each from `root`'s folder as
+    git names it there, less each that a project other than `root` and its
+    ancestors owns."""
+    paths = list(paths)
+    top = toplevel(root)
+    if not top or not paths:
+        return paths
+    prefix = git_prefix(root)
+    folders = _top_projects(top)
+    allowed = _own_and_above(root) | {None}
+    return [path for path in paths
+            if _nearest(posixpath.normpath(prefix + path), folders)
+            in allowed]
+
+
+# ---------------------------------------------------------------------------
+# Routing a spec name
+# ---------------------------------------------------------------------------
+
+class RouteError(ValueError):
+    """A spec name no one project answers for; the message is the line."""
+
+
+ROUTED = '%s is in the project %s.'
+SPEC_TWICE = '%s each have one.'
+SPEC_TWICE_DO = 'Name it as %s.'
+NO_SUCH_PROJECT = ('%s: no project below this one has that name or path. '
+                   'Run purlin:status to see the projects.')
+
+
+def _spec_owners(root, spec):
+    """The project folders among `root` and its descendants holding
+    `specs/**/<spec>.md`, `root` first where it is one, found by file name
+    through git alone: no spec is read."""
+    listed = _git(root, '-c', 'core.quotepath=false', 'ls-files', '-z',
+                  '--cached', '--others', '--exclude-standard', '--',
+                  ':(glob)**/specs/**/%s.md' % spec)
+    prunes = prune_dirs(root)
+    owners = set()
+    for path in (listed or '').split('\0'):
+        if not path or is_record(path):
+            continue
+        owner = _nearest(path.rsplit('/', 1)[0], prunes) or ''
+        rest = path[len(owner) + 1:] if owner else path
+        if rest.startswith('specs/'):
+            owners.add(owner)
+    base = os.path.abspath(root)
+    return ([base] if '' in owners else []) + [
+        os.path.join(base, *rel.split('/')) for rel in sorted(owners) if rel]
+
+
+def named_project(root, qualifier):
+    """The descendant of `root` whose name, path from `root` or path from
+    the git top folder is `qualifier`. Raises RouteError where none is, or
+    where two carry that name."""
+    wanted = qualifier.strip().replace('\\', '/').strip('/')
+    base = os.path.abspath(root)
+    matches = []
+    for folder in descendants(root):
+        rel = os.path.relpath(folder, base).replace(os.sep, '/')
+        if wanted in (project_label(folder), rel,
+                      git_prefix(folder).rstrip('/')):
+            matches.append(folder)
+    if len(matches) == 1:
+        return matches[0]
+    twice = [line for line in name_warnings(root)
+             if getattr(line, 'about', None) == wanted]
+    raise RouteError(twice[0] if matches and twice
+                     else NO_SUCH_PROJECT % qualifier)
+
+
+def route(root, spec):
+    """`(project folder, spec name)` for a spec name given at `root`.
+
+    `<name>:<spec>` and `<path>:<spec>` name a descendant outright, by its
+    `name` or its path from `root` or from the git top folder. A bare name
+    `root` has, or one no descendant has, stays at `root`. A bare name one
+    descendant has goes there. One that two or more descendants have
+    raises RouteError naming each, with the qualified form to give."""
+    if ':' in spec:
+        qualifier, _, name = spec.rpartition(':')
+        return named_project(root, qualifier), name
+    owners = _spec_owners(root, spec)
+    base = os.path.abspath(root)
+    if not owners or owners[0] == base:
+        return base, spec
+    if len(owners) == 1:
+        return owners[0], spec
+    from purlin import notices
+    raise RouteError(notices.line(
+        'spec_twice', spec,
+        SPEC_TWICE % _joined([place(folder) for folder in owners]),
+        SPEC_TWICE_DO % ' or '.join('%s:%s' % (project_label(folder), spec)
+                                    for folder in owners)))
+
+
+def routed_line(root, folder, spec):
+    """`<spec> is in the project <path>.` where `folder` is not `root`,
+    else None."""
+    if os.path.abspath(folder) == os.path.abspath(root):
+        return None
+    return ROUTED % (spec, place(folder))

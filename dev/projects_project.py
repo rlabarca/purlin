@@ -17,6 +17,8 @@ two compared.
 
 `capture(root)` gives `(status text, payload)` with every value that differs
 from one build to the next written as a placeholder (`normalise`). The
+operating system is written as a placeholder too, so the captures, taken
+on macOS, compare on Windows and Linux. The
 captures taken on Purlin 0.10.3 are kept in `dev/fixtures/golden-0.10.3/`;
 `python3 dev/projects_project.py --write` writes them again from the code of
 this checkout, which is only ever done on purpose.
@@ -165,14 +167,34 @@ def status_text(root):
 
 
 def capture(root):
-    """`(status text, payload)` of the project at `root`, normalised."""
+    """`(status text, payload)` of the project at `root`, normalised, the
+    operating system it ran on written as a placeholder (`os_neutral`)."""
     names = _volatile(root)
-    text = normalise(status_text(root), names)
+    host = purlin_evidence.host_os()
+    text = os_neutral(normalise(status_text(root), names), host)
     data = purlin_payload.build_payload(root)
     data.pop('schema_version', None)
-    data = json.loads(normalise(json.dumps(data, indent=2, sort_keys=True),
-                                names))
-    return text, data
+    return text, payload_os_neutral(json.loads(normalise(
+        json.dumps(data, indent=2, sort_keys=True), names)), host)
+
+
+def os_neutral(text, host):
+    """`text` with the operating system `host` (`windows`, `macos` or
+    `linux`) written as a placeholder: its key, quoted, as `"<os>"`, and
+    the word a person reads for it as `<os word>`. So a capture taken on
+    one system compares with one taken on another."""
+    text = text.replace('"%s"' % host, '"<os>"')
+    return text.replace(purlin_evidence.os_word(host), '<os word>')
+
+
+def payload_os_neutral(data, host):
+    """`os_neutral` over a payload, less its `os_words`, the fixed table of
+    every system's words, which is kept as it is."""
+    words = data.pop('os_words', None)
+    data = json.loads(os_neutral(json.dumps(data, sort_keys=True), host))
+    if words is not None:
+        data['os_words'] = words
+    return data
 
 
 def fingerprints(root, *features):

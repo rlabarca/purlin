@@ -332,9 +332,19 @@ def _back_up_copy(root, rel, source=None):
         return None
     return kept
 
+def _own_folders(root, dirpath, dirnames, prunes):
+    """`dirnames` of `dirpath`, a folder an `os.walk` of `root` reached,
+    less each descendant project's folder, whose files are its own."""
+    rel = os.path.relpath(dirpath, root).replace(os.sep, '/')
+    rel = '' if rel == '.' else rel + '/'
+    return [name for name in dirnames if rel + name not in prunes]
+
+
 def _files_under(root, subdir, patterns):
     hits = []
-    for dirpath, _dirs, names in os.walk(os.path.join(root, subdir)):
+    prunes = projects_module.prune_dirs(root)
+    for dirpath, dirs, names in os.walk(os.path.join(root, subdir)):
+        dirs[:] = _own_folders(root, dirpath, dirs, prunes)
         for name in names:
             if any(fnmatch.fnmatch(name, p) for p in patterns):
                 rel = os.path.relpath(os.path.join(dirpath, name), root)
@@ -1267,11 +1277,15 @@ def _apply_lettered(root, files, args, out):
 # --- the markers and the plugins -------------------------------------------
 
 def _test_files(root):
-    """Every file under the project a 0.9.5 marker could sit in, sorted."""
+    """Every file under the project a 0.9.5 marker could sit in, sorted,
+    every descendant project's folder left out."""
     hits = []
+    prunes = projects_module.prune_dirs(root)
     for dirpath, dirnames, names in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames
-                             if not d.startswith('.') and d not in SKIP_DIRS)
+        dirnames[:] = sorted(_own_folders(
+            root, dirpath, [d for d in dirnames
+                            if not d.startswith('.') and d not in SKIP_DIRS],
+            prunes))
         for name in sorted(names):
             if name.endswith(TEST_EXTENSIONS):
                 rel = os.path.relpath(os.path.join(dirpath, name), root)
@@ -2223,11 +2237,15 @@ def clean_conftest(text):
 
 
 def _conftests(root):
-    """Every `conftest.py` under the project that names the pytest plugin."""
+    """Every `conftest.py` under the project that names the pytest plugin,
+    every descendant project's folder left out."""
     hits = []
+    prunes = projects_module.prune_dirs(root)
     for dirpath, dirnames, names in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames
-                             if not d.startswith('.') and d not in SKIP_DIRS)
+        dirnames[:] = sorted(_own_folders(
+            root, dirpath, [d for d in dirnames
+                            if not d.startswith('.') and d not in SKIP_DIRS],
+            prunes))
         if 'conftest.py' in names:
             rel = os.path.relpath(os.path.join(dirpath, 'conftest.py'), root)
             hits.append(rel.replace(os.sep, '/'))

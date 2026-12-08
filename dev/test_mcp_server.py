@@ -905,7 +905,7 @@ class TestAWriteTheToolRefuses:
     # purlin: server PROOF-164
     def test_a_write_of_gate_is_refused(self, project):
         assert _refused(project, {'key': 'gate', 'value': 'signed'}) == (
-            'gate is not a setting; .purlin/config.json holds version, '
+            'gate is not a setting; .purlin/config.json holds version, name, '
             'tests and runs. Nothing was saved.')
 
     # purlin: server PROOF-199

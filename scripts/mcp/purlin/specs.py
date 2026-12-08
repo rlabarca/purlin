@@ -346,13 +346,17 @@ def _looks_like_git_url(value):
 # ---------------------------------------------------------------------------
 
 def spec_files(project_root):
-    """Every `specs/**/*.md` path, from one walk, in directory order."""
+    """Every `specs/**/*.md` path, from one walk, in directory order. A
+    folder holding `.purlin/config.json` is another project, and its specs
+    are its own."""
     spec_dir = os.path.join(project_root, 'specs')
     found = []
     if not os.path.isdir(spec_dir):
         return found
     for root, dirnames, filenames in os.walk(spec_dir, followlinks=True):
-        dirnames[:] = sorted(d for d in dirnames if not d.startswith('.'))
+        dirnames[:] = sorted(d for d in dirnames if not d.startswith('.')
+                             and not os.path.isfile(os.path.join(
+                                 root, d, '.purlin', 'config.json')))
         for name in sorted(filenames):
             if name.startswith('.') or not name.endswith('.md'):
                 continue
@@ -657,6 +661,8 @@ def spec_mistakes(project_root, features):
     the fields Purlin does not read: every `> Requires:`, then every `> Global:`, then every
     anchor's `> Scope:`. A remote anchor carrying any of the three has one
     line naming them all and its source, sorted with the `> Scope:` lines.
+    Last, each `> Scope:` entry reaching into another project
+    (`scope_reach_lines`).
     A `> Scope:` entry naming a file git does not have is no mistake: the
     status names it as information (`status.not_written_lines`).
     """
@@ -742,6 +748,38 @@ def spec_mistakes(project_root, features):
         elif 'Scope' in fields:
             lines.append(_mistake('line_unread', name,
                                   UNREAD_FIELD % '> Scope:'))
+    lines.extend(scope_reach_lines(project_root, features))
+    return lines
+
+
+# A `> Scope:` entry reaching into another project: the entry, and that
+# project's path from the git top folder.
+SCOPE_REACH = "%s is in the project at %s; its files are that project's."
+
+
+def scope_reach_lines(project_root, features):
+    """One line per `> Scope:` entry of a feature that reaches into another
+    project (`projects.scope_reach`), by spec name and in the order the
+    entries are written: `<spec>: scope reaches into another project.
+    <entry> is in the project at <path>; its files are that project's. Run
+    purlin:spec <spec>.` The fingerprint leaves each such entry out."""
+    from purlin import projects
+    lines = []
+    prunes = None
+    for name in sorted(features):
+        info = features[name]
+        if info.get('is_anchor'):
+            continue
+        for entry in info.get('scope') or ():
+            entry = entry.strip()
+            if not entry:
+                continue
+            if prunes is None:
+                prunes = projects.prune_dirs(project_root)
+            owner = projects.scope_reach(project_root, entry, prunes)
+            if owner:
+                lines.append(_mistake('scope_reach', name, SCOPE_REACH % (
+                    entry, projects.place(owner))))
     return lines
 
 

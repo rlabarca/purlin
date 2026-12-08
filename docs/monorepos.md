@@ -134,7 +134,7 @@ detect is in the project components/vision.
 Found in two projects, it is refused and asks you to name one:
 
 ```text
-detect: spec name in more than one project. components/vision and components/audio each have one. Name it as vision:detect.
+detect: spec name in several projects. components/vision and components/audio each have one. Name it as vision:detect.
 ```
 
 **The boundary stops a change.** `purlin:build` edits only inside its project. A change that
@@ -336,11 +336,11 @@ holds every one.
 
 | You see | Do this |
 |---|---|
-| `No Purlin project here. 3 projects below: components/a, components/b, components/b/sub. Run purlin:init here to see them together.` | Run `purlin:init` at this folder to make it the root, or start the session in one of the projects. |
+| `No Purlin project here. 2 projects below: components/a, components/b. Run purlin:init here to see them together.` | Run `purlin:init` at this folder to make it the root, or start the session in one of the projects. |
 | `a: project name used twice. components/a and tools/a both carry it. Change "name" in one .purlin/config.json.` | Give one child another `name`. |
-| `detect: scope reaches into the project at components/audio. Its files are that project's. Run purlin:spec detect.` | Take the entry out, or write the rule in the project that owns the code. |
+| `detect: scope reaches into another project. components/audio/src/mic.py is in the project at components/audio; its files are that project's. Run purlin:spec detect.` | Take the entry out, or write the rule in the project that owns the code. |
 | `security PROOF-2: test comment to correct. security is an anchor of the project at the root; its tests belong there. Run purlin:build.` | Move the test to the root, or take its marker off. |
-| `detect: spec name in more than one project. components/vision and components/audio each have one. Name it as vision:detect.` | Type the command again with `<name>:<spec>`. |
+| `detect: spec name in several projects. components/vision and components/audio each have one. Name it as vision:detect or audio:detect.` | Type the command again with `<name>:<spec>`. |
 | `→ purlin:init --update --project audio` | Run it: the child was set up by another version of Purlin. |
 | `No sign-off: the project at components/audio is not signed at this code. Run purlin:sign --project components/audio.` | Sign the child, or answer yes where `purlin:sign` offers to. |
 

@@ -53,6 +53,12 @@ It
 exits 1 where it printed a warning and 0 where not. A name no spec of the
 checkout has is said so, and exits 1. The view writes nothing.
 
+A spec name the project does not have is looked for in the projects below
+it, by file name alone (`projects.route`): held by one, its view is that
+project's, under the line `<spec> is in the project <path>.`; held by two
+or more, the one line naming each is printed and it exits 1.
+`<name>:<spec>` and `<path>:<spec>` name the project outright.
+
 A wrong command line prints one `purlin:` line and the usage to stderr and
 exits 2.
 """
@@ -69,6 +75,7 @@ from purlin import console as console_module                   # noqa: E402
 from purlin import evidence as evidence_module                 # noqa: E402
 from purlin import payload as payload_module                   # noqa: E402
 from purlin import project as project_module                   # noqa: E402
+from purlin import projects as projects_module                 # noqa: E402
 from purlin import specs as specs_module                       # noqa: E402
 from purlin import states as states_module                     # noqa: E402
 from purlin import status as status_module                     # noqa: E402
@@ -248,8 +255,15 @@ def main(argv=None):
         print(refused)
         return 1
     if '--spec' in found:
-        lines, code = spec_lines(project_root, found['--spec'])
-        print('\n'.join(lines))
+        try:
+            folder, name = projects_module.route(project_root,
+                                                 found['--spec'])
+        except projects_module.RouteError as error:
+            print(str(error))
+            return 1
+        routed = projects_module.routed_line(project_root, folder, name)
+        lines, code = spec_lines(folder, name)
+        print('\n'.join(([routed] if routed else []) + lines))
         return code
     print(status_module.sync_status(project_root))
     return 0

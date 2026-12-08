@@ -79,6 +79,12 @@ KINDS = (
     ('not_written', 'spec ahead of its code'),
     ('nothing_to_check', 'nothing to check here'),
     ('no_scope', 'spec with no scope'),
+    # Projects in one repository (`references/projects.md`): a `> Scope:`
+    # entry reaching into another project, two descendants carrying one
+    # name, and a spec name two descendants hold.
+    ('scope_reach', 'scope reaches into another project'),
+    ('name_twice', 'project name used twice'),
+    ('spec_twice', 'spec name in several projects'),
 )
 WORDS = dict(KINDS)
 

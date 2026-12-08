@@ -23,6 +23,8 @@ _MCP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
+from purlin import projects as projects_module                # noqa: E402
+
 REPORTS = '.purlin/runtime/reports'
 
 _JS_TEST_GLOBS = ['**/*.%s.%s' % (kind, ext) for kind in ('test', 'spec')
@@ -156,10 +158,16 @@ def _npm_package(root, name):
 
 
 def _walk(root):
+    """Each folder of the project and its files, every descendant project's
+    folder left out: its tests are its own."""
+    prunes = projects_module.prune_dirs(root)
     for dirpath, dirnames, filenames in os.walk(root):
+        rel = os.path.relpath(dirpath, root).replace(os.sep, '/')
+        rel = '' if rel == '.' else rel + '/'
         dirnames[:] = sorted(d for d in dirnames
                              if not d.startswith('.') and d not in _SKIP_DIRS
-                             and d not in FIXTURE_DIRS)
+                             and d not in FIXTURE_DIRS
+                             and rel + d not in prunes)
         yield dirpath, filenames
 
 

@@ -5,7 +5,7 @@
   "evidence": {
     "sample_intake": {
       "local": {
-        "macos": {
+        "<os>": {
           "at": "<time>",
           "commit": "<sha>",
           "current": true,
@@ -27,7 +27,7 @@
           "committed": false,
           "path": ".purlin/evidence/local/sample_intake.json",
           "platforms": {
-            "macos": {
+            "<os>": {
               "at": "<time>",
               "commit": "<sha>",
               "current": true
@@ -71,7 +71,7 @@
               "missing_models": [],
               "nothing_to_check": [],
               "platforms": {
-                "macos": {
+                "<os>": {
                   "at": "<time>",
                   "source": "local",
                   "word": "passed"
@@ -107,7 +107,7 @@
           "id": "RULE-1",
           "left": null,
           "machines": {
-            "macos": "<machine>"
+            "<os>": "<machine>"
           },
           "proof_hash": "cfa328471c72bcdf104dce36452f50d73764f5b910336e46b6c297d025d00242",
           "proofs": [
@@ -170,7 +170,7 @@
               "missing_models": [],
               "nothing_to_check": [],
               "platforms": {
-                "macos": {
+                "<os>": {
                   "at": "<time>",
                   "source": "local",
                   "word": "passed"
@@ -206,7 +206,7 @@
           "id": "RULE-2",
           "left": null,
           "machines": {
-            "macos": "<machine>"
+            "<os>": "<machine>"
           },
           "proof_hash": "87ec580d6901a3f23e21e028a2065397e29a3bd9a543537f706ce1d86d1d11a3",
           "proofs": [
@@ -269,7 +269,7 @@
               "missing_models": [],
               "nothing_to_check": [],
               "platforms": {
-                "macos": {
+                "<os>": {
                   "at": "<time>",
                   "source": "local",
                   "word": "passed"
@@ -305,7 +305,7 @@
           "id": "RULE-3",
           "left": null,
           "machines": {
-            "macos": "<machine>"
+            "<os>": "<machine>"
           },
           "proof_hash": "f0707b934ef616be87b0ca4ace6a030affbc7624207aa49b1f239c9988318573",
           "proofs": [
@@ -348,7 +348,7 @@
               "missing_models": [],
               "nothing_to_check": [],
               "platforms": {
-                "macos": {
+                "<os>": {
                   "at": "<time>",
                   "source": "local",
                   "word": "passed"
@@ -384,7 +384,7 @@
           "id": "RULE-4",
           "left": null,
           "machines": {
-            "macos": "<machine>"
+            "<os>": "<machine>"
           },
           "proof_hash": "39145f8b511425424f9585f309d17e7bfd0e3186a30442e970b031ab6b749ddc",
           "proofs": [
@@ -447,7 +447,7 @@
               "missing_models": [],
               "nothing_to_check": [],
               "platforms": {
-                "macos": {
+                "<os>": {
                   "at": "<time>",
                   "source": "local",
                   "word": "passed"
@@ -483,7 +483,7 @@
           "id": "RULE-5",
           "left": null,
           "machines": {
-            "macos": "<machine>"
+            "<os>": "<machine>"
           },
           "proof_hash": "1e7f78654553b9ae9de8921fdf56ee9bb14a7b24eb746ea3bc66e2f46d761b1f",
           "proofs": [
@@ -546,7 +546,7 @@
               "missing_models": [],
               "nothing_to_check": [],
               "platforms": {
-                "macos": {
+                "<os>": {
                   "at": "<time>",
                   "source": "local",
                   "word": "passed"
@@ -582,7 +582,7 @@
           "id": "RULE-6",
           "left": null,
           "machines": {
-            "macos": "<machine>"
+            "<os>": "<machine>"
           },
           "proof_hash": "e33464d4f4c1c4f10d1164ad40da6febcc2f8acabc8cad822ad398e06cc411fe",
           "proofs": [
@@ -625,7 +625,7 @@
               "missing_models": [],
               "nothing_to_check": [],
               "platforms": {
-                "macos": {
+                "<os>": {
                   "at": "<time>",
                   "source": "local",
                   "word": "passed"
@@ -661,7 +661,7 @@
           "id": "RULE-7",
           "left": null,
           "machines": {
-            "macos": "<machine>"
+            "<os>": "<machine>"
           },
           "proof_hash": "90327c47cbcee495ff380c7e7962cf47b944f168a179ecba560d3fce6ea09e69",
           "proofs": [
@@ -704,7 +704,7 @@
               "missing_models": [],
               "nothing_to_check": [],
               "platforms": {
-                "macos": {
+                "<os>": {
                   "at": "<time>",
                   "source": "local",
                   "word": "passed"
@@ -740,7 +740,7 @@
           "id": "RULE-8",
           "left": null,
           "machines": {
-            "macos": "<machine>"
+            "<os>": "<machine>"
           },
           "proof_hash": "65a7b0038c96b7ed55049db07b1433044718ae9a3400e669a8fbf29fb3bada3f",
           "proofs": [

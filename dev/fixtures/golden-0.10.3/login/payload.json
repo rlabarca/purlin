@@ -5,7 +5,7 @@
   "evidence": {
     "login": {
       "local": {
-        "macos": {
+        "<os>": {
           "at": "<time>",
           "commit": "<sha>",
           "current": true,
@@ -27,7 +27,7 @@
           "committed": true,
           "path": ".purlin/evidence/local/login.json",
           "platforms": {
-            "macos": {
+            "<os>": {
               "at": "<time>",
               "commit": "<sha>",
               "current": true
@@ -83,7 +83,7 @@
               "missing_models": [],
               "nothing_to_check": [],
               "platforms": {
-                "macos": {
+                "<os>": {
                   "at": "<time>",
                   "source": "local",
                   "word": "passed"
@@ -117,7 +117,7 @@
           "id": "RULE-1",
           "left": null,
           "machines": {
-            "macos": "dev-machine"
+            "<os>": "dev-machine"
           },
           "proof_hash": "269512b8ec11e12e73dd4319cfa8be9dfe4b2c9f0e895c9e880c5e9d18d232f4",
           "proofs": [
@@ -160,14 +160,14 @@
               "missing_models": [],
               "nothing_to_check": [],
               "platforms": {
-                "macos": {
+                "<os>": {
                   "at": "<time>",
                   "source": "local",
                   "word": "failed"
                 }
               },
               "reasons": [
-                "failing: macOS, local"
+                "failing: <os word>, local"
               ],
               "source": "local",
               "word": "failed"
@@ -198,7 +198,7 @@
           "id": "RULE-2",
           "left": "to_fix",
           "machines": {
-            "macos": "dev-machine"
+            "<os>": "dev-machine"
           },
           "proof_hash": "71912ba54c727f4585177698adbddff19bec48765017a8d14cf5347acc35001a",
           "proofs": [

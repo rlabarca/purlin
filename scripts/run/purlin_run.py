@@ -1866,6 +1866,7 @@ def broken_specs(features):
 # The run
 # ---------------------------------------------------------------------------
 
+@projects_module.held
 def main(argv=None):
     # UTF-8 so the table's glyphs survive a cp1252 console, line buffering
     # so a pipeline's log shows where a long run got to.
@@ -2110,7 +2111,7 @@ def main(argv=None):
                     evidence_reader.NO_RESULT % (path, marker.line),
                     NO_RESULT_DO))
     # A marker naming nothing a spec has fails the run, whatever the tests did.
-    wrong = reports_module.marker_problems(scan, features)
+    wrong = reports_module.marker_problems(scan, features, project_root)
     # A run over every feature says how many test files it left out for
     # carrying no marker; a `--ci` run answers for its own proofs alone.
     unmarked = (unmarked_line(project_root, suites, scan, given)

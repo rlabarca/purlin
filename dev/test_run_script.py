@@ -1650,7 +1650,7 @@ class TestTheSettingsFile:
         # repository keeps of such a project, whose stamp is the release
         # that first set the project up, and one stamped `0.9.5`.
         with open(os.path.join(REPO, 'dev', 'fixtures', 'upgrade-0.9.5',
-                               '.purlin', 'config.json'),
+                               '_purlin', 'config.json'),
                   encoding='utf-8') as handle:
             kept = handle.read()
         assert 'tests' not in json.loads(kept)
