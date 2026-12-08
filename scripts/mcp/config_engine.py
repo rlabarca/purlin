@@ -1,22 +1,25 @@
 """Config resolver for Purlin projects.
 
 A project has one settings file, `.purlin/config.json`, committed to git. It
-holds `version`, `tests` and `runs` and nothing else; the project's name is read from
-the project's own files each time (`purlin.project.project_name`) and never
-written. resolve_config reads the file whole; update_config sets one top-level
+holds `version`, `name`, `tests` and `runs` and nothing else. `name` is the
+name a project nested in another goes by (`references/projects.md`); with
+none, the name is read from the project's own files each time
+(`purlin.project.project_name`). resolve_config reads the file whole; update_config sets one top-level
 key in it and keeps every other key it held. A file that exists and cannot be
 read is never read as empty: both raise ConfigUnreadable with the sentence
 config_problem gives, so a save never overwrites a file a person can still fix.
-settings_warnings names every other key the file carries, in one line, and a
-`runs` that is no number of runs in another.
+settings_warnings names every other key the file carries, in one line, a
+`runs` that is no number of runs in another, and a `name` that is no name in
+a third.
 """
 
 import json
 import os
+import re
 
 
 # The keys `.purlin/config.json` holds, in the order setup writes them.
-KNOWN_KEYS = ('version', 'tests', 'runs')
+KNOWN_KEYS = ('version', 'name', 'tests', 'runs')
 
 # The keys Purlin 0.9.5 wrote, each of which `purlin:init --update` takes out
 # of the file.
@@ -30,6 +33,9 @@ SETTINGS_REMOVE = 'Remove it from the file.'
 SETTINGS_REMOVE_MANY = 'Remove them from the file.'
 RUNS_NOT_READ = 'runs is not a whole number from 1 up.'
 SETTINGS_CORRECT = 'Correct it in the file.'
+NAME_NOT_READ = ('name is not a name: it holds letters, digits, ., _ and -, '
+                 'opening on a letter or a digit.')
+_NAME_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]*$')
 
 
 def runs(config):
@@ -43,13 +49,25 @@ def runs(config):
     return None
 
 
+def name(config):
+    """The project's `name` setting: letters, digits, `.`, `_` and `-`,
+    opening on a letter or a digit, since it stands in a tag and before a
+    spec's name (`<name>:<spec>`); None where `config` holds none or holds
+    anything else."""
+    value = (config or {}).get('name')
+    if isinstance(value, str) and _NAME_RE.match(value):
+        return value
+    return None
+
+
 def settings_warnings(config):
     """The warnings about the keys of `config`, `[]` where it has none.
 
-    One line names every key it holds but `version`, `tests` and `runs`,
-    joined `, ` in the file's order. The line ends on `purlin:init --update`
-    where the upgrade takes out every key it names, else on removing it by
-    hand. One more names a `runs` that `runs` does not read.
+    One line names every key it holds but `version`, `name`, `tests` and
+    `runs`, joined `, ` in the file's order. The line ends on
+    `purlin:init --update` where the upgrade takes out every key it names,
+    else on removing it by hand. One more names a `runs` that `runs` does
+    not read, and one more a `name` that `name` does not read.
     """
     config = config or {}
     from purlin import notices
@@ -66,6 +84,9 @@ def settings_warnings(config):
     if 'runs' in config and runs(config) is None:
         warnings.append(notices.line('setting_unread', SETTINGS_FILE,
                                      RUNS_NOT_READ, SETTINGS_CORRECT))
+    if 'name' in config and name(config) is None:
+        warnings.append(notices.line('setting_unread', SETTINGS_FILE,
+                                     NAME_NOT_READ, SETTINGS_CORRECT))
     return warnings
 
 

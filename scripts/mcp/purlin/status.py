@@ -126,7 +126,8 @@ _CODE_EXTENSIONS = frozenset(
 
 
 def _holds_code(project_root):
-    """True when the tree holds a file of code outside the folders above."""
+    """True when the tree holds a file of code outside the folders above,
+    every descendant project's folder left out."""
     try:
         listed = subprocess.run(
             ['git', 'ls-files', '--cached', '--others', '--exclude-standard',
@@ -135,9 +136,11 @@ def _holds_code(project_root):
         return False
     if listed.returncode != 0:
         return False
+    prunes = projects_module.prune_dirs(project_root)
     for raw in listed.stdout.split(b'\0'):
         path = raw.decode('utf-8', 'replace')
-        if not path or path.startswith(_NOT_CODE_FOLDERS):
+        if not path or path.startswith(_NOT_CODE_FOLDERS) \
+                or projects_module.pruned(path, prunes):
             continue
         if os.path.splitext(path)[1] in _CODE_EXTENSIONS:
             return True
@@ -309,7 +312,8 @@ _OLD_TOKENS = ('[proof:', 'pytest.mark.proof')
 
 
 def _tracked(project_root):
-    """Every path git tracks under the root, or [] where git cannot say."""
+    """Every path git tracks under the root, less each in a descendant
+    project's folder, or [] where git cannot say."""
     try:
         listed = subprocess.run(['git', 'ls-files', '-z'], cwd=project_root,
                                 capture_output=True, check=False, timeout=30)
@@ -317,8 +321,10 @@ def _tracked(project_root):
         return []
     if listed.returncode != 0:
         return []
-    return [raw.decode('utf-8', 'replace')
-            for raw in listed.stdout.split(b'\0') if raw]
+    return projects_module.keep_own(
+        [raw.decode('utf-8', 'replace')
+         for raw in listed.stdout.split(b'\0') if raw],
+        projects_module.prune_dirs(project_root))
 
 
 def _proof_mark_lines(text):

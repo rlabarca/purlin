@@ -102,6 +102,7 @@ def _project(tmp_path, layout, remote=True):
     shutil.copytree(os.path.join(DEV, 'fixtures', layout), root)
     os.rename(os.path.join(root, '_gitignore'),
               os.path.join(root, '.gitignore'))
+    os.rename(os.path.join(root, '_purlin'), os.path.join(root, '.purlin'))
     _git(root, '-c', 'init.defaultBranch=main', 'init', '-q')
     _git(root, 'config', 'user.name', 'Test Person')
     _git(root, 'config', 'user.email', 'test@example.com')

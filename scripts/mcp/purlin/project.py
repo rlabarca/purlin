@@ -67,8 +67,9 @@ def same_repository(a, b):
 def refusal(project_root, started_in):
     """The one line to answer in place of the work, or None. PLUGIN_FOLDER where
     `project_root` is `plugin_root()` or under it, unless `started_in` is that
-    folder, under it, or `same_repository(started_in, plugin_root())`; then
-    NO_PROJECT_HERE where it holds no `.purlin/config.json`; then
+    folder, under it, or `same_repository(started_in, plugin_root())`; then,
+    where it holds no `.purlin/config.json`, `projects.no_project_here`'s line
+    naming the projects below it, or NO_PROJECT_HERE where none is; then
     `config_engine.config_problem`'s sentence. Paths are compared by real path."""
     own = plugin_root()
     if _within(os.path.realpath(project_root), own):
@@ -76,7 +77,9 @@ def refusal(project_root, started_in):
         if not (_within(started, own) or same_repository(started, own)):
             return PLUGIN_FOLDER % project_root
     if not os.path.isfile(os.path.join(project_root, '.purlin', 'config.json')):
-        return NO_PROJECT_HERE % project_root
+        from purlin import projects
+        return projects.no_project_here(project_root) or \
+            NO_PROJECT_HERE % project_root
     return config_problem(project_root)
 
 

@@ -10,7 +10,9 @@ subset with the committed verification and proof JSON files beside each spec, in
 `references/formats/anchor_format.md`, a Figma `> Source:` with its `> Pinned:` timestamp, a
 `> Visual-Reference:` and a `> Visual-Hash:`.
 
-`_gitignore` is the project's `.gitignore`; a test copies the fixture to a temporary directory
-and renames it, so the fixture's own ignore rules never apply to this repository.
+`_gitignore` is the project's `.gitignore` and `_purlin/` its `.purlin/`; a test copies the
+fixture to a temporary directory and renames both, so the fixture's own ignore rules never apply
+to this repository, and its `.purlin/config.json` never makes the fixture a project nested in
+this one (`references/projects.md`).
 
 Frozen: `scripts/init/update.py` and `dev/test_init_update.py` read it and never change it.

@@ -7,8 +7,8 @@
 >   that does not have the tools.
 > Scope: scripts/mcp/purlin/server.py, scripts/mcp/purlin/project.py, scripts/run/purlin_status.py, scripts/run/purlin_drift.py, .claude-plugin/plugin.json, scripts/purlin_python.sh
 > Stack: python/stdlib, json
-> Highest-Rule: 48
-> Highest-Proof: 199
+> Highest-Rule: 49
+> Highest-Proof: 200
 
 ## Rules
 
@@ -22,7 +22,7 @@
 - RULE-22: The plugin manifest starts the server through `sh` and the interpreter resolver, with `PURLIN_PYTHON_SOFT` set to `1`, and the last argument it passes names `scripts/mcp/purlin/server.py`
 - RULE-31: With no Python 3 found, the interpreter resolver writes its one line to standard error and exits 1, or exits 0 when `PURLIN_PYTHON_SOFT` is `1`
 - RULE-35: The server keeps to JSON-RPC 2.0: a notification gets no response, input that is not JSON answers error code `-32700`, and an unknown method or tool answers error code `-32601`
-- RULE-36: Each write the configuration tool refuses names why and leaves `.purlin/config.json` byte for byte as it was: a write with no key or no value, an action neither read nor write, a `tests` that is not a list, a `runs` that is not a whole number from 1 up, a write of `version`, and a write of any key but `version`, `tests` and `runs`
+- RULE-36: Each write the configuration tool refuses names why and leaves `.purlin/config.json` byte for byte as it was: a write with no key or no value, an action neither read nor write, a `tests` that is not a list, a `runs` that is not a whole number from 1 up, a write of `version`, and a write of any key but `version`, `name`, `tests` and `runs`
 - RULE-37: A tool call that names no `project_root` is refused with the one line `<tool> needs project_root: pass the top folder of the git checkout you are working in.`, and nothing is read from or written to the folder the server started in, whatever an earlier call named
 - RULE-38: A tool called on the plugin's own folder, or a folder under it, is refused with one line and reports nothing, unless the server was started in that folder, under it, or in another checkout of the same repository
 - RULE-39: `scripts/run/purlin_status.py --project-root <dir>` prints the status the `sync_status` tool answers for that folder and exits 0, and where the tool would refuse it prints only that refusal and exits 1
@@ -35,6 +35,7 @@
 - RULE-46: Under the lines of a proof one of whose tests failed, and under a failing test marked with a rule's own id, one line per such test reads `      failed with: <text>`, the first line that says something of the text the evidence keeps from its report, a line over 200 characters cut to its first 200 and ended `...`; a failing test the evidence keeps no text for has no such line
 - RULE-47: In the spec's view an AI proof, one whose `@ai(...)` tag names a model, has one line per model of its tag, in the tag's order, each reading `    <PROOF-N>  <word>  <p> of <n> on <model>  <file>::<test name>`: `<word>` what the proof reads on that model, `passed`, `graded` for a graded proof, `failed` or `not run`; `<p>` how many of its runs there passed; and `<n>` how many runs it holds there, or how many are asked now where it holds fewer
 - RULE-48: The configuration tool writes `runs`, a whole number from 1 up, answering `runs is now <n>; saved to .purlin/config.json.` and keeping every other key of the file
+- RULE-49: The configuration tool writes `name`, answering `name is now "<name>"; saved to .purlin/config.json.` and keeping every other key, and refuses a `name` that is not a name, leaving the file as it was
 
 ## Proof
 
@@ -60,7 +61,7 @@
 - PROOF-127 (RULE-35): A client sends a request for the method `nope/at/all`, which the server does not know; the answer is an error with the code `-32601` and the message `Unknown method: nope/at/all`
 - PROOF-155 (RULE-36): A client asks the configuration tool to write `version` as `9.9.9`; the answer reads exactly `version is written by purlin:init from Purlin's own version; nothing was saved.`, and `.purlin/config.json` is byte for byte as it was
 - PROOF-151 (RULE-36): A client asks the configuration tool to write `tests` as the text `pytest`; the answer reads exactly `"pytest" is not accepted for tests; it takes a list. Nothing was saved.`, and `.purlin/config.json` is byte for byte as it was
-- PROOF-164 (RULE-36): A client asks the configuration tool to write `gate` as `signed`; the answer reads exactly `gate is not a setting; .purlin/config.json holds version, tests and runs. Nothing was saved.`, and `.purlin/config.json` is byte for byte as it was
+- PROOF-164 (RULE-36): A client asks the configuration tool to write `gate` as `signed`; the answer reads exactly `gate is not a setting; .purlin/config.json holds version, name, tests and runs. Nothing was saved.`, and `.purlin/config.json` is byte for byte as it was
 - PROOF-166 (RULE-37): The server is started in a workspace with the spec `login`; a client calls `sync_status` with no arguments; the answer is exactly `sync_status needs project_root: pass the top folder of the git checkout you are working in.` and does not name `login`
 - PROOF-167 (RULE-37): The server is started in a workspace; a client calls `sync_status` naming another workspace with `project_root`, then asks the configuration tool to write `tests` as `[]` naming none; the second answer opens `purlin_config needs project_root:`, and the startup workspace's `.purlin/config.json` is byte for byte as it was
 - PROOF-170 (RULE-38): A copy of the plugin holds `.purlin/config.json` and the spec `login`; its server is started in another workspace, and a client calls `sync_status` naming the copy; the answer is exactly `<the copy> is Purlin's own folder, not your project. Pass the top folder of the git checkout you are working in.`
@@ -93,3 +94,4 @@
 - PROOF-197 (RULE-47): `PROOF-2` ends `@ai(claude-opus-5-5)` and holds three passing runs, and the settings hold `runs` 5; the view's last line is `    PROOF-2  not run  3 of 5 on claude-opus-5-5  tests/test_login.py::test_proof_2`
 - PROOF-198 (RULE-48): In a project whose settings hold `version` and `tests` as an empty list, a client asks the configuration tool to write `runs` as 5; the answer reads exactly `runs is now 5; saved to .purlin/config.json.`, and `.purlin/config.json` then holds `runs` 5 with its `version` and its `tests` as they were
 - PROOF-199 (RULE-36): A client asks the configuration tool to write `runs` as 0, then as the text `five`, then as true; the answers read exactly `"0" is not accepted for runs; it takes a whole number from 1 up. Nothing was saved.`, `"five" is not accepted for runs; it takes a whole number from 1 up. Nothing was saved.` and `"true" is not accepted for runs; it takes a whole number from 1 up. Nothing was saved.`, and `.purlin/config.json` is byte for byte as it was after each
+- PROOF-200 (RULE-49): At `components/a`, writing `name` as `vision` answers `name is now "vision"; saved to .purlin/config.json.` and keeps `tests`; writing it as `a/b` answers `"a/b" is not accepted for name; it takes letters, digits, ., _ and -, opening on a letter or a digit. Nothing was saved.` and the file is byte for byte as it was

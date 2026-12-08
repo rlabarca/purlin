@@ -14,7 +14,8 @@ the syntax of every command.
 ## The boundary
 
 **A project is a folder holding `.purlin/config.json`**, tracked or untracked and not ignored
-by git. That file is the only boundary. There is no list of projects to keep.
+by git, outside Purlin's records (`.purlin/evidence/` and `.purlin/runtime/`, where a run keeps
+copies of other projects). That file is the only boundary. There is no list of projects to keep.
 
 | Word | Meaning |
 |------|---------|
@@ -50,9 +51,9 @@ the root reaches a child by passing the child's folder. The tools take no other 
 descendants by file name alone, `*/specs/**/<name>.md` through `git ls-files`, and parses no
 spec to route:
 
-- found in one project: the command runs there and says `login is in the project components/a.`;
-- found in more than one: the command is refused, naming each, as "Messages" below gives;
-- found in none: the usual line for a name no spec has.
+- found in this project, or in none: the command runs here, as for any name;
+- found in one project below: the command runs there and says `login is in the project components/a.`;
+- found in more than one below: the command is refused, naming each, as "Messages" below gives.
 
 `<name>:<spec>` names a spec of one project outright, such as `vision:login`; the child's path
 is accepted in place of its name, `components/vision:login`.
@@ -64,7 +65,8 @@ its owner, and the work stops there.
 ## A project's name
 
 `purlin:init` in a child writes `"name": "<folder name>"` into its `.purlin/config.json`. You
-may edit it. Where a child carries no `name`, Purlin reads the name its own manifest gives
+may edit it: a name holds letters, digits, `.`, `_` and `-`, opening on a letter or a digit,
+and one that does not is warned of and not used. Where a child carries no `name`, Purlin reads the name its own manifest gives
 (`package.json`, `pyproject.toml`, `Cargo.toml` or a `*.csproj`), and then its path from the git
 top folder. It never reads the `origin` remote, which every child shares.
 
@@ -93,10 +95,13 @@ it finds the test configuration at the git top folder: `pytest.ini`, a `pyprojec
 A feature's `> Scope:` covers files of its own project. Two forms reach further:
 
 - **A shared path**, written from the git top folder with a leading `/`, such as
-  `/libs/common/**`. It names code no project owns. A change there puts the feature's results
-  out of date.
-- **An entry reaching into another project** is warned and dropped, naming the owner. A root
-  feature's scope never covers a child's files; a child's never covers a sibling's.
+  `/libs/common/**`. It names code no project other than this one or one of its ancestors
+  owns: code in no project, or in an ancestor's own files, such as the root's `libs/`. A
+  change there puts the feature's results out of date.
+- **An entry reaching into another project** is warned and dropped, naming the owner: an
+  entry whose path lies in a descendant's folder, and a shared path owned by a sibling, a
+  sibling's descendant or this project's own descendant. A root feature's scope never covers
+  a child's files; a child's never covers a sibling's.
 
 A root feature's fingerprint leaves out every descendant's folder.
 
@@ -312,10 +317,10 @@ Each line Purlin prints about projects, and what to do.
 |---------|------------|
 | `No Purlin project here. <n> projects below: <paths>. Run purlin:init here to see them together.` | Run `purlin:init` in this folder, or start the session in one of the folders named |
 | `<name>: project name used twice. <path> and <path> both carry it. Change "name" in one .purlin/config.json.` | Give one of the two children another `name` |
-| `<spec>: scope reaches into the project at <path>. Its files are that project's. Run purlin:spec <spec>.` | Take the entry out of the scope, or write the rule in the owning project |
-| `<path>: shared path owned by a project. The project at <path> owns it. Run purlin:spec <spec>.` | Write the entry as a path of the owning project's, in that project |
+| `<spec>: scope reaches into another project. <entry> is in the project at <path>; its files are that project's. Run purlin:spec <spec>.` | Take the entry out of the scope, or write the rule in the owning project. A shared path, `/...`, owned by a sibling or a descendant reads the same |
 | `<feature> <ID>: test comment to correct. <anchor> is an anchor of the project at <path>; its tests belong there. Run purlin:build.` | Move the test to the project that owns the anchor, or take the marker off |
-| `<spec>: spec name in more than one project. <path> and <path> each have one. Name it as <name>:<spec>.` | Run the command again with `<name>:<spec>` |
+| `<spec>: spec name in several projects. <path> and <path> each have one. Name it as <name>:<spec> or <name>:<spec>.` | Run the command again with one of the forms named |
+| `<name>: no project below this one has that name or path. Run purlin:status to see the projects.` | Name the project as its `name` or its path |
 | `<spec> is in the project <path>.` | Nothing: the command ran in that project |
 | `<path>: in the project at <owner>. Its code and rules are that project's. Run purlin:build --project <owner>.` | Make the change in the owning project, in its own session or with `--project` |
 | `→ purlin:init --update --project <name>` | Run it to bring the child up to the plugin's version |

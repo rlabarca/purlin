@@ -126,6 +126,8 @@ segment and `**` matches any number of segments; a glob with no `/` matches
 that file name in any directory. A file two suites match belongs to the
 first. With no suite set, the comments in every tracked file of a language
 Purlin reads tests in are read: Python, JavaScript, TypeScript, C# and Go.
+A glob never reaches into the folder of a project nested below this one
+(`references/projects.md`): its test files are that project's own.
 
 An entry with no `run`, a `format` outside the four, or no `files` is left out,
 and the run says so in one line. With no entry left, the run runs nothing and
@@ -274,6 +276,7 @@ Purlin never guesses. Each of these is printed as one line, by file and line:
 | `<feature> <ID>: test comment with no test. No test follows <file>:<line>. Run purlin:build.` | `not run` |
 | `<feature> <ID>: test comment to correct. <file>:<line> names it, and no spec has it. Run purlin:build.` | nothing, and fails the run |
 | `<feature> <RULE-N>: test comment to correct. <file>:<line> names the rule, and a comment names one of its proofs. Run purlin:build.` | nothing, and fails the run |
+| `<anchor> <ID>: test comment to correct. <anchor> is an anchor of the project at <path>; its tests belong there. Run purlin:build.`, where a project above this one holds the anchor (`references/projects.md`) | nothing, and fails the run |
 | `<case>: test name not unique. It matches <n> tests in <files>. Give the tests different names, then run purlin:test.` | `not run` for those tests |
 
 The second line covers a feature no spec has, and a proof or a rule its feature's

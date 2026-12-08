@@ -1,4 +1,4 @@
-> Format-Version: 25
+> Format-Version: 26
 
 # Spec format
 
@@ -70,7 +70,7 @@ belongs in `> Description:`, which the dashboard displays.
 | Field | Required | Description |
 |-------|----------|-------------|
 | `> Description:` | No | Plain-language description. Continuation lines start with `>` and are not themselves `> Field:` lines. Displayed in the dashboard. |
-| `> Scope:` | No | Comma-separated paths this feature touches: a file, a directory, or a glob holding `*`, `?` or `[`. The evidence carries a fingerprint of the tracked files they reach, which is what tells a code change from a rule change. A feature spec with none, or one that reaches no tracked file, is reported as naming no files (`incomplete` in the payload), and its tests run on every `purlin:test`. Entries naming files git does not have yet are reported as information, not warned of; see "A scope naming a file not yet written". An anchor carries none: its rules cover the whole project, and a `> Scope:` line on an anchor is warned of and not read. |
+| `> Scope:` | No | Comma-separated paths this feature touches: a file, a directory, or a glob holding `*`, `?` or `[`. The evidence carries a fingerprint of the tracked files they reach, which is what tells a code change from a rule change. A feature spec with none, or one that reaches no tracked file, is reported as naming no files (`incomplete` in the payload), and its tests run on every `purlin:test`. Entries naming files git does not have yet are reported as information, not warned of; see "A scope naming a file not yet written". An anchor carries none: its rules cover the whole project, and a `> Scope:` line on an anchor is warned of and not read. In a repository of several projects (`references/projects.md`, "Scope across projects"), an entry opening with `/` is a path from the git top folder, `/libs/common/**`, reaching files in no project or in this project's or an ancestor's own files; an entry reaching into a descendant's folder, or a `/` entry owned by a sibling or a descendant, is warned of (`scope reaches into another project`) and left out of the fingerprint. |
 | `> Stack:` | No | Technology choices: `language/framework, key libraries, patterns` |
 | `> Highest-Rule:` | No | The highest rule number the spec has ever held, as a whole number. A new rule takes the next number above it, so a deleted number is never used again. It changes no fingerprint and no count |
 | `> Highest-Proof:` | No | The highest proof number the spec has ever held, as a whole number. A new proof takes the next number above it, so a deleted number is never used again. It changes no fingerprint and no count |

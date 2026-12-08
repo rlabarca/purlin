@@ -64,6 +64,7 @@ if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
 from purlin import notices, specs as specs_module             # noqa: E402
+from purlin import projects as projects_module                # noqa: E402
 
 # The four report formats a suite may name.
 FORMATS = ('junit', 'trx', 'gotest', 'exit')
@@ -957,14 +958,21 @@ def _skipped_dir(name):
 
 
 def _walk(project_root):
+    """Every file under the project's folder, `/` separated, the folders
+    `_skipped_dir` names and every descendant project's folder left out."""
+    prunes = projects_module.prune_dirs(project_root)
     for dirpath, dirnames, filenames in os.walk(project_root):
-        dirnames[:] = sorted(d for d in dirnames if not _skipped_dir(d))
+        rel = os.path.relpath(dirpath, project_root).replace(os.sep, '/')
+        rel = '' if rel == '.' else rel + '/'
+        dirnames[:] = sorted(d for d in dirnames if not _skipped_dir(d)
+                             and rel + d not in prunes)
         for name in sorted(filenames):
-            yield os.path.relpath(os.path.join(dirpath, name),
-                                  project_root).replace(os.sep, '/')
+            yield rel + name
 
 
 def _tracked(project_root):
+    """Every file git tracks in the project's folder, the folders
+    `_skipped_dir` names and every descendant project's folder left out."""
     try:
         done = subprocess.run(['git', 'ls-files', '-z'], capture_output=True,
                               cwd=project_root, timeout=60)
@@ -973,9 +981,11 @@ def _tracked(project_root):
     if done.returncode != 0:
         return None
     text = done.stdout.decode('utf-8', 'replace')
-    return sorted(part for part in text.split('\0') if part
-                  and not any(_skipped_dir(segment)
-                              for segment in part.split('/')[:-1]))
+    return projects_module.keep_own(
+        sorted(part for part in text.split('\0') if part
+               and not any(_skipped_dir(segment)
+                           for segment in part.split('/')[:-1])),
+        projects_module.prune_dirs(project_root))
 
 
 def test_files(project_root, suites, tracked_only=False):
@@ -1065,17 +1075,39 @@ def marker_index(project_root):
 # and the line of the comment.
 NAMES_NOTHING = '%s:%d names it, and no spec has it.'
 RULE_HAS_PROOFS = '%s:%d names the rule, and a comment names one of its proofs.'
+# A marker in a project naming an anchor of one of its ancestors: the
+# anchor, and the ancestor's path from the git top folder.
+ANCESTOR_ANCHOR = ('%s is an anchor of the project at %s; its tests belong '
+                   'there.')
 
 
-def marker_problems(scan, features):
+def ancestor_anchor(project_root, feature, found=None):
+    """The folder of the nearest ancestor of `project_root` holding an
+    anchor named `feature`, or None. `found` is a dict a caller passes to
+    read each ancestor's specs once."""
+    found = {} if found is None else found
+    for folder in found.setdefault(
+            None, projects_module.ancestors(project_root)):
+        if folder not in found:
+            found[folder] = specs_module.scan_specs(folder)
+        info = found[folder].get(feature)
+        if info is not None and info.get('is_anchor'):
+            return folder
+    return None
+
+
+def marker_problems(scan, features, project_root=None):
     """One line per marker whose id counts for nothing, by file and line.
 
     A marker naming a feature, a proof or a rule no spec has, or naming a
     rule that has proofs, ties no result to any rule, and each one fails the
     run. `scan` is `markers.scan`'s answer and `features`
-    `specs.scan_specs`'.
+    `specs.scan_specs`'. Where `project_root` is given, a marker naming an
+    anchor one of its ancestors holds says so in place of naming nothing:
+    the ancestor's own tests prove its anchors.
     """
     lines = []
+    above = {}
     for path in sorted(scan):
         for marker in scan[path].markers:
             info = features.get(marker.feature)
@@ -1083,15 +1115,20 @@ def marker_problems(scan, features):
                      (info.get('proofs') if marker.id.startswith('PROOF-')
                       else info.get('rules')) or {})
             if marker.id not in known:
-                wrong = NAMES_NOTHING
+                wrong = NAMES_NOTHING % (path, marker.line)
+                owner = (ancestor_anchor(project_root, marker.feature, above)
+                         if info is None and project_root else None)
+                if owner:
+                    wrong = ANCESTOR_ANCHOR % (marker.feature,
+                                               projects_module.place(owner))
             elif (not marker.id.startswith('PROOF-')
                   and (info.get('proofs_by_rule') or {}).get(marker.id)):
-                wrong = RULE_HAS_PROOFS
+                wrong = RULE_HAS_PROOFS % (path, marker.line)
             else:
                 continue
             lines.append(notices.line(
                 'to_correct', '%s %s' % (marker.feature, marker.id),
-                wrong % (path, marker.line), notices.run('purlin:build'),
+                wrong, notices.run('purlin:build'),
                 feature=marker.feature,
                 rule=None if marker.id.startswith('PROOF-') else marker.id))
     return lines

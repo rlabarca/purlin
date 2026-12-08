@@ -38,12 +38,12 @@ docs to be changed to what the code prints.
 | String | Source |
 |---|---|
 | `<spec> is in the project <path>.` (example `detect is in the project components/vision.`) | plan, trailing period proposed |
-| `<spec>: spec name in more than one project. <path> and <path> each have one. Name it as <name>:<spec>.` | proposed |
+| `<spec>: spec name in several projects. <path> and <path> each have one. Name it as <name>:<spec> or <name>:<spec>.` | code (`projects.route`) |
+| `<qualifier>: no project below this one has that name or path. Run purlin:status to see the projects.` | code (`projects.named_project`) |
 | `<path>: in the project at <owner>. Its code and rules are that project's. Run purlin:build --project <owner>.` | proposed |
-| `<spec>: scope reaches into the project at <path>. Its files are that project's. Run purlin:spec <spec>.` | plan |
-| `<path>: shared path owned by a project. The project at <path> owns it. Run purlin:spec <spec>.` | proposed (a `/shared/**` entry a project owns) |
+| `<spec>: scope reaches into another project. <entry> is in the project at <path>; its files are that project's. Run purlin:spec <spec>.` | code (`specs.scope_reach_lines`), for an entry into a descendant and for a shared path a sibling or descendant owns |
 | `<feature> <ID>: test comment to correct. <anchor> is an anchor of the project at <path>; its tests belong there. Run purlin:build.` | plan reason; line shape proposed after the existing test-comment line |
-| `<name>: project name used twice. <path> and <path> both carry it. Change "name" in one .purlin/config.json.` | proposed |
+| `<name>: project name used twice. <path> and <path> both carry it. Change "name" in one .purlin/config.json.` | code (`projects.name_warnings`) |
 
 ## Runs
 

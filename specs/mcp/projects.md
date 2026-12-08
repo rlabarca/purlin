@@ -8,10 +8,10 @@
 >   built at the top of its own: the same status, the same evidence fingerprints, the same
 >   answers about whether its tests are met and whether it is signed. A project with no
 >   project below it reads exactly as it did on Purlin 0.10.3.
-> Scope: scripts/mcp/purlin/projects.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/signatures.py, scripts/mcp/purlin/drift.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/status.py, scripts/run/purlin_run.py, scripts/run/evidence.py, scripts/review/sign.py, scripts/review/planted_bug.py, scripts/export/package.py, scripts/spec/renumber.py, scripts/init/update.py, scripts/init/scaffold.py
+> Scope: scripts/mcp/purlin/projects.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/signatures.py, scripts/mcp/purlin/drift.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/status.py, scripts/run/purlin_run.py, scripts/run/evidence.py, scripts/review/sign.py, scripts/review/planted_bug.py, scripts/export/package.py, scripts/spec/renumber.py, scripts/init/update.py, scripts/init/scaffold.py, scripts/mcp/purlin/markers.py, scripts/mcp/purlin/frameworks.py, scripts/mcp/purlin/project.py, scripts/mcp/purlin/specs.py, scripts/review/plain_checks.py, scripts/run/purlin_status.py
 > Stack: python/stdlib (subprocess, json), git plumbing (rev-parse --show-prefix, <rev>:./<path>, --relative, -- .)
-> Highest-Rule: 14
-> Highest-Proof: 20
+> Highest-Rule: 20
+> Highest-Proof: 38
 
 ## Rules
 
@@ -29,6 +29,12 @@
 - RULE-12: A project inside `sub/dir/` of a bigger repository signs: the sign-off walk commits the package and the sign-off in the project's own `.purlin/evidence/package/`, the package checks against its fingerprint, and the status reads the version signed
 - RULE-13: The drift of a project inside `sub/dir/` of a bigger repository names the same rules changed as the same project at the top of its own checkout
 - RULE-14: `purlin:init --update` finds and removes the pre-push hook Purlin 0.9.5 installed where git keeps the checkout's hooks, from a project inside a folder of a bigger repository as from its top
+- RULE-15: A `.purlin/config.json` inside Purlin's records, under `.purlin/evidence/` or `.purlin/runtime/` at any depth, marks no project
+- RULE-16: A folder that gains `.purlin/config.json` is a project below its parent on the next read, with nothing else written, and one that loses it is no project: its files are its parent's again
+- RULE-17: Every walk and listing of a project's own files leaves out each descendant's folder: the test files read from the disk and from git, the frameworks the first run detects, the code a project with no spec holds, the markers Purlin 0.9.5 wrote, the files the update rewrites, and the files the audit searches for a helper
+- RULE-18: Two or more descendants carrying one name are warned of at their project, the warning naming each path and ending on changing `name` in one settings file, and a `name` that is not a name is not used as the project's label
+- RULE-19: A spec name a project does not have is looked up among its descendants by file name alone: held by one, it names that project and says `<spec> is in the project <path>.`; held by two or more, it is refused naming each and the qualified form for each; `<name>:<spec>` and `<path>:<spec>` name the project outright
+- RULE-20: A folder holding no `.purlin/config.json` with projects below it answers `No Purlin project here. <n> projects below: <paths>. Run purlin:init here to see them together.`, from the status script and from every tool, and nothing is read or written; a folder with no project below it answers as before
 
 ## Proof
 
@@ -52,3 +58,21 @@
 - PROOF-18 (RULE-14): A project inside `sub/dir/` of a repository whose `.git/hooks/pre-push` is the hook Purlin 0.9.5 installed lists the `hooks` migration naming `.git/hooks/pre-push`, and the update with `--yes` removes that file
 - PROOF-19 (RULE-3): From a project at the top of its checkout, the paths `src/a.py` and `other/b.py` are kept as they are
 - PROOF-20 (RULE-10): The sample lab inside `sub/dir/` with a file under a folder `nested/.purlin/evidence/` changed and not committed reads not dirty
+- PROOF-21 (RULE-4, RULE-17): A root whose suite matches `**/tests/test_*.py` has the children `components/a` and `components/b`; its markers are read from `tests/test_integration.py` and `tests/test_security.py` alone, its status warns of no test comment, and a commit changing `components/a/src/alpha.py` leaves the root feature's fingerprint as it was
+- PROOF-22 (RULE-16): `services/c` gains `.purlin/config.json`, a spec and a marked test, and nothing else changes; the root's children are then `components/a`, `components/b` and `services/c`, and the root reads no marker from `services/c`
+- PROOF-23 (RULE-16): `components/a/.purlin/` is deleted and committed; the root's only child is `components/b`, the root reads `components/a/tests/test_alpha.py` as its own test file, a root scope of `**/*.py` reaches `components/a/src/alpha.py`, and the root anchor's fingerprint changes
+- PROOF-24 (RULE-15): The root holds a settings file under `.purlin/evidence/package/` and `components/a` one under `.purlin/runtime/`; the projects below the root are exactly `components/a`, `components/b` and `components/b/sub`
+- PROOF-25 (RULE-17): The root's suite matches `**/tests/test_*.py` and `components/a` holds an untracked `tests/test_new.py`; the root's test files read from the disk are exactly `tests/test_integration.py` and `tests/test_security.py`
+- PROOF-26 (RULE-17): The root's test files read from git are exactly `tests/test_integration.py` and `tests/test_security.py`, and with no suite set they hold no path under `components/`
+- PROOF-27 (RULE-17): `components/a` holds a Go test and `components/b` a `.test.sh` script, and the root a `go.mod`; the root detects neither Go nor shell, and once the root holds a Go test of its own it detects Go
+- PROOF-28 (RULE-17): A root with no spec and no code of its own over a child holding Python names `purlin:spec <name>` as its next step, and once the root holds `tools/x.py` it names `purlin:spec-from-code`
+- PROOF-29 (RULE-17): `components/a` commits a test carrying a 0.9.5 proof mark the update leaves; the root names no 0.9.5 marker, and `components/a` names that test
+- PROOF-30 (RULE-17): `components/a` holds a test file, a `conftest.py` naming the 0.9.5 plugin and a 0.9.5 proof file under its specs; the update at the root lists none of them and lists the root's own `conftest.py` and tests, and the update at `components/a` lists its proof file
+- PROOF-31 (RULE-17): `components/a` holds `tests/helpers.py` defining `check` with an assertion; the audit at the root lists no file under `components/` and finds no helper that asserts, and once the root holds the same helper it finds it
+- PROOF-32 (RULE-18): `components/b`'s settings name it `a`, as `components/a`'s do; the root's status warns exactly `a: project name used twice. components/a and components/b both carry it. Change "name" in one .purlin/config.json.`, and with the names apart it warns of none
+- PROOF-33 (RULE-18): `components/a`'s settings carry the name `a b/c`; it is labelled `components/a`
+- PROOF-34 (RULE-19): At the root, `gamma` names `components/b/sub`, `integration` the root and `nothing` the root; `purlin_status.py --spec gamma` at the root prints `gamma is in the project components/b/sub.` and then `specs/core/gamma.md: 2 rules`
+- PROOF-35 (RULE-19): `components/a` and `components/b` both hold a spec `beta`; at the root `purlin_status.py --spec beta` prints exactly `beta: spec name in several projects. components/a and components/b each have one. Name it as a:beta or b:beta.` and nothing else, and exits 1
+- PROOF-36 (RULE-19): With `beta` in both, `a:beta` and `components/a:beta` name `components/a` at the root, `sub:gamma` names `components/b/sub` at `components/b`, and `nowhere:beta` is refused with `nowhere: no project below this one has that name or path. Run purlin:status to see the projects.`
+- PROOF-37 (RULE-20): The root's settings file is deleted; the status script at the root prints exactly `No Purlin project here. 2 projects below: components/a, components/b. Run purlin:init here to see them together.` and exits 1, `sync_status` answers the same line, and no dashboard page is written
+- PROOF-38 (RULE-20): An empty folder with no project below it is refused with `No Purlin project root at <folder>: .purlin/config.json is not there. Run purlin:init.`

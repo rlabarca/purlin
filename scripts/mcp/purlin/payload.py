@@ -243,6 +243,7 @@ def now_iso():
         datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
+@projects_module.held
 def build_payload(project_root, generated_by='sync_status', config=None,
                   tag_warnings=True):
     """The whole payload for a project root.
@@ -253,7 +254,8 @@ def build_payload(project_root, generated_by='sync_status', config=None,
     commit, is built without them."""
     from purlin import status as status_module
     config = resolve_config(project_root) if config is None else config
-    warnings = list(settings_warnings(config))
+    warnings = (list(settings_warnings(config))
+                + projects_module.name_warnings(project_root))
 
     features = specs_module.scan_specs(project_root)
     tag_warning = specs_module.unknown_tag_warning(features)
@@ -283,7 +285,8 @@ def build_payload(project_root, generated_by='sync_status', config=None,
     # is counted under `to_correct`; the reworded ones are warned of here.
     stale = wording_module.stale_comments(project_root, features, scanned)
     warnings.extend(entry['text'] for entry in stale)
-    corrections = (len(markers_module.marker_problems(scanned, features))
+    corrections = (len(markers_module.marker_problems(scanned, features,
+                                                      project_root))
                    + len(stale))
     # `runs` is the `runs` setting, which a proof's own `runs=` wins over.
     sources = {'suites': suites, 'tests': {}, 'blobs': {},
