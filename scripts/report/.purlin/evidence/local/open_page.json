@@ -3,7 +3,7 @@
   "platforms": {
     "macos": {
       "at": "2026-12-08T06:11:49Z",
-      "commit": "dec5ac8c28888ada8834c9b5103f782d70fcc545",
+      "commit": "4d0c9bacd149d675d84088d16dfded32c464c599",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
@@ -14,6 +14,12 @@
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
         {
+          "carried": {
+            "at": "2026-12-08T06:11:49Z",
+            "commit": "dec5ac8c28888ada8834c9b5103f782d70fcc545",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-1",
           "manual": false,
@@ -36,6 +42,12 @@
           "test": "tests/test_open_page.py::test_a_browser_that_opens_the_page_is_named"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:11:49Z",
+            "commit": "dec5ac8c28888ada8834c9b5103f782d70fcc545",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-2",
           "manual": false,
@@ -58,6 +70,12 @@
           "test": "tests/test_open_page.py::test_a_browser_that_opens_nothing_leaves_the_path"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:11:49Z",
+            "commit": "dec5ac8c28888ada8834c9b5103f782d70fcc545",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-3",
           "manual": false,
@@ -80,6 +98,12 @@
           "test": "tests/test_open_page.py::test_on_ci_no_browser_is_started"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:11:49Z",
+            "commit": "dec5ac8c28888ada8834c9b5103f782d70fcc545",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-4",
           "manual": false,
@@ -102,6 +126,12 @@
           "test": "tests/test_open_page.py::test_a_project_with_no_page_names_the_command"
         },
         {
+          "carried": {
+            "at": "2026-12-08T06:11:49Z",
+            "commit": "dec5ac8c28888ada8834c9b5103f782d70fcc545",
+            "email": "rich@labarca.org",
+            "machine": "LabConnect-M5-Max.local"
+          },
           "env": null,
           "id": "PROOF-5",
           "manual": false,
