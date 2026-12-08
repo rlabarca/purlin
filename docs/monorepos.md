@@ -88,8 +88,10 @@ Committed 93f78f6, the files setup wrote:
   .purlin/evidence/README.md
 
 No specs found under specs/.
-→ Run: purlin:spec <name> to write the first spec.
+→ Run: purlin:spec <name> --project cart to write the first spec.
 ```
+
+Run from the root, every command it names carries `--project cart`, so you run it where you are.
 
 ```text
 search: chore(init): set up Purlin
@@ -119,12 +121,15 @@ it:
 cart: not met, 0 features run, 0 carried
 search: not met, 0 features run, 0 carried
 
+cart:
 No test command is set in .purlin/config.json, so nothing ran.
 Suggested for pytest: python3 -m pytest {files} --junitxml={report}
 Suggested tests setting: [{"name": "pytest", "run": "python3 -m pytest {files} --junitxml={report}", "report": ".purlin/runtime/reports/pytest.xml", "format": "junit", "files": ["**/test_*.py", "**/*_test.py"]}]
 Write this tests setting to .purlin/config.json and commit that file? [y/N]
 ...
 ```
+
+Each project's output opens on its name, so you know which project a question is about.
 
 On a yes the run writes each project's setting, commits it in that project and runs:
 
@@ -157,9 +162,12 @@ cart    components/cart    met    not signed  1 of 1  purlin:sign --project cart
 search  components/search  met    not signed  1 of 1  purlin:sign --project search
 ──────────────────────────────────────────────────────────────────────────────────
 
-0 rules. 0 pass their tests.
-Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
+2 projects not signed at their code: purlin:sign
 ```
+
+The root has no rule of its own, so it counts none and its last line speaks for the projects
+below: `<n> projects not met: purlin:test --all-projects` while one is not met, then the
+projects with no spec, then those not signed. `Tests: met` is the root's own fact.
 
 Each project made its own commits, its name in front:
 
@@ -180,11 +188,11 @@ runs every test from there.
 **1. Set up the root, then each component, before any spec.** `purlin:init`, then
 `purlin:init --project components/cart` and `purlin:init --project components/search`, each
 answered yes to `Commit the files setup wrote? [y/N]`. The output is the one above; where a
-folder holds code, it ends on:
+folder holds code, a component's ends on:
 
 ```text
 No specs found under specs/.
-→ Run: purlin:spec-from-code to write the specs this code already implies.
+→ Run: purlin:spec-from-code --project cart to write the specs this code already implies.
 ```
 
 Pass over that line at the root until every component is set up. Until then the root sees the
@@ -204,6 +212,7 @@ setting carries `"cwd": "."`, because the test setup is at the top folder:
 cart: not met, 0 features run, 0 carried
 search: not met, 0 features run, 0 carried
 
+cart:
 No test command is set in .purlin/config.json, so nothing ran.
 Suggested for pytest: python3 -m pytest {files} --junitxml={report}
 Suggested tests setting: [{"name": "pytest", "run": "python3 -m pytest {files} --junitxml={report}", "report": ".purlin/runtime/reports/pytest.xml", "format": "junit", "files": ["**/test_*.py", "**/*_test.py"], "cwd": "."}]
@@ -305,7 +314,7 @@ Committed 7f71da7, the files setup wrote:
 
 1 rule. 0 pass their tests.
 Left to do:
-  1 rule to test: purlin:test
+  1 rule to test: purlin:test --project ship
 ```
 
 `purlin:test --all --commit --all-projects` then carries forward what has not changed, suggests
@@ -343,7 +352,7 @@ Committed d0e07d2, the files setup wrote:
   .purlin/evidence/README.md
 
 No specs found under specs/.
-→ Run: purlin:spec <name> to write the first spec.
+→ Run: purlin:spec <name> --project c1 to write the first spec.
 ```
 
 With `components/c2` set up the same way, the root's `Next` names each new project's first
@@ -357,6 +366,12 @@ c2      components/c2      met    not signed  0 of 0  purlin:spec <name> --proje
 cart    components/cart    met    not signed  1 of 1  purlin:sign --project cart
 search  components/search  met    not signed  1 of 1  purlin:sign --project search
 ─────────────────────────────────────────────────────────────────────────────────────
+```
+
+The root's last line names them first, as they come before a sign-off:
+
+```text
+2 projects with no spec: purlin:spec <name> --project c1 and purlin:spec <name> --project c2
 ```
 
 A folder that holds code reads `purlin:spec-from-code --project <name>` there instead.
@@ -507,8 +522,8 @@ specs/_anchors/security.md: 1 rule
     PROOF-1  not run  tests/test_security.py::test_no_source_holds_a_password
 ```
 
-- **A test can scan the parts that changed alone.** A run that proves some parts sets
-  `PURLIN_PARTS` to their folders. A test that reads it scans those folders. A test that ignores
+- **A test can scan the parts that changed alone.** Only a child's run sets `PURLIN_PARTS`,
+  to the folder of the part it proves; the root's own run proves every part and sets none. A test that reads it scans those folders. A test that ignores
   it scans everything, which is correct and slower.
 - **A child shows the anchors it inherits, read-only.** Those with work left are rows under
   `Anchors from the root`, with the root's cells:
@@ -732,6 +747,19 @@ Tagged signed/1.2.0 at f324a9d.
 
 `purlin:sign --show` prints each unsigned child's walk under its `Sign <name> (<path>) first?` line, then
 the root's, and ends on `Answer each stop, then run purlin:sign --answers <file>.`
+
+**Each project reads its own version.** `purlin:sign --version 1.2.0` at the root names the
+root's version alone. A child reads its own `VERSION`, or the `version` under its entry in
+`projects` of the answers file. Every command in a child's part of the walk carries
+`--project <name>`. A child that states no version is named:
+
+```text
+Sign c1 (components/c1) first? yes / no
+components/c1: no version: nothing in this project states one. Write it to components/c1/VERSION, or run purlin:sign --project c1 --version <version>.
+```
+
+Bump a project's `VERSION` before its `purlin:test --all --commit`, never after: the commit that
+changes `VERSION` puts the results out of date, and the sign-off refuses them until the next run.
 
 ```mermaid
 flowchart LR

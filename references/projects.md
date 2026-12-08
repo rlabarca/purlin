@@ -44,6 +44,12 @@ Every command acts on one project folder, found in this order:
    command takes it, as `references/purlin_commands.md` gives.
 2. The project folder of the session's working folder.
 
+A script given `--project`, or a feature it routes to a project below, prints that project's
+output with each command ending `--project <name>`, as the session above runs it:
+`1 rule to test: purlin:test --project web`, `→ Run: purlin:spec <name> --project c1 to write the
+first spec.` A line that names a project already, and the lines a test tool printed, are left
+as they are.
+
 Every Purlin tool call names `project_root`: the project folder, the nearest folder at or above
 the files you work on that holds `.purlin/config.json`. A session started at the root reaches a
 child by passing the child's folder. The tools take no other argument for it.
@@ -162,8 +168,8 @@ child's part out of date, and the rule's reason in `purlin:status <anchor>` read
   depth, as `tree:<sha256>`, read with one `git ls-tree`. A part with uncommitted changes is
   hashed file by file, which a `tree:` record never matches. The project's own part, `.`, is
   hashed file by file.
-- A run that proves some parts sets `PURLIN_PARTS` to their folders, from the git top folder,
-  separated by `:`. A test that reads it scans those folders only. A test that ignores it scans
+- Only a child's run proves some parts: it sets `PURLIN_PARTS` to their folders, from the git
+  top folder, separated by `:`. The root's own run proves every part and sets none. A test that reads it scans those folders only. A test that ignores it scans
   everything, which is still correct and slower.
 - `purlin:test --all` in a child proves the stale parts of the anchors it inherits: it runs the
   root's suites in the root's `cwd`, only the test files carrying that anchor's markers, with
@@ -221,6 +227,11 @@ and a table above its anchors and specs, one row per direct child:
   fold into one line, `<n> more projects: met and signed. purlin:status --projects lists them.`
   The dashboard shows every row.
 - A parent with no specs of its own gets the full status and dashboard, its table alone.
+- A parent with no rule of its own leaves out the `0 rules.` sentence and keeps `Tests:` as its
+  own fact. Its last line speaks for its direct children, the first of these that applies:
+  `<n> projects not met: purlin:test --all-projects`;
+  `<n> projects with no spec: <each one's Next>`; `<n> projects not signed at their code:
+  purlin:sign`, whose walk signs them first; else the line its own facts give.
 - With no children, the status and the dashboard are those of a single project, unchanged.
 
 **The dashboard.** A parent's page has a `Projects` section between the notices and the
@@ -258,7 +269,8 @@ settings. With `--commit` each project gets its own commits.
 
 The output is one line per project below, `not met` where its status does not read
 `Tests: met`, then the full output of each project below that is not met or exited non-zero,
-then this project's own full output last:
+each opening on the line `<name>:`, so a question it asks, such as the `tests` setting's, names
+its project, then this project's own full output last:
 
 ```
 sub: met, 0 features run, 1 carried
@@ -318,7 +330,14 @@ Each project signs at its own pace. A parent's sign-off is strict:
 - `--answers <file>` reads each child's answers under `projects`, keyed by its name, as
   `{"projects": {"sub": {"answer": "yes", "audit": "go on", "stops": {...}}}}`, beside the
   parent's own `audit`, `stops` and `sign`. A child's `sign` is the file's own where it names
-  none. Every answer is read before anything is signed.
+  none. A child's `version` there is the version it signs, for a child that states none. Every
+  answer is read before anything is signed.
+- `--version` names the parent's version alone. A child reads its own, from its folder or its
+  `version` in the answers file. In a child's stop every command carries `--project <name>`, and
+  a child that states no version is refused with
+  `<path>: no version: nothing in this project states one. Write it to <path>/VERSION, or run purlin:sign --project <name> --version <version>.`
+- Bump a child's `VERSION` before its `purlin:test --all --commit`, never after: the commit that
+  changes `VERSION` puts the results out of date, and the sign-off refuses them.
 - The rule is the same at every depth: a child with children of its own signs after them.
 - `purlin:sign --check <folder>` checks every package of the project at that folder and of each
   project below it: `<package path>: The package matches its fingerprint.` for each, the path
@@ -458,6 +477,12 @@ Each line Purlin prints about projects, and what to do.
 | `<path>: in the project at <owner>. Its code and rules are that project's. Run purlin:build --project <owner>.` | Make the change in the owning project, in its own session or with `--project` |
 | `→ purlin:init --update --project <name>` | Run it to bring the child up to the plugin's version |
 | `No sign-off: the project at <path> is not signed at this code. Run purlin:sign --project <name>.` | Sign the child first, or answer yes where `purlin:sign` offers to |
+| `<path>: no version: nothing in this project states one. Write it to <path>/VERSION, or run purlin:sign --project <name> --version <version>.` | Ask the person for the child's version: write its `VERSION` and commit it, then run `purlin:test --all --commit --project <name>`, or give `version` under its entry in `projects` of the answers file |
+| `No sign-off: signed/<name>/<version> is at <sha7>, and the code has changed since. To sign this code, name a new version: write it to <path>/VERSION, or run purlin:sign --project <name> --version <version>.` | The child's code changed after its sign-off: give it a new version as the line says |
+| `<n> projects not met: purlin:test --all-projects` | A parent with no rule of its own: run the projects below, then follow each row's `Next` |
+| `<n> projects with no spec: <commands>` | Write each child's first spec with the command its row names |
+| `<n> projects not signed at their code: purlin:sign` | Run `purlin:sign` at the parent: its walk offers to sign each first |
+| `<name>:` | Opens the output `--all-projects` shows of a project below: each line under it, a question included, is about that project |
 | `Part of: the project at <path>, not in this checkout` | Nothing, or add the parent's folder to the sparse checkout to see its anchors |
 | `<name>: <n> rules changed. Run purlin:drift --project <name>.` | Run it to see the child's changes |
 | `<anchor>: inherited anchor changed. <n> rules changed in <place>. Read its rules again, then run purlin:test --all.` | Read the anchor's `## Rules` again before building, then run `purlin:test --all`. `Its proofs changed in <place>.` stands in for the count where no rule changed |
