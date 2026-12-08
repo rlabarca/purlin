@@ -252,8 +252,12 @@ def now_iso():
 
 @projects_module.held
 def build_payload(project_root, generated_by='sync_status', config=None,
-                  tag_warnings=True):
+                  tag_warnings=True, with_projects=True):
     """The whole payload for a project root.
+
+    `with_projects` false leaves out `projects`, `parent` and `inherited`,
+    which read other projects' state and tags: the evidence package records
+    the projects below in its own way.
 
     `tag_warnings` false leaves out the warning for each `signed/*` tag
     passed over. Tags are a checkout's own and not part of a commit, so the
@@ -340,6 +344,8 @@ def build_payload(project_root, generated_by='sync_status', config=None,
                 else summary_module.LAST_LINE_OLD_MANY % old)
     # The projects below, the one above and its anchors, each key left out
     # where it would be empty (`nested`).
+    if not with_projects:
+        return payload
     return nested_module.add_to(payload, project_root)
 
 
