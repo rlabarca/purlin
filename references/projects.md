@@ -67,6 +67,9 @@ spec to route:
 `<name>:<spec>` names a spec of one project outright, such as `vision:login`; the child's path
 is accepted in place of its name, `components/vision:login`.
 
+`purlin:test` and `purlin:audit` route each feature they are given the same way. Features that
+fall in two projects are refused, and you run each project's features on their own.
+
 **The boundary stops work.** `purlin:spec` writes only to the owning project's `specs/`, and
 `purlin:build` edits only inside its project. A change needed in another project is named with
 its owner, and the work stops there.
@@ -109,7 +112,9 @@ top folder. It never reads the `origin` remote, which every child shares.
 The name is used in the tag `signed/<name>/<version>`, in the prefix `<name>: ` of every commit
 subject Purlin writes in that child, in the root's table, and in `<name>:<spec>`. Moving the
 folder keeps the name, so the tags and the history still match. The root has no name: it keeps
-`signed/<version>` and unprefixed subjects. Two children with one name are a warning at their
+`signed/<version>` and unprefixed subjects. A project with no parent that does carry a `name` in
+its `.purlin/config.json` signs and commits as a child: `signed/<name>/<version>` and `<name>: `
+subjects. Two children with one name are a warning at their
 parent.
 
 ## The `tests` setting in a child
@@ -149,7 +154,7 @@ A root feature's fingerprint leaves out every descendant's folder.
 **A root anchor covers the whole tree**, children included, and the root's own tests prove it.
 Its evidence holds one part per direct child's folder and one for the root's own files
 (`references/formats/evidence_format.md`, "The fingerprint"). A commit in a child puts only that
-child's part out of date, and the rule's reason in `purlin:status --spec <anchor>` reads
+child's part out of date, and the rule's reason in `purlin:status <anchor>` reads
 `out of date in <name>`.
 
 - A clean part records the folder's git trees at `HEAD`, Purlin's records left out at any
@@ -447,6 +452,7 @@ Each line Purlin prints about projects, and what to do.
 | `<name>: no project below this one has that name or path. Run purlin:status to see the projects.` | Name the project as its `name` or its path |
 | `<value>: no folder to set up. No project below this one has that name, and setup creates a folder only at a relative path inside this project, with no .., .purlin or .git part. Run purlin:init --project with a path below this project.` | Give a relative path inside the root, or run setup from the project that holds the folder |
 | `<spec> is in the project <path>.` | Nothing: the command ran in that project |
+| `purlin: the features named are in the projects <path> and <path>. Run the features of each project on their own.` | Run `purlin:test` or `purlin:audit` once per project |
 | `<path>: in the project at <owner>. Its code and rules are that project's. Run purlin:build --project <owner>.` | Make the change in the owning project, in its own session or with `--project` |
 | `→ purlin:init --update --project <name>` | Run it to bring the child up to the plugin's version |
 | `No sign-off: the project at <path> is not signed at this code. Run purlin:sign --project <name>.` | Sign the child first, or answer yes where `purlin:sign` offers to |

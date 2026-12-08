@@ -406,7 +406,7 @@ folder:
 | Tool | What it finds at the top folder |
 |---|---|
 | pnpm, npm, yarn | a `package.json` with `workspaces`, or `pnpm-workspace.yaml` |
-| pytest | `pytest.ini`, or `pyproject.toml` with `[tool.pytest]` |
+| pytest | `pytest.ini`, or `pyproject.toml` with a `[tool.pytest` table |
 | dotnet | a `*.sln` |
 | Cargo | `Cargo.toml` with `[workspace]` |
 | Gradle | `settings.gradle` |
@@ -497,7 +497,7 @@ flowchart LR
 
 - **It is proven per part.** The anchor's evidence holds one part per direct child, plus one for
   the root's own files. A commit in `components/a` puts only that part out of date, and
-  `purlin:status --spec security` at the root names it:
+  `purlin:status security` at the root names it:
 
 ```text
 specs/_anchors/security.md: 1 rule

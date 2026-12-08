@@ -54,7 +54,7 @@ Committed 373225b, the work these results describe:
 Evidence written to .purlin/evidence/local/cart.json.
 Evidence committed.
 
-Purlin status: shop, plugin 0.10.0
+Purlin status: shop, plugin 0.10.4
 Tests: met
 Sign-off: not signed
 

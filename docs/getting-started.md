@@ -58,7 +58,7 @@ recognises.
 and ends on the status:
 
 ```text
-Purlin status: shop, plugin 0.10.0
+Purlin status: shop, plugin 0.10.4
 Tests: met
 Sign-off: not signed
 

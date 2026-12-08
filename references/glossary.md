@@ -107,7 +107,7 @@ behaves.
 | project | A folder holding `.purlin/config.json`, less the folders of the projects below it. Every file belongs to the nearest one above it | `projects.md`, "The boundary" |
 | parent project | The nearest project folder above a project's own, in the same git top folder | `projects.md`, "The boundary" |
 | child project | A project whose parent is this project. It has its own specs, evidence, sign-off and `name` | `projects.md`, "The boundary" |
-| root | A project with no parent. Where it has children, its status lists them under `Projects:` | `projects.md`, "What a project shows" |
+| root | A project with no parent. Where it has children, its status lists them under `Projects:`. Given a `name` in its `.purlin/config.json`, it signs and commits as a child does, under `signed/<name>/<version>` and `<name>: ` subjects | `projects.md`, "What a project shows" |
 | inherited anchor | An anchor of an ancestor project, shown read-only in a child with the ancestor's cells. It never counts in the child's `Tests:` | `projects.md`, "Anchors across projects" |
 | drift | `purlin:drift`: the facts your last pull, merge, rebase, checkout, clone or reset brought in, in one view | `drift_criteria.md` |
 

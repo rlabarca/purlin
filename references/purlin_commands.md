@@ -54,7 +54,7 @@ home of the two names and the two scripts.
 
 | Tool | As a session lists it | The script |
 |------|-----------------------|------------|
-| `sync_status` | `mcp__plugin_purlin_purlin__sync_status` | `scripts/run/purlin_status.py [--project-root DIR] [--spec NAME]` |
+| `sync_status` | `mcp__plugin_purlin_purlin__sync_status` | `scripts/run/purlin_status.py [--project-root DIR] [--project NAME-or-path] [--spec NAME \| --rules NAME \| --projects]` |
 | `drift` | `mcp__plugin_purlin_purlin__drift` | `scripts/run/purlin_drift.py [--project-root DIR] [--project NAME-or-path] [--since N-or-date] [--json]` |
 | `purlin_config` | `mcp__plugin_purlin_purlin__purlin_config` | none |
 
@@ -165,6 +165,7 @@ input, takes the end of input as no, and goes on only with a typed answer or the
 | `Write this tests setting to .purlin/config.json and commit that file? [y/N]` | `scripts/run/purlin_run.py` | `--write-tests` |
 | `Sign the evidence package for <version> as <email>? [y/N]` | `scripts/review/sign.py` | a typed yes alone |
 | `Sign the evidence package for <version> as <email>? Type that address to sign:` | `scripts/review/sign.py --answers <file>` | the signer's address, typed by the person, as `sign` in the answers file |
+| `Sign <name> (<path>) first? yes / no`, once per project below that must sign first, deepest first | `scripts/review/sign.py` | a typed yes alone; under `--answers`, that project's answers under `projects`, by its name |
 
 ## Core
 
@@ -192,7 +193,7 @@ input, takes the end of input as no, and goes on only with a typed answer or the
   Specifying
   purlin:spec <name>              Write or edit a feature spec
   purlin:spec <name> --project <name|path>  The same, in the project below of that name or path
-  purlin:spec <name>:<spec>       The same, for that spec of the project of that name; build, status and test take this form too
+  purlin:spec <name>:<spec>       The same, for that spec of the project of that name; build, status, test and audit take this form too
   purlin:spec-from-code [dir]     Write the specs an existing codebase implies
   purlin:spec-from-code --project <name|path>  The same, in the project below of that name or path
 
@@ -242,7 +243,7 @@ input, takes the end of input as no, and goes on only with a typed answer or the
   Project
   purlin:init                     Set the project up
   purlin:init --project <path|name>  Set up that folder of this checkout from here, creating it where it is missing, one per run
-  purlin:init --update            Bring a 0.9.5 project up to the installed plugin, or restore a file setup writes
+  purlin:init --update            Bring a 0.9.5 project up to the installed plugin, or restore a file setup writes, the plugin's version in .purlin/config.json included
   purlin:init --update --project <name|path>  The same, in the project below of that name or path
   purlin:init --update --all-projects  The same, in each project below, deepest first, then here
   purlin:init --split <folder> [--apply] [--include <spec>] [--move-tests <glob>] [--name <name>]   Make a folder a project of its own; a dry run without --apply
@@ -354,5 +355,7 @@ layout the installed plugin does not read is written against an answer it drops.
 
 On a project 0.9.5 set up, `purlin:init --update` names one migration per line with its id, what
 it does and the files it counted, ends with `→ Run: purlin:init --update`, and asks before
-applying each one. On any other project it names each file setup writes that is missing and
-asks before restoring each one.
+applying each one. On any other project it names each file setup writes that is missing, and
+`.purlin/config.json` where its `version` is not this release's, and asks before restoring each
+one. Restoring the settings file writes this release's `version` and keeps `name`, `tests` and
+`runs`.

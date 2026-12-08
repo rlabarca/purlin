@@ -63,7 +63,7 @@ Coming from 0.9.5? See [Coming from 0.9.5](#coming-from-095).
 4. `purlin:test --commit` commits the work and its evidence. The run ends:
 
    ```text
-   Purlin status: shop, plugin 0.10.0
+   Purlin status: shop, plugin 0.10.4
    Tests: met
    Sign-off: not signed
 
