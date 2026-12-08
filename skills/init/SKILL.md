@@ -50,7 +50,7 @@ land, and `purlin-report.html`, the dashboard page, which holds its own data and
 disk. `.purlin/evidence/` stays tracked. It prints every file it wrote, kept or copied, one per
 line, then asks its question.
 
-The settings file of a project with no parent holds two keys and no other; `version` is the plugin's `VERSION` file:
+The settings file holds two keys and no other; `version` is the plugin's `VERSION` file:
 
 ```json
 {
@@ -58,13 +58,6 @@ The settings file of a project with no parent holds two keys and no other; `vers
   "tests": []
 }
 ```
-
-In a folder below another project, setup also writes `name`, between `version` and `tests`: the
-folder's own name, or its path's last two parts joined by `-` where another project below the
-same root already goes by that name. It prints
-`Nested project under <parent>. Its status lists this project from its next run.`, and names
-the other name where it took one. `references/projects.md`, "A project's name", says what the
-name does.
 
 `tests` starts empty. The first `purlin:test` suggests a command for each test tool it recognises,
 each with the flag that writes the report Purlin reads, and writes them together once the person
