@@ -368,6 +368,16 @@ class TestANestedProject:
         assert config['name'] == 'sub', config
         assert NESTED % 'alpha' in out.splitlines(), out
 
+    # purlin: scaffold PROOF-182
+    def test_a_childs_setup_commit_opens_on_its_name(self, project):
+        def last():
+            return git(project.root, 'log', '-1',
+                       '--format=%s').stdout.strip()
+        project.run()
+        assert last() == 'chore(init): set up Purlin'
+        set_up_below(project, 'components/a')
+        assert last() == 'a: chore(init): set up Purlin'
+
     # purlin: scaffold PROOF-181
     def test_a_name_taken_below_the_root_takes_two_parts(self, project):
         project.run()

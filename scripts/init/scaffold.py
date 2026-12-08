@@ -335,10 +335,14 @@ def to_commit(root, named):
 
 
 def commit(root, paths):
-    """One commit of exactly `paths`; another file staged stays staged."""
+    """One commit of exactly `paths`; another file staged stays staged.
+
+    Its subject is `COMMIT_SUBJECT`, opening on `<name>: ` in a child
+    project (`projects.subject`), as every subject Purlin writes there."""
     done = _git_run(root, 'add', '--', *paths)
     if done.returncode == 0:
-        done = _git_run(root, 'commit', '-q', '-m', COMMIT_SUBJECT,
+        done = _git_run(root, 'commit', '-q', '-m',
+                        projects_module.subject(root, COMMIT_SUBJECT),
                         '--', *paths)
     if done.returncode != 0:
         print(NOT_COMMITTED % git_message(done))

@@ -616,6 +616,20 @@ class TestTheName:
         assert out.rstrip('\n').splitlines()[-1] == \
             'Run purlin:test --all --project eyes.'
 
+    # purlin: split PROOF-29
+    def test_a_child_split_opens_its_subject_on_its_name(self, project):
+        config = json.loads(project.read('.purlin/config.json'))
+        config['name'] = 'app'
+        project.write('.purlin/config.json', json.dumps(config, indent=2)
+                      + '\n')
+        project.commit('app: chore: a name')
+        code, out, err = project.split('--apply')
+        assert code == 0, err
+        subject = 'app: ' + SUBJECT
+        assert project.git('log', '-1', '--format=%s').strip() == subject
+        sha = project.git('rev-parse', '--short=7', 'HEAD').strip()
+        assert 'Committed %s, %s.' % (sha, subject) in out.splitlines(), out
+
     # purlin: split PROOF-28
     def test_a_name_a_config_cannot_hold_is_refused(self, project):
         head, tree = project.head(), project.tree()

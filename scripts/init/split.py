@@ -545,10 +545,16 @@ def apply(split, tests):
         _check(_git(split.root, 'mv', '--', source, to))
         paths.append(to)
     _check(_git(split.root, 'add', '-A', '--', *paths))
-    _check(_git(split.root, 'commit', '-q', '-m',
-                COMMIT_SUBJECT % (split.folder, split.name)))
+    _check(_git(split.root, 'commit', '-q', '-m', commit_subject(split)))
     sha = _git(split.root, 'rev-parse', '--short=7', 'HEAD').stdout.strip()
     return plan.lines, sha
+
+
+def commit_subject(split):
+    """The split's commit subject, opening on `<name>: ` where the project
+    split is itself a child (`projects.subject`)."""
+    return projects_module.subject(
+        split.root, COMMIT_SUBJECT % (split.folder, split.name))
 
 
 class _GitFailed(Exception):
@@ -649,7 +655,7 @@ def run(root, folder_arg, apply_it=False, include=(), move_tests=(),
         return EXIT_REFUSED
     for line in report(split, tests, lines):
         print(line)
-    print('Committed %s, %s.' % (sha, COMMIT_SUBJECT % (folder, split.name)))
+    print('Committed %s, %s.' % (sha, commit_subject(split)))
     print('')
     print(TAIL % split.name)
     return EXIT_OK

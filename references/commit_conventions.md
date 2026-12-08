@@ -24,8 +24,9 @@ Every commit Purlin makes, or asks you to make, uses one of these. There is no o
 
 **In a child project**, one with a parent project or a `name` in its `.purlin/config.json`,
 every subject Purlin writes opens on the project's name and `: `: `dashboard: purlin: evidence at
-a1b2c3d`, `dashboard: chore(update): restore .gitignore`, `dashboard: sign(0.10.4): <email>`. A
-root's subjects carry no name (`references/projects.md`, "Commits and tags in a child").
+a1b2c3d`, `dashboard: chore(update): restore .gitignore`, `dashboard: chore(init): set up Purlin`,
+`dashboard: sign(0.10.4): <email>`. A split made in a child opens on that child's name. A root's
+subjects carry no name (`references/projects.md`, "Commits and tags in a child").
 
 ## Examples
 

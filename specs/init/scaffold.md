@@ -9,8 +9,8 @@
 >   runs its tests, commits the evidence and signs it off.
 > Scope: scripts/init/scaffold.py, templates/config.json, templates/gitignore.purlin, templates/evidence-readme.md
 > Stack: python3 (stdlib only, 3.9 floor)
-> Highest-Rule: 86
-> Highest-Proof: 181
+> Highest-Rule: 87
+> Highest-Proof: 182
 
 ## Rules
 
@@ -31,6 +31,7 @@
 - RULE-84: Setup takes `--project-root` and `--yes`, `--update` with its `--apply`, `--test-command`, `--project` and `--all-projects`, and `--split` with its `--apply`, `--include`, `--move-tests` and `--name`, and no other flag: one it does not take is refused with exit 2 and nothing is written
 - RULE-85: Setup in a folder that has a parent project writes the folder's own name as `name` in its settings, keeping a valid `name` they already carry, and prints `Nested project under <parent>. Its status lists this project from its next run.`, `<parent>` reading `the root` for a parent that has no parent and the parent's name otherwise
 - RULE-86: Where another project below the same root already goes by the folder's own name, setup writes the folder path's last two parts joined by `-` as `name` instead, and the nested line goes on ` Named <name>: <folder name> is already the name of the project at <path>.`
+- RULE-87: In a child project, one with a parent project or a `name` in its settings, setup's commit subject opens on the project's name and `: `, reading `<name>: chore(init): set up Purlin`; at a project with neither it reads `chore(init): set up Purlin`
 
 ## Proof
 
@@ -74,3 +75,4 @@
 - PROOF-179 (RULE-85): In a project set up at the git top folder, `components/a` is set up with `--yes`; its `.purlin/config.json` holds the keys `version`, `name` and `tests` in that order, `name` reading `a`, and its output holds the line `Nested project under the root. Its status lists this project from its next run.`; set up again, every file reads the same
 - PROOF-180 (RULE-85): Below that `components/a`, now carrying `"name": "alpha"`, `components/a/sub` is set up with `--yes`; its `name` reads `sub` and its output holds `Nested project under alpha. Its status lists this project from its next run.`
 - PROOF-181 (RULE-86): With `components/a/sub` set up as `sub`, `components/b/sub` is set up with `--yes`; its `name` reads `b-sub` and its output holds `Nested project under the root. Its status lists this project from its next run. Named b-sub: sub is already the name of the project at components/a/sub.`
+- PROOF-182 (RULE-87): A project at the git top folder is set up with `--yes`, then `components/a` below it; the root's commit subject is `chore(init): set up Purlin` and the child's is `a: chore(init): set up Purlin`
