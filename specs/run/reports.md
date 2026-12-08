@@ -10,8 +10,8 @@
 >   listed with the marker it meant, for `purlin:build` to repair.
 > Scope: scripts/run/reports.py, scripts/mcp/purlin/markers.py, references/formats/marker_format.md
 > Stack: python/stdlib (xml.etree, json, tokenize, ast, re, shlex), pytest, jest, vitest, dotnet, go, bash, sqlite3
-> Highest-Rule: 44
-> Highest-Proof: 139
+> Highest-Rule: 45
+> Highest-Proof: 140
 
 ## Rules
 
@@ -42,6 +42,7 @@
 - RULE-42: A case carries how long it took, in seconds, as its report gives it: a `junit` case's `time`, a `trx` result's `duration`, written `hh:mm:ss.fffffff`, and a `gotest` event's `Elapsed`; a case whose report gives none carries none
 - RULE-43: A failed case carries the whole text its report holds for the failure: in `junit` each `failure` and `error` child's `message` and then its text, a blank line between two and a `message` the text already holds left out; in `trx` the result's `Output/ErrorInfo/Message`, then its `StackTrace`; in `gotest` every `output` event of the test, `go test`'s own `=== ` and `--- ` lines aside; a case that passed carries none
 - RULE-44: What a run keeps for a test is `reported`: `cases`, one entry per case of the report tied to the test, in the report's order, each its `name`, its `class` where the report names a class, module or package, its `outcome` (`pass`, `fail`, `error` for a case reported as an error, or `skip`), its `duration` where the report gives one and its `text`, the failure's text or the skip's reason, where there is one; and `report`, the file the cases were read from and the sha256 of its bytes. A text over 20,000 characters keeps its first 10,000 and its last 10,000 around the line `[... <n> characters cut ...]`, its case carrying `cut` `<n>`; a file of an `exit` suite keeps none
+- RULE-45: A marker naming a feature the project has no spec of, which an ancestor project holds as an anchor, is a test comment to correct whose reason is `<anchor> is an anchor of the project at <path>; its tests belong there.`, `<path>` the ancestor's path from the git top folder or `the root`
 
 ## Proof
 
@@ -110,3 +111,4 @@
 - PROOF-137 (RULE-44): A failing case's text is 10,000 `a`, 5,000 `b` and 10,000 `c`; its kept text reads the 10,000 `a`, the line `[... 5000 characters cut ...]` and the 10,000 `c`, and its `cut` reads `5000`; a text of exactly 20,000 characters is kept whole with no `cut`
 - PROOF-138 (RULE-44): `tests/test_login.py` holds the passing `test_ok`, `test_bad`, which fails on `assert 1 + 1 == 3, "sum was wrong"` at line 9, and `test_many`, whose case `[1]` passes and whose case `[2]` skips with `not today`; in the evidence each entry's `report` reads `.purlin/runtime/reports/pytest.xml` and the sha256 of that file's bytes; `test_ok`'s one case reads `name` `test_ok`, `class` `tests.test_login`, `outcome` `pass` and a `duration` that is a number; `test_bad`'s reads `outcome` `fail` and a `text` whose first line is `AssertionError: sum was wrong`, whose last is `tests/test_login.py:9: AssertionError` and that holds the line `>       assert 1 + 1 == 3, "sum was wrong"`; and `test_many`'s two cases read `test_many[1]` `pass` with no text and `test_many[2]` `skip` with the text `not today`
 - PROOF-139 (RULE-44): In an `exit` suite `tests/check.sh` carries the marker `login PROOF-1` and exits 0; the evidence lists `PROOF-1` as `pass`, and its entry holds no `reported`
+- PROOF-140 (RULE-45): A test of `components/b/sub` marked `security PROOF-1`, an anchor of the root, gives exactly `security PROOF-1: test comment to correct. security is an anchor of the project at the root; its tests belong there. Run purlin:build.`, and one marked `elsewhere PROOF-1` gives the line naming its file and line and no spec

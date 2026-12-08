@@ -7,8 +7,8 @@
 >   returns rather than the markdown.
 > Scope: scripts/mcp/purlin/specs.py
 > Stack: python/stdlib, re, hashlib
-> Highest-Rule: 22
-> Highest-Proof: 43
+> Highest-Rule: 24
+> Highest-Proof: 47
 
 ## Rules
 
@@ -18,6 +18,8 @@
 - RULE-11: A spec is an anchor when its path lies under an `_anchors/` directory or its first line opens `# Anchor:`, and an anchor carries its `> Source:` and its `> Pinned:` sha
 - RULE-17: The rule and proof text hashes normalise runs of whitespace to one space, so reflowing a line returns the hash it already had
 - RULE-20: A spec file that cannot be read or decoded is skipped while the rest of the scan still answers
+- RULE-23: A feature's `> Scope:` entry reaching into another project is warned of, naming the entry and that project, and the fingerprint leaves it out: an entry from the project folder whose path lies in a descendant's folder, and an entry written from the git top folder, `/<path>`, whose nearest project is a sibling, a sibling's descendant or this project's own descendant; a `/<path>` entry in no project, or in this project's or an ancestor's own files, is no mistake
+- RULE-24: A folder under `specs/` holding `.purlin/config.json` is another project, and none of its specs is read as the parent's
 
 ## Proof
 
@@ -33,3 +35,7 @@
 - PROOF-19 (RULE-17): The rule `Tokens expire after 24 hours`, written again broken across a line break after `expire`, gives the same rule text hash
 - PROOF-17 (RULE-17): The rule `Tokens expire after 12 hours`, one word changed from `Tokens expire after 24 hours`, gives a different rule text hash
 - PROOF-39 (RULE-20): A project holds `specs/auth/login.md` and `specs/auth/broken.md`, whose bytes are not valid UTF-8; it reads as the one spec `login`, with no `broken`
+- PROOF-44 (RULE-23): A root spec `reach` scoped to `components/a/src/alpha.py, src/integration.py` is warned of with exactly `reach: scope reaches into another project. components/a/src/alpha.py is in the project at components/a; its files are that project's. Run purlin:spec reach.`, and its scope reaches `src/integration.py` alone
+- PROOF-45 (RULE-23): A spec of `components/a` scoped to `src/alpha.py, /components/b/src/**` is warned of naming `/components/b/src/**` and `components/b`, and a commit changing `components/b/src/beta.py` leaves its code part as it was
+- PROOF-46 (RULE-23): In a repository whose top folder is no project, a spec of `components/a` scoped to `src/alpha.py, /libs/common/**` is not warned of, and `/libs/common/**` reaches `../../libs/common/util.py`
+- PROOF-47 (RULE-24): `specs/vendor/lib/` holds `.purlin/config.json` and a spec `vendored`; the root reads no spec `vendored` and still reads `integration`

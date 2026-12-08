@@ -11,8 +11,8 @@
 >   system it runs on. The reader never writes.
 > Scope: scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/evidence.py
 > Stack: python/stdlib, hashlib, json, subprocess (list-only)
-> Highest-Rule: 39
-> Highest-Proof: 101
+> Highest-Rule: 42
+> Highest-Proof: 105
 
 ## Rules
 
@@ -39,6 +39,9 @@
 - RULE-37: The `runs` setting of `.purlin/config.json` is in no part of a fingerprint and is not read as a change to the `tests` setting, so changing it leaves every section current
 - RULE-38: A model's entry under a proof's `models` reads `failed` where one of its runs reads `fail`; else `not run` where one of its runs reads `not run` or it holds fewer runs than are asked for now; else `passed`
 - RULE-39: Read against the runs asked for now, a proof entry that holds `models` gives `fail` where one model reads `failed`, else `not run` where one reads `not run` or the entry names no model, else `pass`, whatever `result` it stores
+- RULE-40: A feature's `code` part leaves out the files in every descendant project's folder, so a commit there leaves it as it was; an anchor's `code` part covers every descendant's files too, less Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` at any depth
+- RULE-41: A `> Scope:` entry written from the git top folder, `/<path>`, adds the files there that lie in no project, or in this project's or an ancestor's own files, to the `code` part, so a commit changing one puts the feature's evidence out of date
+- RULE-42: An untracked file in a descendant project's folder is none of the parent's untracked files, and selects none of its features
 
 ## Proof
 
@@ -96,3 +99,7 @@
 - PROOF-99 (RULE-38): A model holding the runs `pass`, `pass`, `pass` reads `passed` asked for `3` runs and `not run` asked for `5`
 - PROOF-100 (RULE-39): A section lists `PROOF-1` with `result` `pass` and one model holding three runs that each read `pass`; read with `3` runs asked for `PROOF-1`, the reader gives `PROOF-1` the result `pass`, and read with `5` it gives `not run`
 - PROOF-101 (RULE-39): A section lists `PROOF-1` with `result` `pass` and two models, the first holding three runs that read `pass`, the second the runs `pass`, `fail`, `pass`; read with `3` runs asked for `PROOF-1`, the reader gives `PROOF-1` the result `fail`
+- PROOF-102 (RULE-40): A root feature scoped to `**/*.py` reaches no file under `components/`, and a commit changing `components/b/sub/src/gamma.py` leaves its `code` part as it was
+- PROOF-103 (RULE-40): The root anchor's files hold `components/b/sub/src/gamma.py` and no file under a `.purlin/evidence/`; a commit changing `components/a/.purlin/evidence/local/alpha.json` leaves its `code` part as it was, and an edit to `components/a/src/alpha.py` changes it
+- PROOF-104 (RULE-41): `components/a`'s feature `alpha` is scoped to `src/alpha.py, /libs/common/**`; a commit changing `libs/common/util.py` at the top changes its `code` part
+- PROOF-105 (RULE-42): With a root feature scoped to `**/*.py`, an untracked `components/a/src/new.py` makes the root hold no untracked file and lists none for the feature, and an untracked `src/new.py` at the root is listed under its scope
