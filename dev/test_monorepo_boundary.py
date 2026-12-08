@@ -86,7 +86,15 @@ def test_a_new_project_is_found_with_nothing_wired(repo):
     assert _rel(repo, projects.children(repo.top)) == CHILDREN + [
         'services/c']
     _wide_root(repo)
+    # `_wide_root` committed `services/c`, so its test file is tracked and
+    # the root's suite matches it; the root reads no marker from it.
     assert 'services/c/tests/test_delta.py' not in markers.scan(repo.top)
+    index = fingerprint.marker_index(repo.top)
+    assert 'delta' not in index
+    assert not [path for paths in index.values() for path in paths
+                if path.startswith('services/')]
+    assert 'services/c/tests/test_delta.py' not in markers.scan(
+        repo.top, tracked_only=True)
 
 
 # purlin: projects PROOF-23
@@ -213,15 +221,20 @@ def test_the_helper_search_reads_the_projects_own_files(repo):
 
 # purlin: projects PROOF-32
 def test_two_children_with_one_name_are_warned(repo):
+    line = ('a: project name used twice. components/a and components/b '
+            'both carry it. Change "name" in one .purlin/config.json.')
     assert projects.name_warnings(repo.top) == []
+    assert 'project name used twice' not in repo.status('').stdout
     repo.write('components/b', '.purlin/config.json',
                json.dumps(monorepo_project.config('a')))
-    assert [str(line) for line in projects.name_warnings(repo.top)] == [
-        'a: project name used twice. components/a and components/b both '
-        'carry it. Change "name" in one .purlin/config.json.']
-    assert ('a: project name used twice. components/a and components/b both '
-            'carry it. Change "name" in one .purlin/config.json.'
-            in repo.payload()['warnings'])
+    assert [str(warned) for warned in projects.name_warnings(repo.top)] == [
+        line]
+    assert line in repo.payload()['warnings']
+    # The root's status text prints the warning as that exact line, once.
+    printed = repo.status('').stdout.splitlines()
+    assert printed.count(line) == 1, printed
+    assert [shown for shown in printed
+            if 'project name used twice' in shown] == [line]
 
 
 # purlin: projects PROOF-33
@@ -230,6 +243,17 @@ def test_a_name_that_is_no_name_is_not_used(repo):
                json.dumps(monorepo_project.config('a b/c')))
     assert projects.project_label(repo.path('components/a')) == \
         'components/a'
+    # The root's row for the project carries that label, in the dashboard
+    # data and in the status text, and the name `a b/c` labels nothing.
+    rows = {row['path']: row['name'] for row in repo.payload()['projects']}
+    assert rows['components/a'] == 'components/a'
+    assert 'a b/c' not in rows.values()
+    printed = repo.status('').stdout
+    assert 'a b/c' not in printed
+    assert [line.split()[:2] for line in printed.splitlines()
+            if line.split()[1:2] == ['components/a']
+            or line.split()[:1] == ['components/a']] == [
+                ['components/a', 'not']]
 
 
 # ---------------------------------------------------------------------------
@@ -304,8 +328,9 @@ def test_a_folder_above_projects_names_them(repo):
 def test_an_empty_folder_still_reads_no_project_root(tmp_path):
     folder = str(tmp_path / 'empty')
     os.makedirs(folder)
-    assert project_module.refusal(folder, folder) == \
-        project_module.NO_PROJECT_HERE % folder
+    assert project_module.refusal(folder, folder) == (
+        'No Purlin project root at %s: .purlin/config.json is not there. '
+        'Run purlin:init.' % folder)
 
 
 # ---------------------------------------------------------------------------
@@ -355,8 +380,12 @@ def test_a_shared_path_no_project_owns_is_read(tmp_path):
         'shared', 'src/alpha.py, /libs/common/**'))
     made.commit('spec(shared): shared code')
     child = made.path('components/a')
-    assert [line for line in specs.spec_mistakes(
-        child, specs.scan_specs(child)) if 'reaches' in line] == []
+    # No warning at all names the spec's scope or `/libs/common/**`.
+    lines = [str(line) for line in specs.spec_mistakes(
+        child, specs.scan_specs(child))]
+    assert [line for line in lines if 'libs/common' in line] == []
+    assert [line for line in lines if 'reaches' in line] == []
+    assert [line for line in lines if line.startswith('shared:')] == []
     assert fingerprint.expand_scope(child, ['/libs/common/**']) == (
         ['../../libs/common/util.py'], [])
 

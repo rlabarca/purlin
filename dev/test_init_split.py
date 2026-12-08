@@ -218,6 +218,19 @@ class TestTheCommit:
         assert code == 1
         assert project.head() == before
 
+    # purlin: split PROOF-4
+    def test_an_untracked_file_alone_refuses_and_adds_no_commit(
+            self, project):
+        before = project.head()
+        project.write('src/new_untracked.py', 'y = 1\n')
+        assert project.porcelain() == '?? src/new_untracked.py\n'
+        code, out, err = project.split('--apply')
+        assert code == 1, out + err
+        assert 'uncommitted changes' in err, err
+        assert project.head() == before
+        assert project.git('rev-list', '--count', before + '..HEAD') \
+            .strip() == '0'
+
 
 # ---------------------------------------------------------------------------
 # The child's setup
@@ -483,7 +496,10 @@ class TestTheEvidence:
         assert code == 0, err
         assert project.read('.purlin/evidence/local/detect.json') == data
         assert not project.exists(FOLDER + '/.purlin/evidence/local')
-        assert out.rstrip('\n').splitlines()[-1] == \
+        # The last line printed is the run, with nothing after it.
+        assert out.endswith('\nRun purlin:test --all --project vision.\n'), \
+            repr(out[-80:])
+        assert out.splitlines()[-1] == \
             'Run purlin:test --all --project vision.'
 
 
@@ -531,7 +547,11 @@ class TestTheRefusals:
         project.commit()
         code, out, err = project.split('--apply', folder='components/b/sub')
         assert code == 1
-        assert 'in the project at components/b' in err, err
+        message = ('components/b/sub: in the project at components/b. '
+                   'Run purlin:init --split there, with --project-root '
+                   'components/b.')
+        assert message in err, err
+        assert 'in the project at components/b/sub' not in err, err
 
     # purlin: split PROOF-24
     def test_two_tests_landing_on_one_path_are_refused(self, project):

@@ -153,8 +153,12 @@ def test_a_suite_runs_from_its_cwd_with_paths_from_there(repo):
     assert done.returncode == 0, done.stdout + done.stderr
     line = [text for text in done.stdout.splitlines()
             if text.startswith('Running pytest:')][0]
-    assert 'components/a/tests/test_alpha.py' in line
+    words = line.split()
+    assert 'components/a/tests/test_alpha.py' in words, line
+    assert [word for word in words if word.endswith('test_alpha.py')] == [
+        'components/a/tests/test_alpha.py'], line
     assert '--junitxml=components/a/.purlin/runtime/reports/pytest.xml' in line
+    assert 'components/a/components/a/' not in done.stdout, done.stdout
     results = {entry['id']: entry['result']
                for entry in _section(repo, 'components/a', 'alpha')['proofs']}
     assert results == {'PROOF-1': 'pass', 'PROOF-2': 'pass'}
@@ -324,7 +328,20 @@ def test_all_projects_shows_a_project_not_met_whole(failing):
     text = done.stdout
     assert 'b: not met, 1 feature run, 0 carried' in text.splitlines()
     assert 'Purlin status: b,' in text
-    assert text.index('beta RULE-2: rule to fix.') \
+    lines = text.splitlines()
+    assert '--- pytest output (last 60 lines) ---' in lines, text
+    assert '--- end of pytest output ---' in lines, text
+    opened = lines.index('--- pytest output (last 60 lines) ---')
+    closed = lines.index('--- end of pytest output ---')
+    block = lines[opened:closed + 1]
+    assert 'FAILED tests/test_beta.py::test_two - AssertionError: assert 3 == 2' \
+        in block, text
+    assert '1 failed, 1 passed' in '\n'.join(block), text
+    assert text.index('b: not met, 1 feature run, 0 carried') \
+        < text.index('--- pytest output (last 60 lines) ---') \
+        < text.index('FAILED tests/test_beta.py::test_two') \
+        < text.index('--- end of pytest output ---') \
+        < text.index('beta RULE-2: rule to fix.') \
         < text.index('Purlin status: b,') \
         < text.rindex('Purlin status: ')
     assert 'Purlin status: a,' not in text

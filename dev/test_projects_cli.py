@@ -36,12 +36,20 @@ def _run(cwd, *args):
 
 # purlin: projects PROOF-39
 def test_owner_names_the_project_a_path_is_in(repo):
-    for path, line in (('components/b/sub/src/gamma.py', 'components/b/sub\tsub'),
-                       ('components/b/src', 'components/b\tb'),
-                       ('src/integration.py',
-                        '.\t' + os.path.basename(repo.top))):
-        done = _run(repo.top, '--owner', path)
-        assert (done.returncode, done.stdout) == (0, line + '\n'), path
+    # `projects.py --owner components/b/sub/src/gamma.py`, run at the top.
+    done = _run(repo.top, '--owner', 'components/b/sub/src/gamma.py')
+    assert (done.returncode, done.stdout, done.stderr) == (
+        0, 'components/b/sub\tsub\n', '')
+    # `projects.py --owner components/b/src`, run at the top.
+    done = _run(repo.top, '--owner', 'components/b/src')
+    assert (done.returncode, done.stdout, done.stderr) == (
+        0, 'components/b\tb\n', '')
+    # `projects.py --owner src/integration.py`, run at the top: `.`, a tab
+    # and the top folder's own name.
+    done = _run(repo.top, '--owner', 'src/integration.py')
+    assert os.path.basename(repo.top) == 'repo'
+    assert (done.returncode, done.stdout, done.stderr) == (
+        0, '.\trepo\n', '')
 
 
 # purlin: projects PROOF-40
@@ -62,8 +70,12 @@ def test_tree_starts_at_the_project_of_the_working_folder(repo):
 
 # purlin: projects PROOF-42
 def test_tree_from_the_top_lists_every_project_in_order(repo, tmp_path):
+    # `projects.py --tree --project-root <top>`, run from a folder outside
+    # the checkout, so only `--project-root` names where the tree starts.
     done = _run(str(tmp_path), '--tree', '--project-root', repo.top)
-    assert done.returncode == 0, done.stderr
-    assert done.stdout.splitlines() == [
-        '%s\t.' % os.path.basename(repo.top), '  a\tcomponents/a',
-        '  b\tcomponents/b', '    sub\tcomponents/b/sub']
+    assert (done.returncode, done.stderr) == (0, '')
+    assert os.path.basename(repo.top) == 'repo'
+    assert done.stdout == ('repo\t.\n'
+                           '  a\tcomponents/a\n'
+                           '  b\tcomponents/b\n'
+                           '    sub\tcomponents/b/sub\n')

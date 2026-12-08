@@ -199,9 +199,30 @@ def _same_as_golden(case, top=False):
     assert data == golden_data
 
 
+GOLDEN = os.path.join(DEV, 'fixtures', 'golden-0.10.3')
+
+
+def _kept(case):
+    """`(status text, dashboard data)` kept in
+    `dev/fixtures/golden-0.10.3/<case>/`, read straight off the disk."""
+    with open(os.path.join(GOLDEN, case, 'status.txt'),
+              encoding='utf-8') as handle:
+        text = handle.read()
+    with open(os.path.join(GOLDEN, case, 'payload.json'),
+              encoding='utf-8') as handle:
+        return text, json.load(handle)
+
+
 # purlin: projects PROOF-8
 def test_the_sample_lab_reads_as_on_0_10_3():
-    _same_as_golden('sample_lab')
+    kept_text, kept_data = _kept('sample_lab')
+    # The capture is the sample lab's own: its spec, its 8 rules, all
+    # passing, and no `schema_version` in the data.
+    assert 'sample_intake  8      12      8 of 8' in kept_text.splitlines()
+    assert 'schema_version' not in kept_data
+    text, data = _captured('sample_lab')
+    assert text == kept_text
+    assert data == kept_data
 
 
 # purlin: projects PROOF-9
@@ -216,7 +237,27 @@ def test_the_login_project_reads_as_on_0_10_3():
 # purlin: projects PROOF-10
 @pytest.mark.parametrize('case', ['sample_lab', 'login'])
 def test_a_project_in_a_subfolder_reads_as_at_the_top(case):
-    _same_as_golden(case, top=True)
+    root, folder = built_project.built(case, top=True)
+    try:
+        repository = os.path.join(folder, 'repo')
+        assert _real(root) == _real(os.path.join(repository, 'sub', 'dir'))
+        # The repository also holds, at its top, a file at each path the
+        # project holds outside `.purlin/`, each unlike the project's own.
+        # A file read from the top folder rather than from `sub/dir/` reads
+        # one of these, and the evidence then reads out of date.
+        tracked = subprocess.run(
+            ['git', 'ls-files'], cwd=root, capture_output=True, text=True,
+            encoding='utf-8').stdout.split()
+        beside = [path for path in tracked if not path.startswith('.purlin/')]
+        assert beside
+        for path in beside:
+            write(repository, path, '# beside the project\n')
+        text, data = built_project.capture(root)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+    kept_text, kept_data = _kept(case)
+    assert text == kept_text
+    assert data == kept_data
 
 
 # purlin: projects PROOF-11

@@ -179,7 +179,9 @@ class TestTags:
         assert found['word'] == 'not signed'
         assert found['warnings'] == []
         # The root does read its own: the tag holds no package, and says so.
-        assert fact(tree.root)['warnings'] != []
+        assert fact(tree.root)['warnings'] == [
+            'signed/1.0.0: tag with no sign-off. Its commit holds no evidence '
+            'package for 1.0.0. Run git tag -d signed/1.0.0.']
 
     # purlin: signatures PROOF-325
     def test_a_child_named_by_its_path_skips_its_childs_tag(self):
@@ -190,7 +192,12 @@ class TestTags:
             assert found['word'] == 'not signed'
             assert found['warnings'] == []
             # `sub` reads it as its own, and warns: it holds no package.
-            assert fact(made.folder('sub'))['warnings'] != []
+            warned = fact(made.folder('sub'))['warnings']
+            assert warned == [
+                'signed/components/a/sub/1.0.0: tag with no sign-off. Its '
+                'commit holds no evidence package for 1.0.0. Run git tag -d '
+                'signed/components/a/sub/1.0.0.']
+            assert 'signed/1.0.0' not in ' '.join(warned)
         finally:
             made.close()
 
@@ -254,6 +261,20 @@ class TestWalk:
         assert sorted(tags(signed.root)) == [
             'signed/1.0.0', 'signed/alpha/1.0.0', 'signed/beta/1.0.0',
             'signed/sub/1.0.0']
+        # Each tag stands on the commit that signs its own project.
+        head = git(signed.root, 'rev-parse', 'HEAD').stdout.strip()
+        assert tag_commit(signed.root, 'signed/1.0.0') == head
+        assert tag_commit(signed.root, 'signed/alpha/1.0.0') == \
+            git(signed.root, 'rev-parse', 'HEAD~1').stdout.strip()
+        assert tag_commit(signed.root, 'signed/sub/1.0.0') == \
+            git(signed.root, 'rev-parse', 'HEAD~2').stdout.strip()
+        for tag, said in (('signed/1.0.0', 'sign(1.0.0): jane@acme.com'),
+                          ('signed/alpha/1.0.0',
+                           'alpha: sign(1.0.0): jane@acme.com'),
+                          ('signed/sub/1.0.0',
+                           'sub: sign(1.0.0): jane@acme.com')):
+            assert git(signed.root, 'log', '-n', '1', '--format=%s',
+                       tag).stdout.strip() == said
         lines = signed.lines
         assert lines.index('Sign components/a/sub first? yes / no yes') < \
             lines.index('Sign components/a first? yes / no yes')
@@ -439,6 +460,11 @@ class TestStrict:
         tree['alpha'].evidence(commit_it=False, source='ci',
                                at='2026-09-14T12:00:00Z')
         commit_all(tree.root)
+        # The commit changes `alpha`'s evidence and nothing else.
+        assert git(tree.root, 'diff-tree', '--no-commit-id', '--name-only',
+                   '-r', 'HEAD').stdout.split() == [
+            'components/a/.purlin/evidence/ci/login.json']
+        assert sign_module.refusal(tree.root)[0] == []
         code, lines = sign(tree.root)
         assert code == 0, lines
         assert 'signed/1.0.0' in tags(tree.root)
@@ -462,9 +488,18 @@ class TestStaleness:
         code, lines = sign(tree.folder('alpha'), projects=('sub',))
         assert code == 0, lines
         at = tag_commit(tree.root, 'signed/alpha/1.0.0')
+        assert git(tree.root, 'log', '-n', '1', '--format=%s', at
+                   ).stdout.strip() == 'alpha: sign(1.0.0): jane@acme.com'
+        taken = read_package(tree.folder('alpha'))['commit']
         tree.change_code('beta')
         tree.change_code('root')
-        assert fact(tree.folder('alpha'))['word'] == 'signed 1.0.0 at %s' % at[:7]
+        alpha = tree.folder('alpha')
+        found = fact(alpha)
+        assert found['word'] == 'signed 1.0.0 at %s' % at[:7]
+        assert (found['commit'], found['since']) == (at, 0)
+        # Nor are the results it signed out of date: the evidence still
+        # reads as taken where the signed package says it was.
+        assert package_module.evidence_commit(alpha) == taken
 
     # purlin: package PROOF-131
     def test_records_alone_in_a_grandchild_leave_the_root_current(self, tree):
