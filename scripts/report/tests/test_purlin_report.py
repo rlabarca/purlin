@@ -3885,6 +3885,35 @@ def test_met_and_signed_read_in_the_pass_tone_and_commits_since_in_warn(
     page.close()
 
 
+# purlin: purlin_report PROOF-331
+def test_the_command_of_a_next_line_is_in_courier_new(browser, tmp_path):
+    def sign_auth(payload):
+        auth = next(row for row in payload['projects']
+                    if row['name'] == 'auth')
+        auth['signoff'] = dict(auth['signoff'], since=2,
+                               word='signed 1.0.0, 2 commits since')
+        auth['next'] = 'purlin:sign --project auth'
+    page = open_sample(browser, tmp_path, MONOREPO_ROOT, change=sign_auth)
+
+    def parts(name):
+        line = page.query_selector('.prow[data-project="%s"] .pnext p' % name)
+        return line.inner_text(), line.evaluate(
+            'p => Array.from(p.childNodes).map(n => [n.textContent,'
+            ' getComputedStyle(n.nodeType === 1 ? n : p).fontFamily])')
+    text, billing = parts('billing')
+    assert text == '2 rules to fix: purlin:build --project billing'
+    assert [part for part, _font in billing] == [
+        '2 rules to fix: ', 'purlin:build --project billing']
+    assert 'Courier New' not in billing[0][1]
+    assert 'Arial' in billing[0][1]
+    assert 'Courier New' in billing[1][1]
+    text, auth = parts('auth')
+    assert text == 'purlin:sign --project auth'
+    assert [part for part, _font in auth] == ['purlin:sign --project auth']
+    assert 'Courier New' in auth[0][1]
+    page.close()
+
+
 # purlin: purlin_report PROOF-320
 def test_a_project_row_links_to_its_page(browser, tmp_path):
     root = tmp_path / 'root'

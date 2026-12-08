@@ -12,7 +12,7 @@
 > Scope: src/page.html, src/styles.css, src/theme.js, src/board.js, src/rule.js, src/app.js, dist/purlin-report.html, /scripts/mcp/purlin/report_data.py, /dev/build_report.py
 > Stack: html/css/javascript, no framework and no build-time dependency, design tokens inlined by a python assembler
 > Highest-Rule: 105
-> Highest-Proof: 330
+> Highest-Proof: 331
 
 ## Rules
 
@@ -66,7 +66,7 @@
 - RULE-97: The top bar names the project beside the mark, as the data's `project` gives it
 - RULE-98: The page reads data of schema 21, and data of schema 20 is data of another schema version, shown as RULE-20 says
 - RULE-99: Where the data carries `projects`, a section headed `Projects` stands between the notices and the anchors' section, one row per entry in the data's order, which puts the rows with work left first; where the data carries no `projects` the section is absent
-- RULE-100: A project's row reads its name in Courier New with its path beside it; a `Tests` pill reading `MET` in the pass tone or `NOT MET` in the fail tone; a `Sign-off` pill reading the data's sign-off word in the pass tone where it is signed at its code, the warn tone where commits followed the sign-off, and the neutral tone where it is not signed; its rules as `<passing> of <total>` in the count style of the spec table; and, where the data gives one, the `next` line beneath
+- RULE-100: A project's row reads its name in Courier New with its path beside it; a `Tests` pill reading `MET` in the pass tone or `NOT MET` in the fail tone; a `Sign-off` pill reading the data's sign-off word in the pass tone where it is signed at its code, the warn tone where commits followed the sign-off, and the neutral tone where it is not signed; its rules as `<passing> of <total>` in the count style of the spec table; and, where the data gives one, the `next` line beneath, the command it ends on in Courier New and the whole line in Courier New where it is a command alone, as `purlin:sign --project <name>`
 - RULE-101: A project's row whose page exists is a relative link to that page, the data's `report`; a row whose page does not exist links nowhere and reads `no dashboard yet: run purlin:status --project <name>`
 - RULE-102: A project's row whose data gives `descendants` appends `· <k> projects, <j> not met` to its path; a row whose data gives `stamp_drift` reads `→ purlin:init --update --project <name>` in the warn tone
 - RULE-103: Where the data carries `parent`, the top bar reads `Part of <parent name>` beside the project's name, a relative link to the parent's page where that page exists and is in the checkout, and plain text otherwise; where the data carries no `parent` the top bar reads as before
@@ -234,3 +234,4 @@
 - PROOF-328 (RULE-105): Open the solo, team, regulated and prompts samples with the page of Purlin 0.10.3 and with this page, on the board with every spec open and on each rule's screen of the first spec; each screen's elements, their attributes and their text are the same
 - PROOF-329 (RULE-5): Open the monorepo root and child samples; every address an element of the page holds is a `data:` image or a relative address ending `purlin-report.html`, and the pages ask for no other file
 - PROOF-330 (RULE-99, RULE-103, RULE-104): Open the monorepo root and child samples at 1500, 1024 and 390 pixels wide, in the dark theme and the light; the page scrolls sideways 0 pixels, and every text in the `Projects` section, the top bar and the `Anchors from platform` section measures at least 7 to 1 against its ground, but the dark theme's fail tone, which measures at least 4.5 to 1
+- PROOF-331 (RULE-100): Open the monorepo root sample; billing's next line sets `purlin:build --project billing` in Courier New and `2 rules to fix: ` in Arial; with auth met, signed `1.0.0, 2 commits since` and its `next` `purlin:sign --project auth`, auth's next line reads `purlin:sign --project auth`, every letter of it in Courier New

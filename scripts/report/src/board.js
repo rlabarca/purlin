@@ -330,10 +330,11 @@ function signoffHue(signoff) {
 }
 
 /* The `next` line: the words a person reads, then the command, which is
-   machine text, in Courier New. */
+   machine text, in Courier New. A line with no words before its command,
+   `purlin:sign --project <name>`, is the command alone. */
 function nextLine(text) {
   var at = String(text).indexOf(': ');
-  if (at < 0) { return esc(text); }
+  if (at < 0) { return '<span class="mono">' + esc(text) + '</span>'; }
   return esc(text.slice(0, at + 2)) + '<span class="mono">'
     + esc(text.slice(at + 2)) + '</span>';
 }

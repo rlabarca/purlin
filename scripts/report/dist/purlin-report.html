@@ -394,7 +394,7 @@ function signoffHue(signoff) {
 }
 function nextLine(text) {
   var at = String(text).indexOf(': ');
-  if (at < 0) { return esc(text); }
+  if (at < 0) { return '<span class="mono">' + esc(text) + '</span>'; }
   return esc(text.slice(0, at + 2)) + '<span class="mono">'
     + esc(text.slice(at + 2)) + '</span>';
 }
