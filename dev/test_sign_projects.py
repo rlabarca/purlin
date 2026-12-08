@@ -20,6 +20,7 @@ What each group holds:
 
 import json
 import os
+import re
 import sys
 
 import pytest
@@ -631,6 +632,140 @@ class TestStaleness:
         out = _Out()
         assert sign_module.show(alpha, out=out) == 0
         assert 'Signing 1.0.0 at %s.' % taken[:7] in out.text().splitlines()
+
+
+# ---------------------------------------------------------------------------
+# A project below, in the walk above it
+# ---------------------------------------------------------------------------
+
+CHILD_NO_VERSION = ('components/a: no version: nothing in this project '
+                    'states one. Write it to components/a/VERSION, or run '
+                    'purlin:sign --project alpha --version <version>.')
+
+
+def _shown(folder, version=None):
+    out = _Out()
+    code = sign_module.show(folder, version, out=out)
+    return code, out.text().splitlines()
+
+
+def _no_version(tree, name):
+    os.remove(os.path.join(tree.folder(name), 'VERSION'))
+    commit_all(tree.root, 'chore: %s states no version' % name)
+    for each in ('sub', 'alpha', 'beta', 'root'):
+        tree.rerun(each)
+
+
+def _commands_carry(lines, name):
+    """True where every command the lines name ends ` --project <name>`."""
+    named = [line for line in lines if 'purlin:' in line]
+    return bool(named) and all(
+        line.count('purlin:') == line.count(' --project %s' % name)
+        for line in named)
+
+
+class TestBelow:
+
+    # purlin: signatures PROOF-334
+    def test_a_child_with_no_version_is_named_with_its_own_command(self, tree):
+        _no_version(tree, 'alpha')
+        for version in (None, '2.0.0'):
+            code, lines = _shown(tree.root, version)
+            assert code == 1
+            at = lines.index('Sign alpha (components/a) first? yes / no')
+            assert lines[at + 1] == CHILD_NO_VERSION
+            assert sign_module.NO_VERSION not in lines
+        before = tree.root_project.head()
+        code, lines, _asked = walked(tree.root, ['yes', 'y', 'yes'])
+        assert code == 1
+        assert lines[-1] == CHILD_NO_VERSION
+        assert tags(tree.root) == ['signed/sub/1.0.0']
+        assert git(tree.root, 'rev-parse', 'HEAD~1').stdout.strip() == before
+
+    # purlin: signatures PROOF-335
+    def test_a_moved_child_names_its_own_new_version(self, tree):
+        code, lines = sign(tree.folder('alpha'), projects=('sub',))
+        assert code == 0, lines
+        at = tag_commit(tree.root, 'signed/alpha/1.0.0')
+        tree.change_code('alpha')
+        tree.rerun('alpha')
+        code, lines = _shown(tree.root)
+        assert code == 1
+        at_alpha = lines.index('Sign alpha (components/a) first? yes / no')
+        assert lines[at_alpha + 1] == (
+            'No sign-off: signed/alpha/1.0.0 is at %s, and the code has '
+            'changed since. To sign this code, name a new version: write it '
+            'to components/a/VERSION, or run purlin:sign --project alpha '
+            '--version <version>.' % at[:7])
+
+    # purlin: signatures PROOF-336
+    def test_each_command_in_a_childs_stop_names_the_child(self, tree):
+        tree.change_code('alpha')
+        code, lines = _shown(tree.root)
+        assert code == 1
+        at = lines.index('Sign alpha (components/a) first? yes / no')
+        refused = lines[at + 1]
+        assert refused.startswith('No sign-off: these results are not '
+                                  'recorded on this version of the code')
+        assert refused.endswith(', then purlin:sign --project alpha.')
+        assert 'purlin:test --all --commit --project alpha' in refused or \
+            'purlin:test --project alpha on ' in refused
+        assert _commands_carry([refused], 'alpha')
+        # The walk signs `sub` first, so the commit it names is the next.
+        code, lines, _asked = walked(tree.root, ['yes', 'y', 'yes'])
+        assert code == 1 and _sha7_out(lines[-1]) == _sha7_out(refused)
+        out = _Out()
+        assert sign_module.walk_with_answers(
+            tree.root, _answers(tree, ('alpha',)), out=out) == 1
+        assert _sha7_out(out.text().splitlines()[-1]) == _sha7_out(refused)
+
+    # purlin: signatures PROOF-337
+    def test_the_answers_give_a_child_its_version(self, tree):
+        _no_version(tree, 'alpha')
+        code, lines = sign(tree.folder('beta'))
+        assert code == 0, lines
+        path = _answers(tree, ('sub', 'alpha'), versions={'alpha': '2.0.0'})
+        out = _Out()
+        code = sign_module.walk_with_answers(tree.root, path, out=out)
+        assert code == 0, out.text()
+        assert sorted(tags(tree.root)) == [
+            'signed/1.0.0', 'signed/alpha/2.0.0', 'signed/beta/1.0.0',
+            'signed/sub/1.0.0']
+
+    # purlin: signatures PROOF-338
+    def test_project_option_names_each_command_with_the_project(
+            self, tree, capsys):
+        tree.change_code('beta')
+        code = sign_module.main(['--show', '--project-root', tree.root,
+                                 '--project', 'beta'])
+        lines = capsys.readouterr().out.splitlines()
+        assert code == 1
+        assert len(lines) == 1, lines
+        assert lines[0].endswith(', then purlin:sign --project beta.')
+        assert _commands_carry(lines, 'beta')
+        _no_version(tree, 'beta')
+        code = sign_module.main(['--show', '--project-root', tree.root,
+                                 '--project', 'components/b'])
+        assert code == 1
+        assert capsys.readouterr().out.splitlines() == [
+            'components/b: no version: nothing in this project states one. '
+            'Write it to components/b/VERSION, or run purlin:sign --project '
+            'beta --version <version>.']
+
+
+def _sha7_out(line):
+    return re.sub(r'\b[0-9a-f]{7}\b', '<sha7>', line)
+
+
+def _answers(tree, projects, versions=None):
+    """The answers file at the root: yes to each project named, with the
+    version `versions` gives it."""
+    held = sign_answers(EMAIL, projects)
+    for name, version in (versions or {}).items():
+        held['projects'][name]['version'] = version
+    path = os.path.join(tree.root, *ANSWERS.split('/'))
+    write(path, json.dumps(held))
+    return path
 
 
 def test_project_option_names_a_child_by_name_or_folder(tree):

@@ -7,10 +7,10 @@
 >   a signed commit. The walk names who ran the tests, where and when, gives an overview and the
 >   list to read before signing, and stops only at hand checks. The first sign-off of a version commits the
 >   package with it and writes the tag `signed/<version>`, `signed/<name>/<version>` in a child project; later ones are added beside it.
-> Scope: scripts/mcp/purlin/signatures.py, scripts/review/sign.py, scripts/mcp/purlin/facts.py
+> Scope: scripts/mcp/purlin/signatures.py, scripts/review/sign.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/projects.py
 > Stack: python/stdlib (json, subprocess), git signed commits, SSH keys
-> Highest-Rule: 158
-> Highest-Proof: 333
+> Highest-Rule: 161
+> Highest-Proof: 338
 
 ## Rules
 
@@ -67,6 +67,9 @@
 - RULE-156: At a project with projects below it that must sign first, `--show` prints, deepest first, `Sign <name> (<path>) first? yes / no` above each such project's own walk, `<name>` the project's name and `<path>` its path from the git top folder, or the path alone where its name is its path, then this project's walk with no refusal for them; the walk asks that question of each and walks it on yes, and refuses on any other answer; `--answers` reads each one's answers under `projects` by its name and walks them, deepest first, before this project's
 - RULE-157: `--check <folder>` checks every package file the project at that folder and each project below it hold, one line per package opening on its path from that folder, and exits 1 where any does not match its fingerprint
 - RULE-158: A child whose folder is moved in one commit keeps its sign-off: its status still reads the version from `signed/<name>/<version>`, with no warning, counting the move as a commit since, and the sign-off still counts
+- RULE-159: A project below, in its stop of the walk, `--show` or `--answers` of a project above or run with `--project`, that states no version and is given none is refused with `<path>: no version: nothing in this project states one. Write it to <path>/VERSION, or run purlin:sign --project <name> --version <version>.`, `<path>` its path from the git top folder and `<name>` its name; a version the project above is given is that project's alone; where the tag of the version it states is on a commit whose code has changed since, the refusal reads `No sign-off: <tag> is at <sha7>, and the code has changed since. To sign this code, name a new version: write it to <path>/VERSION, or run purlin:sign --project <name> --version <version>.`
+- RULE-160: In a project below's stop of the walk, `--show` or `--answers` of a project above, and in the output of a project run with `--project`, each command a line names ends ` --project <name>`, unless it names a project already
+- RULE-161: In an answers file, `version` under a project's entry in `projects` is the version that project signs in the walk of the project above
 
 ## Proof
 
@@ -204,3 +207,8 @@
 - PROOF-331 (RULE-157): In that tree `alpha`'s package has `met` changed; `--check` of the root's folder prints its line as `components/a/.purlin/evidence/package/1.0.0.json: The package does not match its fingerprint: ...` and exits 1, the other three lines still matching
 - PROOF-332 (RULE-158): `alpha` is signed `1.0.0`, then `components/a` is moved to `components/alpha` in one commit; `alpha`'s status reads `signed 1.0.0, 1 commit since` with no warning, and its sign-off counts
 - PROOF-333 (RULE-156): Neither `sub` nor `beta` is signed and `beta`'s name reads as its path, `components/b`; `--show` at the root prints `Sign components/b first? yes / no` and `Sign sub (components/a/sub) first? yes / no`, and no line holds `(components/b)`
+- PROOF-334 (RULE-159): `alpha`'s `VERSION` is removed and every project's results taken again and committed; `--show` at the root, with no version and with `2.0.0`, exits 1 and prints straight after `Sign alpha (components/a) first? yes / no` the line `components/a: no version: nothing in this project states one. Write it to components/a/VERSION, or run purlin:sign --project alpha --version <version>.` and no line `No version: nothing in this project states one. Run purlin:sign --version <version>, or write it to a VERSION file.`; the walk answered yes signs `sub`, then ends on that line with exit 1 and no other tag
+- PROOF-335 (RULE-159): `alpha` is signed `1.0.0`, then its code changes and its results are taken again and committed; `--show` at the root prints after `Sign alpha (components/a) first? yes / no` the line `No sign-off: signed/alpha/1.0.0 is at <sha7>, and the code has changed since. To sign this code, name a new version: write it to components/a/VERSION, or run purlin:sign --project alpha --version <version>.`
+- PROOF-336 (RULE-160): After a commit changing `alpha`'s code, `--show` at the root prints after `Sign alpha (components/a) first? yes / no` one line opening `No sign-off: these results are not recorded on this version of the code` and ending `, then purlin:sign --project alpha.`, each command in it ending ` --project alpha`; the walk answered yes and `--answers` with `alpha` answered yes each end on that line, exiting 1
+- PROOF-337 (RULE-161): `alpha`'s `VERSION` is removed, every project's results taken again and committed, and `beta` signed; `--answers` at the root, the file giving `alpha` the `version` `2.0.0`, exits 0 and the tags are `signed/1.0.0`, `signed/alpha/2.0.0`, `signed/beta/1.0.0` and `signed/sub/1.0.0`
+- PROOF-338 (RULE-159, RULE-160): After a commit changing `beta`'s code, `sign.py --show --project beta` at the root exits 1 and prints one line ending `, then purlin:sign --project beta.`, each command in it ending ` --project beta`; with `beta`'s `VERSION` removed and the results taken again, `--project components/b` prints only `components/b: no version: nothing in this project states one. Write it to components/b/VERSION, or run purlin:sign --project beta --version <version>.`

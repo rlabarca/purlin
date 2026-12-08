@@ -134,6 +134,15 @@ NO_SIGNOFF_ELSEWHERE = ('No sign-off: %s is at %s, which this checkout does not 
                         'Pull, then run purlin:sign.')
 NO_SIGNOFF_MOVED = ('No sign-off: %s is at %s, and the code has changed since. To sign this '
                     'code, name a new version: purlin:sign --version <version>.')
+# The same two refusals for a project below, in its stop of the walk of a
+# project above or run with --project: its path from the git top folder,
+# then its name, as `purlin:sign --project <name>` names it. A version the
+# project above is given is not this project's.
+CHILD_NO_VERSION = ('%s: no version: nothing in this project states one. Write it to '
+                    '%s/VERSION, or run purlin:sign --project %s --version <version>.')
+CHILD_MOVED = ('No sign-off: %s is at %s, and the code has changed since. To sign this '
+               'code, name a new version: write it to %s/VERSION, or run purlin:sign '
+               '--project %s --version <version>.')
 # A tag for this version that purlin:sign did not write: the tag, the version,
 # the tag, and HAND_TAG_PUSHED where the checkout has a remote.
 NO_SIGNOFF_HAND_TAG = ('No sign-off: %s names a commit that holds no evidence package '
@@ -594,11 +603,13 @@ def unwritten_tag_at(project_root, version):
     return at
 
 
-def refusal(project_root, name=None, children=True):
+def refusal(project_root, name=None, children=True, below=None):
     """What stands in the way of a sign-off: `(lines, exit, info)`.
 
     With `children` false a direct child project not signed at its code
-    refuses nothing: the walk offers to sign it first.
+    refuses nothing: the walk offers to sign it first. `below`, `(path,
+    name)`, is a project below the one the session is in: its refusals for
+    the version name it (`CHILD_NO_VERSION`, `CHILD_MOVED`).
 
     `lines` is empty when nothing does, and `info` then holds what the walk
     reads: `version`, `tag`, `first` (no tag is written yet), `package`,
@@ -627,7 +638,8 @@ def refusal(project_root, name=None, children=True):
     version = (str(name or '').strip()
                or package_module.project_version(project_root))
     if not version:
-        return [NO_VERSION], EXIT_NOTHING, None
+        return ([CHILD_NO_VERSION % (below[0], below[0], below[1]) if below
+                 else NO_VERSION], EXIT_NOTHING, None)
     head = _git_out(project_root, 'rev-parse', 'HEAD')
     tag = package_module.tag_name(version, project_root)
     first = not tag_exists(project_root, tag)
@@ -648,7 +660,9 @@ def refusal(project_root, name=None, children=True):
                 'HEAD').returncode != 0:
             return [NO_SIGNOFF_ELSEWHERE % (tag, at[:7])], EXIT_NOTHING, None
         if not package_module.only_records_between(project_root, at, 'HEAD'):
-            return [NO_SIGNOFF_MOVED % (tag, at[:7])], EXIT_NOTHING, None
+            return ([CHILD_MOVED % (tag, at[:7], below[0], below[1]) if below
+                     else NO_SIGNOFF_MOVED % (tag, at[:7])], EXIT_NOTHING,
+                    None)
     package = None
     if tag_at or not first:
         package, why = committed_package(project_root, version)
@@ -1158,6 +1172,12 @@ def first_words(path, label):
     return path if not label or label == path else '%s (%s)' % (label, path)
 
 
+def _child_out(out, label):
+    """Where a project below prints in the walk of the project above: each
+    command it names carries ` --project <label>`."""
+    return projects_module.ProjectOutput(out, label)
+
+
 def _first(project_root):
     """`[(folder, path, name)]` for each project below that must sign before
     this one, deepest first."""
@@ -1166,7 +1186,7 @@ def _first(project_root):
             for child in package_module.must_sign_first(project_root)]
 
 
-def show(project_root, name=None, out=None):
+def show(project_root, name=None, out=None, below=None):
     """`sign.py --show`: the refusal, or what the walk shows, then the next step.
     Asks nothing, writes nothing and needs no key.
 
@@ -1178,21 +1198,23 @@ def show(project_root, name=None, out=None):
     worst, walks = EXIT_OK, False
     for folder, path, label in first:
         print(SIGN_FIRST % first_words(path, label), file=out)
-        code, shown = _show_one(folder, None, out, children=False)
+        code, shown = _show_one(folder, None, _child_out(out, label),
+                                children=False, below=(path, label))
         if not shown:
             print('', file=out)
         worst, walks = max(worst, code), walks or shown
-    code, shown = _show_one(project_root, name, out, children=not first)
+    code, shown = _show_one(project_root, name, out, children=not first,
+                            below=below)
     worst, walks = max(worst, code), walks or shown
     if worst == EXIT_OK and walks:
         print(SHOW_NEXT, file=out)
     return worst
 
 
-def _show_one(project_root, name, out, children=True):
+def _show_one(project_root, name, out, children=True, below=None):
     """One project's part of `--show`, with no closing line. `(exit, walk)`,
     `walk` true where it showed a walk to answer."""
-    lines, code, info = refusal(project_root, name, children)
+    lines, code, info = refusal(project_root, name, children, below)
     if lines:
         _say(lines, out)
         return code, False
@@ -1227,7 +1249,7 @@ def _findings_words(shown):
     return ', '.join(words)
 
 
-def walk(project_root, name=None, ask=None, out=None):
+def walk(project_root, name=None, ask=None, out=None, below=None):
     """The sign-off walk. Returns the exit code.
 
     `ask(kind, key, prompt)` returns the line given, or None where input
@@ -1243,10 +1265,11 @@ def walk(project_root, name=None, ask=None, out=None):
         if str(given or '').strip().lower() not in ('y', 'yes'):
             print(package_module.CHILD_NOT_SIGNED % (path, label), file=out)
             return EXIT_NOTHING
-        code = walk(folder, None, ask, out)
+        code = walk(folder, None, ask, _child_out(out, label),
+                    below=(path, label))
         if package_module.signed_here(folder) is None:
             return code
-    lines, code, info = refusal(project_root, name)
+    lines, code, info = refusal(project_root, name, below=below)
     if lines:
         _say(lines, out)
         return code
@@ -1563,7 +1586,8 @@ def answers_ask(answers, out, email):
 
 def _child_answers(answers, label):
     """The answers a file gives for the project below named `label`, under
-    `projects`, its `sign` the file's own where it names none."""
+    `projects`, its `sign` the file's own where it names none. Its `version`,
+    where it gives one, is the version that project signs."""
     given = answers.get('projects')
     one = given.get(label) if isinstance(given, dict) else None
     one = dict(one) if isinstance(one, dict) else {}
@@ -1571,22 +1595,32 @@ def _child_answers(answers, label):
     return one
 
 
-def walk_with_answers(project_root, path, name=None, out=None):
+def walk_with_answers(project_root, path, name=None, out=None, below=None):
     """`sign.py --answers FILE`: the walk, answered from the file.
 
     Each project below that must sign first is walked before this one,
     deepest first, with the answers under `projects` by its name; its
-    `answer` must be `yes`. Every walk's answers are read before any is
-    signed."""
+    `answer` must be `yes`, and its `version`, where given, the version it
+    signs. Every walk's answers are read before any is signed."""
     out = sys.stdout if out is None else out
     first = _first(project_root)
     walks = []
+    given, _why = read_answers(path)
     answers = None
+
+    def version(label):
+        if label is None:
+            return name
+        held = _child_answers(given or {}, label).get('version')
+        return str(held).strip() or None if held is not None else None
+
     for folder, at, label in first + [(project_root, None, None)]:
-        lines, code, info = refusal(folder, name if label is None else None,
-                                    children=not first)
+        said = out if label is None else _child_out(out, label)
+        lines, code, info = refusal(
+            folder, version(label), children=not first,
+            below=below if label is None else (at, label))
         if lines:
-            _say(lines, out)
+            _say(lines, said)
             return code
         if not signing_configured(folder):
             _say(no_key_lines(), out)
@@ -1615,18 +1649,20 @@ def walk_with_answers(project_root, path, name=None, out=None):
         if label is not None:
             print('%s%s' % (SIGN_FIRST_ASK % first_words(at, label),
                             own.get('answer')), file=out)
+        said = out if label is None else _child_out(out, label)
         if index:
             # A sign-off before this one moved HEAD: read it again.
-            lines, code, info = refusal(folder,
-                                        name if label is None else None)
+            lines, code, info = refusal(
+                folder, version(label),
+                below=below if label is None else (at, label))
             if lines:
-                _say(lines, out)
+                _say(lines, said)
                 return code
         if info['tag_only']:
-            code = _tag_alone(folder, info, out)
+            code = _tag_alone(folder, info, said)
         else:
-            code = _walk(folder, info, answers_ask(own, out, info['email']),
-                         out, answers_path=path)
+            code = _walk(folder, info, answers_ask(own, said, info['email']),
+                         said, answers_path=path)
         if label is not None and package_module.signed_here(folder) is None:
             return code
         if label is not None:
@@ -1801,14 +1837,24 @@ def main(argv=None):
     if not os.path.isdir(project_root or '.'):
         print(NOT_A_DIRECTORY % project_root, file=sys.stderr)
         return EXIT_BAD_INVOCATION
+    below = None
     if args.project is not None:
         found = project_named(project_root, args.project)
         if found is None:
             print(projects_module.NO_SUCH_PROJECT % args.project,
                   file=sys.stderr)
             return EXIT_BAD_INVOCATION
+        if os.path.realpath(found) != os.path.realpath(project_root):
+            below = (package_module._top_path(found),
+                     projects_module.project_label(found))
         project_root = found
+    # A project below, run from the session above it, names each command as
+    # that session runs it, with ` --project <name>`.
+    with projects_module.commands_for(below and below[1]):
+        return _run(project_root, args, below)
 
+
+def _run(project_root, args, below):
     # A settings file that cannot be read stops the command before anything
     # else is read or written.
     problem = config_engine.config_problem(project_root)
@@ -1816,10 +1862,11 @@ def main(argv=None):
         print(problem)
         return EXIT_NOTHING
     if args.show:
-        return show(project_root, args.version)
+        return show(project_root, args.version, below=below)
     if args.answers is not None:
-        return walk_with_answers(project_root, args.answers, args.version)
-    return walk(project_root, args.version)
+        return walk_with_answers(project_root, args.answers, args.version,
+                                 below=below)
+    return walk(project_root, args.version, below=below)
 
 
 if __name__ == '__main__':

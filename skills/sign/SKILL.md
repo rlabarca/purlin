@@ -215,7 +215,7 @@ Write the answers to `.purlin/runtime/signoff-answers.json`, each stop keyed `<f
 
 `audit` is `list` or `go on`. A hand check takes `note` with the line seen, empty for no note, or
 `stop`. `sign` is what the person typed at the last question. `projects` holds the answers of each
-project signed first, by its name. Then run:
+project signed first, by its name, with its `version` where it states none. Then run:
 
 ```bash
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/review/sign.py" --answers .purlin/runtime/signoff-answers.json [--version <version>] --project-root .
