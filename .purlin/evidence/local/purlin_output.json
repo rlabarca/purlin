@@ -127,24 +127,18 @@
   "feature": "purlin_output",
   "platforms": {
     "macos": {
-      "at": "2026-12-08T06:52:59Z",
-      "commit": "ca0cb20ef135f7759239248732b086afb60b610c",
+      "at": "2026-12-08T16:52:29Z",
+      "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
-        "code": "4232380b3ed97320cf495abdff1cda6456b6a6dcec6249c65c51b63460e58b16",
+        "code": "bf12b9a76e7af9e4a3fb3e383929d1e14097d557bf57ef297cdf7bdb6319a6e6",
         "spec": "2934a3d3e68065ccbd81ea42c28e98b46fd69a2edab56d60017075066c6c481d",
         "tests": "0b74c16e12230dfe0c7abd6cde6d58e3a671494448f98a6d210200be85757b3b"
       },
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
         {
-          "carried": {
-            "at": "2026-12-08T06:52:59Z",
-            "commit": "0963ae644871043cf2be5b2fee639d00395da192",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-1",
           "manual": false,
@@ -152,14 +146,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_output.TestNoPictograph",
-                "duration": 2.875,
+                "duration": 3.108,
                 "name": "test_no_tracked_file_under_scripts_or_templates_holds_a_pictograph",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
+              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
             }
           },
           "result": "pass",
@@ -167,12 +161,6 @@
           "test": "dev/test_purlin_output.py::TestNoPictograph::test_no_tracked_file_under_scripts_or_templates_holds_a_pictograph"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:52:59Z",
-            "commit": "0963ae644871043cf2be5b2fee639d00395da192",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-2",
           "manual": false,
@@ -180,14 +168,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_output.TestPython39",
-                "duration": 0.335,
+                "duration": 0.505,
                 "name": "test_every_python_file_under_scripts_parses_as_39",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
+              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
             }
           },
           "result": "pass",
@@ -195,12 +183,6 @@
           "test": "dev/test_purlin_output.py::TestPython39::test_every_python_file_under_scripts_parses_as_39"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:52:59Z",
-            "commit": "0963ae644871043cf2be5b2fee639d00395da192",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-4",
           "manual": false,
@@ -208,14 +190,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_output.TestPython39",
-                "duration": 1.166,
+                "duration": 1.811,
                 "name": "test_a_test_run_runs_on_39",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
+              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
             }
           },
           "result": "pass",
@@ -223,12 +205,6 @@
           "test": "dev/test_purlin_output.py::TestPython39::test_a_test_run_runs_on_39"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:52:59Z",
-            "commit": "0963ae644871043cf2be5b2fee639d00395da192",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-5",
           "manual": false,
@@ -236,14 +212,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_output.TestPython39",
-                "duration": 0.808,
+                "duration": 1.03,
                 "name": "test_the_status_runs_on_39",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
+              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
             }
           },
           "result": "pass",
@@ -251,12 +227,6 @@
           "test": "dev/test_purlin_output.py::TestPython39::test_the_status_runs_on_39"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:52:59Z",
-            "commit": "0963ae644871043cf2be5b2fee639d00395da192",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-7",
           "manual": false,
@@ -264,14 +234,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_output.TestNoPictograph",
-                "duration": 0.182,
+                "duration": 0.193,
                 "name": "test_no_skill_and_not_the_agent_definition_holds_a_pictograph",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "2449386517ff57eccbc56428277cab360fbaf7f145376a2c26122ed8ab4f9f2c"
+              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
             }
           },
           "result": "pass",
