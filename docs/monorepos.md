@@ -36,14 +36,24 @@ Run `purlin:init` at the root, then in each component:
 purlin:init
 ```
 
-In `components/a` it ends on:
+It sets the child up as it sets up any project, and the root's status lists the child from its
+next run:
 
 ```text
-Nested project under the root. Its status lists this project from its next run.
+wrote .purlin/
+wrote specs/
+wrote .purlin/config.json
+wrote .gitignore
+wrote .purlin/evidence/
+wrote .purlin/evidence/README.md
+copied scripts/report/dist/purlin-report.html to purlin-report.html
 ```
 
-It writes `"name": "a"` into `components/a/.purlin/config.json`. The name is used in the
-child's tags, its commit subjects and its row at the root. You may change it.
+Then add a `name` to the child's `.purlin/config.json`, such as `"name": "a"` in
+`components/a`. The name is used in the child's tags, its commit subjects and its row at the
+root. Without one, Purlin reads the name the child's own manifest gives (`package.json`,
+`pyproject.toml`, `Cargo.toml` or a `*.csproj`), then its path from the git top folder.
+`purlin:init --split` writes the name for you.
 
 ### A repository that is already one project
 
@@ -78,7 +88,7 @@ Tests outside components/vision that cite these specs:
   move these into components/vision, or keep them as root integration tests
   --move-tests <glob> moves the ones it matches into components/vision/tests/.
 Tests setting for vision:
-  pytest: files **/test_*.py, cwd "."
+  pytest: files tests/test_*.py, cwd "."
 Evidence stays where it is and is not carried.
 Dry run: nothing was changed. Run purlin:init --split components/vision --include frames --apply to split.
 ```
@@ -91,8 +101,23 @@ Dry run: nothing was changed. Run purlin:init --split components/vision --includ
   and its paths outside the folder become shared paths;
 - anchors stay at the root, where they cover the child too.
 
-With `--apply` it makes one commit, `chore(init): split components/vision into project vision`.
-The evidence is not carried across. It ends on `Run purlin:test --all --project vision.`
+Without `--include frames`, the same dry run leaves `frames` where it is:
+
+```text
+Specs across the edge of components/vision, not moved: 1
+  specs/vision/frames.md: libs/common/** outside. Pass --include frames to move it, those as shared paths.
+```
+
+`--name <name>` gives the child another name than its folder's. With `--apply` it makes one
+commit and ends on:
+
+```text
+Committed cda4f7b, chore(init): split components/vision into project vision.
+
+Run purlin:test --all --project vision.
+```
+
+The evidence is not carried across.
 `references/projects.md`, "Splitting a project", has every case and refusal.
 
 ### Tests that run from the top folder
@@ -143,31 +168,56 @@ reaches into another project's folder is dropped, with a warning naming the owne
 | You type | It acts on |
 |---|---|
 | `purlin:status --project components/a` | the project at that path, or of that name |
-| `purlin:status vision:detect` | the spec `detect` of the project `vision` |
-| `purlin:build detect` at the root | `detect` wherever it is, when exactly one project has it |
+| `purlin:status b:beta` | the spec `beta` of the project `b` |
+| `purlin:build alpha` at the root | `alpha` wherever it is, when exactly one project has it |
 
 A spec name the root does not have is looked up in its descendants. Found once, the command runs
 there and says so:
 
 ```text
-detect is in the project components/vision.
+alpha is in the project components/a.
+specs/core/alpha.md: 2 rules
+  RULE-1  passed  not audited
+    PROOF-1  passed  tests/test_alpha.py::test_one
+...
 ```
 
 Found in two projects, it is refused and asks you to name one:
 
 ```text
-detect: spec name in several projects. components/vision and components/audio each have one. Name it as vision:detect.
+alpha: spec name in several projects. components/a and components/b each have one. Name it as a:alpha or b:alpha.
+```
+
+A name or path no project below has is refused too:
+
+```text
+zed: no project below this one has that name or path. Run purlin:status to see the projects.
 ```
 
 **The boundary stops a change.** `purlin:build` edits only inside its project. A change that
 needs code in another project is named with its owner, and the work stops there:
 
 ```text
-components/audio/src/mix.py: in the project at components/audio. Its code and rules are that project's. Run purlin:build --project components/audio.
+components/b/src/beta.py: in the project at components/b. Its code and rules are that project's. Run purlin:build --project components/b.
+```
+
+The agent finds the owner of a path with `scripts/mcp/purlin/projects.py --owner <path>`, which
+prints the owner's path and name, and `--tree`, which prints this project and every project
+below it:
+
+```text
+mono	.
+  a	components/a
+  b	components/b
+    sub	components/b/sub
 ```
 
 **What the agent reads.** In a child, the agent reads the `## Rules` section of each anchor the
-child inherits before it builds. `purlin:status --rules <spec>` prints those lines alone.
+child inherits before it builds. `purlin:status --rules <spec>` prints those lines alone:
+
+```text
+- RULE-1: No source file holds the word password
+```
 
 ## Rules across the repo
 
@@ -183,31 +233,72 @@ flowchart LR
 ```
 
 - **It is proven per part.** The anchor's evidence holds one part per direct child, plus one for
-  the root's own files. A commit in `components/a` puts only that part out of date. The cell
-  reads `out of date in a`.
+  the root's own files. A commit in `components/a` puts only that part out of date, and
+  `purlin:status --spec security` at the root names it:
+
+```text
+specs/_anchors/security.md: 1 rule
+  RULE-1  out of date  waiting
+    out of date: out of date in a
+    PROOF-1  not run  tests/test_security.py::test_no_source_holds_a_password
+```
+
 - **A test can scan the parts that changed alone.** A run that proves some parts sets
   `PURLIN_PARTS` to their folders. A test that reads it scans those folders. A test that ignores
   it scans everything, which is correct and slower.
 - **A child shows the anchors it inherits, read-only.** Those with work left are rows under
-  `Anchors from the root`, with the root's cells. The rest fold into one line:
+  `Anchors from the root`, with the root's cells:
 
 ```text
-Anchors from the root: 4, all pass
+Spec      Rules  Proofs  Tests
+───────────────────────────────────────────────
+Specs
+alpha     2      2       0 of 2
+Anchors from the root
+security  1      1       0 of 1 · 1 out of date
+───────────────────────────────────────────────
+```
+
+  The rest fold into one line below the table:
+
+```text
+Anchors from the root: 1, all pass
 ```
 
 - **They never block the child.** An inherited anchor counts in neither the child's `Tests:` nor
   its sign-off.
 - **`purlin:test --all` in a child brings its part current.** It runs the root's suites from the
   root's `cwd`, for the child's folder alone, and writes the root's evidence for that anchor in
-  the child's evidence commit.
-- **A child's test cites no root anchor.** The anchor's tests live at the root.
-- **A change to a root anchor shows in each child's drift.** After a pull, `purlin:drift` in a
-  child reads its own specs and names each inherited anchor the pull changed, the first line
-  below. At the root it names each child whose rules changed, the second:
+  the child's evidence commit. It prints one line for it:
 
 ```text
+Ran the tests of security, an anchor of the root, over components/a: passed.
+```
+
+- **A child's test cites no root anchor.** The anchor's tests live at the root. A marker in a
+  child naming one is a test comment to correct:
+
+```text
+security PROOF-1: test comment to correct. security is an anchor of the project at the root; its tests belong there. Run purlin:build.
+```
+
+- **A change to a root anchor shows in each child's drift.** After a pull that adds a rule to
+  `security` and changes one of `beta`'s, `purlin:drift` in `components/b` reads its own specs
+  and names each inherited anchor the pull changed:
+
+```text
+The last commit (d03fdba..c76e2ea, 1 commit).
+1 rule changed: beta RULE-2.
 security: inherited anchor changed. 1 rule changed in the root. Read its rules again, then run purlin:test --all.
-vision: 2 rules changed. Run purlin:drift --project vision.
+```
+
+  At the root it reads the root's own rules and names each child whose rules changed:
+
+```text
+The last commit (e83387d..c76e2ea, 1 commit).
+1 rule added: security RULE-2.
+1 proof added: security PROOF-2.
+b: 1 rule changed. Run purlin:drift --project b.
 ```
 
 ## Reading the root
@@ -215,44 +306,76 @@ vision: 2 rules changed. Run purlin:drift --project vision.
 At a root with children, the status adds one line after the two facts, and a table:
 
 ```text
-Purlin status: robot, plugin 0.10.4
-Tests: met
-Sign-off: signed 1.2.0, 3 commits since
-Projects: 3 · 2 met · 1 signed
+Purlin status: mono, plugin 0.10.3
+Tests: not met
+Sign-off: signed 1.2.0, 1 commit since
+Projects: 2 · 1 met · 1 signed
 Dashboard: purlin-report.html (purlin:status --open opens it)
 
-Project                   Tests    Sign-off                       Rules                        Next
-─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-audio   components/audio  not met  not signed                     7 of 9                       2 rules to fix: purlin:build --project audio
-vision  components/vision met      signed 1.4.0, 2 commits since  31 of 31 · 1 project, 0 not met
-motor   components/motor  met      signed 0.3.0 at 9a8b7c6        12 of 12
-─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Project          Tests    Sign-off                      Rules                          Next
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+a  components/a  not met  signed 1.4.0, 1 commit since  0 of 2                         2 rules to test: purlin:test --project a
+b  components/b  met      signed 0.3.0 at 5a3df60       2 of 2 · 1 project, 0 not met
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+Spec         Rules  Proofs  Tests
+──────────────────────────────────────────────────
+Anchors
+security     1      1       0 of 1 · 1 out of date
+Specs
+integration  2      2       2 of 2
+──────────────────────────────────────────────────
+...
 ```
+
+Here one commit changed `components/a/src/alpha.py` after every project was signed. It puts
+`a`'s rules and sign-off out of date, the root's sign-off too, since the root's folder holds
+`a`'s, and the `components/a` part of the root anchor `security`.
 
 | Part | What it tells you |
 |---|---|
 | `Tests:`, `Sign-off:` | the root's own facts, about its own rules |
-| `Projects: 3 · 2 met · 1 signed` | its direct children: how many, how many met, how many signed at their code |
+| `Projects: 2 · 1 met · 1 signed` | its direct children: how many, how many met, how many signed at their code |
 | `Rules` | how many of the child's rules pass, of its total |
 | `Next` | the child's first line of `Left to do`, its command carrying `--project` |
 | `· 1 project, 0 not met` | a child with children of its own: how many it has, and how many of those are not met |
 
-- **Work comes first.** Rows with work left are listed first.
+- **Work comes first.** Rows not both met and signed at their code are listed first, then the
+  rest, each group by name.
 - **A long table folds.** With more than 5 children, those met and signed at their code fold
   into one line: `27 more projects: met and signed. purlin:status --projects lists them.`
 - **A child behind the plugin** shows `→ purlin:init --update --project <name>` in its row.
 - **A root with no specs of its own** still gets the status and the dashboard, the table alone.
 - **A repository with no children** reads exactly as a single project does.
 
-In a child, the status adds `Part of: <parent>` below the two facts, such as
-`Part of: components/b` in `components/b/sub`, or `Part of: the root` in `components/a`.
+In a child, the status adds `Part of: <parent>` below the two facts. In `components/b`, which
+has a child of its own, it reads:
+
+```text
+Purlin status: b, plugin 0.10.3
+Tests: met
+Sign-off: not signed
+Projects: 1 · 1 met · 0 signed
+Part of: the root
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Project                Tests  Sign-off    Rules   Next
+──────────────────────────────────────────────────────
+sub  components/b/sub  met    not signed  2 of 2
+──────────────────────────────────────────────────────
+...
+```
+
+In `components/b/sub` the line reads `Part of: components/b`.
 
 **The dashboard.** The root's page has a `Projects` section between the notices and the
 anchors, one row per child: its path, its `Tests` and `Sign-off`, its rules passing and its next
 step. A row opens the child's own page, which the root's refresh writes first. A child with no
-page yet reads `no dashboard yet: run purlin:status --project <path>`. A child's page names
+page yet reads `no dashboard yet: run purlin:status --project <name>`. A child's page names
 `Part of <parent>` in its top bar, linking back. [dashboard.md](dashboard.md) describes the rest
 of the page.
+
+![The root board of a repository holding three projects: the Projects section lists billing, search and auth, each with its path, its Tests and Sign-off badges, its rules passing and its next step, above the Anchors and Specs sections](images/dashboard-projects.png)
 
 ## Running everything
 
@@ -268,13 +391,24 @@ The output is one line per project, the full output of any project with work lef
 project's own output last:
 
 ```text
-sub: met, 2 features run, 5 carried
-a: not met, 3 features run, 8 carried
-b: met, 0 features run, 14 carried
+sub: met, 0 features run, 1 carried
+a: not met, 1 feature run, 0 carried
+b: not met, 1 feature run, 0 carried
 
-grip RULE-2: rule to fix. tests/test_grip.py::test_close fails. Run purlin:build grip --project a.
+Running pytest: python3 -m pytest -q -p no:cacheprovider tests/test_alpha.py --junitxml=.purlin/runtime/reports/pytest.xml
+...
+alpha RULE-2: rule to fix. tests/test_alpha.py::test_two fails. Run purlin:build alpha.
+...
+Purlin status: a, plugin 0.10.3
+Tests: not met
+...
+Purlin status: mono, plugin 0.10.3
+Tests: not met
 ...
 ```
+
+A project's own output names its commands as they run in that project, `purlin:build alpha`;
+the root's `Next` column carries `--project a`.
 
 Each project's full output is in its own `.purlin/runtime/run.log`, and the run exits with
 the highest exit code of the projects'.
@@ -291,31 +425,45 @@ has the worked example for one project.
 
 ## Signing
 
-**Each project signs at its own pace.** `components/vision` signs 1.4 while `components/audio`
+**Each project signs at its own pace.** `components/a` signs 1.4.0 while `components/b`
 is mid-change. A child's tag names it, so two projects never collide on one version:
 
 | Project | Tag | Commit subject |
 |---|---|---|
 | the root | `signed/1.2.0` | `sign(1.2.0): quinn.qa@labconnect.example` |
-| `vision` | `signed/vision/1.4.0` | `vision: sign(1.4.0): quinn.qa@labconnect.example` |
+| `a` | `signed/a/1.4.0` | `a: sign(1.4.0): quinn.qa@labconnect.example` |
+| `sub` | `signed/sub/0.1.0` | `sub: sign(0.1.0): quinn.qa@labconnect.example` |
 
 Every commit Purlin writes in a child opens on its name, such as
-`vision: purlin: evidence at a1b2c3d`.
+`a: purlin: evidence at 7f4432c`. The root reads only the `signed/<version>` tags as its own.
 
 **The root's sign-off is strict.** Its package records each direct child's signed state, and it
 is refused while a child is not signed at its code:
 
 ```text
-No sign-off: the project at components/audio is not signed at this code. Run purlin:sign --project audio.
+Sign components/a first? yes / no
+No sign-off: the project at components/a is not signed at this code. Run purlin:sign --project a.
 ```
 
-`purlin:sign` at the root offers to sign each such child first:
+`purlin:sign` at the root offers to sign each such child first, each one after the projects
+below it. On yes, the child gets its own walk, signed commit and tag, then the root's walk runs:
 
 ```text
-Sign components/audio first? yes / no
+Sign components/a first? yes / no yes
+...
+Signing 1.4.0 at bd28a95.
+  2 rules on macOS: 2 pass their tests, no hand check.
+...
+Tagged signed/a/1.4.0 at dde1ace.
+...
+Signing 1.2.0 at dde1ace.
+  3 rules on macOS: 3 pass their tests, no hand check.
+...
+Tagged signed/1.2.0 at f324a9d.
 ```
 
-On yes, the child gets its own walk, signed commit and tag, then the root's walk runs.
+`purlin:sign --show` prints each unsigned child's walk under its `Sign <path> first?` line, then
+the root's, and ends on `Answer each stop, then run purlin:sign --answers <file>.`
 
 ```mermaid
 flowchart LR
@@ -325,7 +473,16 @@ flowchart LR
     Q -->|"yes"| R(["<b>The root's walk</b><br>signed/1.2.0"])
 ```
 
-`purlin:sign --check .` at the root checks every package in the tree.
+`purlin:sign --check .` at the root checks every package in the tree:
+
+```text
+.purlin/evidence/package/1.2.0.json: The package matches its fingerprint.
+  Reports beside the package that match their sha256: 2 of 2.
+components/a/.purlin/evidence/package/1.4.0.json: The package matches its fingerprint.
+  Reports beside the package that match their sha256: 1 of 1.
+...
+```
+
 [sign-off.md](sign-off.md) is the walk itself.
 
 ## Moving, renaming, removing
@@ -361,6 +518,30 @@ status or a run finishes. The root reuses a child's summary while nothing behind
 A change to any of these rebuilds that child alone. A root anchor's part over a clean folder is
 fingerprinted by the same tree hash, so an unchanged child costs no hashing.
 
+## Purlin itself
+
+Purlin's own repository is a root with one child. The dashboard, `scripts/report/`, is a nested
+project named `dashboard`: its own `.purlin/config.json`, `VERSION`, specs under
+`scripts/report/specs/` and tests under `scripts/report/tests/`. The page it builds and ships is
+`scripts/report/dist/purlin-report.html`, so the child's own dashboard,
+`scripts/report/purlin-report.html`, never overwrites it. The root's anchor
+`security_no_dangerous_patterns` scans all of `scripts/`, the child included. The root's status,
+taken mid-change on a branch:
+
+```text
+Purlin status: purlin, plugin 0.10.3
+Tests: not met
+Sign-off: signed 0.10.3, 49 commits since
+Projects: 1 · 0 met · 0 signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Project                    Tests    Sign-off    Rules    Next
+──────────────────────────────────────────────────────────────────────────────────────────────────────────
+dashboard  scripts/report  not met  not signed  0 of 59  59 rules to test: purlin:test --project dashboard
+──────────────────────────────────────────────────────────────────────────────────────────────────────────
+...
+```
+
 ## Troubleshooting
 
 Each line Purlin prints about projects, and its fix. [projects.md](../references/projects.md#messages)
@@ -369,12 +550,13 @@ holds every one.
 | You see | Do this |
 |---|---|
 | `No Purlin project here. 2 projects below: components/a, components/b. Run purlin:init here to see them together.` | Run `purlin:init` at this folder to make it the root, or start the session in one of the projects. |
-| `a: project name used twice. components/a and tools/a both carry it. Change "name" in one .purlin/config.json.` | Give one child another `name`. |
-| `detect: scope reaches into another project. components/audio/src/mic.py is in the project at components/audio; its files are that project's. Run purlin:spec detect.` | Take the entry out, or write the rule in the project that owns the code. |
-| `security PROOF-2: test comment to correct. security is an anchor of the project at the root; its tests belong there. Run purlin:build.` | Move the test to the root, or take its marker off. |
-| `detect: spec name in several projects. components/vision and components/audio each have one. Name it as vision:detect or audio:detect.` | Type the command again with `<name>:<spec>`. |
-| `→ purlin:init --update --project audio` | Run it: the child was set up by another version of Purlin. |
-| `No sign-off: the project at components/audio is not signed at this code. Run purlin:sign --project audio.` | Sign the child, or answer yes where `purlin:sign` offers to. |
+| `a: project name used twice. components/a and components/b/sub both carry it. Change "name" in one .purlin/config.json.` | Give one child another `name`. |
+| `reach: scope reaches into another project. components/a/src/alpha.py is in the project at components/a; its files are that project's. Run purlin:spec reach.` | Take the entry out, or write the rule in the project that owns the code. |
+| `security PROOF-1: test comment to correct. security is an anchor of the project at the root; its tests belong there. Run purlin:build.` | Move the test to the root, or take its marker off. |
+| `alpha: spec name in several projects. components/a and components/b each have one. Name it as a:alpha or b:alpha.` | Type the command again with `<name>:<spec>`. |
+| `zed: no project below this one has that name or path. Run purlin:status to see the projects.` | Name the project by its `name` or its path. |
+| `→ purlin:init --update --project billing` | Run it: the child was set up by another version of Purlin. |
+| `No sign-off: the project at components/a is not signed at this code. Run purlin:sign --project a.` | Sign the child, or answer yes where `purlin:sign` offers to. |
 
 ## Read next
 
