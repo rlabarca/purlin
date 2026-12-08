@@ -7,7 +7,7 @@ from the plugin's own page, and nothing runs in the background, so an edit
 made with no Purlin command leaves it as it was. Each test drives the real
 command against a throwaway project and reads the page back.
 
-    python3 -m pytest dev/test_report_refresh.py -q
+    python3 -m pytest tests/test_report_refresh.py -q
 """
 
 import json
@@ -16,9 +16,11 @@ import re
 import subprocess
 import sys
 
-DEV = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(DEV)
+TESTS = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(TESTS)))
+DEV = os.path.join(ROOT, 'dev')
 sys.path.insert(0, DEV)
+sys.path.insert(0, TESTS)
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'mcp'))
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'review'))
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'export'))

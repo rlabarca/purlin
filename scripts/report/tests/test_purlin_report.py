@@ -6,7 +6,7 @@ gradient, no request to anything outside the file. The second opens
 it in a headless browser over `file://` with a fixture payload beside it, one
 fixture per process, and reads what a person would see.
 
-The samples under `dev/fixtures/report/` are payloads at schema 21, written on
+The samples under `tests/fixtures/` are payloads at schema 21, written on
 the branch `main` at the commit `a1b2c3d` and stamped `2026-10-01T10:42:13Z`:
 solo, which no audit has read and no one has signed, with one rule failing
 its tests; team, with an audit, one spec to repair, which writes a proof
@@ -21,7 +21,7 @@ project that tests a prompt: six rules of AI proofs, two of them reading
 run, one with a model that gave no answer, and the warning that names that
 model.
 
-    python3 -m pytest dev/test_purlin_report.py -q
+    python3 -m pytest tests/test_purlin_report.py -q
 """
 
 import datetime
@@ -34,11 +34,12 @@ import sys
 
 import pytest
 
-DEV = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(DEV)
+TESTS = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(TESTS)))
+DEV = os.path.join(ROOT, 'dev')
 PAGE = os.path.join(ROOT, 'scripts', 'report', 'dist', 'purlin-report.html')
 BUILD = os.path.join(DEV, 'build_report.py')
-FIXTURES = os.path.join(DEV, 'fixtures', 'report')
+FIXTURES = os.path.join(TESTS, 'fixtures')
 PROCESSES = ('solo', 'team', 'regulated')
 # Every sample the page's readability is measured over: the three, and the
 # one whose rules have AI proofs.
