@@ -36,7 +36,7 @@ import pytest
 
 DEV = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(DEV)
-PAGE = os.path.join(ROOT, 'scripts', 'report', 'purlin-report.html')
+PAGE = os.path.join(ROOT, 'scripts', 'report', 'dist', 'purlin-report.html')
 BUILD = os.path.join(DEV, 'build_report.py')
 FIXTURES = os.path.join(DEV, 'fixtures', 'report')
 PROCESSES = ('solo', 'team', 'regulated')
@@ -322,13 +322,14 @@ def panel_lines(page, head):
 # purlin: purlin_report PROOF-122
 def test_the_page_at_the_project_root_is_the_built_page(page_text):
     assert os.path.isfile(os.path.join(ROOT, 'purlin-report.html'))
-    built = read(os.path.join(ROOT, *'scripts/report/purlin-report.html'.split('/')))
+    built = read(os.path.join(ROOT, *'scripts/report/dist/purlin-report.html'.split('/')))
     assert read(os.path.join(ROOT, 'purlin-report.html')) == built == page_text
     # Character for character, the ends of the lines included: the two
     # files hold the same bytes.
     with open(os.path.join(ROOT, 'purlin-report.html'), 'rb') as handle:
         at_root = handle.read()
-    with open(os.path.join(ROOT, 'scripts', 'report', 'purlin-report.html'),
+    with open(os.path.join(ROOT, 'scripts', 'report', 'dist',
+                           'purlin-report.html'),
               'rb') as handle:
         assert at_root == handle.read()
 

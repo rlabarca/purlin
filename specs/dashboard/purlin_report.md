@@ -9,7 +9,7 @@
 >   writes it in the background. It is assembled from the parts under `scripts/report/src/`
 >   by `dev/build_report.py`, which inlines the design tokens so every colour on
 >   the page resolves to one block and both themes ship in the same file.
-> Scope: scripts/report/src/page.html, scripts/report/src/styles.css, scripts/report/src/theme.js, scripts/report/src/board.js, scripts/report/src/rule.js, scripts/report/src/app.js, scripts/report/purlin-report.html, scripts/mcp/purlin/report_data.py, dev/build_report.py
+> Scope: scripts/report/src/page.html, scripts/report/src/styles.css, scripts/report/src/theme.js, scripts/report/src/board.js, scripts/report/src/rule.js, scripts/report/src/app.js, scripts/report/dist/purlin-report.html, scripts/mcp/purlin/report_data.py, dev/build_report.py
 > Stack: html/css/javascript, no framework and no build-time dependency, design tokens inlined by a python assembler
 > Highest-Rule: 105
 > Highest-Proof: 330
@@ -74,7 +74,7 @@
 - RULE-105: With none of `projects`, `parent` and `inherited` in the data, every screen the page draws is the one Purlin 0.10.3's page draws for the same data, element for element
 ## Proof
 
-- PROOF-122 (RULE-2): After a build, the page at the project root reads the same text, character for character, as the page written under `scripts/report/`
+- PROOF-122 (RULE-2): After a build, the page at the project root reads the same text, character for character, as the page written under `scripts/report/dist/`
 - PROOF-3 (RULE-3): After a build, the page's token block declares `--canvas`, and the page outside that block holds 0 colours written as hex values
 - PROOF-4 (RULE-3): After a build, the page outside its token block holds no `box-shadow`, and the whole page holds no `gradient`
 - PROOF-6 (RULE-3): After a build, the page holds the glyphs `▶`, `▼`, `◐` and `◑`, no arrow, shape, symbol or emoji character other than `▶`, `▼`, `▲`, `→`, `◐` and `◑`, 0 `<svg` elements, and the word `icon` at no casing

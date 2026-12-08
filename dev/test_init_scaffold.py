@@ -468,7 +468,8 @@ class TestTheCommit:
         named = [index for index, line in enumerate(lines)
                  if line.split(' ', 1)[0] in ('wrote', 'kept', 'copied')]
         assert named[-1] == at - 1, lines
-        assert lines[at - 1] == ('copied scripts/report/purlin-report.html to '
+        assert lines[at - 1] == ('copied scripts/report/dist/'
+                                 'purlin-report.html to '
                                  'purlin-report.html'), lines
         assert not [line for line in lines if line.startswith('Committed')]
         assert head(project.root) == before

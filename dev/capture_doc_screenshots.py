@@ -33,7 +33,8 @@ sys.path.insert(0, DEV)
 from browser_launch import launch_browser  # noqa: E402
 
 IMAGES_DIR = os.path.join(PROJECT_ROOT, 'docs', 'images')
-PAGE = os.path.join(PROJECT_ROOT, 'scripts', 'report', 'purlin-report.html')
+PAGE = os.path.join(PROJECT_ROOT, 'scripts', 'report', 'dist',
+                    'purlin-report.html')
 FIXTURES = os.path.join(DEV, 'fixtures', 'report')
 VIEWPORT = {'width': 1440, 'height': 1000}
 SCALE = 2

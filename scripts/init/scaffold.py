@@ -430,7 +430,7 @@ def main(argv=None):
     write_config(plan, _existing_config(root))
     write_gitignore(plan)
     write_evidence(plan)
-    plan.copy(os.path.join(PLUGIN_ROOT, 'scripts', 'report',
+    plan.copy(os.path.join(PLUGIN_ROOT, 'scripts', 'report', 'dist',
                            'purlin-report.html'), 'purlin-report.html')
     for line in plan.lines:
         print(line)

@@ -442,7 +442,7 @@ def set_up(plan, config):
     plan.write(CONFIG, json.dumps(config, indent=2) + '\n', own=True)
     scaffold.write_gitignore(plan)
     scaffold.write_evidence(plan)
-    plan.copy(os.path.join(PLUGIN_ROOT, 'scripts', 'report',
+    plan.copy(os.path.join(PLUGIN_ROOT, 'scripts', 'report', 'dist',
                            'purlin-report.html'), 'purlin-report.html')
 
 

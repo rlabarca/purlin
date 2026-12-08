@@ -55,7 +55,8 @@ from purlin import (fingerprint as fingerprint_module, notices,
 
 CONFIG_PATH = os.path.join('.purlin', 'config.json')
 PAGE_NAME = 'purlin-report.html'
-SHIPPED_PAGE = os.path.join(os.path.dirname(_MCP_DIR), 'report', PAGE_NAME)
+SHIPPED_PAGE = os.path.join(os.path.dirname(_MCP_DIR), 'report', 'dist',
+                            PAGE_NAME)
 # Where Purlin 0.10.0 and earlier kept the data beside the page.
 OLD_DATA = os.path.join('.purlin', 'report-data.js')
 
