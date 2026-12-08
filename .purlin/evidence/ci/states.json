@@ -2,16 +2,16 @@
   "feature": "states",
   "platforms": {
     "windows": {
-      "at": "2026-11-18T14:06:13Z",
-      "commit": "16927de4d4a56bc2f6dc940c355a84796eadd773",
+      "at": "2026-12-08T07:39:49Z",
+      "commit": "af52ca23837b61c2ffac3a2c0a00dd870032eea7",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
-        "code": "5b2a84bd494c40ed58fd41f6225b38fd9892813a0383a1612b1abdc03e97b5d8",
-        "spec": "c429cdb577f49acbd20f3f58372ce23b65d17df5fb6a03befeabbc7acaf82842",
-        "tests": "c8b5b366ba9c87dfd312fb9064287cdb85711ae0f601b53471ad8f2871928306"
+        "code": "d52b111c6e323ee03817a035c191e4d019810884e6645fcc0afef0e032bbf89e",
+        "spec": "f2cbebef7547ce9378f04a7670fe7c0ff5a7f4dd69134589d656f27a5d03f2b6",
+        "tests": "537ca0d60e07c162adbfb02eaaa948a0cfc2e2036651c019b73fcbc59ebfd046"
       },
-      "machine": "runnervmm7ud1",
+      "machine": "runnervmadfh8",
       "proofs": [
         {
           "env": "windows",
@@ -21,14 +21,14 @@
             "cases": [
               {
                 "class": "dev.test_backing_tests.TestTheEvidenceNamesTheTests",
-                "duration": 1.505,
+                "duration": 2.022,
                 "name": "test_a_checkout_with_windows_line_endings_keeps_the_hash",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "d75e87c8d86015578aaede76e055580a78d1069720b17df9ff1c9f92fa3ef573"
+              "sha256": "7479f2de3459bd98f9ff49d40b603d8a4ca91b0a492c2e1e1225de30e7eed39f"
             }
           },
           "result": "pass",

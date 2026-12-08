@@ -2,8 +2,8 @@
   "feature": "upstream",
   "platforms": {
     "windows": {
-      "at": "2026-11-18T14:06:13Z",
-      "commit": "0963ae644871043cf2be5b2fee639d00395da192",
+      "at": "2026-12-08T07:39:49Z",
+      "commit": "af52ca23837b61c2ffac3a2c0a00dd870032eea7",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
@@ -11,15 +11,9 @@
         "spec": "11eaa1082f896615753f5ef894bb96e28befe75443c8098e39bb5ebc3953a2e1",
         "tests": "07cf79e9d157831f7b8512c4596104fb598688c7fe52a0908caef78538d5e256"
       },
-      "machine": "runnervmm7ud1",
+      "machine": "runnervmadfh8",
       "proofs": [
         {
-          "carried": {
-            "at": "2026-11-18T14:06:13Z",
-            "commit": "16927de4d4a56bc2f6dc940c355a84796eadd773",
-            "email": "41898282+github-actions[bot]@users.noreply.github.com",
-            "machine": "runnervmm7ud1"
-          },
           "env": "windows",
           "id": "PROOF-46",
           "manual": false,
@@ -27,14 +21,14 @@
             "cases": [
               {
                 "class": "dev.test_upstream",
-                "duration": 1.074,
+                "duration": 1.325,
                 "name": "test_an_added_anchor_keeps_the_author_text_under_source_and_pin",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "d75e87c8d86015578aaede76e055580a78d1069720b17df9ff1c9f92fa3ef573"
+              "sha256": "7479f2de3459bd98f9ff49d40b603d8a4ca91b0a492c2e1e1225de30e7eed39f"
             }
           },
           "result": "pass",
@@ -42,12 +36,6 @@
           "test": "dev/test_upstream.py::test_an_added_anchor_keeps_the_author_text_under_source_and_pin"
         },
         {
-          "carried": {
-            "at": "2026-11-18T14:06:13Z",
-            "commit": "16927de4d4a56bc2f6dc940c355a84796eadd773",
-            "email": "41898282+github-actions[bot]@users.noreply.github.com",
-            "machine": "runnervmm7ud1"
-          },
           "env": "windows",
           "id": "PROOF-48",
           "manual": false,
@@ -55,14 +43,14 @@
             "cases": [
               {
                 "class": "dev.test_upstream",
-                "duration": 1.482,
+                "duration": 1.699,
                 "name": "test_check_when_behind_reports_and_changes_no_file",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "d75e87c8d86015578aaede76e055580a78d1069720b17df9ff1c9f92fa3ef573"
+              "sha256": "7479f2de3459bd98f9ff49d40b603d8a4ca91b0a492c2e1e1225de30e7eed39f"
             }
           },
           "result": "pass",
@@ -70,12 +58,6 @@
           "test": "dev/test_upstream.py::test_check_when_behind_reports_and_changes_no_file"
         },
         {
-          "carried": {
-            "at": "2026-11-18T14:06:13Z",
-            "commit": "16927de4d4a56bc2f6dc940c355a84796eadd773",
-            "email": "41898282+github-actions[bot]@users.noreply.github.com",
-            "machine": "runnervmm7ud1"
-          },
           "env": "windows",
           "id": "PROOF-50",
           "manual": false,
@@ -83,14 +65,14 @@
             "cases": [
               {
                 "class": "dev.test_upstream",
-                "duration": 1.549,
+                "duration": 1.847,
                 "name": "test_sync_advances_the_pin_and_names_the_rule_delta",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "d75e87c8d86015578aaede76e055580a78d1069720b17df9ff1c9f92fa3ef573"
+              "sha256": "7479f2de3459bd98f9ff49d40b603d8a4ca91b0a492c2e1e1225de30e7eed39f"
             }
           },
           "result": "pass",

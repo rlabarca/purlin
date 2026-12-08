@@ -2,16 +2,16 @@
   "feature": "server",
   "platforms": {
     "windows": {
-      "at": "2026-11-18T14:06:13Z",
-      "commit": "16927de4d4a56bc2f6dc940c355a84796eadd773",
+      "at": "2026-12-08T07:39:48Z",
+      "commit": "af52ca23837b61c2ffac3a2c0a00dd870032eea7",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
-        "code": "5b3ef1b2c479e27443d193652c98084d75c18e833c7a9a16d27b93258dab28a6",
-        "spec": "431a23f2a56d56d24f93e8d25e3b987ec82b7d1b3bfe98e1cfcfa5256da38054",
-        "tests": "6d014de45301285a2b1e6a98b5f8a65e81c3280905f5277545a94f173c15c7f4"
+        "code": "f48621f0a48944720842ecd5d977cf818a92111cf089c4cf010c43f29a45fa39",
+        "spec": "00ed32ca5cdeebc49621eef55a5785f5d57bf0fdc0a51c05dece1f96bcb03180",
+        "tests": "8b7e10caa3869959b9d7f3265df7c91cb17bb39f576f2d0ed5f58ab6c5717f04"
       },
-      "machine": "runnervmm7ud1",
+      "machine": "runnervmadfh8",
       "proofs": [
         {
           "env": "windows",
@@ -21,14 +21,14 @@
             "cases": [
               {
                 "class": "dev.test_mcp_server.TestTransport",
-                "duration": 0.277,
+                "duration": 0.372,
                 "name": "test_on_windows_the_answer_is_one_line_and_the_startup_line_is_on_stderr",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "d75e87c8d86015578aaede76e055580a78d1069720b17df9ff1c9f92fa3ef573"
+              "sha256": "7479f2de3459bd98f9ff49d40b603d8a4ca91b0a492c2e1e1225de30e7eed39f"
             }
           },
           "result": "pass",
@@ -43,14 +43,14 @@
             "cases": [
               {
                 "class": "dev.test_mcp_server.TestWhichProjectRoot",
-                "duration": 0.574,
+                "duration": 1.272,
                 "name": "test_on_windows_a_workspace_named_from_the_home_folder_is_found",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "d75e87c8d86015578aaede76e055580a78d1069720b17df9ff1c9f92fa3ef573"
+              "sha256": "7479f2de3459bd98f9ff49d40b603d8a4ca91b0a492c2e1e1225de30e7eed39f"
             }
           },
           "result": "pass",

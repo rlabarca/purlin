@@ -2,16 +2,16 @@
   "feature": "scaffold",
   "platforms": {
     "windows": {
-      "at": "2026-11-18T14:06:13Z",
-      "commit": "16927de4d4a56bc2f6dc940c355a84796eadd773",
+      "at": "2026-12-08T07:39:48Z",
+      "commit": "af52ca23837b61c2ffac3a2c0a00dd870032eea7",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
-        "code": "6fb4b67ebb5e7165a81116236d50b60137621981c09703080c0b44d587841fd9",
-        "spec": "5cdc61715680d09e82957734676561fa9e13fa1434b217a4bc3ed3b9751bf900",
-        "tests": "5c29ba3c07152cf7cafb1521f4d1ba779eefcda6238ac21366d100aa2f383bc5"
+        "code": "28455c263c2bc00adff92f1a1b714db8a7faed11f3f48f1c990aa851e8c354fd",
+        "spec": "d185005b1d13fe49cefce200311df0733ef25bf9ab37ed8507d337da57ffa93d",
+        "tests": "f9ecedc0fd379827a029ead389484e55679d361e34d010fae169c40b33afc402"
       },
-      "machine": "runnervmm7ud1",
+      "machine": "runnervmadfh8",
       "proofs": [
         {
           "env": "windows",
@@ -21,14 +21,14 @@
             "cases": [
               {
                 "class": "dev.test_init_scaffold.TestTheIgnoreFile",
-                "duration": 1.154,
+                "duration": 2.179,
                 "name": "test_on_windows_a_crlf_gitignore_is_the_same_after_a_second_run",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "d75e87c8d86015578aaede76e055580a78d1069720b17df9ff1c9f92fa3ef573"
+              "sha256": "7479f2de3459bd98f9ff49d40b603d8a4ca91b0a492c2e1e1225de30e7eed39f"
             }
           },
           "result": "pass",
@@ -43,14 +43,14 @@
             "cases": [
               {
                 "class": "dev.test_init_scaffold.TestTheMarketplacePath",
-                "duration": 1.081,
+                "duration": 1.822,
                 "name": "test_on_windows_no_file_names_the_copy",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "d75e87c8d86015578aaede76e055580a78d1069720b17df9ff1c9f92fa3ef573"
+              "sha256": "7479f2de3459bd98f9ff49d40b603d8a4ca91b0a492c2e1e1225de30e7eed39f"
             }
           },
           "result": "pass",
@@ -65,14 +65,14 @@
             "cases": [
               {
                 "class": "dev.test_init_scaffold.TestTheEvidenceFolder",
-                "duration": 0.832,
+                "duration": 1.502,
                 "name": "test_on_windows_the_readme_is_the_bytes_purlin_ships",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "d75e87c8d86015578aaede76e055580a78d1069720b17df9ff1c9f92fa3ef573"
+              "sha256": "7479f2de3459bd98f9ff49d40b603d8a4ca91b0a492c2e1e1225de30e7eed39f"
             }
           },
           "result": "pass",

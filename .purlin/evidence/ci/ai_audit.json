@@ -2,8 +2,8 @@
   "feature": "ai_audit",
   "platforms": {
     "windows": {
-      "at": "2026-11-18T14:06:12Z",
-      "commit": "0963ae644871043cf2be5b2fee639d00395da192",
+      "at": "2026-12-08T07:39:48Z",
+      "commit": "af52ca23837b61c2ffac3a2c0a00dd870032eea7",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
@@ -11,15 +11,9 @@
         "spec": "cc5c72e881dfca83bffaf04a21c7b064ec88dfa9da3ab5cb883f3036a3e58b4e",
         "tests": "762740e46f6566e8fb2216ba0b7af947c59a5707a19256123db2da40e97f010b"
       },
-      "machine": "runnervmm7ud1",
+      "machine": "runnervmadfh8",
       "proofs": [
         {
-          "carried": {
-            "at": "2026-11-18T14:06:12Z",
-            "commit": "16927de4d4a56bc2f6dc940c355a84796eadd773",
-            "email": "41898282+github-actions[bot]@users.noreply.github.com",
-            "machine": "runnervmm7ud1"
-          },
           "env": "windows",
           "id": "PROOF-82",
           "manual": false,
@@ -27,14 +21,14 @@
             "cases": [
               {
                 "class": "dev.test_ai_audit.TestTheCall",
-                "duration": 1.056,
+                "duration": 1.594,
                 "name": "test_the_prompt_goes_on_stdin_and_the_answer_is_read_to_the_end",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "d75e87c8d86015578aaede76e055580a78d1069720b17df9ff1c9f92fa3ef573"
+              "sha256": "7479f2de3459bd98f9ff49d40b603d8a4ca91b0a492c2e1e1225de30e7eed39f"
             }
           },
           "result": "pass",
