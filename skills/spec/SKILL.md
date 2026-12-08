@@ -13,6 +13,8 @@ skill.
 **Paths.** Every `references/` and `scripts/` path below is inside the plugin and is reached
 through `${CLAUDE_PLUGIN_ROOT}`. A project carries none of them.
 
+Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.
+
 A line marked **Stop and ask** is a question for the person: print it, end your turn, and act
 only on their answer. Never answer it yourself.
 
@@ -22,7 +24,7 @@ read `references/spec_quality_guide.md`. Neither is restated here.
 ## Procedure
 
 1. Get the status from the tool `mcp__plugin_purlin_purlin__sync_status`, passing `project_root`:
-   the top folder of the git checkout you are working in. Where the session lists it as a
+   the project folder, the nearest folder at or above the files you work on that holds `.purlin/config.json`. Where the session lists it as a
    deferred tool, load it with ToolSearch first. Where the session does not have it, run the
    script, which prints the same status:
 

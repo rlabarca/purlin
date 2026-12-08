@@ -122,3 +122,6 @@ Review:
   `sync_status` first.
 - A project that requires trailers of its own adds them on top of these prefixes; nothing here
   replaces them.
+- In a child project every subject opens with the child's name, `<name>: `, before the prefix
+  above: `dashboard: purlin: evidence at a1b2c3d`. A root's subjects carry none
+  (`references/projects.md`, "Commits and tags in a child").

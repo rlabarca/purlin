@@ -200,6 +200,14 @@ Anchors from the root: 4, all pass
   root's `cwd`, for the child's folder alone, and writes the root's evidence for that anchor in
   the child's evidence commit.
 - **A child's test cites no root anchor.** The anchor's tests live at the root.
+- **A change to a root anchor shows in each child's drift.** After a pull, `purlin:drift` in a
+  child reads its own specs and names each inherited anchor the pull changed, the first line
+  below. At the root it names each child whose rules changed, the second:
+
+```text
+security: inherited anchor changed. 1 rule changed in the root. Read its rules again, then run purlin:test --all.
+vision: 2 rules changed. Run purlin:drift --project vision.
+```
 
 ## Reading the root
 

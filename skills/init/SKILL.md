@@ -7,8 +7,9 @@ description: Set a project up for Purlin, bring a project Purlin 0.9.5 set up to
 
 Set a project up for spec-driven development. **Paths.** Every `references/`, `templates/` and
 `scripts/` path below is inside the plugin and is reached through `${CLAUDE_PLUGIN_ROOT}`; a
-project carries none of them. Pass `project_root` on every Purlin tool call: the top folder of
-the git checkout you are working in.
+project carries none of them. Pass `project_root` on every Purlin tool call: the project folder, the nearest folder at or above the files you work on that holds `.purlin/config.json`.
+
+Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.
 
 A line marked **Stop and ask** is a question for the person: print it, end your turn, and act
 only on their answer. Never answer it yourself.
@@ -31,10 +32,10 @@ the script with its input empty, `< /dev/null`, so the question takes its defaul
 
 | Flag | What it does |
 |------|--------------|
-| `--project-root <dir>` | The top folder of the git checkout to set up |
+| `--project-root <dir>` | The project folder to set up |
 | `--yes` | Commits setup's files that are not committed yet, without asking |
 | `--update` | Brings a project Purlin 0.9.5 set up to the installed version, and restores a file setup writes to any other project that lacks one. See below |
-| `--split <folder>` | Makes the folder a project of its own, as a dry run until `--apply`. **Stop and ask** about the plan it prints; `references/projects.md` says how |
+| `--split <folder>` | Makes the folder a project of its own. **Stop and ask** before `--apply` |
 
 A second run writes no file: what is there is kept. With `--yes` it commits what the first run
 wrote.

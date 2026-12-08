@@ -47,8 +47,8 @@ SERVER_INFO = {"name": "purlin", "version": PURLIN_VERSION}
 _PROJECT_ROOT_PROPERTY = {
     "type": "string",
     "description": (
-        "The top folder of the git checkout you are working in, the one "
-        "holding .purlin/. Every call names it."
+        "The project folder: the nearest folder at or above the files you "
+        "work on that holds .purlin/config.json. Every call names it."
     ),
 }
 
@@ -113,8 +113,9 @@ TOOLS = [
 TOOL_NAMES = tuple(tool['name'] for tool in TOOLS)
 
 
-NEEDS_PROJECT_ROOT = ('%s needs project_root: pass the top folder of the git '
-                      'checkout you are working in.')
+NEEDS_PROJECT_ROOT = ('%s needs project_root: pass the project folder, the '
+                      'nearest folder at or above the files you work on that '
+                      'holds .purlin/config.json.')
 # The folder the server was started in, set once when it starts. No call is
 # answered for it; it decides only whether a call may name Purlin's own folder.
 STARTED_IN = None

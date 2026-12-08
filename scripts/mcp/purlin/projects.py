@@ -342,7 +342,8 @@ def _count(number, word):
 
 
 # A project's descendants that carry one name between them.
-NAME_TWICE = '%s %s it.'
+NAME_TWICE = '%s both carry it.'
+NAME_MANY = '%s each carry it.'
 NAME_TWICE_DO = 'Change "name" in one .purlin/config.json.'
 
 
@@ -361,9 +362,8 @@ def name_warnings(root):
         if len(paths) < 2:
             continue
         lines.append(notices.line(
-            'name_twice', name, NAME_TWICE % (
-                _joined(paths),
-                'both carry' if len(paths) == 2 else 'each carry'),
+            'name_twice', name,
+            (NAME_TWICE if len(paths) == 2 else NAME_MANY) % _joined(paths),
             NAME_TWICE_DO))
     return lines
 

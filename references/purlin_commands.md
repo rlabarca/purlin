@@ -55,7 +55,7 @@ home of the two names and the two scripts.
 | Tool | As a session lists it | The script |
 |------|-----------------------|------------|
 | `sync_status` | `mcp__plugin_purlin_purlin__sync_status` | `scripts/run/purlin_status.py [--project-root DIR] [--spec NAME]` |
-| `drift` | `mcp__plugin_purlin_purlin__drift` | `scripts/run/purlin_drift.py [--project-root DIR] [--since N-or-date] [--json]` |
+| `drift` | `mcp__plugin_purlin_purlin__drift` | `scripts/run/purlin_drift.py [--project-root DIR] [--project NAME-or-path] [--since N-or-date] [--json]` |
 | `purlin_config` | `mcp__plugin_purlin_purlin__purlin_config` | none |
 
 `purlin_config` reads `.purlin/config.json` and writes its `tests` or its `runs` setting.
@@ -63,15 +63,16 @@ home of the two names and the two scripts.
 Where the session lists a tool as a deferred tool, load it with ToolSearch first. Where the
 session does not have it, run the script.
 
-Every Purlin tool call names `project_root`, the top folder of the git checkout you are working
-in. A call that names none is refused:
-`sync_status needs project_root: pass the top folder of the git checkout you are working in.`
+Every Purlin tool call names `project_root`, the project folder: the nearest folder at or above
+the files you work on that holds `.purlin/config.json`. In a repository of several projects it
+need not be the git top folder (`references/projects.md`). A call that names none is refused:
+`sync_status needs project_root: pass the project folder, the nearest folder at or above the files you work on that holds .purlin/config.json.`
 A folder that is not set up, and Purlin's own folder, are refused by the tools and by both
 scripts, each in one line:
 
 ```
 No Purlin project root at /work/empty: .purlin/config.json is not there. Run purlin:init.
-/home/user/purlin is Purlin's own folder, not your project. Pass the top folder of the git checkout you are working in.
+/home/user/purlin is Purlin's own folder, not your project. Pass the project folder, the nearest folder at or above the files you work on that holds .purlin/config.json.
 ```
 
 `purlin_status.py` prints the status and exits 0, or the refusal and exits 1; a wrong command
@@ -224,6 +225,7 @@ input, takes the end of input as no, and goes on only with a typed answer or the
   purlin:status --open            The status, then the dashboard opened in a browser
   purlin:drift                    What changed since your last pull
   purlin:drift --since <N|date>   A window other than since your last pull
+  purlin:drift --project <name>   The drift of a project below this one
 
   Project
   purlin:init                     Set the project up
@@ -306,6 +308,10 @@ to find a marker comment that is nearly right. It prints one JSON array;
 `references/formats/marker_format.md`, "Comments that are nearly a marker", gives its fields and
 what counts as a near miss. A test run does not look for them.
 
+`scripts/mcp/purlin/projects.py --owner <path>` and `--tree [--project-root <dir>]` are what
+`purlin:build` and `purlin:spec` run to apply the boundary between projects;
+`references/projects.md`, "The boundary stops work", gives what each prints.
+
 ## Path resolution
 
 Every `references/`, `templates/`, `scripts/` and `agents/` path a skill or an agent names is
@@ -317,8 +323,9 @@ Every Purlin script a skill runs is started as
 `sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/<path>" <args>`,
 which finds Python 3 the way the plugin's server does, `py -3` on Windows included.
 
-Everything else is relative to the project root: `specs/`, `.purlin/`, and the project's own
-source and test files. A consumer project carries no `references/`, no `scripts/` and no
+Everything else is relative to the project folder, the nearest folder at or above the files you
+work on that holds `.purlin/config.json`: `specs/`, `.purlin/`, and the project's own source and
+test files. A consumer project carries no `references/`, no `scripts/` and no
 `templates/` of its own, so the two roots never collide over one path.
 
 ## Pending migrations

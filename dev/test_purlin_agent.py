@@ -17,10 +17,11 @@ import subprocess
 import sys
 import tempfile
 
-from skill_checks import (AGENT, ROOT, absent_paths, dev_paths,
+from skill_checks import (AGENT, ROOT, absent_paths, dev_paths, flat,
                           json_block_under, named_paths, not_named, read,
                           reference_files, sentences_with, skill_files,
-                          skill_path, status_unnamed, unknown_flags)
+                          skill_path, status_unnamed, under_heading,
+                          unknown_flags)
 from sign_project import git, signing_key, write
 
 sys.path.insert(0, str(ROOT / 'scripts' / 'mcp'))
@@ -268,3 +269,88 @@ def test_no_skill_and_no_agent_definition_restates_the_helpers_line():
     copy = (read(skill_path('build'))
             + 'purlin_ai.py record --from <folder>\n')
     assert helper_options(copy) == ['--from <folder>']
+
+
+# --- projects in one repository ------------------------------------------------
+
+CUE = ('Where the status shows Projects: or Part of:, or you pass --project, '
+       'read references/projects.md.')
+# The commit Purlin 0.10.3 was released at, each skill's words then the base
+# its growth is counted from.
+RELEASED = '83c479e46'
+GROWTH = 40
+TREE_WORDS = re.compile(r'(?<![\w-])(?:child|children|parent|parents|'
+                        r'--all-projects)(?![\w-])', re.I)
+
+
+def _released(rel):
+    done = subprocess.run(['git', 'show', '%s:%s' % (RELEASED, rel)],
+                          cwd=str(ROOT), capture_output=True, text=True,
+                          encoding='utf-8')
+    assert done.returncode == 0, done.stderr
+    return done.stdout
+
+
+def _usage_commands(text):
+    """The lines opening `purlin:` inside the fenced block under `## Usage`."""
+    part = under_heading(text, 'Usage')
+    found = re.search(r'```[^\n]*\n(.*?)```', part, re.S)
+    return {line for line in (found.group(1) if found else '').splitlines()
+            if line.lstrip().startswith('purlin:')}
+
+
+def tree_lines(text):
+    """Each line of a skill, but the cue line and its usage block's command
+    lines, naming a child, a parent or `--all-projects`."""
+    allowed = _usage_commands(text) | {CUE}
+    return [line for line in text.splitlines()
+            if line not in allowed and TREE_WORDS.search(line)]
+
+
+# purlin: purlin_agent PROOF-62
+def test_each_skill_holds_the_cue_once_and_grows_by_40_words_at_most():
+    skills = skill_files()
+    assert len(skills) == 10, skills
+    once = {rel: read(rel).splitlines().count(CUE) for rel in skills}
+    assert once == {rel: 1 for rel in skills}
+    grown = {rel: len(read(rel).split()) - len(_released(rel).split())
+             for rel in skills}
+    assert {rel: words for rel, words in grown.items()
+            if words > GROWTH} == {}, grown
+
+
+# purlin: purlin_agent PROOF-63
+def test_only_the_cue_names_a_child_a_parent_or_all_projects():
+    assert _found(skill_files(), tree_lines) == {}
+    line = "Edit the parent's files."
+    copy = read(skill_path('build')) + line + '\n'
+    assert tree_lines(copy) == [line]
+    usage = '## Usage\n\n```\npurlin:test --all-projects   Every project\n```\n'
+    assert tree_lines(usage + CUE + '\n') == []
+
+
+# purlin: purlin_agent PROOF-64
+def test_the_agent_says_the_boundary_and_what_it_reads_of_an_inherited_anchor():
+    sentences = re.split(r'(?<=\.)\s+(?=[A-Z`*])', flat(read(AGENT)))
+    found = [index for index, sentence in enumerate(sentences)
+             if 'scripts/mcp/purlin/projects.py --owner' in sentence
+             and 'stop' in sentence]
+    assert len(found) == 1, found
+    after = sentences[found[0] + 1]
+    assert all(name in after for name in ('## Rules', 'inherited', 'proofs')), after
+
+
+ROOT_WORDING = 'the nearest folder at or above the files you work on that holds'
+
+
+# purlin: purlin_agent PROOF-65
+def test_project_root_is_the_project_folder_everywhere_an_agent_reads():
+    files = ([AGENT] + skill_files() + reference_files()
+             + ['scripts/mcp/purlin/server.py', 'scripts/mcp/purlin/project.py'])
+    old = [rel for rel in files
+           if 'top folder of the git checkout' in flat(read(rel))]
+    assert old == []
+    naming = ([AGENT, 'references/purlin_commands.md']
+              + [rel for rel in skill_files() if 'project_root' in read(rel)])
+    assert len(naming) == 12, naming
+    assert [rel for rel in naming if ROOT_WORDING not in flat(read(rel))] == []

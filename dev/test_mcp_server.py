@@ -236,8 +236,9 @@ class TestWhichProjectRoot:
     def test_a_call_naming_no_root_is_refused_in_one_line(self, project):
         responses, _stderr = _rpc(project.root, _call('sync_status'))
         text = _text(responses[0])
-        assert text == ('sync_status needs project_root: pass the top folder '
-                        'of the git checkout you are working in.'), text
+        assert text == ('sync_status needs project_root: pass the project '
+                        'folder, the nearest folder at or above the files you '
+                        'work on that holds .purlin/config.json.'), text
         assert 'login' not in text, text
 
     # purlin: server PROOF-167
@@ -306,8 +307,9 @@ class TestPurlinsOwnFolder:
         copy = _plugin_copy(tmp_path)
         text = _status_of_the_copy(copy, project.root, monkeypatch)
         assert text == (
-            "%s is Purlin's own folder, not your project. Pass the top folder "
-            "of the git checkout you are working in." % copy), text
+            "%s is Purlin's own folder, not your project. Pass the project "
+            "folder, the nearest folder at or above the files you work on "
+            "that holds .purlin/config.json." % copy), text
 
     # purlin: server PROOF-171
     def test_a_server_started_in_the_copy_answers_for_it(

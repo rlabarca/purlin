@@ -11,6 +11,8 @@ while its upgrade is pending, it writes nothing.
 **Paths in this skill:** every `references/`, `templates/`, `scripts/` and `agents/` path below
 is relative to the plugin root; see `references/purlin_commands.md#path-resolution`.
 
+Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.
+
 ## Usage
 
 ```
@@ -25,7 +27,7 @@ me the dashboard" and "open the board" are `purlin:status --open`.
 ## Step 1: call the tool
 
 Get the status from the tool `mcp__plugin_purlin_purlin__sync_status`, passing `project_root`:
-the top folder of the git checkout you are working in. Where the session lists it as a
+the project folder, the nearest folder at or above the files you work on that holds `.purlin/config.json`. Where the session lists it as a
 deferred tool, load it with ToolSearch first. Where the session does not have it, run the
 script, which prints the same status:
 
@@ -39,8 +41,8 @@ In a worktree the top folder is the worktree's own, since each checkout has its 
 status and dashboard.
 
 `No Purlin project root at <folder>: .purlin/config.json is not there. Run purlin:init.` means
-this folder is not set up. Say so and name `purlin:init`. Never pass another folder to get an
-answer.
+this folder is not set up. Say so and name `purlin:init`. To get an answer, pass only a project
+folder of this same checkout.
 
 ## Step 2: print the two facts and the table
 
