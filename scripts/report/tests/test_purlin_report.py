@@ -4005,8 +4005,41 @@ def test_inherited_anchors_count_nowhere_and_open_nothing(browser, tmp_path):
     page.close()
 
 
+def _git(*args):
+    return subprocess.run(['git'] + list(args), capture_output=True,
+                          text=True, encoding='utf-8', cwd=ROOT, timeout=300)
+
+
+def _have_release_commit():
+    """True once the 0.10.3 commit is in the clone. A shallow clone, such as
+    a CI checkout at depth 1, lacks it: the one commit is fetched from the
+    clone's first remote, and on a shallow clone with no remote, or one
+    whose fetch fails, the test is skipped. A full clone lacking it fails."""
+    if _git('cat-file', '-e', RELEASE_0_10_3 + '^{commit}').returncode == 0:
+        return True
+    shallow = _git('rev-parse', '--is-shallow-repository').stdout.strip()
+    if shallow != 'true':
+        return False
+    remotes = _git('remote').stdout.split()
+    if not remotes:
+        pytest.skip('shallow clone with no remote: commit %s, the 0.10.3 '
+                    'page, cannot be fetched' % RELEASE_0_10_3)
+    remote = 'origin' if 'origin' in remotes else remotes[0]
+    fetched = _git('fetch', '--no-tags', '--depth=1', remote, RELEASE_0_10_3)
+    if fetched.returncode != 0:
+        fetched = _git('fetch', '--no-tags', '--unshallow', remote)
+    if _git('cat-file', '-e',
+            RELEASE_0_10_3 + '^{commit}').returncode != 0:
+        pytest.skip('shallow clone: commit %s, the 0.10.3 page, could not '
+                    'be fetched from %s: %s' % (RELEASE_0_10_3, remote,
+                                                fetched.stderr.strip()))
+    return True
+
+
 def _release_page():
     """The page Purlin 0.10.3 shipped, reading this schema."""
+    assert _have_release_commit(), (
+        'commit %s, the 0.10.3 page, is not in this clone' % RELEASE_0_10_3)
     found = subprocess.run(
         ['git', 'show', RELEASE_0_10_3 + ':scripts/report/purlin-report.html'],
         capture_output=True, text=True, encoding='utf-8', cwd=ROOT,
