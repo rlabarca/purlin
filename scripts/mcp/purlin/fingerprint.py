@@ -219,8 +219,8 @@ def project_files(project_root):
 
 def project_hash(project_root, skip=()):
     """The `code` part of an anchor: `_files_part` over `project_files`,
-    less each file in one of the folders `skip` names, `/` separated paths
-    from the project folder.
+    less each file in one of the folders `skip` names, each path `/`
+    separated and taken off the project folder.
 
     The blob id of a regular file git reads as unchanged comes from the
     index (`git ls-files -s`); only the files `git ls-files -m` names, and

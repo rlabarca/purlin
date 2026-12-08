@@ -125,8 +125,8 @@ def signing_name(project_root):
 def _config_name(project_root):
     import json
     try:
-        with open(os.path.join(project_root, '.purlin', 'config.json'),
-                  encoding='utf-8') as handle:
+        path = os.path.join(project_root, '.purlin', 'config.json')
+        with open(path, encoding='utf-8') as handle:
             config = json.load(handle)
     except (IOError, OSError, ValueError):
         return None

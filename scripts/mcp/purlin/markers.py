@@ -238,7 +238,7 @@ BAD_CWD = ('the %s suite names the cwd "%s", which is no folder of this git '
 
 def suite_cwd(project_root, value):
     """`(folder, problem)` for an entry's `cwd`: the absolute folder a path
-    from the git top folder names, `.` for the top itself, and None where
+    off the git top folder names, `.` for the top itself, and None where
     the entry names none; `problem` is True where the value is no path of a
     folder inside the checkout. Outside a checkout the project folder
     stands for the top."""

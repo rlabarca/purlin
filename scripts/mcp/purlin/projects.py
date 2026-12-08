@@ -278,8 +278,8 @@ def is_child(root):
 def _config_value(root, key):
     """`key` of `root`'s `.purlin/config.json`, or None."""
     try:
-        with open(os.path.join(root, *CONFIG.split('/')),
-                  encoding='utf-8') as handle:
+        path = os.path.join(root, *CONFIG.split('/'))
+        with open(path, encoding='utf-8') as handle:
             config = json.load(handle)
     except (IOError, OSError, ValueError):
         return None
