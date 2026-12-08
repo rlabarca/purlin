@@ -8,10 +8,10 @@
 >   built at the top of its own: the same status, the same evidence fingerprints, the same
 >   answers about whether its tests are met and whether it is signed. A project with no
 >   project below it reads exactly as it did on Purlin 0.10.3.
-> Scope: scripts/mcp/purlin/projects.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/signatures.py, scripts/mcp/purlin/drift.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/status.py, scripts/run/purlin_run.py, scripts/run/evidence.py, scripts/review/sign.py, scripts/review/planted_bug.py, scripts/export/package.py, scripts/spec/renumber.py, scripts/init/update.py, scripts/init/scaffold.py, scripts/mcp/purlin/markers.py, scripts/mcp/purlin/frameworks.py, scripts/mcp/purlin/project.py, scripts/mcp/purlin/specs.py, scripts/review/plain_checks.py, scripts/run/purlin_status.py
+> Scope: scripts/mcp/purlin/projects.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/signatures.py, scripts/mcp/purlin/drift.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/status.py, scripts/run/purlin_run.py, scripts/run/evidence.py, scripts/review/sign.py, scripts/review/planted_bug.py, scripts/export/package.py, scripts/spec/renumber.py, scripts/init/update.py, scripts/init/scaffold.py, scripts/mcp/purlin/markers.py, scripts/mcp/purlin/frameworks.py, scripts/mcp/purlin/project.py, scripts/mcp/purlin/specs.py, scripts/review/plain_checks.py, scripts/run/purlin_status.py, scripts/mcp/purlin/nested.py
 > Stack: python/stdlib (subprocess, json), git plumbing (rev-parse --show-prefix, <rev>:./<path>, --relative, -- .)
-> Highest-Rule: 22
-> Highest-Proof: 42
+> Highest-Rule: 26
+> Highest-Proof: 51
 
 ## Rules
 
@@ -37,6 +37,10 @@
 - RULE-20: A folder holding no `.purlin/config.json` with projects below it answers `No Purlin project here. <n> projects below: <paths>. Run purlin:init here to see them together.`, from the status script and from every tool, and nothing is read or written; a folder with no project below it answers as before
 - RULE-21: `projects.py --owner <path>` prints one line, the path from the git top folder of the project that owns the path, `.` for the top folder itself, a tab and that project's label, and exits 0; a path no project owns prints `<path>: no Purlin project holds it.` and exits 1
 - RULE-22: `projects.py --tree` prints one line per project from the project of the working folder, or of `--project-root`, down: that project first, then each project below it, a child after its parent and children by path, each line its label, a tab and its path from the git top folder, indented two spaces for each level below the first
+- RULE-23: A child's status writes `.purlin/runtime/summary.json`, holding its row's fields and `key`: `tree`, the folder's git tree at HEAD; `porcelain_sha`, the hash of its uncommitted changes, each path with the hash of what it holds now, runtime records left out; `config_sha`, the hash of its `.purlin/config.json`; `tags_sha`, the hash of its own `signed/<name>/*` tags with what each points at; and `plugin`, the plugin's version. A parent reads a child's row from that summary while its key equals the key taken now, and builds no payload for that child; a child whose specs name a shared path, `/<path>`, is built every time
+- RULE-24: A child's key changes, and its parent builds its payload again, on each of: a commit changing the child's folder, an uncommitted edit in it, a second uncommitted edit to the same file, a change to its `.purlin/config.json`, a new tag of its own, and another plugin version; a sibling's commit or tag leaves its key as it is
+- RULE-25: The status of a child is reached from its root by naming the child's folder as `project_root` to the `sync_status` tool, or `--project <name>` or `--project <path>` to the status script, and reads as the status taken in the child's own folder
+- RULE-26: `purlin_status.py --rules <spec>` prints the spec's rule lines alone, `- RULE-<n>: <text>` in the order written, routed as `--spec` is; in a child it also finds an anchor of a project above; a name found nowhere is said so and exits 1
 
 ## Proof
 
@@ -82,3 +86,12 @@
 - PROOF-40 (RULE-21): `projects.py --owner <a folder outside any checkout>` prints `<that folder>: no Purlin project holds it.` and exits 1
 - PROOF-41 (RULE-22): `projects.py --tree` run in `components/b/src` prints exactly `b<TAB>components/b` and `  sub<TAB>components/b/sub`
 - PROOF-42 (RULE-22): `projects.py --tree --project-root <top>` prints the top folder's line, then `  a<TAB>components/a`, `  b<TAB>components/b` and `    sub<TAB>components/b/sub`, in that order
+- PROOF-43 (RULE-23): In the repository of `dev/monorepo_project.py`, after each child's status, `components/a/.purlin/runtime/summary.json` holds `key.tree` equal to `git rev-parse HEAD:components/a` and `key.plugin` the plugin's version; the root's status then builds a payload for the root alone and reuses both children's summaries, and its rows equal those of a status that built every child
+- PROOF-44 (RULE-24): After a commit changing `components/a/src/alpha.py`, `a`'s `tree` changes and the root's status builds `a` again and reuses `b`; after a commit in `components/b` alone, `a`'s key stays as it was
+- PROOF-45 (RULE-24): An uncommitted edit to `components/a/src/alpha.py` changes `a`'s `porcelain_sha` and the root builds `a` again; a second, different, uncommitted edit to the same file changes it again and the root builds `a` again
+- PROOF-46 (RULE-24): A change to `components/a/.purlin/config.json` changes `a`'s `config_sha` and the root builds `a` again
+- PROOF-47 (RULE-24): The tag `signed/a/1.0.0` changes `a`'s `tags_sha` and the root builds `a` again, and leaves `b`'s key as it was; `signed/b/1.0.0` leaves `a`'s key as it was
+- PROOF-48 (RULE-24): Another plugin version changes `a`'s `plugin`, and the root's status builds `components/a`, `components/b` and `components/b/sub` again
+- PROOF-49 (RULE-23): `components/a`'s spec naming the shared path `/libs/**` in its `> Scope:` has no key, and the root builds `a` on each status
+- PROOF-50 (RULE-25): The MCP server started at the root answers `sync_status` with `project_root` naming `components/a` with a status opening `Purlin status: a, plugin <version>` and holding `Part of: the root`, the text `sync_status` gives at `components/a`; `purlin_status.py --project a` and `--project components/a` at the root print what it prints at `components/a`
+- PROOF-51 (RULE-26): `purlin_status.py --rules security` in `components/a` prints exactly `- RULE-1: No source file holds the word password` and exits 0; `--rules gamma` at the root prints exactly gamma's two rule lines; `--rules nothing` prints `nothing: no spec of this checkout has that name. Run purlin:status to see its specs.` and exits 1

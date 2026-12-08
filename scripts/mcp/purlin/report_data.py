@@ -51,7 +51,7 @@ if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
 from purlin import (fingerprint as fingerprint_module, notices,
-                    payload as payload_module)
+                    payload as payload_module, projects as projects_module)
 
 CONFIG_PATH = os.path.join('.purlin', 'config.json')
 PAGE_NAME = 'purlin-report.html'
@@ -67,8 +67,9 @@ def refresh(project_root, data=None, generated_by='sync_status'):
     `data` is a payload the caller already built, so a command that has just
     read the project does not read it twice. A root with no
     `.purlin/config.json` is not a Purlin project and gets no page; neither
-    does a project with no spec, where the page's own empty screen says what
-    to run. A write that fails leaves the command's answer untouched: the
+    does a project with no spec and no project below it, where the page's own
+    empty screen says what to run. A project with projects below it writes
+    each child's page first (`child_pages`). A write that fails leaves the command's answer untouched: the
     page is a view, and a view that could not be written never fails the
     command that wanted it.
     """
@@ -78,14 +79,32 @@ def refresh(project_root, data=None, generated_by='sync_status'):
         if data is None:
             data = payload_module.build_payload(project_root,
                                                 generated_by=generated_by)
-        if not data.get('features'):
+        if not data.get('features') and not data.get('projects'):
             return None
+        child_pages(project_root, data)
         path = write_page(project_root, with_status_lines(project_root, data))
     except (IOError, OSError):
         return None
     if path:
         _remove_old_data(project_root)
     return path
+
+
+def child_pages(project_root, data):
+    """Write the page of each project below whose row the payload holds,
+    before this project's own, so its links lead somewhere; then set each
+    row's `report_exists`. A child whose payload was built for its row is
+    written from that payload; one with no page yet is read now; one whose
+    summary was reused already has its page."""
+    from purlin import nested
+    top = projects_module.toplevel(project_root) or project_root
+    for row in data.get('projects') or ():
+        child = os.path.join(top, *row['path'].split('/'))
+        page = os.path.join(child, PAGE_NAME)
+        built = nested.BUILT.pop(os.path.realpath(child), None)
+        if built is not None or not os.path.isfile(page):
+            refresh(child, built)
+        row['report_exists'] = os.path.isfile(page)
 
 
 # What the board says while the working tree holds a change that is not

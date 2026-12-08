@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Print the status the `sync_status` tool answers, for a session without the tool.
 
-    purlin_status.py [--project-root DIR] [--spec NAME]
+    purlin_status.py [--project-root DIR] [--project NAME]
+                     [--spec NAME | --rules NAME | --projects]
     purlin_status.py --help | -h
 
 With no `--spec` it prints `status.sync_status` for the folder, the text the
@@ -59,6 +60,17 @@ project's, under the line `<spec> is in the project <path>.`; held by two
 or more, the one line naming each is printed and it exits 1.
 `<name>:<spec>` and `<path>:<spec>` name the project outright.
 
+`--rules NAME` prints the spec's rule lines alone, `- RULE-<n>: <text>`, in
+the order written, and exits 0; the name is routed as for `--spec`, and one
+neither this project nor a project below it holds is looked for among the
+anchors of the projects above, the ones a child inherits. A name found
+nowhere is said so, and exits 1.
+
+`--project NAME` runs in the project below of that name, or at that path from
+this project or from the git top folder; a name no project below carries is
+said so, and exits 1. `--projects` shows every row of the project table,
+none folded.
+
 A wrong command line prints one `purlin:` line and the usage to stderr and
 exits 2.
 """
@@ -80,7 +92,8 @@ from purlin import specs as specs_module                       # noqa: E402
 from purlin import states as states_module                     # noqa: E402
 from purlin import status as status_module                     # noqa: E402
 
-USAGE = 'Usage: purlin_status.py [--project-root DIR] [--spec NAME]'
+USAGE = ('Usage: purlin_status.py [--project-root DIR] [--project NAME] '
+         '[--spec NAME | --rules NAME | --projects]')
 
 NOT_A_SPEC = '%s: no spec of this checkout has that name. Run purlin:status to see its specs.'
 
@@ -118,6 +131,28 @@ def wrong_command_line(error, usage):
     print('purlin: %s.' % error, file=sys.stderr)
     print(usage, file=sys.stderr)
     return 2
+
+
+def rule_lines(project_root, spec):
+    """`- RULE-<n>: <text>` for each rule of the spec `spec` names, in the
+    order written, or None where no spec has that name. The name is routed
+    as `--spec` routes it; one this project and those below it do not hold
+    is looked for among the anchors of the projects above."""
+    try:
+        folder, name = projects_module.route(project_root, spec)
+    except projects_module.RouteError:
+        return None
+    info = specs_module.scan_specs(folder).get(name)
+    if info is None and ':' not in spec:
+        for above in projects_module.ancestors(project_root):
+            found = specs_module.scan_specs(above).get(name)
+            if found is not None and found.get('is_anchor'):
+                info = found
+                break
+    if info is None:
+        return None
+    return ['- %s: %s' % (rule_id, info['rules'].get(rule_id, ''))
+            for rule_id in info.get('rule_order') or ()]
 
 
 def spec_lines(project_root, name):
@@ -242,7 +277,9 @@ def _proof_lines(proof_id, result, tests):
 def main(argv=None):
     console_module.force_utf8_stdio()
     found, error = parse_args(list(sys.argv[1:] if argv is None else argv),
-                              {'--project-root': True, '--spec': True})
+                              {'--project-root': True, '--spec': True,
+                               '--rules': True, '--project': True,
+                               '--projects': False})
     if found.get('--help'):
         print(USAGE)
         return 0
@@ -250,10 +287,25 @@ def main(argv=None):
         return wrong_command_line(error, USAGE)
     project_root = os.path.abspath(
         os.path.expanduser(found.get('--project-root', '.')))
+    if '--project' in found and project_module.refusal(
+            project_root, os.getcwd()) is None:
+        try:
+            project_root = projects_module.named_project(project_root,
+                                                         found['--project'])
+        except projects_module.RouteError as error:
+            print(str(error))
+            return 1
     refused = project_module.refusal(project_root, os.getcwd())
     if refused:
         print(refused)
         return 1
+    if '--rules' in found:
+        lines = rule_lines(project_root, found['--rules'])
+        if lines is None:
+            print(NOT_A_SPEC % found['--rules'])
+            return 1
+        print('\n'.join(lines))
+        return 0
     if '--spec' in found:
         try:
             folder, name = projects_module.route(project_root,
@@ -265,7 +317,8 @@ def main(argv=None):
         lines, code = spec_lines(folder, name)
         print('\n'.join(([routed] if routed else []) + lines))
         return code
-    print(status_module.sync_status(project_root))
+    print(status_module.sync_status(project_root,
+                                    every_project='--projects' in found))
     return 0
 
 

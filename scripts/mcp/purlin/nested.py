@@ -1,0 +1,389 @@
+"""What a project's status says of the projects above and below it.
+
+`references/projects.md` is the behaviour. `payload.build_payload` adds
+three keys through `add_to`, each left out where it would be empty, so a
+project with no project above or below it reads exactly as a single
+project does:
+
+- `projects`: one row per direct child, rows with work left first, then by
+  name. Each is `{name, path, report, report_exists, met, signoff,
+  rules: {total, passing}, next, stamp_drift, descendants}`: `path` from
+  the git top folder; `report` the child's page as a link from this
+  project's own; `next` the child's first line of `Left to do`, its
+  command ending ` --project <name>`, or None; `stamp_drift` true where
+  the child's settings name another version than the plugin's;
+  `descendants` `{count, not_met}` over the child's own descendants, or
+  None where it has none.
+- `parent`: `{name, path, report, report_exists, in_checkout}` for the
+  nearest project above, `in_checkout` false where a sparse checkout
+  leaves its folder out.
+- `inherited`: the anchors of every project above, nearest first, each in
+  the shape of `features[]` with `from: {name, path, report}`. They are
+  read only: no count, fact or line of `Left to do` reads them.
+
+A row is read from the child's summary, `.purlin/runtime/summary.json`:
+the row's fields and `key`. The key is the folder's git tree at HEAD
+(`HEAD:./`), its uncommitted changes, each with its content's hash,
+Purlin's runtime records left out, the hash of its `.purlin/config.json`,
+its own `signed/<name>/*` tags with what each points at, and the plugin's
+version. While the key a child's summary holds is the key taken now, the
+row is that summary and no payload is built for the child; otherwise the
+child's payload is built, its summary written, and the payload kept in
+`BUILT` for the dashboard's refresh to write the child's page from. A
+child whose specs name a shared path, `/<path>`, reads files outside its
+folder, which the key does not cover, so its summary is never reused.
+`COUNTS` counts the summaries reused and the payloads built.
+"""
+
+import hashlib
+import json
+import os
+import pathlib
+import re
+import subprocess
+
+from purlin import PURLIN_VERSION
+from purlin import projects as projects_module
+
+SUMMARY = os.path.join('.purlin', 'runtime', 'summary.json')
+PAGE = 'purlin-report.html'
+RUNTIME = '.purlin/runtime/'
+
+# The payloads built for a child this process has not yet written a page
+# from, by the child's real path; and how many summaries were reused and
+# how many payloads built.
+BUILT = {}
+COUNTS = {'reused': 0, 'built': 0}
+
+_SHARED_SCOPE = re.compile(r'^>\s*Scope:.*(?:^|[\s,:])/', re.MULTILINE)
+
+
+def _git(root, *args):
+    try:
+        done = subprocess.run(['git'] + list(args), capture_output=True,
+                              cwd=root, timeout=30)
+    except (subprocess.SubprocessError, OSError):
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def _sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def display_name(root):
+    """The name a project's status opens on: a child's label
+    (`projects.project_label`), else the name `project.project_name` reads."""
+    if projects_module.is_child(root):
+        return projects_module.project_label(root)
+    from purlin import project as project_module
+    return project_module.project_name(root)
+
+
+def from_top(folder):
+    """`folder`'s path from its git top folder, `/` separated, `''` at the
+    top. It need not exist on disk."""
+    top = projects_module.toplevel(folder) or projects_module.toplevel(
+        _existing(folder))
+    if not top:
+        return ''
+    rel = os.path.relpath(os.path.realpath(folder), os.path.realpath(top))
+    return '' if rel == '.' else rel.replace(os.sep, '/')
+
+
+def _existing(folder):
+    while folder and not os.path.isdir(folder):
+        above = os.path.dirname(folder)
+        if above == folder:
+            break
+        folder = above
+    return folder
+
+
+def place(path):
+    """How a line names a project by its path from the git top folder:
+    the path, or `the root` for the top folder itself."""
+    return path or 'the root'
+
+
+def _link(folder, root):
+    """The page of the project at `folder`, as a link from `root`'s page."""
+    return os.path.relpath(os.path.join(folder, PAGE),
+                           root).replace(os.sep, '/')
+
+
+# ---------------------------------------------------------------------------
+# The summary and its key
+# ---------------------------------------------------------------------------
+
+def _changes(root):
+    """The hash of the folder's uncommitted changes: each path `git status`
+    lists, every untracked file named, with the hash of what it holds now,
+    Purlin's runtime records left out."""
+    listed = _git(root, '-c', 'core.quotepath=false', 'status',
+                  '--porcelain', '-z', '--untracked-files=all', '--', '.')
+    if listed is None:
+        return None
+    lines = []
+    fields = listed.decode('utf-8', 'replace').split('\0')
+    while fields:
+        field = fields.pop(0)
+        if len(field) < 4:
+            continue
+        if field[0] in 'RC' and fields:
+            field += ' <- ' + fields.pop(0)
+        path = field[3:].split(' <- ')[0]
+        if ('/' + RUNTIME) in '/' + path:
+            continue
+        full = os.path.join(projects_module.toplevel(root) or root,
+                            *path.split('/'))
+        try:
+            held = _sha(pathlib.Path(full).read_bytes())
+        except (IOError, OSError):
+            held = '-'
+        lines.append('%s %s' % (field, held))
+    return _sha('\n'.join(sorted(lines)).encode('utf-8'))
+
+
+def _own_tags(root):
+    """The hash of the project's own `signed/*` tags, each with what it
+    points at."""
+    from purlin import facts
+    prefix = facts.tag_prefix(root)
+    listed = _git(root, 'for-each-ref', '--format=%(refname:short) '
+                  '%(objectname)', 'refs/tags/' + prefix.rstrip('/'))
+    if listed is None:
+        return None
+    lines = []
+    for line in listed.decode('utf-8', 'replace').splitlines():
+        name = line.split(' ', 1)[0]
+        if facts.own_versions(prefix, [name]):
+            lines.append(line)
+    return _sha('\n'.join(sorted(lines)).encode('utf-8'))
+
+
+def _config_hash(root):
+    try:
+        return _sha(pathlib.Path(root, '.purlin', 'config.json').read_bytes())
+    except (IOError, OSError):
+        return None
+
+
+def shares_files(root):
+    """True where a spec of the project names a shared path, `/<path>`, in
+    its `> Scope:`."""
+    specs = os.path.join(root, 'specs')
+    prunes = projects_module.prune_dirs(root)
+    for folder, dirs, files in os.walk(specs):
+        rel = os.path.relpath(folder, root).replace(os.sep, '/')
+        if projects_module.pruned(rel, prunes):
+            dirs[:] = []
+            continue
+        for name in files:
+            if not name.endswith('.md'):
+                continue
+            try:
+                path = os.path.join(folder, name)
+                with open(path, encoding='utf-8') as handle:
+                    if _SHARED_SCOPE.search(handle.read()):
+                        return True
+            except (IOError, OSError, UnicodeDecodeError):
+                continue
+    return False
+
+
+def cache_key(root):
+    """The key a project's summary is kept under, or None where git cannot
+    give one part of it, or the project reads files outside its folder."""
+    tree = _git(root, 'rev-parse', projects_module.show_spec('HEAD', ''))
+    key = {'tree': tree.decode('ascii', 'replace').strip() if tree else None,
+           'porcelain_sha': _changes(root),
+           'config_sha': _config_hash(root),
+           'tags_sha': _own_tags(root),
+           'plugin': PURLIN_VERSION}
+    if any(value is None for value in key.values()) or shares_files(root):
+        return None
+    return key
+
+
+def summary_from(root, payload):
+    """The summary of the project at `root`, from its payload: every field
+    of a row but `report` and `report_exists`."""
+    name = projects_module.project_label(root)
+    left = payload.get('left') or ()
+    signoff = dict(payload.get('signoff') or {})
+    signoff.pop('warnings', None)
+    summary = payload.get('summary') or {}
+    return {
+        'name': name,
+        'path': from_top(root),
+        'met': bool(payload.get('met')),
+        'signoff': signoff,
+        'rules': {'total': summary.get('rules') or 0,
+                  'passing': (summary.get('steps') or {}).get('passed') or 0},
+        'next': ('%s: %s --project %s' % (left[0]['text'], left[0]['command'],
+                                          name) if left else None),
+        'stamp_drift': stamp_drift(root),
+        'descendants': descendants(payload.get('projects')),
+    }
+
+
+def stamp_drift(root):
+    """True where the project's settings name another version than the
+    plugin's."""
+    try:
+        path = os.path.join(root, '.purlin', 'config.json')
+        with open(path, encoding='utf-8') as handle:
+            config = json.load(handle)
+    except (IOError, OSError, ValueError):
+        return False
+    return isinstance(config, dict) and config.get('version') != PURLIN_VERSION
+
+
+def descendants(rows):
+    """`{count, not_met}` over the projects below a project, from its own
+    rows, each rolling up its own; None where it has none."""
+    if not rows:
+        return None
+    count = not_met = 0
+    for row in rows:
+        below = row.get('descendants') or {}
+        count += 1 + (below.get('count') or 0)
+        not_met += (0 if row.get('met') else 1) + (below.get('not_met') or 0)
+    return {'count': count, 'not_met': not_met}
+
+
+def read_summary(root):
+    try:
+        with open(os.path.join(root, SUMMARY), encoding='utf-8') as handle:
+            found = json.load(handle)
+    except (IOError, OSError, ValueError):
+        return None
+    return found if isinstance(found, dict) else None
+
+
+def write_summary(root, payload, key=None):
+    """Write the project's summary from its payload, under `key`, the key
+    taken now where none is given. Nothing is written without a key. A
+    write that fails changes nothing."""
+    key = cache_key(root) if key is None else key
+    summary = summary_from(root, payload)
+    if key is None:
+        return summary
+    summary['key'] = key
+    path = os.path.join(root, SUMMARY)
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + '.tmp', 'w', encoding='utf-8') as handle:
+            json.dump(summary, handle, indent=2, sort_keys=True)
+            handle.write('\n')
+        os.replace(path + '.tmp', path)
+    except (IOError, OSError):
+        pass
+    return summary
+
+
+def child_summary(child):
+    """The summary of the project at `child`: the one it holds while its key
+    is the key taken now, else one written from a payload built now."""
+    key = cache_key(child)
+    held = read_summary(child)
+    if key is not None and held and held.get('key') == key:
+        COUNTS['reused'] += 1
+        return held
+    from purlin import payload as payload_module
+    built = payload_module.build_payload(child)
+    COUNTS['built'] += 1
+    BUILT[os.path.realpath(child)] = built
+    return write_summary(child, built, key)
+
+
+# ---------------------------------------------------------------------------
+# The three keys
+# ---------------------------------------------------------------------------
+
+def settled(row):
+    """True where a child's row is met and signed at its code."""
+    from purlin import facts
+    return bool(row.get('met')) and facts.is_signed_here(row.get('signoff'))
+
+
+def rows(root):
+    """One row per direct child of `root`, rows with work left first."""
+    found = []
+    for child in projects_module.children(root):
+        summary = child_summary(child)
+        page = os.path.join(child, PAGE)
+        found.append({
+            'name': summary.get('name'),
+            'path': summary.get('path'),
+            'report': _link(child, root),
+            'report_exists': os.path.isfile(page),
+            'met': bool(summary.get('met')),
+            'signoff': summary.get('signoff') or {},
+            'rules': summary.get('rules') or {'total': 0, 'passing': 0},
+            'next': summary.get('next'),
+            'stamp_drift': bool(summary.get('stamp_drift')),
+            'descendants': summary.get('descendants'),
+        })
+    found.sort(key=lambda row: (settled(row) and not row['stamp_drift'],
+                                row['name'] or ''))
+    return found
+
+
+def parent_entry(root):
+    """`parent` for the project at `root`, or None where it has none."""
+    folder = projects_module.parent(root)
+    here = folder is not None
+    if not here:
+        folder = projects_module.missing_parent(root)
+        if folder is None:
+            return None
+    page = os.path.join(folder, PAGE)
+    path = from_top(folder)
+    return {'name': (display_name(folder) if here
+                     else path or os.path.basename(folder)),
+            'path': path,
+            'report': _link(folder, root),
+            'report_exists': here and os.path.isfile(page),
+            'in_checkout': here}
+
+
+def inherited(root):
+    """The anchors of every project above `root`, nearest first, each with
+    `from`. Each project's are read once while one status is built."""
+    from purlin import payload as payload_module
+    found = []
+    for folder in projects_module.ancestors(root):
+        entries = projects_module._kept(
+            'anchors', folder,
+            lambda folder=folder: payload_module.anchor_entries(folder))
+        source = {'name': display_name(folder), 'path': from_top(folder),
+                  'report': _link(folder, root)}
+        found.extend(dict(entry, **{'from': dict(source)})
+                     for entry in entries)
+    return found
+
+
+def add_to(payload, root):
+    """Add `projects`, `parent` and `inherited` to `payload`, each only
+    where it is not empty."""
+    found = rows(root)
+    if found:
+        payload['projects'] = found
+    above = parent_entry(root)
+    if above:
+        payload['parent'] = above
+        if above['in_checkout']:
+            anchors = inherited(root)
+            if anchors:
+                payload['inherited'] = anchors
+    return payload
+
+
+def passes_all(feature):
+    """True where every rule of an inherited anchor passes its tests."""
+    from purlin import states
+    return all(states.passes(((rule.get('cells') or {}).get('passed')
+                              or {}).get('word'))
+               for rule in feature.get('rules') or ())

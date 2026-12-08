@@ -29,6 +29,9 @@ The tree of projects:
 - `owner(path)`: the nearest project folder at or above a path.
 - `is_child(root)`: whether a project has a parent or a `name`, and
   `subject(root, text)`, a commit subject opening `<name>: ` in a child.
+- `missing_parent(root)`: where a project has no parent in the folders
+  on disk, the nearest folder above it whose `.purlin/config.json` git
+  tracks and this checkout leaves out, as a sparse checkout does.
 - `project_label(root)`: the config's `name`, else a manifest's name, else
   the path from the git top folder.
 - `prune_dirs(root)`: each descendant's folder relative to `root`, which a
@@ -291,6 +294,35 @@ def subject(root, text):
     `<name>: ` in a child (`is_child`), as at the root elsewhere."""
     return ('%s: %s' % (project_label(root), text) if is_child(root)
             else text)
+
+
+def missing_parent(root):
+    """The nearest folder above `root`, inside its git top folder, whose
+    `.purlin/config.json` git tracks and is not on disk, as in a sparse
+    checkout that leaves the parent out; None where `root` has a parent on
+    disk or no such folder."""
+    if parent(root) is not None:
+        return None
+    top = toplevel(root)
+    prefix = git_prefix(root).rstrip('/')
+    if not top or not prefix:
+        return None
+    listed = _git(top, '-c', 'core.quotepath=false', 'ls-files', '-z',
+                  '--cached', '--', ':(glob)**/' + CONFIG, CONFIG)
+    held = set()
+    for path in (listed or '').split('\0'):
+        if path == CONFIG:
+            held.add('')
+        elif path.endswith('/' + CONFIG) and not is_record(path):
+            held.add(path[:-len('/' + CONFIG)])
+    parts = prefix.split('/')
+    for depth in range(len(parts) - 1, -1, -1):
+        head = '/'.join(parts[:depth])
+        if head in held:
+            folder = os.path.join(top, *head.split('/')) if head else top
+            if not _holds_config(folder):
+                return folder
+    return None
 
 
 def owner(path):

@@ -117,21 +117,9 @@ def signing_name(project_root):
     tags and never the root's.
     """
     from purlin import projects
-    if projects.parent(project_root) is None and not _config_name(project_root):
+    if not projects.is_child(project_root):
         return None
     return projects.project_label(project_root)
-
-
-def _config_name(project_root):
-    import json
-    try:
-        path = os.path.join(project_root, '.purlin', 'config.json')
-        with open(path, encoding='utf-8') as handle:
-            config = json.load(handle)
-    except (IOError, OSError, ValueError):
-        return None
-    name = config.get('name') if isinstance(config, dict) else None
-    return name.strip() if isinstance(name, str) and name.strip() else None
 
 
 def tag_prefix(project_root):

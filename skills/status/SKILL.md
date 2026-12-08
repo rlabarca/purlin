@@ -19,6 +19,9 @@ Where the status shows Projects: or Part of:, or you pass --project, read refere
 purlin:status                   Every feature and anchor
 purlin:status <name>            One spec: its rules and their cells
 purlin:status --open            The status, then the dashboard opened
+purlin:status --project <name>  A child
+purlin:status --projects        Every child row
+purlin:status --rules <name>    Rules only
 ```
 
 Plain language reaches the same place: "where are we", "what is left", "show the board". "Show

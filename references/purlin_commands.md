@@ -227,6 +227,9 @@ input, takes the end of input as no, and goes on only with a typed answer or the
   purlin:status                   The two facts, every rule's cells, the summary and Left to do
   purlin:status <name>            One spec: its rules and their cells
   purlin:status --open            The status, then the dashboard opened in a browser
+  purlin:status --project <name>  The status of a project below this one, by its name or path
+  purlin:status --projects        The status with every row of the project table
+  purlin:status --rules <name>    One spec's rule lines alone, an inherited anchor's included
   purlin:drift                    What changed since your last pull
   purlin:drift --since <N|date>   A window other than since your last pull
   purlin:drift --project <name>   The drift of a project below this one

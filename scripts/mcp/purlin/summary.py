@@ -11,6 +11,9 @@ The status opens on the project and the two facts:
     Tests: not met
     Sign-off: signed 0.1.0, 4 commits since
 
+A project with projects below it adds `Projects: 2 · 1 met · 1 signed`, and a
+child adds `Part of: <parent>` (`references/projects.md`).
+
 It ends on one sentence, counting each rule once under the spec that owns
 it, anchors' included, and how many pass their tests, with how many of those
 a model graded where any is; then how many are
@@ -104,6 +107,13 @@ BLOCKING = ('to_repair', 'to_correct', 'to_fix', 'no_test', 'to_test',
 OPENING = 'Purlin status: %s, plugin %s'
 TESTS_LINE = 'Tests: %s'
 SIGNOFF_LINE = 'Sign-off: %s'
+# The line after the two facts at a project with projects below it: how many
+# direct children, how many met, how many signed at their code.
+PROJECTS_LINE = 'Projects: %d · %d met · %d signed'
+# The line in a child: its parent's path from the git top folder, `the root`
+# for the top folder; the second where the checkout leaves the parent out.
+PART_OF = 'Part of: %s'
+PART_OF_ELSEWHERE = 'Part of: the project at %s, not in this checkout'
 LEFT_TO_DO = 'Left to do:'
 # The audit's five counts, in the order they are said: the key each is
 # counted under, and its word. `AUDIT_LINE` is the share followed by them.
@@ -482,11 +492,24 @@ def closing_line(last, retake):
 
 
 def opening(payload):
-    """The status's three opening lines: the project, the tests, the sign-off."""
+    """The status's opening lines: the project, the tests, the sign-off;
+    then `PROJECTS_LINE` where the payload has `projects`, and
+    `PART_OF` or `PART_OF_ELSEWHERE` where it has `parent`."""
     word = facts.TESTS_MET if payload.get('met') else facts.TESTS_NOT_MET
     signoff = (payload.get('signoff') or {}).get('word') or facts.NOT_SIGNED
-    return [OPENING % (payload.get('project'), payload.get('version')),
-            TESTS_LINE % word, SIGNOFF_LINE % signoff]
+    lines = [OPENING % (payload.get('project'), payload.get('version')),
+             TESTS_LINE % word, SIGNOFF_LINE % signoff]
+    rows = payload.get('projects') or ()
+    if rows:
+        lines.append(PROJECTS_LINE % (
+            len(rows), sum(1 for row in rows if row.get('met')),
+            sum(1 for row in rows if facts.is_signed_here(row.get('signoff')))))
+    parent = payload.get('parent')
+    if parent:
+        where = parent.get('path') or 'the root'
+        lines.append(PART_OF % where if parent.get('in_checkout')
+                     else PART_OF_ELSEWHERE % where)
+    return lines
 
 
 def left_lines(payload, kinds=None):
