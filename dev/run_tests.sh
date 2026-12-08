@@ -5,8 +5,8 @@
 # evidence path is `purlin_run.py`, which runs the suites `.purlin/config.json`
 # names.
 #
-# `--fast` holds out the shell suites and the browser suites
-# (dev/test_purlin_report*.py), nearly all of the wall clock.
+# `--fast` holds out the shell suites and the dashboard's browser suites
+# (scripts/report/tests/), nearly all of the wall clock.
 #
 # dev/test_install.py is held out of both: it installs the plugin with the real
 # `claude` program and sends one prompt to a model. `--install` runs it, alone.
@@ -68,26 +68,25 @@ fi
 # ── All pytest tests in a single session ─────────────────────────────
 # One session for speed. Correctness does not depend on it.
 # Every dev/test_*.py, found rather than listed, so a new test file joins the
-# sweep. The browser suites (test_purlin_report*.py) join below;
-# test_install.py runs under `--install` alone.
+# sweep. test_install.py runs under `--install` alone.
 PYTEST_FILES=()
 for test_file in "$SCRIPT_DIR"/test_*.py; do
   case "$(basename "$test_file")" in
-    test_purlin_report*.py) ;;
     test_install.py) ;;
     *) PYTEST_FILES+=("$test_file") ;;
   esac
 done
-# test_purlin_report.py drives a headless browser and adds roughly 80s. It is
-# in the default run; only --fast holds it out.
-if [[ $FAST -eq 0 ]]; then
-  for test_file in "$SCRIPT_DIR"/test_purlin_report*.py; do
-    PYTEST_FILES+=("$test_file")
-  done
-else
-  echo "--fast: skipping the browser suites (dev/test_purlin_report*.py)"
-fi
 run_suite "All Pytest Tests" pytest "${PYTEST_FILES[@]}" -v -rs
+
+# ── The dashboard, a project of its own at scripts/report/ ───────────
+# Its suites drive a headless browser and add roughly 80s. They run from its
+# own folder, as its tests setting runs them. Only --fast holds them out.
+if [[ $FAST -eq 0 ]]; then
+  run_suite "Dashboard (scripts/report)" \
+    bash -c 'cd "$1/scripts/report" && python3 -m pytest -v -rs -p no:cacheprovider tests/' _ "$ROOT"
+else
+  echo "--fast: skipping the dashboard's browser suites (scripts/report/tests/)"
+fi
 
 printf '\n━━━━━━━━━━━━━━━━━━━━━━━━━\nSuites: %d passed, %d failed\n━━━━━━━━━━━━━━━━━━━━━━━━━\n' "$PASS" "$FAIL"
 [[ $FAIL -eq 0 ]]

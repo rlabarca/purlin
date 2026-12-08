@@ -1162,7 +1162,8 @@ def test_a_readme_already_there_is_left_alone(tmp_path):
 
 
 def _shipped_page():
-    with open(os.path.join(ROOT, 'scripts', 'report', 'purlin-report.html'),
+    with open(os.path.join(ROOT, 'scripts', 'report', 'dist',
+                           'purlin-report.html'),
               'rb') as handle:
         return handle.read()
 
@@ -2594,8 +2595,25 @@ def test_a_stale_version_and_a_page_not_shipped_are_restored_too(tmp_path,
         + ['  restored %s: %s' % (rel, FOR[rel]) for rel in files]), printed
     assert _config(root) == {'version': VERSION, 'tests': tests}
     assert _read_bytes(root, PAGE) == _read_bytes(
-        ROOT, 'scripts/report/purlin-report.html')
+        ROOT, 'scripts/report/dist/purlin-report.html')
     assert [word for word in OF_095 if word in '\n'.join(printed)] == []
+    assert _ids(root) == []
+
+
+# purlin: update PROOF-233
+def test_a_name_and_runs_are_settings_the_update_keeps(tmp_path, capsys):
+    root = _fresh(tmp_path)
+    tests = _config(root)['tests']
+    _set_config(root, name='dashboard', runs=3)
+    assert 'config' not in _ids(root)
+    _set_config(root, version='0.0.1')
+    assert 'config' in _ids(root)
+    _git(root, 'add', SETTINGS)
+    _git(root, 'commit', '-qm', 'a named project at an older stamp')
+    _apply(root)
+    capsys.readouterr()
+    assert _config(root) == {'version': VERSION, 'name': 'dashboard',
+                             'tests': tests, 'runs': 3}
     assert _ids(root) == []
 
 

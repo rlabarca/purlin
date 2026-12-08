@@ -206,7 +206,7 @@ DELETED_IN_GIT = ' A file it deleted is in git, at %s.'
 EVIDENCE_DIR = '.purlin/evidence'
 EVIDENCE_README = EVIDENCE_DIR + '/README.md'
 DASHBOARD_PAGE = 'purlin-report.html'
-SHIPPED_PAGE = 'scripts/report/purlin-report.html'
+SHIPPED_PAGE = 'scripts/report/dist/purlin-report.html'
 META_RE = re.compile(r'^>\s*[A-Z][A-Za-z-]+:')
 SCOPE_RE = re.compile(r'^>\s*Scope:', re.M)
 WORKFLOW_DIR = '.github/workflows'
@@ -215,8 +215,10 @@ TEST_EXTENSIONS = ('.py', '.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.cs',
                    '.sh', '.bash', '.sql')
 SKIP_DIRS = ('node_modules', 'bin', 'obj')
 _COMMIT = 'chore(update): migrate to %s (%s)'
-# The two settings this release reads; the config step removes every other.
+# The two settings this release reads; the config step removes every other
+# key but the optional ones, the project's `name` and `runs`, which it keeps.
 SETTINGS = ('version', 'tests')
+OPTIONAL_SETTINGS = ('name', 'runs')
 REMOVED_KEYS = 'removed from .purlin/config.json: %s'
 EVIDENCE_TEMPLATE = 'templates/evidence-readme.md'
 
@@ -666,12 +668,19 @@ def _apply_hooks(root, files, args, out):
     out.say('removed %d git hook%s; this release runs nothing at commit or '
             'push time' % (len(files), _s(files)))
 
+def _settings_alone(config):
+    """True where `config` holds `version` and `tests` and no key but those
+    and the optional ones."""
+    return (all(key in config for key in SETTINGS)
+            and all(key in SETTINGS + OPTIONAL_SETTINGS for key in config))
+
+
 def _detect_config(root):
     """The settings file, while it holds anything but this release's two."""
     config = _config(root)
     if not config:
         return []
-    stale = (sorted(config) != sorted(SETTINGS)
+    stale = (not _settings_alone(config)
              or not isinstance(config.get('tests'), list)
              or config.get('version') != _version())
     return ['.purlin/config.json'] if stale else []
@@ -901,7 +910,12 @@ def _apply_config(root, files, args, out):
                 print(line)
             entry['run'] = _answer(COMMAND_QUESTION % entry['name'],
                                    entry['run'])
-    config = {'version': _version(), 'tests': tests}
+    config = {'version': _version()}
+    if 'name' in old:
+        config['name'] = old['name']
+    config['tests'] = tests
+    if 'runs' in old:
+        config['runs'] = old['runs']
     _write(path, json.dumps(config, indent=2) + '\n')
     out.done('.purlin/config.json')
     names = [entry.get('name') for entry in tests if isinstance(entry, dict)]
@@ -912,7 +926,8 @@ def _apply_config(root, files, args, out):
             out.say(PROPOSED % (entry['name'], entry.get('run')))
     for name in unwired:
         out.say(DROPPED_FRAMEWORK % name)
-    removed = [key for key in old if key not in SETTINGS]
+    removed = [key for key in old
+               if key not in SETTINGS + OPTIONAL_SETTINGS]
     if removed:
         out.say(REMOVED_KEYS % ', '.join(removed))
 
@@ -2402,7 +2417,7 @@ def _restores(root, item):
         return not _old_ignore(lines)
     if name == 'config':
         config = _config(root)
-        return (sorted(config) == sorted(SETTINGS)
+        return (_settings_alone(config)
                 and isinstance(config.get('tests'), list))
     if name == 'dashboard':
         return not os.path.islink(os.path.join(root, DASHBOARD_PAGE))

@@ -4,7 +4,7 @@
 >   dashboard page: it hands `purlin-report.html` to the default browser by its `file:`
 >   address, on Windows, macOS and Linux alike. Where no browser can be reached, as on a
 >   CI runner or over SSH, it prints the page's path instead and fails nothing.
-> Scope: scripts/report/open_page.py
+> Scope: open_page.py
 > Stack: python/stdlib, webbrowser, pathlib
 > Highest-Rule: 4
 > Highest-Proof: 5

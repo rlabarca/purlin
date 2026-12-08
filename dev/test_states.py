@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 
 import pytest
@@ -1804,7 +1805,10 @@ DASHBOARD_ROWS = r"""els => {
       e.children[i].innerText.trim().replace(/\s+/g, ' '))}))];
 }"""
 
-FIXTURES = os.path.join(PROJECT_ROOT, 'dev', 'fixtures', 'report')
+# The dashboard's samples and browser launch are the dashboard project's,
+# scripts/report/, beside its own tests.
+DASHBOARD_TESTS = os.path.join(PROJECT_ROOT, 'scripts', 'report', 'tests')
+FIXTURES = os.path.join(DASHBOARD_TESTS, 'fixtures')
 
 
 def _fixture(name):
@@ -1815,6 +1819,8 @@ def _fixture(name):
 @pytest.fixture(scope='module')
 def browser():
     playwright = pytest.importorskip('playwright.sync_api')
+    if DASHBOARD_TESTS not in sys.path:
+        sys.path.insert(0, DASHBOARD_TESTS)
     from browser_launch import launch_browser
     with playwright.sync_playwright() as driver:
         instance = launch_browser(driver, headless=True)

@@ -1,7 +1,8 @@
 """Capture the board screenshots the docs embed.
 
-Two images, from the same fixture payloads `dev/test_purlin_report.py`
-renders (`dev/fixtures/report/`) rather than from whatever this checkout
+Two images, from the same fixture payloads the dashboard's
+`scripts/report/tests/test_purlin_report.py` renders
+(`scripts/report/tests/fixtures/`) rather than from whatever this checkout
 happens to hold: a screenshot taken from live data is out of date the moment
 the data moves, and shows one project's names to every reader.
 
@@ -16,8 +17,8 @@ the data moves, and shows one project's names to every reader.
                           its proofs
 
 Each is the dark theme at 1440 wide, captured at 2x so the type stays crisp.
-Uses dev/browser_launch.py, so it drives an installed Google Chrome when the
-bundled Chromium cannot be downloaded. Writes only to docs/images/.
+Uses scripts/report/tests/browser_launch.py, so it drives an installed Google
+Chrome when the bundled Chromium cannot be downloaded. Writes only to docs/images/.
 """
 
 import json
@@ -28,13 +29,15 @@ import tempfile
 
 DEV = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(DEV)
-sys.path.insert(0, DEV)
+DASHBOARD_TESTS = os.path.join(PROJECT_ROOT, 'scripts', 'report', 'tests')
+sys.path.insert(0, DASHBOARD_TESTS)
 
 from browser_launch import launch_browser  # noqa: E402
 
 IMAGES_DIR = os.path.join(PROJECT_ROOT, 'docs', 'images')
-PAGE = os.path.join(PROJECT_ROOT, 'scripts', 'report', 'purlin-report.html')
-FIXTURES = os.path.join(DEV, 'fixtures', 'report')
+PAGE = os.path.join(PROJECT_ROOT, 'scripts', 'report', 'dist',
+                    'purlin-report.html')
+FIXTURES = os.path.join(DASHBOARD_TESTS, 'fixtures')
 VIEWPORT = {'width': 1440, 'height': 1000}
 SCALE = 2
 

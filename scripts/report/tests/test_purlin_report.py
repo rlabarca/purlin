@@ -6,7 +6,7 @@ gradient, no request to anything outside the file. The second opens
 it in a headless browser over `file://` with a fixture payload beside it, one
 fixture per process, and reads what a person would see.
 
-The samples under `dev/fixtures/report/` are payloads at schema 21, written on
+The samples under `tests/fixtures/` are payloads at schema 21, written on
 the branch `main` at the commit `a1b2c3d` and stamped `2026-10-01T10:42:13Z`:
 solo, which no audit has read and no one has signed, with one rule failing
 its tests; team, with an audit, one spec to repair, which writes a proof
@@ -21,7 +21,7 @@ project that tests a prompt: six rules of AI proofs, two of them reading
 run, one with a model that gave no answer, and the warning that names that
 model.
 
-    python3 -m pytest dev/test_purlin_report.py -q
+    python3 -m pytest tests/test_purlin_report.py -q
 """
 
 import datetime
@@ -34,11 +34,12 @@ import sys
 
 import pytest
 
-DEV = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(DEV)
-PAGE = os.path.join(ROOT, 'scripts', 'report', 'purlin-report.html')
+TESTS = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(TESTS)))
+DEV = os.path.join(ROOT, 'dev')
+PAGE = os.path.join(ROOT, 'scripts', 'report', 'dist', 'purlin-report.html')
 BUILD = os.path.join(DEV, 'build_report.py')
-FIXTURES = os.path.join(DEV, 'fixtures', 'report')
+FIXTURES = os.path.join(TESTS, 'fixtures')
 PROCESSES = ('solo', 'team', 'regulated')
 # Every sample the page's readability is measured over: the three, and the
 # one whose rules have AI proofs.
@@ -72,7 +73,8 @@ def write_board(root, payload):
 def build_page():
     """Run the build and return the page it wrote."""
     result = subprocess.run([sys.executable, BUILD], capture_output=True,
-                            text=True, cwd=ROOT, timeout=120)
+                            text=True, encoding='utf-8', cwd=ROOT,
+                            timeout=120)
     assert result.returncode == 0, result.stderr
     return read(PAGE)
 
@@ -322,13 +324,14 @@ def panel_lines(page, head):
 # purlin: purlin_report PROOF-122
 def test_the_page_at_the_project_root_is_the_built_page(page_text):
     assert os.path.isfile(os.path.join(ROOT, 'purlin-report.html'))
-    built = read(os.path.join(ROOT, *'scripts/report/purlin-report.html'.split('/')))
+    built = read(os.path.join(ROOT, *'scripts/report/dist/purlin-report.html'.split('/')))
     assert read(os.path.join(ROOT, 'purlin-report.html')) == built == page_text
     # Character for character, the ends of the lines included: the two
     # files hold the same bytes.
     with open(os.path.join(ROOT, 'purlin-report.html'), 'rb') as handle:
         at_root = handle.read()
-    with open(os.path.join(ROOT, 'scripts', 'report', 'purlin-report.html'),
+    with open(os.path.join(ROOT, 'scripts', 'report', 'dist',
+                           'purlin-report.html'),
               'rb') as handle:
         assert at_root == handle.read()
 
@@ -4006,7 +4009,8 @@ def _release_page():
     """The page Purlin 0.10.3 shipped, reading this schema."""
     found = subprocess.run(
         ['git', 'show', RELEASE_0_10_3 + ':scripts/report/purlin-report.html'],
-        capture_output=True, text=True, cwd=ROOT, timeout=60)
+        capture_output=True, text=True, encoding='utf-8', cwd=ROOT,
+        timeout=60)
     assert found.returncode == 0, found.stderr
     assert 'var SCHEMA = 20;' in found.stdout
     return found.stdout.replace('var SCHEMA = 20;', 'var SCHEMA = 21;')

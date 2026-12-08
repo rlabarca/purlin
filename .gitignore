@@ -45,5 +45,6 @@ credentials.json
 # Temp
 tmp/
 dist/
+!/scripts/report/dist/
 build/
 .playwright-mcp/

@@ -4,15 +4,16 @@ default browser, or prints its path where no browser can be reached.
 Each test hands the opener a browser of its own, which records the address
 it is given and says whether it opened it, so no real browser starts.
 
-    python3 -m pytest dev/test_open_page.py -q
+    python3 -m pytest tests/test_open_page.py -q
 """
 
 import os
 import subprocess
 import sys
 
-DEV = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(DEV)
+TESTS = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(TESTS)))
+DEV = os.path.join(ROOT, 'dev')
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'report'))
 
 import open_page  # noqa: E402

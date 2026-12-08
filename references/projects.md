@@ -276,7 +276,7 @@ Each project signs at its own pace. A parent's sign-off is strict:
 from the project folder.
 
 ```bash
-sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/init/scaffold.py" --project-root . --split <folder> [--include <spec>]... [--move-tests <glob>]... [--apply]
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/init/scaffold.py" --project-root . --split <folder> [--include <spec>]... [--move-tests <glob>]... [--name <name>] [--apply]
 ```
 
 Without `--apply` it is a dry run: it prints the plan and changes nothing. Show the plan to the
@@ -284,7 +284,7 @@ person, ask about each spec it lists as straddling and each test it lists outsid
 and run it again with their answers as flags and `--apply`. The plan, in the order it prints it:
 
 1. **The child's setup**, as `purlin:init` writes it in the folder: `.purlin/config.json` with
-   `name` set to the folder's own name, `version` and `tests`; the `.gitignore` block;
+   `name` set to the folder's own name, or to `--name <name>`, `version` and `tests`; the `.gitignore` block;
    `.purlin/evidence/` with its README; `specs/`.
 2. **Specs to move.** Each spec whose every `> Scope:` entry lies inside the folder moves to
    `<folder>/specs/<its category>/`, each entry rewritten from the child's folder:

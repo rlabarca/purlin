@@ -1,7 +1,7 @@
 """The page at every width: no sideways scroll and no value on two lines, in
 a browser.
 
-The page and the samples are `dev/test_purlin_report.py`'s, opened the same way.
+The page and the samples are `tests/test_purlin_report.py`'s, opened the same way.
 """
 
 import os

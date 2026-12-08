@@ -577,3 +577,31 @@ class TestTheRefusals:
         assert '%s/specs/vision/detect.md: already there' % FOLDER in err, err
         assert project.read('specs/vision/detect.md') == before
         assert project.head() == head
+
+
+# ---------------------------------------------------------------------------
+# The child's name
+# ---------------------------------------------------------------------------
+
+class TestTheName:
+
+    # purlin: split PROOF-27
+    def test_name_names_the_child_in_config_subject_and_tail(self, project):
+        code, out, err = project.split('--apply', '--name', 'eyes')
+        assert code == 0, err
+        config = json.loads(project.read(FOLDER + '/.purlin/config.json'))
+        assert config['name'] == 'eyes'
+        assert project.git('log', '-1', '--format=%s').strip() == (
+            'chore(init): split components/vision into project eyes')
+        assert out.rstrip('\n').splitlines()[-1] == \
+            'Run purlin:test --all --project eyes.'
+
+    # purlin: split PROOF-28
+    def test_a_name_a_config_cannot_hold_is_refused(self, project):
+        head, tree = project.head(), project.tree()
+        code, out, err = project.split('--apply', '--name', 'bad/name')
+        assert code == 2, out + err
+        assert 'bad/name' in err, err
+        assert project.head() == head
+        assert project.tree() == tree
+        assert project.porcelain() == ''

@@ -9,8 +9,8 @@
 >   unless `--apply` is given, and it carries no evidence across.
 > Scope: scripts/init/split.py
 > Stack: python3 (stdlib only, 3.9 floor), git
-> Highest-Rule: 13
-> Highest-Proof: 26
+> Highest-Rule: 14
+> Highest-Proof: 28
 
 ## Rules
 
@@ -27,6 +27,7 @@
 - RULE-11: No evidence moves, and the output of an applied split ends on `Run purlin:test --all --project <name>.`
 - RULE-12: The split refuses, exits 1 and changes nothing for a folder outside the project, the project's own folder or one holding it, a folder that is already a project or lies in one, and a working tree with uncommitted changes
 - RULE-13: An applied split refuses, exits 1 and changes nothing where a move would land on a file that is already there, where two test files would land on one path, or where the folder holds a tracked `purlin-report.html`, which the child's dashboard would overwrite
+- RULE-14: With `--name <name>` the child is named `<name>`, not after its folder: its config's `name`, the commit subject and the last line printed all carry it; a name `.purlin/config.json` cannot hold, one not opening on a letter or a digit or holding a character other than letters, digits, `.`, `_` and `-`, exits 2 and changes nothing
 
 ## Proof
 
@@ -56,3 +57,5 @@
 - PROOF-24 (RULE-13): Split with `--apply --move-tests 'tests/**'` where `tests/a/test_x.py` and `tests/b/test_x.py` both cite the moved spec exits 1, names `tests/test_x.py` under the child as wanted twice, and leaves HEAD and every file as before
 - PROOF-25 (RULE-13): Split of `components/vision` holding a committed `purlin-report.html`: the dry run lists it under `These stop --apply:`, and with `--apply` it exits 1, names the file, and leaves HEAD and every file as before
 - PROOF-26 (RULE-13): Split with `--apply` where `components/vision/specs/vision/detect.md` is already committed exits 1, names that path as already there, and leaves `specs/vision/detect.md` and HEAD as before
+- PROOF-27 (RULE-14): Split with `--apply --name eyes`; `components/vision/.purlin/config.json` holds `name` `eyes`, the commit subject is `chore(init): split components/vision into project eyes`, and the last line printed is `Run purlin:test --all --project eyes.`
+- PROOF-28 (RULE-14): Split with `--apply --name 'bad/name'` exits 2, names `bad/name`, and leaves HEAD and every file as before

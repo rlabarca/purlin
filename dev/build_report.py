@@ -48,7 +48,8 @@ import sys
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 SRC = os.path.join(PROJECT_ROOT, 'scripts', 'report', 'src')
 TOKENS = os.path.join(PROJECT_ROOT, 'design', 'tokens')
-OUTPUT = os.path.join(PROJECT_ROOT, 'scripts', 'report', 'purlin-report.html')
+OUTPUT = os.path.join(PROJECT_ROOT, 'scripts', 'report', 'dist',
+                      'purlin-report.html')
 ROOT_COPY = os.path.join(PROJECT_ROOT, 'purlin-report.html')
 
 # The order design/styles.css imports them: raw palette, then the themes that
@@ -196,7 +197,7 @@ def main():
         handle.write(page)
     shutil.copyfile(OUTPUT, ROOT_COPY)
     lines = page.count('\n') + 1
-    print('scripts/report/purlin-report.html  %d lines  %d bytes'
+    print('scripts/report/dist/purlin-report.html  %d lines  %d bytes'
           % (lines, len(page.encode('utf-8'))))
     return 0
 
