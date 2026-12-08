@@ -5,7 +5,7 @@
 >   and the skills and the agent definition tell the model what to write, so no emoji and no
 >   pictograph in those files means none in what Purlin prints or writes. Purlin also runs on
 >   Python 3.9.
-> Scope: scripts/**, templates/**, skills/*/SKILL.md, agents/purlin.md
+> Scope: scripts/ai/**, scripts/anchor/**, scripts/export/**, scripts/init/**, scripts/mcp/**, scripts/review/**, scripts/run/**, scripts/spec/**, scripts/purlin_python.sh, templates/**, skills/*/SKILL.md, agents/purlin.md
 > Highest-Rule: 4
 > Highest-Proof: 7
 
