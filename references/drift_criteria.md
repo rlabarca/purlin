@@ -1,4 +1,4 @@
-> Criteria-Version: 14
+> Criteria-Version: 15
 
 # Drift criteria
 
@@ -39,6 +39,11 @@ The view's first line names the range in words a person recognises:
 Since your last pull, 14 hours ago (a1b2c3d..4f5e6a7, 9 commits).
 ```
 
+**In a repository of several projects** (`references/projects.md`), the range is the same, and
+drift reads only the project's own folder: its own `specs/`, and only the commits that changed a
+file of its folder count, the folders of the projects below it left out. A commit that changed
+only another project's files adds nothing. A project alone in its checkout reads every commit.
+
 ## The view
 
 The report carries exactly two keys, `since` and `view`.
@@ -47,7 +52,8 @@ The report carries exactly two keys, `since` and `view`.
   sentence that names the range.
 - `view` carries exactly twelve keys. `lines` holds every sentence to print: first the one naming
   the range, then the rest in the order of the table below. The other eleven are the keys of the table, each
-  holding the facts its lines were built from.
+  holding the facts its lines were built from. A project with a project above it adds
+  `anchors_inherited`, and one with a project below it adds `projects_changed`.
 
 Lines the status already prints, such as the work left to do or the spec files not committed,
 are not repeated here.
@@ -62,6 +68,8 @@ are not repeated here.
 | `proofs_added` | `2 proofs added: sample_age PROOF-5, PROOF-6; stability PROOF-3.` |
 | `proofs_changed` | `sample_age PROOF-1 (RULE-1): changed. "72 hours" became "96 hours".`, or `It was reworded.` where the change is too large to show |
 | `proofs_moved` | `sample_age PROOF-4 moved to PROOF-6.` |
+| `anchors_inherited` | `security: inherited anchor changed. 2 rules changed in the root. Read its rules again, then run purlin:test --all.`, one per anchor of a project above this one that the range changed, `Its proofs changed in <place>.` where no rule did |
+| `projects_changed` | `dashboard: 3 rules changed. Run purlin:drift --project dashboard.`, one per direct child whose own rules the range added, changed or removed |
 | `numbers_twice` | One of the four lines under "Numbers written twice, and the default branch" |
 | `comments_changed` | `sample_age PROOF-4 (RULE-2): test comment to correct. "<old words>" became "<new words>" after tests/test_age.py:14 last changed (a1b2c3d). Run purlin:build sample_age.` |
 | `default_branch` | `origin/main: last fetch. It was 3 days ago, and drift does not fetch. Run git fetch, then purlin:drift.`, printed only after a `numbers_twice` line |
@@ -173,9 +181,9 @@ on this page.
 ## Project root ownership
 
 No setting names the project root, because the root is what the reader of the settings had to
-find first. Every Purlin tool call names it: `project_root` is the top folder of the git
-checkout you are working in, and a call that names none is refused with that fix, so one
-checkout's state is never read as another's. A script run on the command line takes
+find first. Every Purlin tool call names it: `project_root` is the project folder, the nearest
+folder at or above the files you work on that holds `.purlin/config.json`, and a call that
+names none is refused with that fix, so one project's state is never read as another's. A script run on the command line takes
 `--project-root`, and without it reads the working directory. A tool that finds no
 `.purlin/config.json` at the root it was given says which folder it looked at and names the fix.
 Purlin's own folder is refused as a project root; `references/purlin_commands.md`, "The tools
