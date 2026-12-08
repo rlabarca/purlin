@@ -4,7 +4,7 @@
     sign.py [--version <version>] [--project-root DIR]
     sign.py --show [--version <version>] [--project-root DIR]
     sign.py --answers FILE [--version <version>] [--project-root DIR]
-    sign.py --check FILE
+    sign.py --check FILE | FOLDER
 
 Any project may run it whenever it chooses. It reads the evidence committed
 at HEAD, builds the evidence package for the version and walks it with a
@@ -35,6 +35,17 @@ writes it on that commit, and a signer who already signed gets the tag alone.
 `references/formats/signature_format.md` holds the sign-off field by field,
 and `package_format.md` the package.
 
+**A child project**, one with a parent project or a `name` in its
+`.purlin/config.json`, writes `signed/<name>/<version>` and opens its
+commit's subject on `<name>: `. **A project with projects below it** is
+refused while a direct child is not signed at its code, naming the child;
+the walk first offers each project below that must sign, deepest first,
+`Sign <path> first? yes / no`, and walks it on yes. `--show` shows each
+such walk, then this project's. `--answers` reads each one's answers under
+`projects`, by its name. `--project <name or path>` runs in the project of
+that name or folder below `--project-root`. `references/projects.md` is the
+one home of nested projects.
+
 **Refusals**, in this order, each one line with nothing written and exit 1:
 tracked files outside the evidence are changed and not committed; the
 evidence is written and not committed; a test still carries a marker from
@@ -47,7 +58,8 @@ files were changed and not
 committed; a rule has no test; a rule does not pass; the branch's copy on the
 host, as this checkout last fetched it, holds commits HEAD lacks; the signer
 already signed this package. Then, for the walk and `--answers`, no key to
-sign with. Nothing is fetched and nothing is pushed.
+sign with. A direct child project not signed at its code is refused
+before the version is read. Nothing is fetched and nothing is pushed.
 
 **The key that signed** is read from the sign-off's commit once it is made.
 Where it is not the key `user.signingkey` names, as when a global
@@ -59,7 +71,8 @@ no key. `--answers FILE` walks with the answers a JSON file gives, for an
 agent whose shell has no terminal to ask in; it signs only where the file's
 `sign` holds the signer's email address. `--check FILE` checks a package
 against its fingerprint, then the test reports and the AI outputs beside it
-against the sha256 the package lists for each. `--version <version>` names the version in place of
+against the sha256 the package lists for each; `--check FOLDER` checks every
+package the project at that folder and each project below it hold. `--version <version>` names the version in place of
 the one the project states.
 
 Exit codes: 0 signed, shown, checked and matching, stopped, or declined; 1
@@ -85,6 +98,7 @@ for _path in (os.path.join(_SCRIPTS, 'mcp'), os.path.join(_SCRIPTS, 'export'),
 import audit_run                                               # noqa: E402
 import config_engine                                           # noqa: E402
 import package as package_module                               # noqa: E402
+from purlin import facts as facts_module                       # noqa: E402
 from purlin import projects as projects_module                 # noqa: E402
 from purlin import report_data                                 # noqa: E402
 from purlin import (console as console_module,                 # noqa: E402
@@ -221,6 +235,14 @@ TAGGED = 'Tagged %s at %s.'
 SIGNED_PUSH = 'Push the branch and the tag: git push origin %s'
 TAG_STAYS = '%s stays at %s; this sign-off is added after it. Push it: git push origin%s'
 SHOW_NEXT = 'Answer each stop, then run purlin:sign --answers <file>.'
+# A project below that must sign first: its path from the git top folder.
+SIGN_FIRST = 'Sign %s first? yes / no'
+SIGN_FIRST_ASK = SIGN_FIRST + ' '
+# `--check FOLDER`: each package's path from the folder, then what the check
+# says of it.
+CHECKED_AT = '%s: %s'
+NO_PACKAGE_HERE = 'No evidence package in the project at %s or below it.'
+NO_PROJECT = 'sign.py: no project named %s below %s.'
 MATCHES = 'The package matches its fingerprint.'
 # What `--check` says of the reports the package lists: how many are beside
 # it with the sha256 it records, of how many it lists.
@@ -571,8 +593,11 @@ def unwritten_tag_at(project_root, version):
     return at
 
 
-def refusal(project_root, name=None):
+def refusal(project_root, name=None, children=True):
     """What stands in the way of a sign-off: `(lines, exit, info)`.
+
+    With `children` false a direct child project not signed at its code
+    refuses nothing: the walk offers to sign it first.
 
     `lines` is empty when nothing does, and `info` then holds what the walk
     reads: `version`, `tag`, `first` (no tag is written yet), `package`,
@@ -594,22 +619,23 @@ def refusal(project_root, name=None):
     if old:
         return ([_count(NO_SIGNOFF_OLD_MARKER_ONE, NO_SIGNOFF_OLD_MARKER_MANY,
                         old)], EXIT_NOTHING, None)
+    if children:
+        child = package_module.child_refusal(project_root)
+        if child:
+            return [child], EXIT_NOTHING, None
     version = (str(name or '').strip()
                or package_module.project_version(project_root))
     if not version:
         return [NO_VERSION], EXIT_NOTHING, None
     head = _git_out(project_root, 'rev-parse', 'HEAD')
-    tag = package_module.tag_name(version)
+    tag = package_module.tag_name(version, project_root)
     first = not tag_exists(project_root, tag)
     tag_at = None
     if first:
         tag_at = unwritten_tag_at(project_root, version)
     else:
         at = _git_out(project_root, 'rev-parse', '%s^{commit}' % tag)
-        if _git(project_root, 'cat-file', '-e', '--end-of-options',
-                projects_module.show_spec(
-                    at, signatures_module.package_rel(version))
-                ).returncode != 0:
+        if signatures_module.package_at(project_root, version, at) is None:
             # No sign-off writes a tag without the package beside it: this
             # one was typed by hand, and signing after it would count for
             # nothing while it stands.
@@ -1125,18 +1151,48 @@ def _say(lines, out):
         print(line, file=out)
 
 
+def _first(project_root):
+    """`[(folder, path, name)]` for each project below that must sign before
+    this one, deepest first."""
+    return [(child, package_module._top_path(child),
+             projects_module.project_label(child))
+            for child in package_module.must_sign_first(project_root)]
+
+
 def show(project_root, name=None, out=None):
     """`sign.py --show`: the refusal, or what the walk shows, then the next step.
-    Asks nothing, writes nothing and needs no key."""
+    Asks nothing, writes nothing and needs no key.
+
+    Where projects below must sign first, each is shown under
+    `Sign <path> first? yes / no`, deepest first, then this project's walk,
+    with no refusal for them."""
     out = sys.stdout if out is None else out
-    lines, code, info = refusal(project_root, name)
+    first = _first(project_root)
+    worst, walks = EXIT_OK, False
+    for folder, path, _label in first:
+        print(SIGN_FIRST % path, file=out)
+        code, shown = _show_one(folder, None, out, children=False)
+        if not shown:
+            print('', file=out)
+        worst, walks = max(worst, code), walks or shown
+    code, shown = _show_one(project_root, name, out, children=not first)
+    worst, walks = max(worst, code), walks or shown
+    if worst == EXIT_OK and walks:
+        print(SHOW_NEXT, file=out)
+    return worst
+
+
+def _show_one(project_root, name, out, children=True):
+    """One project's part of `--show`, with no closing line. `(exit, walk)`,
+    `walk` true where it showed a walk to answer."""
+    lines, code, info = refusal(project_root, name, children)
     if lines:
         _say(lines, out)
-        return code
+        return code, False
     if info['tag_only']:
         print(TAG_NOT_WRITTEN % (info['tag'], info['email'], info['version'],
                                  info['tag_at'][:7]), file=out)
-        return EXIT_OK
+        return EXIT_OK, False
     shown = plan(info['package'], last_notes(project_root), info['kept'])
     _say(overview_lines(info, shown), out)
     if _listed(shown):
@@ -1147,8 +1203,7 @@ def show(project_root, name=None, out=None):
         print('', file=out)
         _say(render_stop(stop), out)
     print('', file=out)
-    print(SHOW_NEXT, file=out)
-    return EXIT_OK
+    return EXIT_OK, True
 
 
 def _findings_words(shown):
@@ -1175,6 +1230,14 @@ def walk(project_root, name=None, ask=None, out=None):
     """
     out = sys.stdout if out is None else out
     ask = terminal_ask if ask is None else ask
+    for folder, path, label in _first(project_root):
+        given = ask('project', label, SIGN_FIRST_ASK % path)
+        if str(given or '').strip().lower() not in ('y', 'yes'):
+            print(package_module.CHILD_NOT_SIGNED % (path, label), file=out)
+            return EXIT_NOTHING
+        code = walk(folder, None, ask, out)
+        if package_module.signed_here(folder) is None:
+            return code
     lines, code, info = refusal(project_root, name)
     if lines:
         _say(lines, out)
@@ -1328,6 +1391,13 @@ def _commit(project_root, rels, message):
     return _git_out(project_root, 'rev-parse', 'HEAD') or None, None
 
 
+def subject(project_root, version, email):
+    """`sign(<version>): <email>`, opening on `<name>: ` in a child."""
+    name = facts_module.signing_name(project_root)
+    said = 'sign(%s): %s' % (version, email)
+    return '%s: %s' % (name, said) if name else said
+
+
 def _sign(project_root, info, record, notes, out):
     version, email = info['version'], info['email']
     package = info['package']
@@ -1366,7 +1436,7 @@ def _sign(project_root, info, record, notes, out):
         print(NOT_WRITTEN % str(error).rstrip('.'), file=out)
         return EXIT_NOTHING
     rels.append(rel)
-    sha, why = _commit(project_root, rels, 'sign(%s): %s' % (version, email))
+    sha, why = _commit(project_root, rels, subject(project_root, version, email))
     if not sha:
         _take_back(project_root, kept)
         print(NOT_MADE % why, file=out)
@@ -1483,29 +1553,129 @@ def answers_ask(answers, out, email):
     return ask
 
 
+def _child_answers(answers, label):
+    """The answers a file gives for the project below named `label`, under
+    `projects`, its `sign` the file's own where it names none."""
+    given = answers.get('projects')
+    one = given.get(label) if isinstance(given, dict) else None
+    one = dict(one) if isinstance(one, dict) else {}
+    one.setdefault('sign', answers.get('sign'))
+    return one
+
+
 def walk_with_answers(project_root, path, name=None, out=None):
-    """`sign.py --answers FILE`: the walk, answered from the file."""
+    """`sign.py --answers FILE`: the walk, answered from the file.
+
+    Each project below that must sign first is walked before this one,
+    deepest first, with the answers under `projects` by its name; its
+    `answer` must be `yes`. Every walk's answers are read before any is
+    signed."""
     out = sys.stdout if out is None else out
-    lines, code, info = refusal(project_root, name)
-    if lines:
-        _say(lines, out)
-        return code
-    if not signing_configured(project_root):
-        _say(no_key_lines(), out)
+    first = _first(project_root)
+    walks = []
+    answers = None
+    for folder, at, label in first + [(project_root, None, None)]:
+        lines, code, info = refusal(folder, name if label is None else None,
+                                    children=not first)
+        if lines:
+            _say(lines, out)
+            return code
+        if not signing_configured(folder):
+            _say(no_key_lines(), out)
+            return EXIT_NOTHING
+        if answers is None:
+            answers, why = read_answers(path)
+            if answers is None:
+                print(ANSWERS_UNREAD % (path, why), file=out)
+                return EXIT_NOTHING
+        own = answers if label is None else _child_answers(answers, label)
+        if label is not None and str(own.get('answer') or '').strip().lower() \
+                not in ('y', 'yes'):
+            print('%s%s' % (SIGN_FIRST_ASK % at, own.get('answer') or ''),
+                  file=out)
+            print(package_module.CHILD_NOT_SIGNED % (at, label), file=out)
+            return EXIT_NOTHING
+        if not info['tag_only']:
+            missing = missing_answer(own, plan(info['package'])['stops'])
+            if missing:
+                where = missing if label is None else '%s: %s' % (label,
+                                                                  missing)
+                print(ANSWERS_MISSING % (where, path, path), file=out)
+                return EXIT_NOTHING
+        walks.append((folder, at, label, own, info))
+    for index, (folder, at, label, own, info) in enumerate(walks):
+        if label is not None:
+            print('%s%s' % (SIGN_FIRST_ASK % at, own.get('answer')), file=out)
+        if index:
+            # A sign-off before this one moved HEAD: read it again.
+            lines, code, info = refusal(folder,
+                                        name if label is None else None)
+            if lines:
+                _say(lines, out)
+                return code
+        if info['tag_only']:
+            code = _tag_alone(folder, info, out)
+        else:
+            code = _walk(folder, info, answers_ask(own, out, info['email']),
+                         out, answers_path=path)
+        if label is not None and package_module.signed_here(folder) is None:
+            return code
+        if label is not None:
+            print('', file=out)
+    return code
+
+
+def package_files(folder):
+    """Every package file the project at `folder` and each project below it
+    hold, as absolute paths, by project then file name."""
+    found = []
+    for project in [folder] + projects_module.descendants(folder):
+        here = os.path.join(project, *signatures_module.PACKAGE_DIR.split('/'))
+        try:
+            names = sorted(os.listdir(here))
+        except OSError:
+            continue
+        found.extend(os.path.join(here, name) for name in names
+                     if name.endswith('.json')
+                     and os.path.isfile(os.path.join(here, name)))
+    return found
+
+
+def check_tree(folder, out=None):
+    """`sign.py --check FOLDER`: each package of the tree, one line each
+    opening on its path from `folder`, what the check of each file says
+    under it, indented."""
+    out = sys.stdout if out is None else out
+    files = package_files(folder)
+    if not files:
+        print(NO_PACKAGE_HERE % folder, file=out)
         return EXIT_NOTHING
-    if info['tag_only']:
-        return _tag_alone(project_root, info, out)
-    answers, why = read_answers(path)
-    if answers is None:
-        print(ANSWERS_UNREAD % (path, why), file=out)
-        return EXIT_NOTHING
-    missing = missing_answer(answers, plan(info['package'])['stops'])
-    if missing:
-        print(ANSWERS_MISSING % (missing, path, path), file=out)
-        return EXIT_NOTHING
-    return _walk(project_root, info,
-                 answers_ask(answers, out, info['email']), out,
-                 answers_path=path)
+    code = EXIT_OK
+    for path in files:
+        said = _Lines()
+        code = max(code, check(path, said))
+        rel = os.path.relpath(path, folder).replace(os.sep, '/')
+        lines = said.lines()
+        print(CHECKED_AT % (rel, lines[0] if lines else ''), file=out)
+        for line in lines[1:]:
+            print('  %s' % line, file=out)
+    return code
+
+
+class _Lines(object):
+    """Somewhere `check` prints, read back as lines."""
+
+    def __init__(self):
+        self.parts = []
+
+    def write(self, text):
+        self.parts.append(text)
+
+    def flush(self):
+        pass
+
+    def lines(self):
+        return ''.join(self.parts).splitlines()
 
 
 def check(path, out=None):
@@ -1540,7 +1710,7 @@ class _Args(object):
     """One parsed invocation, or the reason it could not be parsed."""
 
     __slots__ = ('show', 'answers', 'check', 'version', 'project_root',
-                 'error', 'help')
+                 'project', 'error', 'help')
 
     def __init__(self):
         self.show = False
@@ -1548,6 +1718,7 @@ class _Args(object):
         self.check = None
         self.version = None
         self.project_root = '.'
+        self.project = None
         self.error = None
         self.help = False
 
@@ -1555,7 +1726,8 @@ class _Args(object):
 _NEEDS = {'--answers': ('answers', '--answers needs the file that holds them.'),
           '--check': ('check', '--check needs the package file to check.'),
           '--version': ('version', '--version needs the version to sign.'),
-          '--project-root': ('project_root', '--project-root needs a directory.')}
+          '--project-root': ('project_root', '--project-root needs a directory.'),
+          '--project': ('project', '--project needs the name or the folder of a project.')}
 
 
 def _parse(argv):
@@ -1588,6 +1760,20 @@ def _parse(argv):
     return args
 
 
+def project_named(project_root, given):
+    """The folder of the project `--project` names below `project_root`: a
+    folder holding `.purlin/config.json`, from `project_root` or from the
+    git top folder, else the one project below whose name is `given`."""
+    top = projects_module.toplevel(project_root) or project_root
+    for base in (project_root, top):
+        folder = os.path.join(base, *given.replace('\\', '/').split('/'))
+        if os.path.isfile(os.path.join(folder, *projects_module.CONFIG.split('/'))):
+            return os.path.abspath(folder)
+    named = [child for child in projects_module.descendants(project_root)
+             if projects_module.project_label(child) == given]
+    return named[0] if len(named) == 1 else None
+
+
 def main(argv=None):
     console_module.force_utf8_stdio()
     args = _parse(sys.argv[1:] if argv is None else argv)
@@ -1599,11 +1785,19 @@ def main(argv=None):
         print('sign.py: %s' % args.error, file=sys.stderr)
         return EXIT_BAD_INVOCATION
     if args.check is not None:
+        if os.path.isdir(args.check):
+            return check_tree(args.check)
         return check(args.check)
     project_root = args.project_root
     if not os.path.isdir(project_root or '.'):
         print(NOT_A_DIRECTORY % project_root, file=sys.stderr)
         return EXIT_BAD_INVOCATION
+    if args.project is not None:
+        found = project_named(project_root, args.project)
+        if found is None:
+            print(NO_PROJECT % (args.project, project_root), file=sys.stderr)
+            return EXIT_BAD_INVOCATION
+        project_root = found
 
     # A settings file that cannot be read stops the command before anything
     # else is read or written.

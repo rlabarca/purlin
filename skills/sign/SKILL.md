@@ -14,6 +14,8 @@ the same package.
 is relative to the plugin root; see `references/purlin_commands.md#path-resolution`. Pass
 `project_root` on every Purlin tool call: the top folder of the git checkout you are working in.
 
+Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.
+
 **Pending migrations:** when the status opens with a pending-migrations advisory, stop and
 follow `references/purlin_commands.md#pending-migrations` before doing this skill's work.
 
@@ -28,6 +30,7 @@ purlin:sign --version <version>      The same, for the version named
 purlin:sign --show                   The overview and every stop, asking nothing
 purlin:sign --answers <file>         The walk, with the answers a file gives
 purlin:sign --check <file>           Check a package file against its fingerprint
+purlin:sign --check <folder>         The same, for every package of the projects at and below it
 ```
 
 The version is read from the `VERSION` file at the project root, then from the version the

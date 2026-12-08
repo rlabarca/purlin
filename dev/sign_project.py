@@ -97,10 +97,14 @@ def write(path, text):
 
 
 class Project(object):
-    """A throwaway project: git, a config, one spec, one test file."""
+    """A throwaway project: git, a config, one spec, one test file.
 
-    def __init__(self, spec=SPEC, config=None):
-        self.root = tempfile.mkdtemp()
+    With `root` it is written into that folder of a checkout another
+    Project made, as a project nested in it, and makes no git of its own and
+    no commit."""
+
+    def __init__(self, spec=SPEC, config=None, root=None):
+        self.root = root or tempfile.mkdtemp()
         settings = {'version': PURLIN_VERSION,
                     'tests': [{'name': 'pytest', 'run': 'pytest {files}',
                                'report': None, 'format': 'junit',
@@ -115,6 +119,8 @@ class Project(object):
               'def login(user, password):\n'
               '    return 200 if password == "secret" else 401\n')
         write(os.path.join(self.root, 'tests', 'test_login.py'), TEST_FILE)
+        if root:
+            return
         git(self.root, 'init', '-q', '-b', 'main')
         git(self.root, 'config', 'user.email', 'dev@example.com')
         git(self.root, 'config', 'user.name', 'Dev')
@@ -450,3 +456,76 @@ def name_the_models(made, proof_id, models, source='local', feature='login'):
             if entry.get('id') == proof_id:
                 entry['models'] = json.loads(json.dumps(models))
     write(path, json.dumps(held, indent=2, sort_keys=True))
+
+
+# ---------------------------------------------------------------------------
+# A tree of projects in one repository
+# ---------------------------------------------------------------------------
+
+class Tree(object):
+    """A root project and the projects nested in it, one git checkout:
+
+        .                  the root, no name
+        components/a       alpha
+        components/a/sub   sub, alpha's child
+        components/b       beta
+
+    Each states `version` in its own `VERSION` file, holds the `login` spec,
+    its code and its test, and has both rules passing under the source `ci`
+    with an audit reading strong. `names` false leaves every config without
+    a `name`, so each child goes by its path.
+    """
+
+    FOLDERS = (('alpha', 'components/a'), ('sub', 'components/a/sub'),
+               ('beta', 'components/b'))
+
+    def __init__(self, signer='jane@acme.com', version='1.0.0', names=True):
+        self.root_project = Project()
+        self.root = self.root_project.root
+        self.projects = {'root': self.root_project}
+        for name, rel in self.FOLDERS:
+            folder = os.path.join(self.root, *rel.split('/'))
+            self.projects[name] = Project(
+                config={'name': name} if names else None, root=folder)
+        for made in self.projects.values():
+            write(os.path.join(made.root, 'VERSION'), version + '\n')
+        commit_all(self.root, 'chore: the tree')
+        for made in self.projects.values():
+            made.evidence(commit_it=False, source='ci')
+            made.audit('RULE-1')
+            made.audit('RULE-2')
+        commit_all(self.root)
+        signing_key(self.root, signer)
+
+    def __getitem__(self, name):
+        return self.projects[name]
+
+    def folder(self, name):
+        return self.projects[name].root
+
+    def close(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def change_code(self, name, message='fix(login): change the code'):
+        """Commit one change to a project's code."""
+        path = os.path.join(self.folder(name), 'src', 'login.py')
+        with open(path, 'a', encoding='utf-8') as handle:
+            handle.write('# changed\n')
+        commit_all(self.root, message)
+
+    def rerun(self, name):
+        """Write a project's evidence again at HEAD and commit it, as
+        `purlin:test --all --commit` does after a change."""
+        made = self.projects[name]
+        made.evidence(commit_it=False, source='ci')
+        made.audit('RULE-1')
+        made.audit('RULE-2')
+        commit_all(self.root)
+
+
+def sign_answers(email='jane@acme.com', projects=()):
+    """An answers file's content: go on, no stop, `sign` the address, and
+    `yes` for each project named in `projects`."""
+    return {'audit': 'go on', 'stops': {}, 'sign': email,
+            'projects': {name: {'answer': 'yes', 'audit': 'go on',
+                                'stops': {}} for name in projects}}

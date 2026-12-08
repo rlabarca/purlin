@@ -216,6 +216,7 @@ input, takes the end of input as no, and goes on only with a typed answer or the
   purlin:sign --show              The overview and every stop, asking nothing
   purlin:sign --answers <file>    The walk, with the answers a file gives
   purlin:sign --check <file>      Check a package file against its fingerprint
+  purlin:sign --check <folder>    The same, for every package of the projects at and below it
 
   Reporting
   purlin:status                   The two facts, every rule's cells, the summary and Left to do

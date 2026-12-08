@@ -29,6 +29,10 @@ checkout holds no tag of that name: HEAD holds the version's package and a
 sign-off of it that counts, and the sign-off is read at the commit that
 added it.
 
+**A child project's tag** is `signed/<name>/<version>`, as `facts.tag_name`
+gives it; `package_at` finds its package at the tag's commit even where the
+child's folder has moved since.
+
 **The key that signed.** `signed_with` reads the key from a commit's own
 signature, which is the key that signed whatever `user.signingkey` names.
 """
@@ -87,6 +91,57 @@ def _at_head(project_root, rel_path, ref='HEAD'):
         result = subprocess.run(
             ['git', 'show', '--end-of-options',
              projects_module.show_spec(ref, rel_path)],
+            capture_output=True, cwd=project_root, timeout=10)
+    except (subprocess.SubprocessError, OSError):
+        return None
+    return result.stdout if result.returncode == 0 else None
+
+
+def package_at(project_root, version, commit):
+    """The bytes of the package for `version` that `commit` holds for this
+    project, or None.
+
+    It is read at the project's own folder. A child's folder may have moved
+    since `commit`: where that folder holds none, the package is the one
+    `commit` holds in a folder whose `.purlin/config.json`, at `commit`,
+    gives the same `name`, so a moved child keeps its
+    `signed/<name>/<version>`.
+    """
+    rel = package_rel(version)
+    held = _at_head(project_root, rel, commit)
+    if held is not None:
+        return held
+    name = facts_module.signing_name(project_root)
+    if not name:
+        return None
+    try:
+        listed = subprocess.run(
+            ['git', '-c', 'core.quotepath=false', 'ls-tree', '-r',
+             '--name-only', '--full-tree', commit],
+            capture_output=True, cwd=project_root, timeout=30)
+    except (subprocess.SubprocessError, OSError):
+        return None
+    if listed.returncode != 0:
+        return None
+    for path in listed.stdout.decode('utf-8', 'replace').splitlines():
+        if not path.endswith('/' + rel):
+            continue
+        folder = path[:-len(rel)]
+        config = _at_top(project_root, commit, folder + projects_module.CONFIG)
+        try:
+            named = json.loads(config.decode('utf-8')).get('name')
+        except (AttributeError, UnicodeDecodeError, ValueError):
+            continue
+        if named == name:
+            return _at_top(project_root, commit, path)
+    return None
+
+
+def _at_top(project_root, commit, path):
+    """The bytes `commit` holds at a path from the git top folder, or None."""
+    try:
+        result = subprocess.run(
+            ['git', 'show', '--end-of-options', '%s:%s' % (commit, path)],
             capture_output=True, cwd=project_root, timeout=10)
     except (subprocess.SubprocessError, OSError):
         return None
@@ -180,10 +235,9 @@ def standing(project_root, version):
     `why` is the warning: `NO_PACKAGE_AT_TAG`, or `NO_SIGNOFF_COUNTS` with
     the reason the oldest sign-off does not count.
     """
-    tag = facts_module.TAG_PREFIX + version
+    tag = facts_module.tag_name(project_root, version)
     commit = facts_module.git_line(project_root, 'rev-list', '-n', '1', tag)
-    if not commit or _at_head(project_root, package_rel(version),
-                              commit) is None:
+    if not commit or package_at(project_root, version, commit) is None:
         return False, notices.line('tag_no_signoff', tag,
                                    NO_PACKAGE_AT_TAG % version,
                                    NO_PACKAGE_DO % tag)
@@ -210,7 +264,7 @@ def standing_by_files(project_root, version):
     commit that added the oldest such sign-off, which is where the first
     sign-off writes the tag.
     """
-    tag = facts_module.TAG_PREFIX + version
+    tag = facts_module.tag_name(project_root, version)
     if facts_module.git_line(project_root, 'rev-parse', '--verify', '--quiet',
                              'refs/tags/%s' % tag):
         return None, TAG_IS_HERE % tag
@@ -296,17 +350,31 @@ def _tracked(project_root, rel_path):
 
 
 def _last_commit(project_root, rel_path):
-    """The id of the last commit touching a path, or None."""
+    """The id of the last commit that changed a path's content, or None.
+
+    A commit that only moved the file, as moving a child project's folder
+    does, is stepped over to the commit that wrote it before the move.
+    """
     try:
         result = subprocess.run(
-            ['git', 'log', '-1', '--format=%H', '--', rel_path],
+            ['git', 'log', '--follow', '-M', '--format=%x00%H',
+             '--name-status', '--', rel_path],
             capture_output=True, text=True,
             encoding='utf-8', errors='replace', cwd=project_root, timeout=10)
     except (subprocess.SubprocessError, OSError):
         return None
     if result.returncode != 0:
         return None
-    return result.stdout.strip() or None
+    first = None
+    for record in result.stdout.split('\0')[1:]:
+        lines = [line for line in record.splitlines() if line.strip()]
+        if not lines:
+            continue
+        sha = lines[0].strip()
+        first = first or sha
+        if not any(line.startswith('R100\t') for line in lines[1:]):
+            return sha
+    return first
 
 
 def _split_signed(project_root, sha):
@@ -559,7 +627,7 @@ def _changed(held, features, key):
 def _distance(project_root, version, rel):
     """How far HEAD is from the commit a sign-off signed, as a note says it."""
     commit = facts_module.git_line(project_root, 'rev-list', '-n', '1',
-                                   facts_module.TAG_PREFIX + version)
+                                   facts_module.tag_name(project_root, version))
     if not commit:
         commit = facts_module.git_line(project_root, 'log', '-n', '1',
                                        '--diff-filter=A', '--format=%H', '--', rel)

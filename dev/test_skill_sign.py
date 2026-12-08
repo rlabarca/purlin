@@ -103,3 +103,14 @@ def test_the_sign_skill_shows_the_check_line_and_one_graded_run():
         'refund_skill', 'RULE-3', 'PROOF-6', 'claude-opus-5-5', 1, 5,
         sign.GRADE_WORDS[True], 'claude-haiku-4-5-20251001',
         'The reply refuses, gives the limit as the reason and blames nobody.')
+
+
+CUE = ('Where the status shows Projects: or Part of:, or you pass --project, '
+       'read references/projects.md.')
+
+
+# purlin: skill_sign PROOF-68
+def test_the_sign_skill_carries_the_projects_cue_once():
+    lines = read(SKILL).splitlines()
+    assert lines.count(CUE) == 1
+    assert read(SKILL).count('references/projects.md') == 1

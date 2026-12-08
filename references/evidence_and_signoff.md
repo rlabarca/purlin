@@ -37,6 +37,11 @@ checkout holds no such tag:
 Neither fact is a bar a rule clears, and no setting changes what either means. Any project may
 run `purlin:sign` whenever it chooses.
 
+**Over the project's folder.** "The code has changed" means a commit changed a file in the
+project's folder, the folders of the projects below it included, other than Purlin's records
+under `.purlin/evidence/` and `.purlin/runtime/` at any depth. A commit that changes only files
+outside the folder, a sibling project's among them, is no commit since, and is not counted.
+
 **Every rule has two cells.** The passed cell says whether every test tied to the rule ran and
 passed, and the strong cell says what the audit found; `references/glossary.md` lists the words
 each can read. A rule that passes with a proof a model grades reads `graded`, not `passed`, and
@@ -315,6 +320,18 @@ compared with the wording through the package of the version it was signed at.
 ## What `signed/<version>` means
 
 This is the one definition of the tag. Every other page points here.
+
+**In a child project** the tag is `signed/<name>/<version>`, and each project reads as its own
+only the `signed/` tags whose rest after its own prefix holds no `/`
+(`references/projects.md`, "Commits and tags in a child"). Everything below holds of it as of
+`signed/<version>`.
+
+**A project with projects below it** is signed only over signed children: `purlin:sign` refuses
+while a direct child is not signed at its code, never signed or changed by a commit since,
+`No sign-off: the project at <path> is not signed at this code. Run purlin:sign --project <name>.`,
+and its package records each direct child's sign-off under `projects`. The rule holds at every
+depth, so the root's tag covers every project in the tree, each signed at the code it was signed
+over.
 
 **`signed/<version>`** is written by the first counting sign-off of a version, as a signed tag
 (`git tag -s`), on that sign-off's commit. It means that at the commit the package describes

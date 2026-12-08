@@ -53,7 +53,8 @@ from sign_project import (AI_SPEC, AI_TEST_FILE,  # noqa: E402
 
 TOP_LEVEL = ['schema', 'met', 'rules', 'steps', 'audit', 'left',
              'purlin_version', 'project', 'version', 'tag', 'commit', 'runs',
-             'features', 'hand_checks', 'outputs', 'warnings', 'fingerprint']
+             'features', 'hand_checks', 'outputs', 'projects', 'warnings',
+             'fingerprint']
 
 UTC = re.compile(r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$')
 
@@ -336,12 +337,12 @@ class TestTheFile:
             made.close()
 
     # purlin: package PROOF-3
-    def test_the_seventeen_top_level_keys_come_in_order(self, project):
+    def test_the_eighteen_top_level_keys_come_in_order(self, project):
         holds_the_evidence = project.head()
         package = signed_package(project)
-        assert len(package) == 17
+        assert len(package) == 18
         assert list(package) == TOP_LEVEL
-        assert package['schema'] == 'purlin-package/4'
+        assert package['schema'] == 'purlin-package/5'
         assert package['purlin_version'] == PURLIN_VERSION
         # HEAD before the sign-off's own commit, which is HEAD~1 after it.
         assert package['commit'] == holds_the_evidence
@@ -1077,7 +1078,8 @@ class TestTheFingerprint:
         package = dict(signed.package, schema='purlin-package/3')
         write(path, json.dumps(package, indent=2) + '\n')
         assert check(path, capsys) == (1, [
-            CHECK_FAILED % 'the file does not carry the schema purlin-package/4'])
+            CHECK_FAILED % 'the file does not carry the schema '
+                           'purlin-package/5 or purlin-package/4'])
 
 
 # ---------------------------------------------------------------------------
