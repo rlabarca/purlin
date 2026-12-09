@@ -1,0 +1,64 @@
+{
+  "schema": "purlin-signoff/1",
+  "version": "0.10.4",
+  "package": ".purlin/evidence/package/0.10.4.json",
+  "package_hash": "0fb16d5e333795a43d834e770fe0a52ba456b88494a476553ce8337be79f66ed",
+  "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
+  "signer": "rich@labarca.org",
+  "signer_name": "rlabarca",
+  "key_fingerprint": "SHA256:PoQgqWIjfYBXOQ/2DSAP17z73sQ0JW22O0MFY+9Q23w",
+  "timestamp": "2026-12-09T02:22:07Z",
+  "shown": {
+    "overview": {
+      "systems": [
+        {
+          "rules": 59,
+          "passing": 59,
+          "hand_checks": 0,
+          "os": "macos"
+        }
+      ],
+      "audit": null,
+      "graded": [],
+      "co_authors": {
+        "rules": 2,
+        "proofs": 168,
+        "tests": 149
+      },
+      "reports": {
+        "named": 2,
+        "kept": 2
+      },
+      "ai_outputs": {
+        "named": 0,
+        "kept": 0
+      }
+    },
+    "runs": [
+      {
+        "by": "rich@labarca.org",
+        "machine": "LabConnect-M5-Max.local",
+        "os": "macos",
+        "source": "local",
+        "at": "2026-12-08T16:26:48Z",
+        "commit": "4d0c9bacd149d675d84088d16dfded32c464c599",
+        "rules": 55,
+        "carried": false
+      },
+      {
+        "by": "rich@labarca.org",
+        "machine": "LabConnect-M5-Max.local",
+        "os": "macos",
+        "source": "local",
+        "at": "2026-12-08T06:11:49Z",
+        "commit": "dec5ac8c28888ada8834c9b5103f782d70fcc545",
+        "rules": 4,
+        "carried": true
+      }
+    ],
+    "models": [],
+    "hand_checks": [],
+    "audit_list_opened": false
+  },
+  "notes": []
+}
