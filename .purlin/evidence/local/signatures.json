@@ -2821,24 +2821,18 @@
   "feature": "signatures",
   "platforms": {
     "macos": {
-      "at": "2026-12-08T16:52:29Z",
-      "commit": "f9bc25226efdec4cb7f67f25ec48d5e5e7902870",
+      "at": "2026-12-09T01:54:47Z",
+      "commit": "1afe9c72294fd0c517449bbec2961dda8df2fe52",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
-        "code": "b16e062267e53d51b1334bbe5e9188b7ee6c84ab3f9f7b303f121b1dd20fad1f",
-        "spec": "f3cfb4a7dcc77ea977d8f5565ef52c1c82a517f400b28737150fe6c7217d38a6",
-        "tests": "e333e0883e6704ed5999ac395d44be4d97180914ac5df4d2a6e84dc19ebe16be"
+        "code": "b35a2125298455f2053f499321859b23e406363e4194a6825f3c2009915633b7",
+        "spec": "337db2adbcd37697962f2c51eca81adfb45f9932f86e176019f74093675dcf8d",
+        "tests": "0db6167368a443d246e4538374e8026e5b786b810fa15b831f1ce0a67d49005a"
       },
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-21",
           "manual": false,
@@ -2846,14 +2840,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKey",
-                "duration": 1.255,
+                "duration": 1.027,
                 "name": "test_with_no_key_the_four_lines_are_printed",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -2861,12 +2855,6 @@
           "test": "dev/test_signatures.py::TestTheKey::test_with_no_key_the_four_lines_are_printed"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-95",
           "manual": false,
@@ -2874,14 +2862,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKey",
-                "duration": 1.268,
+                "duration": 1.067,
                 "name": "test_an_existing_key_file_leaves_the_ssh_keygen_line_out",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -2889,12 +2877,6 @@
           "test": "dev/test_signatures.py::TestTheKey::test_an_existing_key_file_leaves_the_ssh_keygen_line_out"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-96",
           "manual": false,
@@ -2902,14 +2884,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestWhatCounts",
-                "duration": 0.331,
+                "duration": 0.276,
                 "name": "test_a_file_committed_with_signing_off_does_not_count",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -2917,12 +2899,6 @@
           "test": "dev/test_signatures.py::TestWhatCounts::test_a_file_committed_with_signing_off_does_not_count"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-97",
           "manual": false,
@@ -2930,14 +2906,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestWhatCounts",
-                "duration": 0.292,
+                "duration": 0.261,
                 "name": "test_a_key_made_on_the_spot_for_mallory_counts",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -2945,12 +2921,6 @@
           "test": "dev/test_signatures.py::TestWhatCounts::test_a_key_made_on_the_spot_for_mallory_counts"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-75",
           "manual": false,
@@ -2958,14 +2928,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheSignOff",
-                "duration": 2.085,
+                "duration": 1.623,
                 "name": "test_it_records_the_signer_as_git_holds_them_and_the_key",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -2973,12 +2943,6 @@
           "test": "dev/test_signatures.py::TestTheSignOff::test_it_records_the_signer_as_git_holds_them_and_the_key"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-115",
           "manual": false,
@@ -2986,14 +2950,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKey",
-                "duration": 0.19,
+                "duration": 0.164,
                 "name": "test_a_public_key_path_reads_as_ssh_keygen_prints_it",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3001,12 +2965,6 @@
           "test": "dev/test_signatures.py::TestTheKey::test_a_public_key_path_reads_as_ssh_keygen_prints_it"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-116",
           "manual": false,
@@ -3014,14 +2972,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKey",
-                "duration": 0.218,
+                "duration": 0.175,
                 "name": "test_a_private_key_path_reads_the_public_key_beside_it",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3029,12 +2987,6 @@
           "test": "dev/test_signatures.py::TestTheKey::test_a_private_key_path_reads_the_public_key_beside_it"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-118",
           "manual": false,
@@ -3042,14 +2994,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKey",
-                "duration": 1.484,
+                "duration": 1.228,
                 "name": "test_a_gpg_key_id_is_no_key",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3057,12 +3009,6 @@
           "test": "dev/test_signatures.py::TestTheKey::test_a_gpg_key_id_is_no_key"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-178",
           "manual": false,
@@ -3070,14 +3016,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheSignOff",
-                "duration": 2.721,
+                "duration": 2.158,
                 "name": "test_the_tag_carries_the_signers_ssh_signature",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3085,12 +3031,6 @@
           "test": "dev/test_signatures.py::TestTheSignOff::test_the_tag_carries_the_signers_ssh_signature"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-192",
           "manual": false,
@@ -3098,14 +3038,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestWhatCounts",
-                "duration": 2.659,
+                "duration": 2.139,
                 "name": "test_a_signature_block_changed_does_not_verify",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3113,12 +3053,6 @@
           "test": "dev/test_signatures.py::TestWhatCounts::test_a_signature_block_changed_does_not_verify"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-193",
           "manual": false,
@@ -3126,14 +3060,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestWhatCounts",
-                "duration": 2.661,
+                "duration": 2.159,
                 "name": "test_a_key_deleted_since_still_counts",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3141,12 +3075,6 @@
           "test": "dev/test_signatures.py::TestWhatCounts::test_a_key_deleted_since_still_counts"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-206",
           "manual": false,
@@ -3154,14 +3082,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 1.141,
+                "duration": 0.904,
                 "name": "test_a_rule_that_fails_is_named",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3169,12 +3097,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_a_rule_that_fails_is_named"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-223",
           "manual": false,
@@ -3182,14 +3104,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 1.197,
+                "duration": 0.979,
                 "name": "test_results_written_and_not_committed_are_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3197,12 +3119,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_results_written_and_not_committed_are_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-226",
           "manual": false,
@@ -3210,14 +3126,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 1.937,
+                "duration": 1.497,
                 "name": "test_results_taken_before_a_code_change_are_named",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3225,12 +3141,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_results_taken_before_a_code_change_are_named"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-292",
           "manual": false,
@@ -3238,14 +3148,14 @@
             "cases": [
               {
                 "class": "dev.test_run_script.TestASignOffAfterARunOverEveryFeature",
-                "duration": 3.222,
+                "duration": 2.624,
                 "name": "test_results_carried_onto_this_commit_count",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3253,12 +3163,6 @@
           "test": "dev/test_run_script.py::TestASignOffAfterARunOverEveryFeature::test_results_carried_onto_this_commit_count"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-293",
           "manual": false,
@@ -3266,14 +3170,14 @@
             "cases": [
               {
                 "class": "dev.test_run_script.TestASignOffAfterARunOverEveryFeature",
-                "duration": 3.433,
+                "duration": 2.834,
                 "name": "test_a_project_run_in_part_is_still_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3281,12 +3185,6 @@
           "test": "dev/test_run_script.py::TestASignOffAfterARunOverEveryFeature::test_a_project_run_in_part_is_still_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-244",
           "manual": false,
@@ -3294,14 +3192,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 1.081,
+                "duration": 0.836,
                 "name": "test_one_tracked_file_changed_and_not_committed_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3309,12 +3207,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_one_tracked_file_changed_and_not_committed_is_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-245",
           "manual": false,
@@ -3322,14 +3214,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 1.063,
+                "duration": 0.861,
                 "name": "test_two_tracked_files_changed_and_not_committed_are_counted",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3337,12 +3229,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_two_tracked_files_changed_and_not_committed_are_counted"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-246",
           "manual": false,
@@ -3350,14 +3236,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 1.345,
+                "duration": 1.0,
                 "name": "test_results_taken_over_files_not_committed_are_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3365,12 +3251,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_results_taken_over_files_not_committed_are_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-248",
           "manual": false,
@@ -3378,14 +3258,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 1.931,
+                "duration": 1.543,
                 "name": "test_a_file_git_does_not_track_stops_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3393,12 +3273,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_a_file_git_does_not_track_stops_nothing"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-261",
           "manual": false,
@@ -3406,14 +3280,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 1.083,
+                "duration": 0.873,
                 "name": "test_the_settings_file_changed_and_not_committed_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3421,12 +3295,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_the_settings_file_changed_and_not_committed_is_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-214",
           "manual": false,
@@ -3434,14 +3302,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheSignOff",
-                "duration": 2.443,
+                "duration": 1.865,
                 "name": "test_it_records_what_was_shown_and_the_note",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3449,12 +3317,6 @@
           "test": "dev/test_signatures.py::TestTheSignOff::test_it_records_what_was_shown_and_the_note"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-235",
           "manual": false,
@@ -3462,14 +3324,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheSignOff",
-                "duration": 2.405,
+                "duration": 1.866,
                 "name": "test_an_empty_answer_is_recorded_as_no_note",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3477,12 +3339,6 @@
           "test": "dev/test_signatures.py::TestTheSignOff::test_an_empty_answer_is_recorded_as_no_note"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-217",
           "manual": false,
@@ -3490,14 +3346,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestWhatCounts",
-                "duration": 2.826,
+                "duration": 2.253,
                 "name": "test_it_counts_only_over_the_committed_package",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3505,12 +3361,6 @@
           "test": "dev/test_signatures.py::TestWhatCounts::test_it_counts_only_over_the_committed_package"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-254",
           "manual": false,
@@ -3518,14 +3368,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestWhatCounts",
-                "duration": 3.044,
+                "duration": 2.507,
                 "name": "test_a_package_edited_after_signing_ends_the_sign_off",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3533,12 +3383,6 @@
           "test": "dev/test_signatures.py::TestWhatCounts::test_a_package_edited_after_signing_ends_the_sign_off"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-218",
           "manual": false,
@@ -3546,14 +3390,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheWalk",
-                "duration": 1.783,
+                "duration": 1.36,
                 "name": "test_stop_at_a_hand_check_writes_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3561,12 +3405,6 @@
           "test": "dev/test_signatures.py::TestTheWalk::test_stop_at_a_hand_check_writes_nothing"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-219",
           "manual": false,
@@ -3574,14 +3412,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheWalk",
-                "duration": 1.729,
+                "duration": 1.373,
                 "name": "test_an_empty_line_at_every_question_signs_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3589,12 +3427,6 @@
           "test": "dev/test_signatures.py::TestTheWalk::test_an_empty_line_at_every_question_signs_nothing"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-220",
           "manual": false,
@@ -3602,14 +3434,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheAgent",
-                "duration": 1.654,
+                "duration": 1.338,
                 "name": "test_show_prints_every_stop_and_asks_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3617,12 +3449,6 @@
           "test": "dev/test_signatures.py::TestTheAgent::test_show_prints_every_stop_and_asks_nothing"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-228",
           "manual": false,
@@ -3630,14 +3456,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheAgent",
-                "duration": 1.239,
+                "duration": 1.032,
                 "name": "test_show_with_no_key_prints_the_overview_after_the_signing_line",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3645,12 +3471,6 @@
           "test": "dev/test_signatures.py::TestTheAgent::test_show_with_no_key_prints_the_overview_after_the_signing_line"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-221",
           "manual": false,
@@ -3658,14 +3478,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheAgent",
-                "duration": 2.351,
+                "duration": 1.852,
                 "name": "test_answers_holding_the_signers_address_walk_with_the_files_note",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3673,12 +3493,6 @@
           "test": "dev/test_signatures.py::TestTheAgent::test_answers_holding_the_signers_address_walk_with_the_files_note"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-222",
           "manual": false,
@@ -3686,14 +3500,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheAgent",
-                "duration": 1.701,
+                "duration": 1.323,
                 "name": "test_a_stop_with_no_answer_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3701,12 +3515,6 @@
           "test": "dev/test_signatures.py::TestTheAgent::test_a_stop_with_no_answer_is_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-264",
           "manual": false,
@@ -3714,14 +3522,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheAgent",
-                "duration": 1.667,
+                "duration": 1.294,
                 "name": "test_answers_whose_sign_is_true_sign_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3729,12 +3537,6 @@
           "test": "dev/test_signatures.py::TestTheAgent::test_answers_whose_sign_is_true_sign_nothing"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-271",
           "manual": false,
@@ -3742,14 +3544,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheAgent",
-                "duration": 1.666,
+                "duration": 1.304,
                 "name": "test_answers_holding_another_address_sign_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3757,12 +3559,6 @@
           "test": "dev/test_signatures.py::TestTheAgent::test_answers_holding_another_address_sign_nothing"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-229",
           "manual": false,
@@ -3770,14 +3566,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheWalk",
-                "duration": 1.586,
+                "duration": 1.263,
                 "name": "test_a_weak_rule_and_one_never_audited_add_no_stop",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3785,12 +3581,6 @@
           "test": "dev/test_signatures.py::TestTheWalk::test_a_weak_rule_and_one_never_audited_add_no_stop"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-230",
           "manual": false,
@@ -3798,14 +3588,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheWalk",
-                "duration": 1.585,
+                "duration": 1.254,
                 "name": "test_list_prints_each_weak_rule_with_its_finding",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3813,12 +3603,6 @@
           "test": "dev/test_signatures.py::TestTheWalk::test_list_prints_each_weak_rule_with_its_finding"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-281",
           "manual": false,
@@ -3826,14 +3610,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestSettledByJudgment",
-                "duration": 1.619,
+                "duration": 1.245,
                 "name": "test_one_settled_proof_and_no_weak_rule_asks_the_question",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3841,12 +3625,6 @@
           "test": "dev/test_signatures.py::TestSettledByJudgment::test_one_settled_proof_and_no_weak_rule_asks_the_question"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-282",
           "manual": false,
@@ -3854,14 +3632,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestSettledByJudgment",
-                "duration": 1.915,
+                "duration": 1.493,
                 "name": "test_two_settled_proofs_are_counted_together",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3869,12 +3647,6 @@
           "test": "dev/test_signatures.py::TestSettledByJudgment::test_two_settled_proofs_are_counted_together"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-283",
           "manual": false,
@@ -3882,14 +3654,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestSettledByJudgment",
-                "duration": 1.879,
+                "duration": 1.483,
                 "name": "test_a_weak_rule_and_a_settled_proof_are_counted_in_that_order",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3897,12 +3669,6 @@
           "test": "dev/test_signatures.py::TestSettledByJudgment::test_a_weak_rule_and_a_settled_proof_are_counted_in_that_order"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-233",
           "manual": false,
@@ -3910,14 +3676,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheSignOff",
-                "duration": 1.924,
+                "duration": 1.556,
                 "name": "test_the_first_sign_off_ends_on_pushing_the_branch_and_the_tag",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3925,12 +3691,6 @@
           "test": "dev/test_signatures.py::TestTheSignOff::test_the_first_sign_off_ends_on_pushing_the_branch_and_the_tag"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-234",
           "manual": false,
@@ -3938,14 +3698,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheSignOff",
-                "duration": 3.162,
+                "duration": 2.462,
                 "name": "test_a_second_signer_ends_on_the_tag_staying",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3953,12 +3713,6 @@
           "test": "dev/test_signatures.py::TestTheSignOff::test_a_second_signer_ends_on_the_tag_staying"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-236",
           "manual": false,
@@ -3966,14 +3720,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheSignOff",
-                "duration": 2.165,
+                "duration": 1.74,
                 "name": "test_the_first_sign_off_is_one_commit_with_the_package_and_the_tag",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -3981,12 +3735,6 @@
           "test": "dev/test_signatures.py::TestTheSignOff::test_the_first_sign_off_is_one_commit_with_the_package_and_the_tag"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-237",
           "manual": false,
@@ -3994,14 +3742,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheSignOff",
-                "duration": 3.365,
+                "duration": 2.515,
                 "name": "test_a_later_sign_off_adds_its_own_file_alone",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4009,12 +3757,6 @@
           "test": "dev/test_signatures.py::TestTheSignOff::test_a_later_sign_off_adds_its_own_file_alone"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-238",
           "manual": false,
@@ -4022,14 +3764,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheSignOff",
-                "duration": 2.987,
+                "duration": 2.392,
                 "name": "test_it_tags_the_sign_off_commit_and_fetches_and_pushes_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4037,12 +3779,6 @@
           "test": "dev/test_signatures.py::TestTheSignOff::test_it_tags_the_sign_off_commit_and_fetches_and_pushes_nothing"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-240",
           "manual": false,
@@ -4050,14 +3786,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheAgent",
-                "duration": 2.635,
+                "duration": 2.006,
                 "name": "test_check_passes_the_committed_package",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4065,12 +3801,6 @@
           "test": "dev/test_signatures.py::TestTheAgent::test_check_passes_the_committed_package"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-241",
           "manual": false,
@@ -4078,14 +3808,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheAgent",
-                "duration": 2.558,
+                "duration": 2.058,
                 "name": "test_check_names_a_package_changed_after",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4093,12 +3823,6 @@
           "test": "dev/test_signatures.py::TestTheAgent::test_check_names_a_package_changed_after"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-207",
           "manual": false,
@@ -4106,14 +3830,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 2.225,
+                "duration": 1.86,
                 "name": "test_a_host_copy_ahead_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4121,12 +3845,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_a_host_copy_ahead_is_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-224",
           "manual": false,
@@ -4134,14 +3852,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 2.551,
+                "duration": 2.268,
                 "name": "test_a_tag_on_another_branch_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4149,12 +3867,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_a_tag_on_another_branch_is_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-225",
           "manual": false,
@@ -4162,14 +3874,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 2.712,
+                "duration": 2.265,
                 "name": "test_a_code_change_since_the_tag_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4177,12 +3889,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_a_code_change_since_the_tag_is_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-162",
           "manual": false,
@@ -4190,14 +3896,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 2.171,
+                "duration": 1.925,
                 "name": "test_a_commit_git_refuses_names_gits_own_message",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4205,12 +3911,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_a_commit_git_refuses_names_gits_own_message"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-208",
           "manual": false,
@@ -4218,14 +3918,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 2.685,
+                "duration": 2.286,
                 "name": "test_the_same_signer_again_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4233,12 +3933,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_the_same_signer_again_is_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-243",
           "manual": false,
@@ -4246,14 +3940,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 0.486,
+                "duration": 0.43,
                 "name": "test_no_version_stated_or_named_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4261,12 +3955,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_no_version_stated_or_named_is_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-265",
           "manual": false,
@@ -4274,14 +3962,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 1.025,
+                "duration": 0.819,
                 "name": "test_a_settings_file_that_cannot_be_read_stops_the_command",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4289,12 +3977,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_a_settings_file_that_cannot_be_read_stops_the_command"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-200",
           "manual": false,
@@ -4302,14 +3984,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheWalk",
-                "duration": 1.31,
+                "duration": 1.066,
                 "name": "test_a_stop_names_the_test_under_its_proof",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4317,12 +3999,6 @@
           "test": "dev/test_signatures.py::TestTheWalk::test_a_stop_names_the_test_under_its_proof"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-211",
           "manual": false,
@@ -4330,14 +4006,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheWalk",
-                "duration": 1.557,
+                "duration": 1.278,
                 "name": "test_a_hand_check_stops_under_its_head_and_asks",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4345,12 +4021,6 @@
           "test": "dev/test_signatures.py::TestTheWalk::test_a_hand_check_stops_under_its_head_and_asks"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-242",
           "manual": false,
@@ -4358,14 +4028,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheWalk",
-                "duration": 1.53,
+                "duration": 1.2,
                 "name": "test_a_proof_with_nothing_to_check_shows_its_reason",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4373,12 +4043,6 @@
           "test": "dev/test_signatures.py::TestTheWalk::test_a_proof_with_nothing_to_check_shows_its_reason"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-262",
           "manual": false,
@@ -4386,14 +4050,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheWalk",
-                "duration": 1.679,
+                "duration": 1.282,
                 "name": "test_a_weak_hand_check_shows_the_audits_finding_at_its_stop",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4401,12 +4065,6 @@
           "test": "dev/test_signatures.py::TestTheWalk::test_a_weak_hand_check_shows_the_audits_finding_at_its_stop"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-263",
           "manual": false,
@@ -4414,14 +4072,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheWalk",
-                "duration": 1.454,
+                "duration": 1.183,
                 "name": "test_a_stop_names_each_system_and_the_machine_it_ran_on",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4429,12 +4087,6 @@
           "test": "dev/test_signatures.py::TestTheWalk::test_a_stop_names_each_system_and_the_machine_it_ran_on"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-209",
           "manual": false,
@@ -4442,14 +4094,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheWalk",
-                "duration": 0.926,
+                "duration": 0.769,
                 "name": "test_signing_follows_the_last_run_line",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4457,12 +4109,6 @@
           "test": "dev/test_signatures.py::TestTheWalk::test_signing_follows_the_last_run_line"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-227",
           "manual": false,
@@ -4470,14 +4116,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheWalk",
-                "duration": 6.906,
+                "duration": 5.476,
                 "name": "test_it_opens_on_who_ran_the_tests_where_and_when",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4485,12 +4131,6 @@
           "test": "dev/test_signatures.py::TestTheWalk::test_it_opens_on_who_ran_the_tests_where_and_when"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-232",
           "manual": false,
@@ -4498,14 +4138,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheWalk",
-                "duration": 0.881,
+                "duration": 0.747,
                 "name": "test_the_overview_counts_per_system_and_the_audit",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4513,12 +4153,6 @@
           "test": "dev/test_signatures.py::TestTheWalk::test_the_overview_counts_per_system_and_the_audit"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-247",
           "manual": false,
@@ -4526,14 +4160,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 1.308,
+                "duration": 1.099,
                 "name": "test_a_rule_with_no_proof_and_no_test_is_named_with_purlin_build",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4541,12 +4175,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_a_rule_with_no_proof_and_no_test_is_named_with_purlin_build"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-249",
           "manual": false,
@@ -4554,14 +4182,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheLastNote",
-                "duration": 2.466,
+                "duration": 2.001,
                 "name": "test_a_second_signer_sees_the_note_at_this_commit",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4569,12 +4197,6 @@
           "test": "dev/test_signatures.py::TestTheLastNote::test_a_second_signer_sees_the_note_at_this_commit"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-250",
           "manual": false,
@@ -4582,14 +4204,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheLastNote",
-                "duration": 3.777,
+                "duration": 2.928,
                 "name": "test_four_commits_later_the_note_says_so",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4597,12 +4219,6 @@
           "test": "dev/test_signatures.py::TestTheLastNote::test_four_commits_later_the_note_says_so"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-251",
           "manual": false,
@@ -4610,14 +4226,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheLastNote",
-                "duration": 1.345,
+                "duration": 1.061,
                 "name": "test_before_any_sign_off_the_stop_ends_on_its_results",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4625,12 +4241,6 @@
           "test": "dev/test_signatures.py::TestTheLastNote::test_before_any_sign_off_the_stop_ends_on_its_results"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-272",
           "manual": false,
@@ -4638,14 +4248,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheLastNote",
-                "duration": 3.671,
+                "duration": 2.868,
                 "name": "test_a_rule_reworded_since_the_note_says_so_above_it",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4653,12 +4263,6 @@
           "test": "dev/test_signatures.py::TestTheLastNote::test_a_rule_reworded_since_the_note_says_so_above_it"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-273",
           "manual": false,
@@ -4666,14 +4270,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheLastNote",
-                "duration": 3.511,
+                "duration": 2.922,
                 "name": "test_a_proof_reworded_since_the_note_says_so_above_it",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4681,12 +4285,6 @@
           "test": "dev/test_signatures.py::TestTheLastNote::test_a_proof_reworded_since_the_note_says_so_above_it"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-252",
           "manual": false,
@@ -4694,14 +4292,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestWhereItReadsSigned",
-                "duration": 1.424,
+                "duration": 1.091,
                 "name": "test_a_tag_typed_by_hand_is_no_sign_off",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4709,12 +4307,6 @@
           "test": "dev/test_signatures.py::TestWhereItReadsSigned::test_a_tag_typed_by_hand_is_no_sign_off"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-253",
           "manual": false,
@@ -4722,14 +4314,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestWhereItReadsSigned",
-                "duration": 3.34,
+                "duration": 2.668,
                 "name": "test_a_sign_off_changed_in_an_unsigned_commit_is_no_sign_off",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4737,12 +4329,6 @@
           "test": "dev/test_signatures.py::TestWhereItReadsSigned::test_a_sign_off_changed_in_an_unsigned_commit_is_no_sign_off"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-274",
           "manual": false,
@@ -4750,14 +4336,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestWhereItReadsSigned",
-                "duration": 2.595,
+                "duration": 1.988,
                 "name": "test_a_tag_this_checkout_lacks_is_read_from_the_sign_off_files",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4765,12 +4351,6 @@
           "test": "dev/test_signatures.py::TestWhereItReadsSigned::test_a_tag_this_checkout_lacks_is_read_from_the_sign_off_files"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-275",
           "manual": false,
@@ -4778,14 +4358,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestWhereItReadsSigned",
-                "duration": 3.029,
+                "duration": 2.38,
                 "name": "test_with_no_tag_a_sign_off_that_does_not_count_is_not_signed",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4793,12 +4373,6 @@
           "test": "dev/test_signatures.py::TestWhereItReadsSigned::test_with_no_tag_a_sign_off_that_does_not_count_is_not_signed"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-255",
           "manual": false,
@@ -4806,14 +4380,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheSignOff",
-                "duration": 3.511,
+                "duration": 2.831,
                 "name": "test_a_tag_git_could_not_write_is_written_by_the_next_run",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4821,12 +4395,6 @@
           "test": "dev/test_signatures.py::TestTheSignOff::test_a_tag_git_could_not_write_is_written_by_the_next_run"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-266",
           "manual": false,
@@ -4834,14 +4402,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 1.25,
+                "duration": 1.007,
                 "name": "test_a_tag_typed_by_hand_for_this_version_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4849,12 +4417,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_a_tag_typed_by_hand_for_this_version_is_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-267",
           "manual": false,
@@ -4862,14 +4424,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 1.233,
+                "duration": 0.981,
                 "name": "test_the_refusal_names_the_remote_where_there_is_one",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4877,12 +4439,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_the_refusal_names_the_remote_where_there_is_one"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-268",
           "manual": false,
@@ -4890,14 +4446,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 3.741,
+                "duration": 3.042,
                 "name": "test_a_tag_that_is_the_sign_off_lets_a_second_signer_sign",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4905,12 +4461,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_a_tag_that_is_the_sign_off_lets_a_second_signer_sign"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-256",
           "manual": false,
@@ -4918,14 +4468,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 1.161,
+                "duration": 0.9,
                 "name": "test_a_rule_with_no_result_on_its_system_is_named",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4933,12 +4483,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_a_rule_with_no_result_on_its_system_is_named"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-257",
           "manual": false,
@@ -4946,14 +4490,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 1.095,
+                "duration": 0.921,
                 "name": "test_a_slow_proof_not_run_is_named",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4961,12 +4505,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_a_slow_proof_not_run_is_named"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-258",
           "manual": false,
@@ -4974,14 +4512,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheRefusals",
-                "duration": 1.15,
+                "duration": 0.899,
                 "name": "test_a_spec_that_holds_a_number_twice_is_refused_in_one_whole_line",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -4989,12 +4527,6 @@
           "test": "dev/test_signatures.py::TestTheRefusals::test_a_spec_that_holds_a_number_twice_is_refused_in_one_whole_line"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-259",
           "manual": false,
@@ -5002,14 +4534,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheLastNote",
-                "duration": 2.598,
+                "duration": 1.996,
                 "name": "test_a_note_edited_and_not_committed_is_not_shown",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5017,12 +4549,6 @@
           "test": "dev/test_signatures.py::TestTheLastNote::test_a_note_edited_and_not_committed_is_not_shown"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-260",
           "manual": false,
@@ -5030,14 +4556,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheSignOff",
-                "duration": 3.847,
+                "duration": 2.966,
                 "name": "test_two_signers_who_share_a_name_each_keep_a_sign_off",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5045,12 +4571,6 @@
           "test": "dev/test_signatures.py::TestTheSignOff::test_two_signers_who_share_a_name_each_keep_a_sign_off"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-269",
           "manual": false,
@@ -5058,14 +4578,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKeyThatSigned",
-                "duration": 1.878,
+                "duration": 1.537,
                 "name": "test_a_commit_signed_with_another_key_is_taken_back",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5073,12 +4593,6 @@
           "test": "dev/test_signatures.py::TestTheKeyThatSigned::test_a_commit_signed_with_another_key_is_taken_back"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-270",
           "manual": false,
@@ -5086,14 +4600,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKeyThatSigned",
-                "duration": 1.675,
+                "duration": 1.42,
                 "name": "test_the_refusal_leaves_no_file_and_nothing_staged",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5101,12 +4615,6 @@
           "test": "dev/test_signatures.py::TestTheKeyThatSigned::test_the_refusal_leaves_no_file_and_nothing_staged"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-276",
           "manual": false,
@@ -5114,14 +4622,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestMarkersFrom095",
-                "duration": 0.486,
+                "duration": 0.406,
                 "name": "test_one_test_that_carries_one_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5129,12 +4637,6 @@
           "test": "dev/test_signatures.py::TestMarkersFrom095::test_one_test_that_carries_one_is_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-277",
           "manual": false,
@@ -5142,14 +4644,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestMarkersFrom095",
-                "duration": 1.333,
+                "duration": 0.986,
                 "name": "test_the_same_project_with_the_tag_taken_out_is_shown",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5157,12 +4659,6 @@
           "test": "dev/test_signatures.py::TestMarkersFrom095::test_the_same_project_with_the_tag_taken_out_is_shown"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-278",
           "manual": false,
@@ -5170,14 +4666,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestMarkersFrom095",
-                "duration": 0.54,
+                "duration": 0.451,
                 "name": "test_three_are_counted_before_a_version_or_a_key_is_asked_for",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5185,12 +4681,6 @@
           "test": "dev/test_signatures.py::TestMarkersFrom095::test_three_are_counted_before_a_version_or_a_key_is_asked_for"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-279",
           "manual": false,
@@ -5198,14 +4688,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestMarkersFrom095",
-                "duration": 0.505,
+                "duration": 0.42,
                 "name": "test_show_prints_the_same_line_and_exits_1",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5213,12 +4703,6 @@
           "test": "dev/test_signatures.py::TestMarkersFrom095::test_show_prints_the_same_line_and_exits_1"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-280",
           "manual": false,
@@ -5226,14 +4710,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestMarkersFrom095",
-                "duration": 2.746,
+                "duration": 2.2,
                 "name": "test_check_still_checks_a_package",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5241,12 +4725,6 @@
           "test": "dev/test_signatures.py::TestMarkersFrom095::test_check_still_checks_a_package"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-284",
           "manual": false,
@@ -5254,14 +4732,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestSettledByJudgment",
-                "duration": 1.626,
+                "duration": 1.216,
                 "name": "test_list_prints_the_settled_proof_on_its_own_line",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5269,12 +4747,6 @@
           "test": "dev/test_signatures.py::TestSettledByJudgment::test_list_prints_the_settled_proof_on_its_own_line"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-285",
           "manual": false,
@@ -5282,14 +4754,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestSettledByJudgment",
-                "duration": 1.898,
+                "duration": 1.47,
                 "name": "test_the_settled_line_follows_every_weak_finding",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5297,12 +4769,6 @@
           "test": "dev/test_signatures.py::TestSettledByJudgment::test_the_settled_line_follows_every_weak_finding"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-286",
           "manual": false,
@@ -5310,14 +4776,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestSettledByJudgment",
-                "duration": 2.378,
+                "duration": 1.834,
                 "name": "test_a_settled_proof_adds_no_stop_and_refuses_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5325,12 +4791,6 @@
           "test": "dev/test_signatures.py::TestSettledByJudgment::test_a_settled_proof_adds_no_stop_and_refuses_nothing"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-287",
           "manual": false,
@@ -5338,14 +4798,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestSettledByJudgment",
-                "duration": 1.717,
+                "duration": 1.35,
                 "name": "test_another_no_bug_sentence_is_not_listed",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5353,12 +4813,6 @@
           "test": "dev/test_signatures.py::TestSettledByJudgment::test_another_no_bug_sentence_is_not_listed"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-288",
           "manual": false,
@@ -5366,14 +4820,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestSettledByJudgment",
-                "duration": 1.586,
+                "duration": 1.218,
                 "name": "test_show_prints_the_settled_line_under_the_findings",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5381,12 +4835,6 @@
           "test": "dev/test_signatures.py::TestSettledByJudgment::test_show_prints_the_settled_line_under_the_findings"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-289",
           "manual": false,
@@ -5394,14 +4842,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestSettledByJudgment",
-                "duration": 2.305,
+                "duration": 1.829,
                 "name": "test_the_sign_off_records_the_list_opened_and_the_package_the_line",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5409,12 +4857,6 @@
           "test": "dev/test_signatures.py::TestSettledByJudgment::test_the_sign_off_records_the_list_opened_and_the_package_the_line"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-290",
           "manual": false,
@@ -5422,14 +4864,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheWalk",
-                "duration": 1.364,
+                "duration": 1.103,
                 "name": "test_carried_results_open_on_the_runs_that_took_them",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5437,12 +4879,6 @@
           "test": "dev/test_signatures.py::TestTheWalk::test_carried_results_open_on_the_runs_that_took_them"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-291",
           "manual": false,
@@ -5450,14 +4886,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheWalk",
-                "duration": 1.388,
+                "duration": 1.125,
                 "name": "test_a_stop_names_the_commit_a_result_was_carried_from",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5465,12 +4901,6 @@
           "test": "dev/test_signatures.py::TestTheWalk::test_a_stop_names_the_commit_a_result_was_carried_from"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-294",
           "manual": false,
@@ -5478,14 +4908,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheCoAuthors",
-                "duration": 2.076,
+                "duration": 1.662,
                 "name": "test_the_overview_counts_the_last_changes_that_name_a_co_author",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5493,12 +4923,6 @@
           "test": "dev/test_signatures.py::TestTheCoAuthors::test_the_overview_counts_the_last_changes_that_name_a_co_author"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-295",
           "manual": false,
@@ -5506,14 +4930,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKeptReports",
-                "duration": 2.048,
+                "duration": 1.639,
                 "name": "test_the_first_sign_off_commits_the_reports_this_machine_keeps",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5521,12 +4945,6 @@
           "test": "dev/test_signatures.py::TestTheKeptReports::test_the_first_sign_off_commits_the_reports_this_machine_keeps"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-296",
           "manual": false,
@@ -5534,14 +4952,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKeptReports",
-                "duration": 2.042,
+                "duration": 1.59,
                 "name": "test_a_report_this_machine_does_not_hold_refuses_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5549,12 +4967,6 @@
           "test": "dev/test_signatures.py::TestTheKeptReports::test_a_report_this_machine_does_not_hold_refuses_nothing"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-299",
           "manual": false,
@@ -5562,14 +4974,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKeptReports",
-                "duration": 3.278,
+                "duration": 2.62,
                 "name": "test_a_later_signer_reads_the_reports_the_commit_holds",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5577,12 +4989,6 @@
           "test": "dev/test_signatures.py::TestTheKeptReports::test_a_later_signer_reads_the_reports_the_commit_holds"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-297",
           "manual": false,
@@ -5590,14 +4996,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKeptReports",
-                "duration": 2.122,
+                "duration": 1.637,
                 "name": "test_the_overview_counts_the_reports_kept",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5605,12 +5011,6 @@
           "test": "dev/test_signatures.py::TestTheKeptReports::test_the_overview_counts_the_reports_kept"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-298",
           "manual": false,
@@ -5618,14 +5018,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKeptReports",
-                "duration": 2.506,
+                "duration": 2.069,
                 "name": "test_with_no_report_named_the_overview_says_so",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5633,12 +5033,6 @@
           "test": "dev/test_signatures.py::TestTheKeptReports::test_with_no_report_named_the_overview_says_so"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-300",
           "manual": false,
@@ -5646,14 +5040,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheModelsNamed",
-                "duration": 1.39,
+                "duration": 1.114,
                 "name": "test_the_opening_names_each_model_after_the_runs",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5661,12 +5055,6 @@
           "test": "dev/test_signatures.py::TestTheModelsNamed::test_the_opening_names_each_model_after_the_runs"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-301",
           "manual": false,
@@ -5674,14 +5062,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheModelsNamed",
-                "duration": 1.334,
+                "duration": 1.113,
                 "name": "test_one_proof_run_once_reads_in_the_singular",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5689,12 +5077,6 @@
           "test": "dev/test_signatures.py::TestTheModelsNamed::test_one_proof_run_once_reads_in_the_singular"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-302",
           "manual": false,
@@ -5702,14 +5084,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheModelsNamed",
-                "duration": 1.917,
+                "duration": 1.467,
                 "name": "test_a_project_with_no_ai_proof_has_no_such_line",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5717,12 +5099,6 @@
           "test": "dev/test_signatures.py::TestTheModelsNamed::test_a_project_with_no_ai_proof_has_no_such_line"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-303",
           "manual": false,
@@ -5730,14 +5106,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheGradedProofs",
-                "duration": 1.392,
+                "duration": 1.1,
                 "name": "test_the_overview_counts_the_one_graded_proof",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5745,12 +5121,6 @@
           "test": "dev/test_signatures.py::TestTheGradedProofs::test_the_overview_counts_the_one_graded_proof"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-304",
           "manual": false,
@@ -5758,14 +5128,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheGradedProofs",
-                "duration": 1.429,
+                "duration": 1.187,
                 "name": "test_two_graded_proofs_of_one_grader_share_a_line",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5773,12 +5143,6 @@
           "test": "dev/test_signatures.py::TestTheGradedProofs::test_two_graded_proofs_of_one_grader_share_a_line"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-305",
           "manual": false,
@@ -5786,14 +5150,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheGradedProofs",
-                "duration": 1.428,
+                "duration": 1.088,
                 "name": "test_list_prints_one_line_per_graded_run_and_adds_no_stop",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5801,12 +5165,6 @@
           "test": "dev/test_signatures.py::TestTheGradedProofs::test_list_prints_one_line_per_graded_run_and_adds_no_stop"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-306",
           "manual": false,
@@ -5814,14 +5172,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheGradedProofs",
-                "duration": 2.003,
+                "duration": 1.625,
                 "name": "test_the_graded_proofs_are_counted_and_listed_last",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5829,12 +5187,6 @@
           "test": "dev/test_signatures.py::TestTheGradedProofs::test_the_graded_proofs_are_counted_and_listed_last"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-307",
           "manual": false,
@@ -5842,14 +5194,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheGradedProofs",
-                "duration": 1.382,
+                "duration": 1.077,
                 "name": "test_show_prints_the_graded_proofs",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5857,12 +5209,6 @@
           "test": "dev/test_signatures.py::TestTheGradedProofs::test_show_prints_the_graded_proofs"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-308",
           "manual": false,
@@ -5870,14 +5216,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheGradedProofs",
-                "duration": 1.399,
+                "duration": 1.142,
                 "name": "test_a_grade_that_did_not_accept_reads_rejected",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5885,12 +5231,6 @@
           "test": "dev/test_signatures.py::TestTheGradedProofs::test_a_grade_that_did_not_accept_reads_rejected"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-309",
           "manual": false,
@@ -5898,14 +5238,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestAModelWithNoResult",
-                "duration": 1.325,
+                "duration": 1.051,
                 "name": "test_a_model_the_evidence_holds_no_entry_for_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5913,12 +5253,6 @@
           "test": "dev/test_signatures.py::TestAModelWithNoResult::test_a_model_the_evidence_holds_no_entry_for_is_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-310",
           "manual": false,
@@ -5926,14 +5260,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestAModelWithNoResult",
-                "duration": 1.374,
+                "duration": 1.018,
                 "name": "test_a_run_that_reads_not_run_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5941,12 +5275,6 @@
           "test": "dev/test_signatures.py::TestAModelWithNoResult::test_a_run_that_reads_not_run_is_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-311",
           "manual": false,
@@ -5954,14 +5282,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestAModelWithNoResult",
-                "duration": 1.284,
+                "duration": 1.087,
                 "name": "test_fewer_runs_than_the_proof_asks_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5969,12 +5297,6 @@
           "test": "dev/test_signatures.py::TestAModelWithNoResult::test_fewer_runs_than_the_proof_asks_is_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-312",
           "manual": false,
@@ -5982,14 +5304,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestAModelWithNoResult",
-                "duration": 1.245,
+                "duration": 0.956,
                 "name": "test_an_ai_proof_no_run_has_tried_is_refused",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -5997,12 +5319,6 @@
           "test": "dev/test_signatures.py::TestAModelWithNoResult::test_an_ai_proof_no_run_has_tried_is_refused"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-313",
           "manual": false,
@@ -6010,14 +5326,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKeptAIOutputs",
-                "duration": 2.584,
+                "duration": 1.987,
                 "name": "test_the_first_sign_off_commits_every_file_of_each_folder",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6025,12 +5341,6 @@
           "test": "dev/test_signatures.py::TestTheKeptAIOutputs::test_the_first_sign_off_commits_every_file_of_each_folder"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-314",
           "manual": false,
@@ -6038,14 +5348,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKeptAIOutputs",
-                "duration": 2.27,
+                "duration": 1.683,
                 "name": "test_a_file_the_project_ignores_is_committed_all_the_same",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6053,12 +5363,6 @@
           "test": "dev/test_signatures.py::TestTheKeptAIOutputs::test_a_file_the_project_ignores_is_committed_all_the_same"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-315",
           "manual": false,
@@ -6066,14 +5370,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKeptAIOutputs",
-                "duration": 1.92,
+                "duration": 1.649,
                 "name": "test_a_folder_this_machine_does_not_hold_refuses_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6081,12 +5385,6 @@
           "test": "dev/test_signatures.py::TestTheKeptAIOutputs::test_a_folder_this_machine_does_not_hold_refuses_nothing"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-316",
           "manual": false,
@@ -6094,14 +5392,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKeptAIOutputs",
-                "duration": 3.239,
+                "duration": 2.715,
                 "name": "test_a_later_signer_reads_the_folders_the_commit_holds",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6109,12 +5407,6 @@
           "test": "dev/test_signatures.py::TestTheKeptAIOutputs::test_a_later_signer_reads_the_folders_the_commit_holds"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-317",
           "manual": false,
@@ -6122,14 +5414,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKeptAIOutputs",
-                "duration": 1.301,
+                "duration": 1.087,
                 "name": "test_the_overview_counts_the_folders_kept_after_the_reports",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6137,12 +5429,6 @@
           "test": "dev/test_signatures.py::TestTheKeptAIOutputs::test_the_overview_counts_the_folders_kept_after_the_reports"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-318",
           "manual": false,
@@ -6150,14 +5436,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKeptAIOutputs",
-                "duration": 2.101,
+                "duration": 1.707,
                 "name": "test_the_sign_off_records_the_models_the_graders_and_the_folders",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6165,12 +5451,6 @@
           "test": "dev/test_signatures.py::TestTheKeptAIOutputs::test_the_sign_off_records_the_models_the_graders_and_the_folders"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-319",
           "manual": false,
@@ -6178,14 +5458,14 @@
             "cases": [
               {
                 "class": "dev.test_signatures.TestTheKeptAIOutputs",
-                "duration": 2.505,
+                "duration": 2.047,
                 "name": "test_with_no_ai_proof_the_three_read_empty",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6193,12 +5473,6 @@
           "test": "dev/test_signatures.py::TestTheKeptAIOutputs::test_with_no_ai_proof_the_three_read_empty"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-320",
           "manual": false,
@@ -6206,14 +5480,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestTags",
-                "duration": 17.207,
+                "duration": 14.356,
                 "name": "test_root_and_child_sign_one_version_without_collision",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6221,12 +5495,6 @@
           "test": "dev/test_sign_projects.py::TestTags::test_root_and_child_sign_one_version_without_collision"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-321",
           "manual": false,
@@ -6234,14 +5502,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestTags",
-                "duration": 5.856,
+                "duration": 4.755,
                 "name": "test_a_child_with_no_name_signs_under_its_path",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6249,12 +5517,6 @@
           "test": "dev/test_sign_projects.py::TestTags::test_a_child_with_no_name_signs_under_its_path"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-322",
           "manual": false,
@@ -6262,14 +5524,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestTags",
-                "duration": 2.644,
+                "duration": 2.062,
                 "name": "test_a_named_project_with_no_parent_signs_under_its_name",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6277,12 +5539,6 @@
           "test": "dev/test_sign_projects.py::TestTags::test_a_named_project_with_no_parent_signs_under_its_name"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-320",
           "manual": false,
@@ -6290,14 +5546,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestTags",
-                "duration": 17.207,
+                "duration": 14.356,
                 "name": "test_root_and_child_sign_one_version_without_collision",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6305,12 +5561,6 @@
           "test": "dev/test_sign_projects.py::TestTags::test_root_and_child_sign_one_version_without_collision"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-323",
           "manual": false,
@@ -6318,14 +5568,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestTags",
-                "duration": 9.717,
+                "duration": 7.908,
                 "name": "test_the_root_never_reads_a_childs_tag",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6333,12 +5583,6 @@
           "test": "dev/test_sign_projects.py::TestTags::test_the_root_never_reads_a_childs_tag"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-324",
           "manual": false,
@@ -6346,14 +5590,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestTags",
-                "duration": 4.298,
+                "duration": 3.466,
                 "name": "test_a_child_never_reads_the_roots_or_a_siblings_tag",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6361,12 +5605,6 @@
           "test": "dev/test_sign_projects.py::TestTags::test_a_child_never_reads_the_roots_or_a_siblings_tag"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-325",
           "manual": false,
@@ -6374,14 +5612,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestTags",
-                "duration": 4.393,
+                "duration": 3.541,
                 "name": "test_a_child_named_by_its_path_skips_its_childs_tag",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6389,12 +5627,6 @@
           "test": "dev/test_sign_projects.py::TestTags::test_a_child_named_by_its_path_skips_its_childs_tag"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-326",
           "manual": false,
@@ -6402,14 +5634,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestSubjects",
-                "duration": 0.024,
+                "duration": 0.022,
                 "name": "test_a_childs_sign_off_subject_opens_on_its_name",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6417,12 +5649,6 @@
           "test": "dev/test_sign_projects.py::TestSubjects::test_a_childs_sign_off_subject_opens_on_its_name"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-327",
           "manual": false,
@@ -6430,14 +5656,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestWalk",
-                "duration": 7.856,
+                "duration": 6.494,
                 "name": "test_show_lists_the_projects_below_first_deepest_first",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6445,12 +5671,6 @@
           "test": "dev/test_sign_projects.py::TestWalk::test_show_lists_the_projects_below_first_deepest_first"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-328",
           "manual": false,
@@ -6458,14 +5678,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestWalk",
-                "duration": 0.117,
+                "duration": 0.093,
                 "name": "test_answers_sign_the_projects_below_then_the_root",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6473,12 +5693,6 @@
           "test": "dev/test_sign_projects.py::TestWalk::test_answers_sign_the_projects_below_then_the_root"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-329",
           "manual": false,
@@ -6486,14 +5700,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestWalk",
-                "duration": 4.442,
+                "duration": 3.591,
                 "name": "test_no_to_the_question_refuses_and_writes_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6501,12 +5715,6 @@
           "test": "dev/test_sign_projects.py::TestWalk::test_no_to_the_question_refuses_and_writes_nothing"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-333",
           "manual": false,
@@ -6514,14 +5722,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestWalk",
-                "duration": 7.924,
+                "duration": 6.421,
                 "name": "test_a_project_named_by_its_path_is_asked_by_its_path_once",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6529,12 +5737,6 @@
           "test": "dev/test_sign_projects.py::TestWalk::test_a_project_named_by_its_path_is_asked_by_its_path_once"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-330",
           "manual": false,
@@ -6542,14 +5744,14 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestCheck",
-                "duration": 0.018,
+                "duration": 0.015,
                 "name": "test_check_reads_every_package_of_the_tree",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6557,12 +5759,6 @@
           "test": "dev/test_sign_projects.py::TestCheck::test_check_reads_every_package_of_the_tree"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-331",
           "manual": false,
@@ -6577,7 +5773,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -6585,12 +5781,6 @@
           "test": "dev/test_sign_projects.py::TestCheck::test_check_names_the_package_that_does_not_match"
         },
         {
-          "carried": {
-            "at": "2026-12-08T16:52:29Z",
-            "commit": "5807cb40017c12482d291f0327602f7d99feaaea",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-332",
           "manual": false,
@@ -6598,19 +5788,151 @@
             "cases": [
               {
                 "class": "dev.test_sign_projects.TestMoving",
-                "duration": 10.243,
+                "duration": 8.246,
                 "name": "test_a_moved_child_keeps_its_sign_off",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "8bb86c911bd68e233fa038b915ba69488ba559ba2ce466442cc3b06df08d4044"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
           "rule": "RULE-158",
           "test": "dev/test_sign_projects.py::TestMoving::test_a_moved_child_keeps_its_sign_off"
+        },
+        {
+          "env": null,
+          "id": "PROOF-334",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_sign_projects.TestBelow",
+                "duration": 14.371,
+                "name": "test_a_child_with_no_version_is_named_with_its_own_command",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-159",
+          "test": "dev/test_sign_projects.py::TestBelow::test_a_child_with_no_version_is_named_with_its_own_command"
+        },
+        {
+          "env": null,
+          "id": "PROOF-335",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_sign_projects.TestBelow",
+                "duration": 11.713,
+                "name": "test_a_moved_child_names_its_own_new_version",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-159",
+          "test": "dev/test_sign_projects.py::TestBelow::test_a_moved_child_names_its_own_new_version"
+        },
+        {
+          "env": null,
+          "id": "PROOF-338",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_sign_projects.TestBelow",
+                "duration": 7.896,
+                "name": "test_project_option_names_each_command_with_the_project",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-159",
+          "test": "dev/test_sign_projects.py::TestBelow::test_project_option_names_each_command_with_the_project"
+        },
+        {
+          "env": null,
+          "id": "PROOF-336",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_sign_projects.TestBelow",
+                "duration": 10.529,
+                "name": "test_each_command_in_a_childs_stop_names_the_child",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-160",
+          "test": "dev/test_sign_projects.py::TestBelow::test_each_command_in_a_childs_stop_names_the_child"
+        },
+        {
+          "env": null,
+          "id": "PROOF-338",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_sign_projects.TestBelow",
+                "duration": 7.896,
+                "name": "test_project_option_names_each_command_with_the_project",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-160",
+          "test": "dev/test_sign_projects.py::TestBelow::test_project_option_names_each_command_with_the_project"
+        },
+        {
+          "env": null,
+          "id": "PROOF-337",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_sign_projects.TestBelow",
+                "duration": 17.744,
+                "name": "test_the_answers_give_a_child_its_version",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-161",
+          "test": "dev/test_sign_projects.py::TestBelow::test_the_answers_give_a_child_its_version"
         }
       ],
       "rules": {
@@ -6661,6 +5983,9 @@
         "RULE-156": "passed",
         "RULE-157": "passed",
         "RULE-158": "passed",
+        "RULE-159": "passed",
+        "RULE-160": "passed",
+        "RULE-161": "passed",
         "RULE-17": "passed",
         "RULE-20": "passed",
         "RULE-50": "passed",

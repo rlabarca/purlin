@@ -176,12 +176,12 @@
   "feature": "install",
   "platforms": {
     "macos": {
-      "at": "2026-12-08T18:20:55Z",
-      "commit": "f9bc25226efdec4cb7f67f25ec48d5e5e7902870",
+      "at": "2026-12-09T01:54:46Z",
+      "commit": "1afe9c72294fd0c517449bbec2961dda8df2fe52",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
-        "code": "3e5638d1ab1dd9c32a1ba327e765e7489318c001fe238502f4c0d3c27e355853",
+        "code": "a98495974e679967ca94de2a72d4c0120011611cd042f335d844acdd7767c4c9",
         "spec": "57c4530829b6585103130a56f43158a5fd4c8d787262c0f9a1e4f9672ca03a81",
         "tests": "78f57f9a6cd8733513100f44a1dec95fc876d97904189989e97a3b3699900136"
       },
@@ -195,14 +195,14 @@
             "cases": [
               {
                 "class": "dev.test_install",
-                "duration": 0.001,
+                "duration": 0.002,
                 "name": "test_both_pages_give_the_same_install_lines_and_this_repositorys_address",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b6a2ba0ed676bb0d3c51f2956c1e9bd5a9bed30cdf6ccb4f04d826b3238d75ed"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -217,14 +217,14 @@
             "cases": [
               {
                 "class": "dev.test_install",
-                "duration": 31.711,
+                "duration": 33.347,
                 "name": "test_the_pages_commands_leave_purlin_installed_and_enabled",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b6a2ba0ed676bb0d3c51f2956c1e9bd5a9bed30cdf6ccb4f04d826b3238d75ed"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -239,14 +239,14 @@
             "cases": [
               {
                 "class": "dev.test_install",
-                "duration": 0.609,
+                "duration": 0.534,
                 "name": "test_every_skill_of_this_checkout_landed_byte_for_byte",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b6a2ba0ed676bb0d3c51f2956c1e9bd5a9bed30cdf6ccb4f04d826b3238d75ed"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -261,14 +261,14 @@
             "cases": [
               {
                 "class": "dev.test_install",
-                "duration": 4.299,
+                "duration": 3.489,
                 "name": "test_claude_code_offers_every_purlin_skill_to_the_model",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b6a2ba0ed676bb0d3c51f2956c1e9bd5a9bed30cdf6ccb4f04d826b3238d75ed"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
           "result": "pass",
@@ -283,17 +283,18 @@
             "cases": [
               {
                 "class": "dev.test_install",
-                "duration": 4.309,
+                "duration": 3.799,
                 "name": "test_the_persons_own_claude_code_reads_the_same_afterwards",
-                "outcome": "pass"
+                "outcome": "fail",
+                "text": "AssertionError: assert [{'id': 'purl...ue, ...}, ...] == [{'id': 'purl...ue, ...}, ...]\n  \n[+4 more lines; full report in element text]\n\nrequest = <FixtureRequest for <Function test_the_persons_own_claude_code_reads_the_same_afterwards>>\n\n    def test_the_persons_own_claude_code_reads_the_same_afterwards(request):\n        # The install is asked for here, in the test: where it cannot be made\n        # as the pages give it, this test fails.\n        installed = request.getfixturevalue('installed')\n        after = the_persons_own(installed['claude'], installed['fake'])\n>       assert after['plugins'] == installed['before']['plugins']\nE       AssertionError: assert [{'id': 'purl...ue, ...}, ...] == [{'id': 'purl...ue, ...}, ...]\nE         \nE         At index 7 diff: {'id': 'cc-plugin-plugin-authoring@builtin', 'version': 'unknown', 'scope': 'user', 'enabled': True, 'displayName': 'Plugin authoring', 'summary': 'How to write and debug plugins', 'category': 'skills-and-agents', 'defaultEnabled': True} != {'id': 'cc-plugin-easel@builtin', 'version': 'unknown', 'scope': 'user', 'enabled': True, 'hasUserConfig': True, 'displayName': 'Easel', 'summary': 'Charts in the transcript', 'category': 'interface', 'defaultEnabled': True}\nE         Right contains one more item: {'id': 'cc-plugin-you-should-know@builtin', 'version': 'unknown'...\nE         \nE         ...Full output truncated, use '-vv' to show\n\ndev/test_install.py:349: AssertionError"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "b6a2ba0ed676bb0d3c51f2956c1e9bd5a9bed30cdf6ccb4f04d826b3238d75ed"
+              "sha256": "87f2aa20038f927044ada7b8e2980dc31654c4d761788cd9854679e53d1e1e32"
             }
           },
-          "result": "pass",
+          "result": "fail",
           "rule": "RULE-5",
           "test": "dev/test_install.py::test_the_persons_own_claude_code_reads_the_same_afterwards"
         }
@@ -303,7 +304,7 @@
         "RULE-2": "passed",
         "RULE-3": "passed",
         "RULE-4": "passed",
-        "RULE-5": "passed"
+        "RULE-5": "failed"
       },
       "runner": "rich"
     }
