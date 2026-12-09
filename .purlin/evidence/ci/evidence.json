@@ -2,24 +2,18 @@
   "feature": "evidence",
   "platforms": {
     "windows": {
-      "at": "2026-12-08T17:49:34Z",
-      "commit": "f9bc25226efdec4cb7f67f25ec48d5e5e7902870",
+      "at": "2026-12-09T01:30:31Z",
+      "commit": "3962532a43c1ab159e13cc462af6eefc7cb4fbda",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
         "code": "56904e1a507dc492f935480244e479e3660d0bac9196e9e3bb011fb7c82cf4ef",
         "spec": "9aa03bb7d5fccad6881e6543253c8a3c1b0fc66c8cb2410aa5e9458c5e6da4a8",
-        "tests": "fdc5e740b45faf0265db11fb54430c83086810d4eaaadd2077300eb353dfc8eb"
+        "tests": "b9c3a5b8d136ee7f287cac4fd4be7a8b664f66d80f64ed8b18dbca7d8d040a91"
       },
       "machine": "runnervmadfh8",
       "proofs": [
         {
-          "carried": {
-            "at": "2026-12-08T17:49:34Z",
-            "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
-            "email": "41898282+github-actions[bot]@users.noreply.github.com",
-            "machine": "runnervmadfh8"
-          },
           "env": "windows",
           "id": "PROOF-71",
           "manual": false,
@@ -27,14 +21,14 @@
             "cases": [
               {
                 "class": "dev.test_fingerprint",
-                "duration": 0.959,
+                "duration": 0.81,
                 "name": "test_a_crlf_checkout_takes_the_code_part_of_the_commit",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "02e20fe4cd2d30b075e920e5915bd08d5aa1ebb6ad4bdcee2f1f9c64f1e50fef"
+              "sha256": "342e3cb6d1931927172fbe16b5f8df4898cbfcfe8b83a7dd9cbafff62ff9e929"
             }
           },
           "result": "pass",
@@ -42,12 +36,6 @@
           "test": "dev/test_fingerprint.py::test_a_crlf_checkout_takes_the_code_part_of_the_commit"
         },
         {
-          "carried": {
-            "at": "2026-12-08T17:49:34Z",
-            "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
-            "email": "41898282+github-actions[bot]@users.noreply.github.com",
-            "machine": "runnervmadfh8"
-          },
           "env": "windows",
           "id": "PROOF-84",
           "manual": false,
@@ -55,14 +43,14 @@
             "cases": [
               {
                 "class": "dev.test_fingerprint",
-                "duration": 0.843,
+                "duration": 0.917,
                 "name": "test_an_anchors_code_part_is_the_blob_ids_the_commit_holds",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "02e20fe4cd2d30b075e920e5915bd08d5aa1ebb6ad4bdcee2f1f9c64f1e50fef"
+              "sha256": "342e3cb6d1931927172fbe16b5f8df4898cbfcfe8b83a7dd9cbafff62ff9e929"
             }
           },
           "result": "pass",
@@ -70,12 +58,6 @@
           "test": "dev/test_fingerprint.py::test_an_anchors_code_part_is_the_blob_ids_the_commit_holds"
         },
         {
-          "carried": {
-            "at": "2026-12-08T17:49:34Z",
-            "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
-            "email": "41898282+github-actions[bot]@users.noreply.github.com",
-            "machine": "runnervmadfh8"
-          },
           "env": "windows",
           "id": "PROOF-75",
           "manual": false,
@@ -90,7 +72,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "02e20fe4cd2d30b075e920e5915bd08d5aa1ebb6ad4bdcee2f1f9c64f1e50fef"
+              "sha256": "342e3cb6d1931927172fbe16b5f8df4898cbfcfe8b83a7dd9cbafff62ff9e929"
             }
           },
           "result": "pass",

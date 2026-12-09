@@ -2,24 +2,18 @@
   "feature": "run_script",
   "platforms": {
     "windows": {
-      "at": "2026-12-08T17:49:34Z",
-      "commit": "f9bc25226efdec4cb7f67f25ec48d5e5e7902870",
+      "at": "2026-12-09T01:30:31Z",
+      "commit": "3962532a43c1ab159e13cc462af6eefc7cb4fbda",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
-        "code": "be866c5950e662b339c96017aa7a0684eebbdcfe3f3e3e0c3f8b079861142cf1",
-        "spec": "9c8e1f7a3818ecc189307d684ce59de8d1e7a710cff720fdf3cb766a484731b2",
-        "tests": "7468db1e9731c14bd81f35399deb57ad88e68971d10014f239412d761eb8fd95"
+        "code": "dd629072972040160e2157cffa22b68e936844a8704eff284532d28e4cba6cd5",
+        "spec": "a973b029dac30bbe3ffe58ab5551d736e1c8792d07cdadb88a922a9435969d4b",
+        "tests": "731b2f4e64f0d43c61f0fcd4dc9cc982d2a037b9f2d50fc53ae667a1f6966e00"
       },
       "machine": "runnervmadfh8",
       "proofs": [
         {
-          "carried": {
-            "at": "2026-12-08T17:49:34Z",
-            "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
-            "email": "41898282+github-actions[bot]@users.noreply.github.com",
-            "machine": "runnervmadfh8"
-          },
           "env": "windows",
           "id": "PROOF-326",
           "manual": false,
@@ -27,14 +21,14 @@
             "cases": [
               {
                 "class": "dev.test_run_script.TestNoTestCommand",
-                "duration": 0.193,
+                "duration": 0.142,
                 "name": "test_a_windows_machine_is_suggested_the_launcher",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "02e20fe4cd2d30b075e920e5915bd08d5aa1ebb6ad4bdcee2f1f9c64f1e50fef"
+              "sha256": "342e3cb6d1931927172fbe16b5f8df4898cbfcfe8b83a7dd9cbafff62ff9e929"
             }
           },
           "result": "pass",
@@ -42,12 +36,6 @@
           "test": "dev/test_run_script.py::TestNoTestCommand::test_a_windows_machine_is_suggested_the_launcher"
         },
         {
-          "carried": {
-            "at": "2026-12-08T17:49:34Z",
-            "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
-            "email": "41898282+github-actions[bot]@users.noreply.github.com",
-            "machine": "runnervmadfh8"
-          },
           "env": "windows",
           "id": "PROOF-229",
           "manual": false,
@@ -55,14 +43,14 @@
             "cases": [
               {
                 "class": "dev.test_run_script.TestTheConsoleCodecNeverEndsTheRun",
-                "duration": 1.431,
+                "duration": 1.042,
                 "name": "test_a_cp1252_console_gets_the_glyphs_and_no_traceback",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "02e20fe4cd2d30b075e920e5915bd08d5aa1ebb6ad4bdcee2f1f9c64f1e50fef"
+              "sha256": "342e3cb6d1931927172fbe16b5f8df4898cbfcfe8b83a7dd9cbafff62ff9e929"
             }
           },
           "result": "pass",

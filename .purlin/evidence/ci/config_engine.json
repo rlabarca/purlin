@@ -2,24 +2,18 @@
   "feature": "config_engine",
   "platforms": {
     "windows": {
-      "at": "2026-12-08T17:49:34Z",
-      "commit": "f9bc25226efdec4cb7f67f25ec48d5e5e7902870",
+      "at": "2026-12-09T01:30:31Z",
+      "commit": "3962532a43c1ab159e13cc462af6eefc7cb4fbda",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
         "code": "4f60fb5a0f52bed3341cacd3b7fdd81178ca9c366f5fc3a511a2e9ff3ba9e3c8",
         "spec": "515a7eefe8a8080f5297b0c5356f56bede265cc768243c555d1dbad046dc7a0b",
-        "tests": "c8a8c320b4eab7dc5f7a4afbaefc19150bc91dc632e1fda2e0453afc0133dc7c"
+        "tests": "27cd5a4d3311a88e521fc7d1b3609c472f2d7f5795e1835c306323752cacaa5f"
       },
       "machine": "runnervmadfh8",
       "proofs": [
         {
-          "carried": {
-            "at": "2026-12-08T17:49:34Z",
-            "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
-            "email": "41898282+github-actions[bot]@users.noreply.github.com",
-            "machine": "runnervmadfh8"
-          },
           "env": "windows",
           "id": "PROOF-38",
           "manual": false,
@@ -34,7 +28,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "02e20fe4cd2d30b075e920e5915bd08d5aa1ebb6ad4bdcee2f1f9c64f1e50fef"
+              "sha256": "342e3cb6d1931927172fbe16b5f8df4898cbfcfe8b83a7dd9cbafff62ff9e929"
             }
           },
           "result": "pass",
@@ -42,12 +36,6 @@
           "test": "dev/test_config_engine.py::TestWriting::test_on_windows_a_write_ends_its_lines_with_no_carriage_return"
         },
         {
-          "carried": {
-            "at": "2026-12-08T17:49:34Z",
-            "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
-            "email": "41898282+github-actions[bot]@users.noreply.github.com",
-            "machine": "runnervmadfh8"
-          },
           "env": "windows",
           "id": "PROOF-39",
           "manual": false,
@@ -55,14 +43,14 @@
             "cases": [
               {
                 "class": "dev.test_config_engine.TestAtomicWrite",
-                "duration": 0.033,
+                "duration": 0.028,
                 "name": "test_on_windows_a_move_onto_a_file_held_open_leaves_it_whole",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "02e20fe4cd2d30b075e920e5915bd08d5aa1ebb6ad4bdcee2f1f9c64f1e50fef"
+              "sha256": "342e3cb6d1931927172fbe16b5f8df4898cbfcfe8b83a7dd9cbafff62ff9e929"
             }
           },
           "result": "pass",

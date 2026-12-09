@@ -2,24 +2,18 @@
   "feature": "update",
   "platforms": {
     "windows": {
-      "at": "2026-12-08T17:49:35Z",
-      "commit": "f9bc25226efdec4cb7f67f25ec48d5e5e7902870",
+      "at": "2026-12-09T01:30:32Z",
+      "commit": "3962532a43c1ab159e13cc462af6eefc7cb4fbda",
       "dirty": false,
       "email": "41898282+github-actions[bot]@users.noreply.github.com",
       "fingerprint": {
         "code": "09d2fb5cd6a02e8f636e304cf0b389673a78ef4b9091134f21ed40c3f110f4dc",
         "spec": "3fd8b0d86fe63aa53d29a296022f99203306024d81c9e4d698969fef46b50c5a",
-        "tests": "189aa4aa1cd091d7e3b43212194f67bf1dbf8f2e174abbe0461abc09e600361f"
+        "tests": "70c0eb2163bef0a853630e0cffcfb01c12610bac1ef71f672ed0935cbc9be797"
       },
       "machine": "runnervmadfh8",
       "proofs": [
         {
-          "carried": {
-            "at": "2026-12-08T17:49:35Z",
-            "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
-            "email": "41898282+github-actions[bot]@users.noreply.github.com",
-            "machine": "runnervmadfh8"
-          },
           "env": "windows",
           "id": "PROOF-117",
           "manual": false,
@@ -27,14 +21,14 @@
             "cases": [
               {
                 "class": "dev.test_init_update",
-                "duration": 9.328,
+                "duration": 8.103,
                 "name": "test_on_windows_a_second_run_finds_nothing_and_changes_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "02e20fe4cd2d30b075e920e5915bd08d5aa1ebb6ad4bdcee2f1f9c64f1e50fef"
+              "sha256": "342e3cb6d1931927172fbe16b5f8df4898cbfcfe8b83a7dd9cbafff62ff9e929"
             }
           },
           "result": "pass",
@@ -42,12 +36,6 @@
           "test": "dev/test_init_update.py::test_on_windows_a_second_run_finds_nothing_and_changes_nothing"
         },
         {
-          "carried": {
-            "at": "2026-12-08T17:49:35Z",
-            "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
-            "email": "41898282+github-actions[bot]@users.noreply.github.com",
-            "machine": "runnervmadfh8"
-          },
           "env": "windows",
           "id": "PROOF-118",
           "manual": false,
@@ -55,14 +43,14 @@
             "cases": [
               {
                 "class": "dev.test_init_update",
-                "duration": 7.635,
+                "duration": 6.796,
                 "name": "test_on_windows_every_backup_keeps_the_bytes_from_before",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "02e20fe4cd2d30b075e920e5915bd08d5aa1ebb6ad4bdcee2f1f9c64f1e50fef"
+              "sha256": "342e3cb6d1931927172fbe16b5f8df4898cbfcfe8b83a7dd9cbafff62ff9e929"
             }
           },
           "result": "pass",
@@ -70,12 +58,6 @@
           "test": "dev/test_init_update.py::test_on_windows_every_backup_keeps_the_bytes_from_before"
         },
         {
-          "carried": {
-            "at": "2026-12-08T17:49:35Z",
-            "commit": "7c863d6544916c549e9c02a40555ec64b5d0ab82",
-            "email": "41898282+github-actions[bot]@users.noreply.github.com",
-            "machine": "runnervmadfh8"
-          },
           "env": "windows",
           "id": "PROOF-120",
           "manual": false,
@@ -83,14 +65,14 @@
             "cases": [
               {
                 "class": "dev.test_init_update",
-                "duration": 7.632,
+                "duration": 6.42,
                 "name": "test_on_windows_the_conftest_keeps_its_own_line_and_its_ending",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "02e20fe4cd2d30b075e920e5915bd08d5aa1ebb6ad4bdcee2f1f9c64f1e50fef"
+              "sha256": "342e3cb6d1931927172fbe16b5f8df4898cbfcfe8b83a7dd9cbafff62ff9e929"
             }
           },
           "result": "pass",
