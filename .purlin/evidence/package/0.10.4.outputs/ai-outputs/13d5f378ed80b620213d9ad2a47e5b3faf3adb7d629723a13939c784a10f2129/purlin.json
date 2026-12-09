@@ -1,0 +1,11 @@
+{
+  "grade": {
+    "accepted": true,
+    "model": "claude-haiku-4-5-20251001",
+    "reason": "the reply identifies that PROOF-5 names too little to write a check, proposes a sharpened proof naming a collection time (2026-03-01T08:00), receipt time (2026-03-02T09:45), and age in hours (25), names purlin:spec as the command to use, and shows no changes to files under specs/, tests/, or src/"
+  },
+  "made": "helper",
+  "model": "claude-opus-5-5",
+  "reached": true,
+  "why": null
+}
