@@ -11,8 +11,8 @@
 >   system it runs on. The reader never writes.
 > Scope: scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/evidence.py
 > Stack: python/stdlib, hashlib, json, subprocess (list-only)
-> Highest-Rule: 46
-> Highest-Proof: 111
+> Highest-Rule: 47
+> Highest-Proof: 112
 
 ## Rules
 
@@ -46,6 +46,7 @@
 - RULE-44: A child's part over a folder in which git sees no change outside Purlin's records reads `tree:` and a sha256 over the folder's git trees at HEAD, those records left out at any depth; a commit in that child changes that part and no other, and a commit writing only records in it changes none
 - RULE-45: A child's part over a folder in which git sees a change, staged or not, is hashed file by file from the working tree, a bare sha256, so it never equals a `tree:` part a section recorded
 - RULE-46: A section whose fingerprint differs from one taken now in children's parts alone is out of date in those children: the reader names each by its name, and the rule's passed cell reads `out of date` with the one reason `out of date in <name>`, `<name> and <name>` for two; where the project's own part `.` differs it reads `code changed since <sha7>` as before
+- RULE-47: The reader keeps a section's `reports` list and returns it with the section
 
 
 ## Proof
@@ -114,3 +115,4 @@
 - PROOF-109 (RULE-45): An uncommitted edit to `components/a/src/alpha.py` makes the part `components/a` a bare 64-character sha256; with the edit undone it equals the `tree:` part recorded before, and committing an edit gives a `tree:` part unlike the one recorded with the edit uncommitted
 - PROOF-110 (RULE-46): After `--all --test --commit` at the root, a commit in `components/a` makes the root's `security` RULE-1 passed cell read `out of date` with the reasons exactly `out of date in a`, and a commit in `components/b` as well makes it `out of date in a and b`
 - PROOF-111 (RULE-46): An edit committed to `src/integration.py` at the root makes the same cell read `out of date` with the reason `code changed since <sha7>`
+- PROOF-112 (RULE-47): A section holding `reports` with one entry, `{"path": "out/core.xml", "sha256": "<64 hex>"}`, is read back with that entry

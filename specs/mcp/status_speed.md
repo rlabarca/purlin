@@ -41,6 +41,6 @@
 - PROOF-11 (RULE-9): A cache file holding `{` is ignored, the status matches the uncached one, and the file is written again
 - PROOF-12 (RULE-9): A cache file whose `version` names another Purlin version is ignored
 - PROOF-13 (RULE-1): The MCP tool `sync_status` returns the same text as the script for the same checkout
-- PROOF-14 (RULE-1): Purlin's own repository at the commit the golden captures name, its status taken with the code of `signed/0.10.4` and with this code, each with the project stamped at its own version, reads the same text and payload, root and dashboard, apart from the version
+- PROOF-14 (RULE-1): Purlin's own repository at the commit the golden captures name, its status taken with the code of `signed/0.10.4` and with this code, each with the project stamped at its own version, reads the same text and payload, root and dashboard, apart from the version and the payload's `carried_at`, which this code adds
 - PROOF-15 (RULE-4): A marker added in an untracked test file appears in the next status with the cache present
 - PROOF-16 (RULE-10): In the repository of `dev/monorepo_project.py`, after each child's status, a root status with `PURLIN_NO_CACHE=1` builds the payload of both children

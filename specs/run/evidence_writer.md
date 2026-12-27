@@ -12,8 +12,8 @@
 >   files a run removes, the two commits, and the audit's entries.
 > Scope: scripts/run/evidence.py, references/formats/evidence_format.md, templates/gitignore.purlin
 > Stack: python/stdlib (json, subprocess, datetime, platform), git
-> Highest-Rule: 40
-> Highest-Proof: 115
+> Highest-Rule: 42
+> Highest-Proof: 117
 
 ## Rules
 
@@ -46,6 +46,8 @@
 - RULE-38: A run that sees the same runs on the same models, over the same fingerprint on the same machine, leaves the section as it was, though a model is marked `carried`, a run's case took another time or was read from another report file; a run whose `output` differs replaces the section, and so does a model the run took itself where the section on disk holds it as `carried`
 - RULE-39: In a child project, one with a parent project or whose settings carry `name`, every commit a run makes opens `<name>: `, its name: the work commit, the evidence commit and a `--ci` run's commit; at a root the subjects are as they were
 - RULE-40: An anchor's section in a project with children holds the fingerprint's `parts` as the run took them, `.` for the project's own files and one entry per direct child's folder, by its path from the project folder
+- RULE-41: A section recorded from reports carries `reports`, a list of objects with `path`, the report file's path from the project folder, and `sha256`, its sha256; a section a run wrote carries none
+- RULE-42: A `ci/` section recorded from reports lists every proof of the feature, not only those tagged `@env`, each taken from the reports or kept as `report_intake` RULE-5 says
 
 
 ## Proof
@@ -111,3 +113,5 @@
 - PROOF-112 (RULE-39): A `--ci --commit` run in that child commits `a: purlin: evidence at <sha7>`, and the same runs at the root, after a change to `specs/flows/integration.md`, commit `purlin: specs, tests and settings for security, integration` and `purlin: evidence at <sha7>`, no name before them
 - PROOF-113 (RULE-39): A project at the top of its checkout whose settings carry `"name": "solo"` and no parent commits `solo: purlin: evidence at <sha7>`
 - PROOF-114 (RULE-40): After `--all --test` at the root of a repository of four projects, `security`'s section holds `fingerprint.parts` with the keys `.`, `components/a` and `components/b` and no other, each child's opening `tree:`, and `alpha`'s section in `components/a` holds no `parts`
+- PROOF-116 (RULE-41): After `--from-report out/core.xml`, the section's `reports` is `[{"path": "out/core.xml", "sha256": "<the file's sha256>"}]`; after `--clean --test`, which runs every test, the key is absent
+- PROOF-117 (RULE-42): After `--ci --from-report out/core.xml`, the `ci/` section of `feat` lists its 3 proofs, none tagged `@env`, each `pass`
