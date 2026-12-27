@@ -3,7 +3,7 @@
 
     purlin_status.py [--project-root DIR] [--project NAME]
                      [--spec NAME | --rules NAME | --projects
-                      | --links [--all-projects]]
+                      | --links [--all-projects]] [--against REF]
     purlin_status.py --help | -h
 
 With no `--spec` it prints `status.sync_status` for the folder, the text the
@@ -78,6 +78,9 @@ yet, then `Links: <n> problems in <s> specs and <m> markers.`; it exits 1 on
 any problem and 0 otherwise, and reads no evidence, takes no fingerprint,
 walks no history and writes nothing. With `--all-projects` it checks this
 project and each below it and ends on one line per project and the total.
+`--against REF` compares the numbers this branch added with REF's, in the
+status and in `--links`, where `--links` also leaves out each problem the
+merge base with REF already held, counted on one line.
 
 A wrong command line prints one `purlin:` line and the usage to stderr and
 exits 2.
@@ -103,7 +106,8 @@ from purlin import states as states_module                     # noqa: E402
 from purlin import status as status_module                     # noqa: E402
 
 USAGE = ('Usage: purlin_status.py [--project-root DIR] [--project NAME] '
-         '[--spec NAME | --rules NAME | --projects | --links [--all-projects]]')
+         '[--spec NAME | --rules NAME | --projects | --links [--all-projects]] '
+         '[--against REF]')
 
 OLDER_SETUP = ('This project was set up by an older Purlin and not upgraded, '
                'so nothing was checked. Run purlin:init --update.')
@@ -293,7 +297,7 @@ def main(argv=None):
                               {'--project-root': True, '--spec': True,
                                '--rules': True, '--project': True,
                                '--projects': False, '--links': False,
-                               '--all-projects': False})
+                               '--all-projects': False, '--against': True})
     if found.get('--help'):
         print(USAGE)
         return 0
@@ -317,7 +321,7 @@ def main(argv=None):
     return _report(project_root, found)
 
 
-def _links(project_root, every_project):
+def _links(project_root, every_project, against=None):
     """`--links`: print the link check and return its exit code. A project
     Purlin 0.9.5 set up and not yet updated prints `OLDER_SETUP` and exits
     1: its markers are read another way."""
@@ -329,7 +333,7 @@ def _links(project_root, every_project):
         print(OLDER_SETUP)
         return 1
     lines, code = (links_module.report_all(project_root) if every_project
-                   else links_module.report(project_root))
+                   else links_module.report(project_root, against))
     print('\n'.join(lines))
     return code
 
@@ -341,7 +345,11 @@ def _report(project_root, found):
         print(refused)
         return 1
     if '--links' in found:
-        return _links(project_root, '--all-projects' in found)
+        if '--all-projects' in found and '--against' in found:
+            return wrong_command_line('--against checks one project; leave '
+                                      'out --all-projects', USAGE)
+        return _links(project_root, '--all-projects' in found,
+                      found.get('--against'))
     if '--rules' in found:
         lines = rule_lines(project_root, found['--rules'])
         if lines is None:
@@ -361,7 +369,8 @@ def _report(project_root, found):
         print('\n'.join(([routed] if routed else []) + lines))
         return code
     print(status_module.sync_status(project_root,
-                                    every_project='--projects' in found))
+                                    every_project='--projects' in found,
+                                    against=found.get('--against')))
     return 0
 
 

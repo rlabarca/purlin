@@ -253,7 +253,7 @@ def now_iso():
 
 @projects_module.snapshot
 def build_payload(project_root, generated_by='sync_status', config=None,
-                  tag_warnings=True, with_projects=True):
+                  tag_warnings=True, with_projects=True, against=None):
     """The whole payload for a project root.
 
     `with_projects` false leaves out `projects`, `parent` and `inherited`,
@@ -263,7 +263,10 @@ def build_payload(project_root, generated_by='sync_status', config=None,
     `tag_warnings` false leaves out the warning for each `signed/*` tag
     passed over. Tags are a checkout's own and not part of a commit, so the
     evidence package, which must come out the same in every clone of one
-    commit, is built without them."""
+    commit, is built without them, and without the numbers another branch
+    took (`collisions.status_lines`), which read the branches this clone
+    has fetched. `against` names the branch those are read against, the
+    default branch where None."""
     from purlin import status as status_module
     config = resolve_config(project_root) if config is None else config
     warnings = (list(settings_warnings(config))
@@ -277,7 +280,9 @@ def build_payload(project_root, generated_by='sync_status', config=None,
     for line in specs_module.spec_mistakes(project_root, features):
         warnings.append(line)
     # A number this branch added that the default branch took too.
-    warnings.extend(collisions_module.status_lines(project_root, features))
+    if tag_warnings:
+        warnings.extend(collisions_module.status_lines(project_root, features,
+                                                       against))
 
     (feature_entries, own_results, incomplete, tied, corrections, here_os,
      evidence) = _entries(project_root, config, features, warnings)

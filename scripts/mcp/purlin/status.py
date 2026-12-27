@@ -199,12 +199,14 @@ DASHBOARD_LINE = ('Dashboard: purlin-report.html (purlin:status --open opens '
 
 
 @projects_module.snapshot
-def sync_status(project_root, every_project=False):
+def sync_status(project_root, every_project=False, against=None):
     """The whole status report for a project root, as text.
 
     A settings file that cannot be read stops it before anything is read or
     written: the report is that one sentence. `every_project` shows every
-    row of the project table, none folded (`--projects`).
+    row of the project table, none folded (`--projects`). `against` names
+    the branch a number this branch added is compared with, the default
+    branch where None (`--against`).
     """
     problem = config_problem(project_root)
     if problem:
@@ -214,7 +216,8 @@ def sync_status(project_root, every_project=False):
         # Nothing is read and nothing is written: the page and the data file
         # the project holds are the ones its own release wrote.
         return '\n'.join(pending_lines(project_root))
-    data = payload_module.build_payload(project_root, generated_by='sync_status')
+    data = payload_module.build_payload(project_root, generated_by='sync_status',
+                                        against=against)
     warnings = list(data['warnings'])
     old = _old_markers_found(project_root)
     if old:

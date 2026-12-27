@@ -15,9 +15,24 @@ status or a test run already prints for it:
 
 A proof no marked test names is not a problem: a spec comes before its
 tests, so the check counts them on one line and the exit does not change.
+
+With `--against <ref>` it also names each number this branch added that
+`<ref>` took or retired (`collisions`), and it leaves out each problem the
+merge base with `<ref>` already held, counting them on one line: an old
+backlog never blocks a push. The merge base is read from a temporary
+worktree of it, which is removed again.
 """
 
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+
+from purlin import collisions as collisions_module
 from purlin import markers as markers_module
+from purlin import notices
 from purlin import nested as nested_module
 from purlin import projects as projects_module
 from purlin import specs as specs_module
@@ -29,6 +44,13 @@ LINK_KINDS = frozenset(('same_name', 'to_repair', 'proof_unread',
 
 NO_TEST_ONE = '1 proof has no test yet. Run purlin:status to see it.'
 NO_TEST_MANY = '%d proofs have no test yet. Run purlin:status to see them.'
+ALREADY_ONE = ('1 problem was already on %s. Run purlin:status --links to '
+               'see it.')
+ALREADY_MANY = ('%d problems were already on %s. Run purlin:status --links '
+                'to see them.')
+FETCHED = '%s was fetched %s ago.'
+# How long since a ref's last fetch before the run says so.
+STALE_SECONDS = 24 * 60 * 60
 SUMMARY = 'Links: %s in %s and %s.'
 SUMMARY_PROJECTS = 'Links: %s in %s.'
 PROJECT_LINE = '%s: %s in %s and %s.'
@@ -73,15 +95,131 @@ def _without_line(count):
     return [NO_TEST_ONE if count == 1 else NO_TEST_MANY % count]
 
 
-def report(project_root):
-    """`(lines, exit code)` of `--links` for one project."""
+# Where a problem's line names a place that moves when lines are added
+# above it: `<file>:<line>` and `at line <n>`.
+_LINE_NUMBER = re.compile(r'(?<=[\w.]):\d+\b|(?<=at line )\d+')
+
+
+def held_key(line):
+    """A problem's line with each line number taken out: a problem the
+    merge base held is the same problem wherever its line now is."""
+    return _LINE_NUMBER.sub(':#', str(line))
+
+
+def _git(cwd, *args):
+    try:
+        done = subprocess.run(['git'] + list(args), capture_output=True,
+                              text=True, encoding='utf-8', errors='replace',
+                              cwd=cwd, timeout=60)
+    except (subprocess.SubprocessError, OSError):
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def _at_base(project_root, base):
+    """`check` of the project as the commit `base` holds it, read from a
+    temporary worktree, or None where one cannot be made."""
+    top = projects_module.toplevel(project_root)
+    if not top:
+        return None
+    prefix = projects_module.git_prefix(project_root)
+    scratch = tempfile.mkdtemp(prefix='purlin-links-')
+    tree = os.path.join(scratch, 'base')
+    try:
+        if _git(top, 'worktree', 'add', '-q', '--detach', tree, base) is None:
+            return None
+        folder = os.path.join(tree, *prefix.rstrip('/').split('/')) \
+            if prefix else tree
+        if not os.path.isdir(folder):
+            return {'problems': []}
+        return check(folder)
+    finally:
+        _git(top, 'worktree', 'remove', '--force', tree)
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+def _fetched_line(project_root, ref):
+    """`<ref> was fetched <n> days ago.` where `ref` is a remote branch and
+    the newer of its reflog's last entry and `FETCH_HEAD` is over a day
+    old; else None, and None where neither says when."""
+    named = (_git(project_root, 'rev-parse', '--symbolic-full-name',
+                  '--end-of-options', ref) or '').split()
+    # Older gits echo `--end-of-options` as a line of its own.
+    full = named[-1] if named else ''
+    if not full.startswith('refs/remotes/'):
+        return None
+    times = []
+    when = _git(project_root, 'reflog', 'show', '-n', '1',
+                '--format=%gd', '--date=unix', full)
+    found = re.search(r'@\{(\d+)\}', when or '')
+    if found:
+        times.append(int(found.group(1)))
+    path = _git(project_root, 'rev-parse', '--git-path', 'FETCH_HEAD')
+    if path:
+        path = os.path.join(project_root, path.strip())
+        if os.path.isfile(path):
+            times.append(os.path.getmtime(path))
+    if not times:
+        return None
+    age = time.time() - max(times)
+    if age <= STALE_SECONDS:
+        return None
+    return FETCHED % (ref, counted(int(age // STALE_SECONDS), 'day'))
+
+
+def _branch_only(project_root, ref, base, problems):
+    """`(this branch's problems, how many the merge base already held)`."""
+    held = _at_base(project_root, base)
+    if held is None:
+        return problems, 0
+    left = {}
+    for line in held['problems']:
+        left[held_key(line)] = left.get(held_key(line), 0) + 1
+    mine = []
+    already = 0
+    for line in problems:
+        key = held_key(line)
+        if left.get(key):
+            left[key] -= 1
+            already += 1
+        else:
+            mine.append(line)
+    return mine, already
+
+
+def _collision_lines(project_root, ref, base, features):
+    return [collisions_module.line(entry, ref, notices.run(
+        'purlin:spec %s' % entry['feature']))
+        for entry in collisions_module.collisions(project_root, ref,
+                                                  features, base)]
+
+
+def report(project_root, against=None):
+    """`(lines, exit code)` of `--links` for one project, against the branch
+    `against` names where it names one."""
+    head = []
+    already = 0
     found = check(project_root)
-    lines = list(found['problems'])
-    lines.extend(_without_line(found['without_test']))
-    lines.append(SUMMARY % (problems_phrase(len(found['problems'])),
+    problems = list(found['problems'])
+    if against:
+        base, why = collisions_module.against(project_root, against)
+        if base is None:
+            return [why], 1
+        fetched = _fetched_line(project_root, against)
+        head = [fetched] if fetched else []
+        problems, already = _branch_only(project_root, against, base,
+                                         problems)
+        problems = _collision_lines(project_root, against, base,
+                                    specs_module.scan_specs(project_root)) \
+            + problems
+    lines = head + problems + _without_line(found['without_test'])
+    if already:
+        lines.append(ALREADY_ONE % against if already == 1
+                     else ALREADY_MANY % (already, against))
+    lines.append(SUMMARY % (problems_phrase(len(problems)),
                             counted(found['specs'], 'spec'),
                             counted(found['markers'], 'marker')))
-    return lines, 1 if found['problems'] else 0
+    return lines, 1 if problems else 0
 
 
 def report_all(project_root):

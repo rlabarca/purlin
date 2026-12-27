@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 import pytest
 
@@ -334,3 +335,242 @@ def test_on_the_large_fixture_the_check_names_what_the_status_names():
         assert len(problems) == 3, problems
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
+
+
+# ---------------------------------------------------------------------------
+# --against: what this branch added beside what another branch holds
+# ---------------------------------------------------------------------------
+
+def git(root, *args):
+    done = subprocess.run(['git'] + list(args), cwd=root, capture_output=True,
+                          text=True)
+    assert done.returncode == 0, done.stderr
+    return done.stdout
+
+
+def commit(root, message):
+    git(root, 'add', '-A')
+    git(root, 'commit', '-q', '-m', message)
+
+
+def add_rule(root, number, text, spec=SPEC, name='login'):
+    """Write `- RULE-<number>: <text>` into the spec, its `> Highest-Rule:`
+    raised, and a proof of it."""
+    body = read(root, spec)
+    body = body.replace('\n\n## Proof', '\n- RULE-%d: %s\n\n## Proof'
+                        % (number, text))
+    write(root, spec, body)
+
+
+@pytest.fixture
+def branched(login):
+    """`login` on `main`, and the branch `feature` made from it, checked
+    out."""
+    git(login, 'checkout', '-q', '-b', 'feature')
+    return login
+
+
+def _on_main(root, change, message='spec(login): main'):
+    git(root, 'checkout', '-q', 'main')
+    change()
+    commit(root, message)
+    git(root, 'checkout', '-q', 'feature')
+
+
+# purlin: links PROOF-14
+def test_a_rule_number_main_took_with_other_text_is_named(branched):
+    _on_main(branched, lambda: add_rule(branched, 9, 'A'))
+    add_rule(branched, 9, 'B')
+    commit(branched, 'spec(login): feature')
+    lines, code = links(branched, '--against', 'main')
+    assert 'login RULE-9: number taken on main. Run purlin:spec login.' \
+        in lines, lines
+    assert code == 1
+
+
+def _add_proof(root, number, text):
+    body = read(root, SPEC)
+    write(root, SPEC, body.rstrip('\n') + '\n- PROOF-%d (RULE-1): %s\n'
+          % (number, text))
+
+
+# purlin: links PROOF-15
+def test_a_proof_number_main_took_with_other_text_is_named(branched):
+    _on_main(branched, lambda: _add_proof(branched, 14, 'A'))
+    _add_proof(branched, 14, 'B')
+    commit(branched, 'spec(login): feature')
+    lines, code = links(branched, '--against', 'main')
+    assert 'login PROOF-14: number taken on main. Run purlin:spec login.' \
+        in lines, lines
+    assert code == 1
+
+
+# purlin: links PROOF-16
+def test_a_number_main_did_not_take_is_not_named(branched):
+    add_rule(branched, 9, 'B')
+    commit(branched, 'spec(login): feature')
+    lines, _code = links(branched, '--against', 'main')
+    assert not [line for line in lines if 'number' in line], lines
+
+
+# purlin: links PROOF-17
+def test_a_number_main_used_and_removed_is_retired(branched):
+    def used_and_removed():
+        add_rule(branched, 9, 'A')
+        commit(branched, 'spec(login): RULE-9')
+        body = read(branched, SPEC).replace('- RULE-9: A\n', '')
+        body = body.replace('> Scope: src/login.py',
+                            '> Scope: src/login.py\n> Highest-Rule: 9')
+        write(branched, SPEC, body)
+    _on_main(branched, used_and_removed, 'spec(login): retire RULE-9')
+    add_rule(branched, 9, 'B')
+    commit(branched, 'spec(login): feature')
+    lines, code = links(branched, '--against', 'main')
+    assert 'login RULE-9: number retired on main. Run purlin:spec login.' \
+        in lines, lines
+    assert code == 1
+
+
+# purlin: links PROOF-18
+def test_the_same_number_with_the_same_text_is_no_collision(branched):
+    _on_main(branched, lambda: add_rule(branched, 9, 'Same'))
+    add_rule(branched, 9, 'Same')
+    commit(branched, 'spec(login): feature')
+    lines, code = links(branched, '--against', 'main')
+    assert not [line for line in lines if 'number' in line], lines
+    assert code == 0
+
+
+# purlin: links PROOF-19
+def test_a_ref_this_clone_lacks_is_said_so(login):
+    lines, code = links(login, '--against', 'origin/nope')
+    assert lines == ['origin/nope: not found. Run git fetch.']
+    assert code == 1
+
+
+# purlin: links PROOF-20
+def test_a_shallow_clone_with_no_merge_base_is_said_so(login):
+    for index in range(3):
+        write(login, 'src/login.py', 'def login():\n    return %d\n' % index)
+        commit(login, 'chore: %d' % index)
+    git(login, 'checkout', '-q', '-b', 'feature', 'HEAD~3')
+    write(login, 'src/other.py', 'x = 1\n')
+    commit(login, 'chore: feature')
+    scratch = tempfile.mkdtemp(prefix='purlin-shallow-')
+    try:
+        clone = os.path.join(scratch, 'clone')
+        git(scratch, 'clone', '-q', '--depth', '1', '--no-single-branch',
+            'file://' + login, clone)
+        git(clone, 'checkout', '-q', 'feature')
+        lines, code = links(clone, '--against', 'origin/main')
+        assert lines == ['origin/main: no merge base in this clone. Fetch '
+                         'more history: git fetch --deepen 200.']
+        assert code == 1
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+# purlin: links PROOF-21
+def test_a_ref_fetched_days_ago_is_said_so(login):
+    scratch = tempfile.mkdtemp(prefix='purlin-fetched-')
+    try:
+        clone = os.path.join(scratch, 'clone')
+        git(scratch, 'clone', '-q', 'file://' + login, clone)
+        git(clone, 'checkout', '-q', '-b', 'feature')
+        three_days = int(time.time()) - 3 * 86400 - 60
+        env = dict(os.environ, GIT_COMMITTER_DATE='%d +0000' % three_days)
+        sha = git(clone, 'rev-parse', 'origin/main').strip()
+        subprocess.run(['git', 'update-ref', '--create-reflog', '-m',
+                        'fetch', 'refs/remotes/origin/main', sha],
+                       cwd=clone, env=env, check=True)
+        fetch_head = os.path.join(clone, '.git', 'FETCH_HEAD')
+        with open(fetch_head, 'w', encoding='utf-8') as handle:
+            handle.write("%s\t\tbranch 'main' of %s\n" % (sha, login))
+        os.utime(fetch_head, (three_days, three_days))
+        lines, _code = links(clone, '--against', 'origin/main')
+        assert lines[0] == 'origin/main was fetched 3 days ago.', lines
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+# purlin: links PROOF-22
+def test_a_spec_both_branches_added_is_compared_number_by_number(branched):
+    export = 'specs/app/export.md'
+
+    def written(text):
+        write(branched, export, '# Feature: export\n\n> Scope: src/login.py'
+              '\n\n## Rules\n\n- RULE-1: %s\n\n## Proof\n\n'
+              '- PROOF-1 (RULE-1): Export; it is there\n' % text)
+    _on_main(branched, lambda: written('A'))
+    written('B')
+    commit(branched, 'spec(export): feature')
+    lines, _code = links(branched, '--against', 'main')
+    assert 'export RULE-1: number taken on main. Run purlin:spec export.' \
+        in lines, lines
+
+
+def _bad_marker(root, proof, above=''):
+    write(root, TESTS, read(root, TESTS) + above
+          + '\n# purlin: login %s\ndef test_%s():\n    pass\n'
+          % (proof, proof.lower().replace('-', '_')))
+
+
+# purlin: links PROOF-27
+def test_a_problem_main_already_held_is_counted_not_named(branched):
+    git(branched, 'checkout', '-q', 'main')
+    _bad_marker(branched, 'PROOF-99')
+    commit(branched, 'test(login): bad')
+    git(branched, 'branch', '-f', 'feature', 'main')
+    git(branched, 'checkout', '-q', 'feature')
+    _bad_marker(branched, 'PROOF-98')
+    commit(branched, 'test(login): bad again')
+    lines, code = links(branched, '--against', 'main')
+    assert [line for line in lines if 'PROOF-99' in line] == []
+    assert any('PROOF-98' in line for line in lines), lines
+    assert lines[-2:] == [
+        '1 problem was already on main. Run purlin:status --links to see it.',
+        'Links: 1 problem in 1 spec and 4 markers.']
+    assert code == 1
+
+
+def _three_on_main(root):
+    git(root, 'checkout', '-q', 'main')
+    for proof in ('PROOF-97', 'PROOF-98', 'PROOF-99'):
+        _bad_marker(root, proof)
+    commit(root, 'test(login): three bad')
+    git(root, 'branch', '-f', 'feature', 'main')
+    git(root, 'checkout', '-q', 'feature')
+
+
+# purlin: links PROOF-28
+def test_a_branch_adding_nothing_wrong_passes_over_an_old_backlog(branched):
+    _three_on_main(branched)
+    write(branched, 'src/login.py', 'def login():\n    return 201\n')
+    commit(branched, 'feat(login): 201')
+    lines, code = links(branched, '--against', 'main')
+    assert code == 0, lines
+    assert lines[-2] == ('3 problems were already on main. Run purlin:status '
+                         '--links to see them.')
+
+
+# purlin: links PROOF-29
+def test_a_problem_moved_down_the_file_still_counts_as_held(branched):
+    _three_on_main(branched)
+    body = read(branched, TESTS)
+    write(branched, TESTS, '\n' * 10 + body)
+    commit(branched, 'test(login): ten lines above')
+    lines, code = links(branched, '--against', 'main')
+    assert code == 0, lines
+    assert lines[-2].startswith('3 problems were already on main.')
+
+
+# purlin: links PROOF-30
+def test_a_fixed_problem_leaves_the_others_counted(branched):
+    _three_on_main(branched)
+    write(branched, TESTS, read(branched, TESTS).replace(
+        '# purlin: login PROOF-97\n', ''))
+    commit(branched, 'test(login): one fixed')
+    lines, code = links(branched, '--against', 'main')
+    assert code == 0, lines
+    assert lines[-2] == ('2 problems were already on main. Run purlin:status '
+                         '--links to see them.')
