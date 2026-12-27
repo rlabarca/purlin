@@ -672,6 +672,7 @@ def _rule_entry(project_root, owner, owner_info, rule_id, owner_evidence,
                       for f, n in _backing_tests(sections, proof_id)],
             'carried': _carried_from(sections, proof_id, proof['env']),
         }
+        _with_carried_at(entry, sections, proof_id, proof['env'])
         entry['models'] = states.model_results(entry, sections, anchor)
         entry['result'] = states.proof_result(entry, sections, marked, anchor)
         proof_dicts.append(entry)
@@ -725,6 +726,8 @@ def _rule_entry(project_root, owner, owner_info, rule_id, owner_evidence,
         'carried': ({} if proof_dicts
                     else _carried_from(sections, rule_id)),
     }
+    if not proof_dicts:
+        _with_carried_at(entry, sections, rule_id)
     entry['left'] = summary_module.rule_kind(entry, here_os, broken)
     return entry
 
@@ -780,7 +783,26 @@ def _machines(sections, proofs, rule_id):
 
 def _carried_from(sections, marker_id, env=None):
     """`{os: commit}` for the results one proof, or a rule's own id, has
-    that were carried forward.
+    that were carried forward: `_carried_runs`' commits."""
+    return {name: run[0] for name, run in
+            _carried_runs(sections, marker_id, env).items()}
+
+
+def _with_carried_at(entry, sections, marker_id, env=None):
+    """Give `entry`, a proof's or a rule's, `carried_at`, `{os: at}` for
+    each system its `carried` names: when the newest run that took the
+    results it carried forward took them. Left out where nothing was
+    carried, so the payload of a project whose runs carried nothing reads
+    as before."""
+    if entry.get('carried'):
+        entry['carried_at'] = {
+            name: run[1] for name, run in
+            _carried_runs(sections, marker_id, env).items()}
+
+
+def _carried_runs(sections, marker_id, env=None):
+    """`{os: (commit, at)}` for the results one proof, or a rule's own
+    id, has that were carried forward.
 
     A system is in the map where its current section lists a test against
     `marker_id` and every such entry holds `carried`; its commit is the one
@@ -800,15 +822,16 @@ def _carried_from(sections, marker_id, env=None):
             continue
         carried = [item['carried'] for item in listed
                    if isinstance(item.get('carried'), dict)]
-        commit = None
+        commit, taken = None, None
         if len(carried) == len(listed):
-            commit = max(carried, key=lambda one: str(
-                one.get('at') or '')).get('commit') or None
+            newest = max(carried, key=lambda one: str(one.get('at') or ''))
+            commit = newest.get('commit') or None
+            taken = str(newest.get('at') or '') or None
         at = str(section.get('at') or '')
         known = found.get(entry['os'])
         if known is None or at > known[0]:
-            found[entry['os']] = (at, commit)
-    return {name: found[name][1] for name in sorted(found)
+            found[entry['os']] = (at, commit, taken)
+    return {name: found[name][1:] for name in sorted(found)
             if found[name][1]}
 
 

@@ -208,7 +208,19 @@ from purlin import payload
 data = payload.build_payload(sys.argv[2])
 data.pop('schema_version', None)
 data.pop('generated_at', None)
-print(json.dumps(data, indent=2, sort_keys=True))
+
+
+def without_age(value):
+    # `carried_at`, when a carried result was taken, came after 0.10.4.
+    if isinstance(value, dict):
+        return {key: without_age(item) for key, item in value.items()
+                if key != 'carried_at'}
+    if isinstance(value, list):
+        return [without_age(item) for item in value]
+    return value
+
+
+print(json.dumps(without_age(data), indent=2, sort_keys=True))
 '''
 
 

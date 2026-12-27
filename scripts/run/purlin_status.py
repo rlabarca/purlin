@@ -202,7 +202,10 @@ PROOF_LINE = '    %s  %s'                   # PROOF-1, passed
 # there, how many runs passed, of how many, the model. The second count is
 # the runs asked now where the model holds fewer.
 MODEL_RESULT = '%s  %d of %d on %s'         # passed, 3, 3, claude-opus-5-5
-CARRIED_LINE = '      carried forward from %s on %s'      # 4f1c2ab, macOS
+# Under a proof a run carried forward: the commit, the system and how long
+# ago the results were taken, `today`, `1 day` or `<n> days`.
+CARRIED_LINE = '      kept from %s on %s, %s'      # 4f1c2ab, macOS, 3 days
+CARRIED_SHORT = '      kept from %s on %s'          # no time known
 # Under a failing test, the first line of the text its tool reported, a line
 # over FAILURE_SHOWN characters cut there and ended `...`.
 FAILURE_LINE = '      failed with: %s'
@@ -233,11 +236,13 @@ def view_lines(feature):
                 lines.extend(_proof_lines(proof['id'], result,
                                           proof.get('tests')))
             lines.extend(_failure_lines(proof.get('tests')))
-            lines.extend(_carried_lines(proof.get('carried')))
+            lines.extend(_carried_lines(proof.get('carried'),
+                                        proof.get('carried_at')))
         for test in rule.get('tests') or ():
             lines.append(PROOF_LINE % (rule['id'], _test_name(test)))
             lines.extend(_failure_lines([test]))
-        lines.extend(_carried_lines(rule.get('carried')))
+        lines.extend(_carried_lines(rule.get('carried'),
+                                    rule.get('carried_at')))
     return lines
 
 
@@ -250,14 +255,40 @@ def _model_results(proof):
             for entry in proof.get('models') or ()]
 
 
-def _carried_lines(carried):
+def _carried_lines(carried, taken=None, now=None):
     """One line per system whose results were carried forward, `carried`
-    being the payload's `{os: commit}`, in the order a person reads the
-    systems."""
+    being the payload's `{os: commit}` and `taken` its `{os: at}`, in the
+    order a person reads the systems."""
     carried = carried or {}
-    return [CARRIED_LINE % (str(carried[name])[:7],
-                            evidence_module.os_word(name))
-            for name in states_module.SYSTEM_ORDER if carried.get(name)]
+    taken = taken or {}
+    lines = []
+    for name in states_module.SYSTEM_ORDER:
+        if not carried.get(name):
+            continue
+        sha7, system = str(carried[name])[:7], evidence_module.os_word(name)
+        age = age_words(taken.get(name), now)
+        lines.append(CARRIED_LINE % (sha7, system, age) if age
+                     else CARRIED_SHORT % (sha7, system))
+    return lines
+
+
+def age_words(at, now=None):
+    """How long ago `at`, an ISO 8601 time, was, in whole days by the UTC
+    date: `today`, `1 day` or `<n> days`. None where `at` is not a time."""
+    import datetime
+    try:
+        then = datetime.datetime.fromisoformat(
+            str(at).replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    if then.tzinfo is None:
+        then = then.replace(tzinfo=datetime.timezone.utc)
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    days = (now.astimezone(datetime.timezone.utc).date()
+            - then.astimezone(datetime.timezone.utc).date()).days
+    if days <= 0:
+        return 'today'
+    return '1 day' if days == 1 else '%d days' % days
 
 
 def _failure_lines(tests):
