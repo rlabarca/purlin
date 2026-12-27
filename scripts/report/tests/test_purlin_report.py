@@ -2611,13 +2611,13 @@ def test_a_hand_check_reads_the_newest_sign_offs_note_beneath_it(browser,
 
     def noted(payload):
         hand_check_rule(payload)['cells']['strong']['reasons'] = [
-            states.HAND_NOTE % ('0.1.0', 'quinn.qa@labconnect.example',
+            states.HAND_NOTE % ('0.1.0', 'quinn.qa@example.com',
                                 '4 commits since', 'the tube is red')]
     page = open_sample(browser, tmp_path, 'regulated', noted)
     open_rule(page, 'invoice', 'RULE-3')
     assert hand_check_tests(page) == [
         'checked at sign-off',
-        'noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, '
+        'noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
         '4 commits since: the tube is red']
     page.close()
 
@@ -2627,7 +2627,7 @@ def test_a_note_written_before_the_rule_was_reworded_says_so_above_it(
         browser, tmp_path):
     sys.path.insert(0, os.path.join(ROOT, 'scripts', 'mcp'))
     from purlin import states
-    note = states.HAND_NOTE % ('0.1.0', 'quinn.qa@labconnect.example',
+    note = states.HAND_NOTE % ('0.1.0', 'quinn.qa@example.com',
                                '4 commits since', 'the tube is red')
 
     def reworded_since_its_note(payload):
