@@ -9,7 +9,7 @@
 > Scope: scripts/mcp/purlin/states.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/status.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/project.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/nested.py, scripts/mcp/purlin/report_data.py
 > Stack: python/stdlib, json, hashlib, subprocess (list-only)
 > Highest-Rule: 150
-> Highest-Proof: 361
+> Highest-Proof: 362
 
 ## Rules
 
@@ -55,7 +55,7 @@
 - RULE-85: Every rule entry carries `machines`, `{system: machine}` over the current sections that speak for it, empty where none names a machine
 - RULE-138: Each proof of a rule entry carries `carried`, `{system: commit}`: for each operating system whose current section holds every result of the proof as carried forward, the full commit the newest of them was taken at; a system whose own run took a result is left out, and a rule with no proof carries the same for the tests marked with its own id
 - RULE-96: The status reads the specs of a project that has no `.purlin/config.json`
-- RULE-102: Every rule of a spec that writes a rule or proof number twice, or holds a line left from a merge conflict, reads `failed`, with the reasons naming each: `<id> is written twice in the spec`, `the spec holds a line left from a merge conflict`; its strong cell waits, its `left` is `to_repair`, and its tests still run
+- RULE-102: A rule reads `failed` while its own number, or the number of a proof naming it, is written twice in the spec, with the reason `<id> is written twice in the spec`; every rule of a spec holding a line left from a merge conflict reads `failed`, with the reason `the spec holds a line left from a merge conflict`; such a rule's strong cell waits, its `left` is `to_repair`, and its tests still run
 - RULE-112: Each test comment naming a proof whose wording changed after the test was last changed is named in the payload's warnings, one line each, and counted under `to_correct`; it clears once the test itself changes
 - RULE-113: The payload's `project` is the project's name read from its own files each time: `pyproject.toml`, `package.json`, a root `.csproj` file, the `origin` remote, then the folder's name
 - RULE-115: An anchor's proof whose every tied test skipped with a reason opening `nothing to check:` counts as passed: the rule reads `passed` with one reason `<PROOF-N>: <reason>` per such proof, and the status prints after the table `<anchor> <RULE-N>: nothing to check here. It passes: <reason>.`; on a project's own spec such a proof reads `not run`, its reason kept
@@ -169,8 +169,9 @@
 - PROOF-112 (RULE-85): A current `linux` section whose `machine` reads `build-7` and that passes both rules gives each rule `machines` reading `{"linux": "build-7"}`
 - PROOF-326 (RULE-138): A current `linux` section passes both rules, and its result for `PROOF-1` is marked carried from the commit `<c>`; `RULE-1`'s proof reads `carried` `{"linux": "<c>"}` and `RULE-2`'s proof reads `carried` `{}`
 - PROOF-236 (RULE-96): In a git checkout with no `.purlin/config.json` and one spec, `login`, of two rules, the status report lists `login` in its table and its summary reads `2 rules. 0 pass their tests.`
-- PROOF-248 (RULE-102): `login`, whose tests pass, writes `PROOF-2` twice; each of its two rules reads `failed` in its passed cell with the one reason `PROOF-2 is written twice in the spec`
+- PROOF-248 (RULE-102): `login`, whose tests pass, writes `PROOF-2` twice, and both copies name `RULE-1`; `RULE-1` reads `failed` with the one reason `PROOF-2 is written twice in the spec`, and `RULE-2` reads `passed`
 - PROOF-250 (RULE-102): Beside `login` writing `PROOF-2` twice, `export`, whose spec is sound and whose tests pass, reads `passed` in each rule's passed cell
+- PROOF-362 (RULE-102): `login` holds `<<<<<<<`; both its rules read `failed` with the reason `the spec holds a line left from a merge conflict`
 - PROOF-269 (RULE-112): The test at `tests/test_age.py:3` is marked for `sample_age PROOF-1`, which ends `reads 90` until a later commit adds ` minutes`; the payload's warnings are the one line `sample_age PROOF-1 (RULE-1): test comment to correct. "90" became "90 minutes" after tests/test_age.py:3 last changed (<sha7>). Run purlin:build sample_age.`, and `left` holds `1 test comment to correct`
 - PROOF-270 (RULE-112): Once that test's body is changed and committed, the payload's warnings name no test comment and `left` holds no `to_correct` entry
 - PROOF-271 (RULE-113): A project in the folder `work` whose `pyproject.toml` names `examplelab` under `[project]` reads `project` `examplelab`
