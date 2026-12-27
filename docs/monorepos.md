@@ -804,7 +804,7 @@ and leaves out its inherited anchors with that one line.
 
 **The root reads cached summaries.** Each project writes `.purlin/runtime/summary.json` when its
 status or a run finishes. The root rebuilds a child's row only when its folder, its config, its
-tags or the plugin changed ([projects.md](../references/projects.md#caching) gives the key). A root anchor's part over a clean folder is
+tags, the plugin or a file its shared paths reach changed ([projects.md](../references/projects.md#caching) gives the key). A root anchor's part over a clean folder is
 fingerprinted by the same tree hash, so an unchanged child costs no hashing.
 
 ## Purlin itself

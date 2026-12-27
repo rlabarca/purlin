@@ -256,7 +256,9 @@ key is:
 - the folder's `git status --porcelain -- .` lines;
 - the hash of its `.purlin/config.json`;
 - its list of `signed/<name>/*` tags;
-- the plugin's version.
+- the plugin's version;
+- where a spec of the project names a shared path, `/<path>`, each file those paths reach with
+  what it holds now.
 
 A parent reuses a child's summary while its key matches, and rebuilds only the children whose
 key changed. Delete the file to have it rebuilt.
