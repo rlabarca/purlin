@@ -9,7 +9,12 @@
     purlin_run.py --feature NAME --audit --settle RULE-N [--settle RULE-N ...]
                   [--sound PROOF-N ...] [--commit] [--write-tests]
                   [--arm-timeout SECONDS] [--project-root DIR]
+    purlin_run.py (--test | --ci) --from-report PATH [--from-report PATH ...]
+                  [--commit] [--project-root DIR]
     purlin_run.py --help | -h
+
+`--from-report` records the reports a build already wrote and starts no
+test: `scripts/run/intake.py` is what it does.
 
 **Before anything runs.** With no `.purlin/config.json` the run says so,
 names `purlin:init`, writes nothing and exits 1. A settings file that cannot
@@ -263,6 +268,8 @@ USAGE = (
     '       purlin_run.py --feature NAME --audit --settle RULE-N '
     '[--settle RULE-N ...] [--sound PROOF-N ...] [--commit] [--write-tests] '
     '[--arm-timeout SECONDS] [--project-root DIR]\n'
+    '       purlin_run.py (--test | --ci) --from-report PATH '
+    '[--from-report PATH ...] [--commit] [--project-root DIR]\n'
     '       purlin_run.py (--project NAME|PATH | --all-projects) '
     '<any form above>')
 
@@ -404,6 +411,10 @@ UNMARKED_MANY = '%d test files carry no marker and were not run.'
 # The command line
 # ---------------------------------------------------------------------------
 
+# `--from-report` beside a flag it cannot go with: the flag.
+FROM_REPORT_REFUSED = '--from-report records reports; it cannot run with %s'
+
+
 class Args(object):
     """One parsed invocation, or the reason it could not be parsed."""
 
@@ -420,6 +431,7 @@ class Args(object):
         self.project_root = '.'
         self.project = None         # `--project`: a project below, by name or path
         self.all_projects = False   # `--all-projects`: every project below too
+        self.from_report = []       # `--from-report`: report files to record
         self.help = False
         self.error = None
 
@@ -478,6 +490,12 @@ def parse_args(argv):
             args.project = argv[index]
         elif token == '--all-projects':
             args.all_projects = True
+        elif token == '--from-report':
+            index += 1
+            if index >= len(argv) or not argv[index].strip():
+                args.error = '--from-report needs a report file or folder'
+                return args
+            args.from_report.append(argv[index])
         elif token == '--project-root':
             index += 1
             if index >= len(argv):
@@ -521,6 +539,17 @@ def parse_args(argv):
     if args.sound and not args.settle:
         args.error = '--sound goes with --settle'
         return args
+    if args.from_report:
+        # It records reports a build wrote: it chooses no feature and
+        # starts nothing.
+        for flag, given in (('--audit', args.action == 'audit'),
+                            ('--clean', args.clean),
+                            ('--all', args.all),
+                            ('--settle', bool(args.settle)),
+                            ('--feature', bool(args.features))):
+            if given:
+                args.error = FROM_REPORT_REFUSED % flag
+                return args
     return args
 
 
@@ -1099,12 +1128,12 @@ def slow_lines(plan, selected, given, started=()):
     return lines
 
 
-def kept_results(project_root, name, os_name, fingerprint):
-    """`({(id, test): entry}, taken)` for the feature's local section for
-    this system, where it was taken over `fingerprint`: each proof entry it
-    lists, and the `commit`, `at`, `machine` and `email` of the run that
-    wrote it. `({}, {})` where there is no such section."""
-    data = evidence_writer.read_file(project_root, 'local', name) or {}
+def kept_results(project_root, name, os_name, fingerprint, source='local'):
+    """`({(id, test): entry}, taken)` for the feature's section for this
+    system in `source`, where it was taken over `fingerprint`: each proof
+    entry it lists, and the `commit`, `at`, `machine` and `email` of the
+    run that wrote it. `({}, {})` where there is no such section."""
+    data = evidence_writer.read_file(project_root, source, name) or {}
     kept = (data.get('platforms') or {}).get(os_name)
     if not isinstance(kept, dict) \
             or kept.get('fingerprint') != dict(fingerprint):
@@ -1114,7 +1143,8 @@ def kept_results(project_root, name, os_name, fingerprint):
              if isinstance(listed, dict)}, evidence_writer.taken_by(kept))
 
 
-def keep_slow_results(project_root, name, os_name, fingerprint, entries):
+def keep_slow_results(project_root, name, os_name, fingerprint, entries,
+                      source='local'):
     """`entries` with each held test given the result the feature's local
     section for this system already holds for it, where that section was
     taken over the same fingerprint.
@@ -1126,11 +1156,14 @@ def keep_slow_results(project_root, name, os_name, fingerprint, entries):
     under, else that section's own. An AI proof's entry is kept whatever it
     reads, with its `models`, each marked `carried` the same way; one this
     run started, which holds `models` already, is left as the run made it.
+    `source` is the folder whose section is read: `local`, or `ci` for a
+    `--ci` run that records reports (`intake`).
     """
     if not any(entry.get('held') for found in entries.values()
                for entry in found):
         return entries
-    known, taken = kept_results(project_root, name, os_name, fingerprint)
+    known, taken = kept_results(project_root, name, os_name, fingerprint,
+                                source)
     results = (reports_module.PASS, reports_module.FAIL,
                evidence_reader.NOTHING_TO_CHECK)
     out = {}
@@ -1965,6 +1998,20 @@ def main(argv=None):
         with projects_module.commands_for(
                 projects_module.project_label(project_root)):
             return main(project_argv(argv, project_root))
+    if args.from_report:
+        # The reports a build already wrote, recorded: nothing is started.
+        stopped = settings_stop(project_root)
+        if stopped:
+            print(stopped)
+            return 1
+        import intake
+        projects = None
+        if args.all_projects:
+            # Deepest first, then here, as `all_projects` runs them.
+            projects = sorted(projects_module.descendants(project_root),
+                              key=lambda folder: (-folder.count(os.sep),
+                                                  folder)) + [project_root]
+        return intake.run(project_root, args, os.getcwd(), projects)
     if args.all_projects:
         return all_projects(project_root, argv)
     if args.features:

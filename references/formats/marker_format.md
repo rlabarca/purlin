@@ -1,4 +1,4 @@
-> Format-Version: 7
+> Format-Version: 8
 
 # Marker format
 
@@ -216,6 +216,28 @@ keeps each report file it read, under the sha256 of its bytes, so a sign-off
 can commit it with the evidence package.
 `references/formats/evidence_format.md`, "What the report held", holds the
 fields.
+
+### Reports a build wrote
+
+`--from-report <path>` reads reports a project's own build already wrote,
+instead of running a suite. Each path is a report file or a folder, whose
+files at its top level are read, and is named from the working folder. Its
+format is read from its content, not from a suite: XML whose root is
+`testsuites` or `testsuite` is `junit`, XML whose root is `TestRun` is
+`trx`, and JSON lines carrying `Action` are `gotest`. A path that is none of
+the three stops the run before anything is written:
+`<path>: report not read. <why> Run purlin:test to run the tests instead.`
+
+Each report is tied once per suite of the `tests` setting other than an
+`exit` suite, over the marked files that suite's `files` patterns hold, by
+the steps below; its paths and class names are read from the suite's `cwd`.
+Under `--all-projects` a path read from the folder the run started in is
+also read from each project's own folder, so a report the root's build wrote
+ties in the child that holds the file. A case that ties to no marked test is
+ignored, and a report none of whose cases ties prints
+`<path>: 0 of <n> cases tie to a marked test. Check its test tool's report settings in references/supported_frameworks.md.`
+A case two projects both tie is recorded by neither:
+`<case>: tied in <a> and <b>. Neither records it.`
 
 ## Tying a result to its marker, by name
 

@@ -209,6 +209,7 @@ input, takes the end of input as no, and goes on only with a typed answer or the
   purlin:test --arm-timeout <seconds>  Give each suite longer
   purlin:test --project <name|path>  The same, in the project below of that name or path
   purlin:test --all-projects      The same, in each project below, deepest first, then here (references/projects.md)
+  purlin:test --from-report <path>  Record the reports a build already wrote, starting no test
 
   Proving
   purlin:audit [feature ...]      Tests, spot tests and one planted bug per proof, into the evidence

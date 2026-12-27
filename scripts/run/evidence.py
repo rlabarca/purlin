@@ -170,7 +170,7 @@ def _nothing_to_check(seen):
 
 
 def build_section(info, entries_by_proof, host_os, commit, dirty, runner,
-                  fingerprint, at=None, machine=None, only=None):
+                  fingerprint, at=None, machine=None, only=None, reports=None):
     """One platform section for one feature this run covered.
 
     `entries_by_proof` is `{id: [entry, ...]}`, what the run tied to each
@@ -202,7 +202,9 @@ def build_section(info, entries_by_proof, host_os, commit, dirty, runner,
 
     `machine` is where the tests ran, the host's name, and defaults to this
     host's. The section's `email` is added where it is written, by
-    `write_section`.
+    `write_section`. `reports`, for a section recorded from reports a build
+    wrote (`intake`), is `[{path, sha256}]`, each report file read; a
+    section a run wrote carries none.
     """
     proofs = info.get('proofs') or {}
     by_rule = info.get('proofs_by_rule') or {}
@@ -271,7 +273,7 @@ def build_section(info, entries_by_proof, host_os, commit, dirty, runner,
                               else _with_reported(made, entry))
             if not seen:
                 listed.append(dict(base, result=unseen, test=''))
-    return {
+    section = {
         'commit': commit or '',
         'dirty': bool(dirty),
         'at': at or now_iso(),
@@ -281,6 +283,11 @@ def build_section(info, entries_by_proof, host_os, commit, dirty, runner,
         'rules': rules,
         'proofs': listed,
     }
+    if reports is not None:
+        section['reports'] = [{'path': item['path'],
+                               'sha256': item['sha256']}
+                              for item in reports]
+    return section
 
 
 # What a carried result's `carried` names of the run that took it.

@@ -275,6 +275,49 @@ def test_an_uncommitted_settings_change_is_dirty(tmp_path):
     assert _evidence(root)['platforms'][HERE]['dirty'] is True
 
 
+def _three(tmp_path):
+    """`feat` of 3 untagged proofs, a passing test each, in a checkout, and
+    pytest's JUnit report of them at `out/core.xml`, untracked."""
+    root = _project(tmp_path)
+    _spec(root, rules=3, proofs=tuple(('PROOF-%d' % n, 'RULE-%d' % n, '')
+                                      for n in (1, 2, 3)))
+    (root / 'tests' / 'test_feat.py').write_text(''.join(
+        '# purlin: feat PROOF-%d\ndef test_%d():\n    pass\n\n' % (n, n)
+        for n in (1, 2, 3)), encoding='utf-8')
+    _repo(root)
+    (root / 'out').mkdir()
+    subprocess.run([sys.executable, '-m', 'pytest', '-q', '-p',
+                    'no:cacheprovider', 'tests/test_feat.py',
+                    '--junitxml=out/core.xml'], cwd=str(root),
+                   capture_output=True)
+    return root
+
+
+# purlin: evidence_writer PROOF-116
+def test_a_section_recorded_from_reports_lists_them(tmp_path):
+    root = _three(tmp_path)
+    sha = hashlib.sha256((root / 'out' / 'core.xml').read_bytes()).hexdigest()
+    code, out = _run(root, '--test', '--from-report', 'out/core.xml')
+    assert code == 0, out
+    assert _evidence(root)['platforms'][HERE]['reports'] == [
+        {'path': 'out/core.xml', 'sha256': sha}]
+    code, out = _run(root, '--clean', '--test')
+    assert code == 0, out
+    assert 'reports' not in _evidence(root)['platforms'][HERE]
+
+
+# purlin: evidence_writer PROOF-117
+def test_a_ci_section_from_reports_lists_every_proof(tmp_path):
+    root = _three(tmp_path)
+    code, out = _run(root, '--ci', '--from-report', 'out/core.xml')
+    assert code == 0, out
+    section = _evidence(root, source='ci')['platforms'][HERE]
+    assert [(entry['id'], entry['env'], entry['result'])
+            for entry in section['proofs']] == [
+        ('PROOF-1', None, 'pass'), ('PROOF-2', None, 'pass'),
+        ('PROOF-3', None, 'pass')]
+
+
 # purlin: evidence_writer PROOF-41
 def test_a_run_names_the_machine_its_tests_ran_on(tmp_path):
     root = _project(tmp_path)

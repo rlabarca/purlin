@@ -1,4 +1,4 @@
-> Format-Version: 20
+> Format-Version: 21
 
 # Evidence format
 
@@ -126,11 +126,13 @@ present only once an audit has run.
 | `fingerprint` | object | `spec`, `code` and `tests`, three sha256 hex strings, and `parts` for an anchor of a project with children. See "The fingerprint" |
 | `rules` | object | `RULE-N` to one word for what this run saw |
 | `proofs` | array | one entry per (proof, test) pair |
+| `reports` | array | optional: present only on a section recorded from reports a build wrote (`--from-report`). One object per report file read, in the order given: `path`, its path from the project folder, `/` separated, and `sha256`, the sha256 of its bytes. A section a run wrote carries none. See "Recorded from reports" |
 
-A section carries the same fields under either source. A `ci` section
-answers only for the proofs tagged `@env` for the system it was taken on:
-its `proofs` list those proofs alone, and its `rules` the rules they prove.
-A feature with no such proof gets no `ci` file from that run.
+A section carries the same fields under either source. A `ci` section a run
+took answers only for the proofs tagged `@env` for the system it was taken
+on: its `proofs` list those proofs alone, and its `rules` the rules they
+prove. A feature with no such proof gets no `ci` file from that run. A `ci`
+section recorded from reports lists every proof of the feature.
 
 Each `rules` value is one word. The rows are read from the top, and the
 first that holds gives the word:
@@ -490,6 +492,28 @@ file sits under its scope or beside its tests; where its spec names no
 files; and where it is an anchor. An AI proof's result is read there against
 the model runs asked for now, so a feature runs again once the `runs` setting
 asks for more than a model holds.
+
+## Recorded from reports
+
+`purlin:test --from-report <path>` writes this system's section under
+`local/`, and `purlin_run.py --ci --from-report <path>` the one under `ci/`,
+from the test reports a project's own build already wrote. No test runs.
+`references/formats/marker_format.md`, "Reports a build wrote", says how
+the reports are read and tied. The section is written as a run's is, with
+three differences:
+
+- It carries `reports`, each report file read and its sha256.
+- A feature none of whose tests is in the reports gets no section: its file
+  is left as it was. A proof of a recorded feature whose tests are not in
+  the reports keeps the entry this system's section of that source holds,
+  marked `carried` as under "Carried forward", while that section was taken
+  over the fingerprint taken now, and otherwise reads `not run`. An AI
+  proof's entry is never taken from a report: it is kept the same way.
+- `commit` is `HEAD` of the checkout, and `dirty` leaves out the report
+  files given as well as Purlin's records.
+
+Each entry the reports updated holds `reported`, whose `report.file` names
+the report file the cases were read from, as a run's does.
 
 ## The fingerprint
 

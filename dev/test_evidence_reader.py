@@ -92,6 +92,17 @@ def test_only_a_ci_file_reads_the_ci_file_no_local_file_and_no_warning(root):
     assert loaded['warnings'] == []
 
 
+# purlin: evidence PROOF-112
+def test_a_sections_reports_list_is_read_back(root):
+    listed = [{'path': 'out/core.xml', 'sha256': 'e' * 64}]
+    section = dict(_section(), reports=listed)
+    _put(root, 'local', _file('local', {'linux': section}))
+    (entry,) = evidence.checked_sections(
+        evidence.load(root, 'login'), fingerprint.fingerprint(root, 'login'),
+        root)
+    assert entry['section']['reports'] == listed
+
+
 def _ignored_local(root, content):
     """Load `login` with `content` as its local file; the one warning."""
     _put(root, 'local', content)

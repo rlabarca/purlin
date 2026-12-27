@@ -207,6 +207,22 @@ class TestTheCommandLine:
                 'value.') in output.splitlines(), output
         assert len(before) == 1 and _purlin_files(root) == before
 
+    # purlin: run_script PROOF-398
+    def test_from_report_is_refused_with_a_flag_that_chooses_the_tests(
+            self, tmp_path):
+        root = _pytest_project(tmp_path)
+        _spec(root, 'feat')
+        code, output = _run(root, '--audit', '--from-report', 'out/')
+        assert code == 2, output
+        assert output.splitlines()[0] == (
+            'purlin: --from-report records reports; it cannot run with '
+            '--audit.'), output
+        code, output = _run(root, '--test', '--all', '--from-report', 'out/')
+        assert code == 2, output
+        assert output.splitlines()[0] == (
+            'purlin: --from-report records reports; it cannot run with '
+            '--all.'), output
+
 
 # ---------------------------------------------------------------------------
 # --test, per framework
