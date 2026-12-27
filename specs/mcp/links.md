@@ -21,10 +21,10 @@
 - RULE-6: A scope entry reaching into another project is named in the line the status prints for it
 - RULE-7: `--links` reads no evidence, takes no fingerprint and starts no `git blame`, `git log`, `git hash-object` or network call
 - RULE-8: `--links` writes nothing: no file under `.purlin/` changes and no dashboard is built
-- RULE-9: `--links` with `--all-projects` checks each project and ends on one line per project and `Links: <n> problems in <p> projects.`, or `Links: no problems in <p> projects.`
+- RULE-9: `--links` with `--all-projects`, and no `--against`, checks each project and ends on one line per project and `Links: <n> problems in <p> projects.`, or `Links: no problems in <p> projects.`
 - RULE-10: `--links` checks the working tree, untracked spec and test files included
-- RULE-11: `--links --against <ref>` names each rule or proof number added on this branch since the merge base with `<ref>` that `<ref>` holds with other text: `<spec> RULE-N: number taken on <ref>. Run purlin:spec --renumber --against <ref>.`
-- RULE-12: A number added on this branch that `<ref>` once held and removed, so that `<ref>`'s `> Highest-` line is at or above it, is named `<spec> RULE-N: number retired on <ref>. Run purlin:spec --renumber --against <ref>.`
+- RULE-11: `--links --against <ref>` names each rule or proof number added on this branch since the merge base with `<ref>` that `<ref>` holds with other text: `<spec> RULE-N: number taken on <ref>. Run purlin:spec <spec>.`
+- RULE-12: A number added on this branch that `<ref>` once held and removed, so that `<ref>`'s `> Highest-` line is at or above it, is named `<spec> RULE-N: number retired on <ref>. Run purlin:spec <spec>.`
 - RULE-13: A number both sides added with the same text is no collision and is not named
 - RULE-14: `--against` with a ref this clone does not have prints `<ref>: not found. Run git fetch.`, and with no merge base prints `<ref>: no merge base in this clone. Fetch more history: git fetch --deepen 200.`; each exits 1
 - RULE-15: `--against` prints `<ref> was fetched <age> ago.` first when the ref's last fetch is more than 1 day old
@@ -47,15 +47,15 @@
 - PROOF-11 (RULE-8): After `--links`, `git status --porcelain --ignored` lists the same files as before
 - PROOF-12 (RULE-9): At Purlin's own root, `--links --all-projects` prints a line for the root and one for `dashboard`, then `Links: no problems in 2 projects.`
 - PROOF-13 (RULE-10): A new untracked spec with a proof no test names is counted in the line of proofs with no test
-- PROOF-14 (RULE-11): `main` adds `login RULE-9: A` after the branch point and the branch adds `login RULE-9: B`; on the branch, `--links --against main` prints `login RULE-9: number taken on main. Run purlin:spec --renumber --against main.`
+- PROOF-14 (RULE-11): `main` adds `login RULE-9: A` after the branch point and the branch adds `login RULE-9: B`; on the branch, `--links --against main` prints `login RULE-9: number taken on main. Run purlin:spec login.`
 - PROOF-15 (RULE-11): The same with `PROOF-14` prints the line for `login PROOF-14`
 - PROOF-16 (RULE-11): The branch adds `login RULE-9` and `main` adds nothing; `--links --against main` names nothing
-- PROOF-17 (RULE-12): `main` adds `login RULE-9`, then deletes it, leaving `> Highest-Rule: 9`; the branch adds `login RULE-9: B`, and the line reads `login RULE-9: number retired on main. Run purlin:spec --renumber --against main.`
+- PROOF-17 (RULE-12): `main` adds `login RULE-9`, then deletes it, leaving `> Highest-Rule: 9`; the branch adds `login RULE-9: B`, and the line reads `login RULE-9: number retired on main. Run purlin:spec login.`
 - PROOF-18 (RULE-13): Both sides add `login RULE-9` with the same text; nothing is named
 - PROOF-19 (RULE-14): `--against origin/nope` prints `origin/nope: not found. Run git fetch.` and exits 1
 - PROOF-20 (RULE-14): In a clone made with `--depth 1` of a branch whose merge base is older, `--against origin/main` prints `origin/main: no merge base in this clone. Fetch more history: git fetch --deepen 200.` and exits 1
 - PROOF-21 (RULE-15): With `FETCH_HEAD` and the ref's reflog dated 3 days ago, the first line reads `origin/main was fetched 3 days ago.`
-- PROOF-22 (RULE-16): Both branches add `specs/app/export.md`, one with `RULE-1: A` and the other with `RULE-1: B`; `--against main` prints `export RULE-1: number taken on main. Run purlin:spec --renumber --against main.`
+- PROOF-22 (RULE-16): Both branches add `specs/app/export.md`, one with `RULE-1: A` and the other with `RULE-1: B`; `--against main` prints `export RULE-1: number taken on main. Run purlin:spec export.`
 - PROOF-23 (RULE-1): A project whose `.purlin/config.json` carries no `tests` key, as Purlin 0.9.5 wrote it, prints `This project was set up by an older Purlin and not upgraded, so nothing was checked. Run purlin:init --update.` and exits 1
 - PROOF-24 (RULE-1): On Windows, a marker in `tests\test_login.py` naming `login PROOF-99` is printed with the path `tests/test_login.py:9` @env(windows)
 - PROOF-25 (RULE-5): A spec writing one number twice is named by `--links` and by `purlin:status` in the same line
