@@ -54,7 +54,7 @@ home of the two names and the two scripts.
 
 | Tool | As a session lists it | The script |
 |------|-----------------------|------------|
-| `sync_status` | `mcp__plugin_purlin_purlin__sync_status` | `scripts/run/purlin_status.py [--project-root DIR] [--project NAME-or-path] [--spec NAME \| --rules NAME \| --projects]` |
+| `sync_status` | `mcp__plugin_purlin_purlin__sync_status` | `scripts/run/purlin_status.py [--project-root DIR] [--project NAME-or-path] [--spec NAME \| --rules NAME \| --projects \| --links [--all-projects]]` |
 | `drift` | `mcp__plugin_purlin_purlin__drift` | `scripts/run/purlin_drift.py [--project-root DIR] [--project NAME-or-path] [--since N-or-date] [--json]` |
 | `purlin_config` | `mcp__plugin_purlin_purlin__purlin_config` | none |
 
@@ -236,6 +236,7 @@ input, takes the end of input as no, and goes on only with a typed answer or the
   purlin:status --project <name|path>  The status of a project below this one, by its name or path
   purlin:status --projects        The status with every row of the project table
   purlin:status --rules <name>    One spec's rule lines alone, an inherited anchor's included
+  purlin:status --links           The links between specs and tests alone, for a hook or a check
   purlin:drift                    What changed since your last pull
   purlin:drift --since <N|date>   A window other than since your last pull
   purlin:drift --project <name|path>  The drift of a project below this one, by its name or path

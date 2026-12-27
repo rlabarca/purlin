@@ -22,6 +22,7 @@ purlin:status --open            The status, then the dashboard opened
 purlin:status --project <name>  A child
 purlin:status --projects        Every child row
 purlin:status --rules <name>    Rules only
+purlin:status --links           Broken links only; exits 1 on any
 ```
 
 Plain language reaches the same place: "where are we", "what is left", "show the board". "Show

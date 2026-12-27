@@ -2,7 +2,8 @@
 """Print the status the `sync_status` tool answers, for a session without the tool.
 
     purlin_status.py [--project-root DIR] [--project NAME]
-                     [--spec NAME | --rules NAME | --projects]
+                     [--spec NAME | --rules NAME | --projects
+                      | --links [--all-projects]]
     purlin_status.py --help | -h
 
 With no `--spec` it prints `status.sync_status` for the folder, the text the
@@ -71,6 +72,13 @@ this project or from the git top folder; a name no project below carries is
 said so, and exits 2. `--projects` shows every row of the project table,
 none folded.
 
+`--links` checks the links between the specs and the tests alone
+(`links.py`): one line per problem, a line counting the proofs with no test
+yet, then `Links: <n> problems in <s> specs and <m> markers.`; it exits 1 on
+any problem and 0 otherwise, and reads no evidence, takes no fingerprint,
+walks no history and writes nothing. With `--all-projects` it checks this
+project and each below it and ends on one line per project and the total.
+
 A wrong command line prints one `purlin:` line and the usage to stderr and
 exits 2.
 """
@@ -84,7 +92,9 @@ if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
 from purlin import console as console_module                   # noqa: E402
+from config_engine import config_problem                       # noqa: E402
 from purlin import evidence as evidence_module                 # noqa: E402
+from purlin import links as links_module                       # noqa: E402
 from purlin import payload as payload_module                   # noqa: E402
 from purlin import project as project_module                   # noqa: E402
 from purlin import projects as projects_module                 # noqa: E402
@@ -93,7 +103,10 @@ from purlin import states as states_module                     # noqa: E402
 from purlin import status as status_module                     # noqa: E402
 
 USAGE = ('Usage: purlin_status.py [--project-root DIR] [--project NAME] '
-         '[--spec NAME | --rules NAME | --projects]')
+         '[--spec NAME | --rules NAME | --projects | --links [--all-projects]]')
+
+OLDER_SETUP = ('This project was set up by an older Purlin and not upgraded, '
+               'so nothing was checked. Run purlin:init --update.')
 
 NOT_A_SPEC = '%s: no spec of this checkout has that name. Run purlin:status to see its specs.'
 
@@ -279,7 +292,8 @@ def main(argv=None):
     found, error = parse_args(list(sys.argv[1:] if argv is None else argv),
                               {'--project-root': True, '--spec': True,
                                '--rules': True, '--project': True,
-                               '--projects': False})
+                               '--projects': False, '--links': False,
+                               '--all-projects': False})
     if found.get('--help'):
         print(USAGE)
         return 0
@@ -303,12 +317,31 @@ def main(argv=None):
     return _report(project_root, found)
 
 
+def _links(project_root, every_project):
+    """`--links`: print the link check and return its exit code. A project
+    Purlin 0.9.5 set up and not yet updated prints `OLDER_SETUP` and exits
+    1: its markers are read another way."""
+    problem = config_problem(project_root)
+    if problem:
+        print(problem)
+        return 1
+    if project_module.set_up_by_095(project_root):
+        print(OLDER_SETUP)
+        return 1
+    lines, code = (links_module.report_all(project_root) if every_project
+                   else links_module.report(project_root))
+    print('\n'.join(lines))
+    return code
+
+
 def _report(project_root, found):
     """What the command line asks of the project at `project_root`."""
     refused = project_module.refusal(project_root, os.getcwd())
     if refused:
         print(refused)
         return 1
+    if '--links' in found:
+        return _links(project_root, '--all-projects' in found)
     if '--rules' in found:
         lines = rule_lines(project_root, found['--rules'])
         if lines is None:

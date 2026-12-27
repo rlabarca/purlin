@@ -1143,6 +1143,26 @@ RULE_HAS_PROOFS = '%s:%d names the rule, and a comment names one of its proofs.'
 # anchor, and the ancestor's path from the git top folder.
 ANCESTOR_ANCHOR = ('%s is an anchor of the project at %s; its tests belong '
                    'there.')
+# A marker in a project naming a spec of a project below it: the spec, and
+# that project's path from the git top folder.
+CHILD_SPEC = '%s is a spec of the project at %s; its tests belong there.'
+
+
+def descendant_spec(project_root, feature, found=None):
+    """The folder of the nearest project below `project_root` holding a spec
+    named `feature`, or None. `found` is a dict a caller passes to read each
+    project's specs once."""
+    found = {} if found is None else found
+    if 'below' not in found:
+        found['below'] = sorted(
+            projects_module.descendants(project_root),
+            key=lambda folder: (folder.count(os.sep), folder))
+    for folder in found['below']:
+        if folder not in found:
+            found[folder] = set(specs_module.scan_specs(folder))
+        if feature in found[folder]:
+            return folder
+    return None
 
 
 def ancestor_anchor(project_root, feature, found=None):
@@ -1172,6 +1192,7 @@ def marker_problems(scan, features, project_root=None):
     """
     lines = []
     above = {}
+    under = {}
     for path in sorted(scan):
         for marker in scan[path].markers:
             info = features.get(marker.feature)
@@ -1185,6 +1206,12 @@ def marker_problems(scan, features, project_root=None):
                 if owner:
                     wrong = ANCESTOR_ANCHOR % (marker.feature,
                                                projects_module.place(owner))
+                below = (descendant_spec(project_root, marker.feature, under)
+                         if info is None and project_root and not owner
+                         else None)
+                if below:
+                    wrong = CHILD_SPEC % (marker.feature,
+                                          projects_module.place(below))
             elif (not marker.id.startswith('PROOF-')
                   and (info.get('proofs_by_rule') or {}).get(marker.id)):
                 wrong = RULE_HAS_PROOFS % (path, marker.line)

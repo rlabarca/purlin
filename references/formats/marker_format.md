@@ -291,6 +291,7 @@ Purlin never guesses. Each of these is printed as one line, by file and line:
 | `<feature> <ID>: test comment to correct. <file>:<line> names it, and no spec has it. Run purlin:build.` | nothing, and fails the run |
 | `<feature> <RULE-N>: test comment to correct. <file>:<line> names the rule, and a comment names one of its proofs. Run purlin:build.` | nothing, and fails the run |
 | `<anchor> <ID>: test comment to correct. <anchor> is an anchor of the project at <path>; its tests belong there. Run purlin:build.`, where a project above this one holds the anchor (`references/projects.md`) | nothing, and fails the run |
+| `<spec> <ID>: test comment to correct. <spec> is a spec of the project at <path>; its tests belong there. Run purlin:build.`, where a project below this one holds the spec (`references/projects.md`) | nothing, and fails the run |
 | `<case>: test name not unique. It matches <n> tests in <files>. Give the tests different names, then run purlin:test.` | `not run` for those tests |
 
 The second line covers a feature no spec has, and a proof or a rule its feature's

@@ -1,0 +1,336 @@
+"""Proofs of `links`: `purlin:status --links`, the static check of the links
+between specs and tests."""
+
+import json
+import re
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+import pytest
+
+DEV = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(DEV)
+for _path in (DEV, os.path.join(ROOT, 'scripts', 'mcp')):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+import large_project  # noqa: E402
+import monorepo_project  # noqa: E402
+import projects_project  # noqa: E402
+import test_status_speed  # noqa: E402
+
+STATUS_SCRIPT = projects_project.STATUS_SCRIPT
+# A problem's line: what it is about, then its kind.
+KINDS = re.compile(r'^[\w-]+(?: [A-Z]+-\d+)?: (spec to repair|scope reaches '
+                   r'into another project|test comment to correct)\. ')
+SPEC = 'specs/auth/login.md'
+TESTS = 'tests/test_login.py'
+
+
+def links(root, *more, env=None):
+    """`(lines, exit code)` of `purlin_status.py --links` at `root`."""
+    done = subprocess.run(
+        [sys.executable, STATUS_SCRIPT, '--project-root', root, '--links']
+        + list(more), capture_output=True, text=True, encoding='utf-8',
+        cwd=root, env=env)
+    return done.stdout.splitlines(), done.returncode
+
+
+def status_lines(root):
+    return projects_project.status_text(root).splitlines()
+
+
+def read(root, rel):
+    with open(os.path.join(root, *rel.split('/')), encoding='utf-8') as handle:
+        return handle.read()
+
+
+def write(root, rel, text):
+    projects_project.write(root, rel, text)
+
+
+@pytest.fixture
+def login():
+    scratch = tempfile.mkdtemp(prefix='purlin-links-')
+    try:
+        yield projects_project.login(os.path.join(scratch,
+                                                  projects_project.NAME))
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+BAD_MARKER = ('\n# purlin: login PROOF-99\n'
+              'def test_proof_99():\n'
+              '    pass\n')
+
+
+# purlin: links PROOF-1
+def test_a_project_with_no_problem_says_so_and_exits_0(login):
+    lines, code = links(login)
+    assert lines == ['Links: no problems in 1 spec and 2 markers.']
+    assert code == 0
+
+
+# purlin: links PROOF-2
+def test_each_problem_is_a_line_and_the_count_ends_it(login):
+    write(login, TESTS, read(login, TESTS) + BAD_MARKER)
+    spec = read(login, SPEC)
+    write(login, SPEC, spec.replace(
+        '- RULE-2: Invalid credentials',
+        '- RULE-2: Invalid credentials return 401\n'
+        '- RULE-2: Invalid credentials'))
+    lines, code = links(login)
+    assert len(lines) == 3, lines
+    assert lines[-1] == 'Links: 2 problems in 1 spec and 3 markers.'
+    assert code == 1
+
+
+# purlin: links PROOF-3
+def test_a_proof_with_no_test_is_counted_and_fails_nothing(login):
+    write(login, TESTS, projects_project.LOGIN_TESTS.split('\n\n')[0] + '\n')
+    lines, code = links(login)
+    assert lines == ['1 proof has no test yet. Run purlin:status to see it.',
+                     'Links: no problems in 1 spec and 1 marker.']
+    assert code == 0
+
+
+# purlin: links PROOF-4
+def test_a_marker_naming_no_proof_reads_the_runs_line(login):
+    write(login, TESTS, read(login, TESTS) + BAD_MARKER)
+    lines, _code = links(login)
+    assert lines[0] == ('login PROOF-99: test comment to correct. '
+                        'tests/test_login.py:9 names it, and no spec has '
+                        'it. Run purlin:build.')
+    run = projects_project.run(login, '--feature', 'login', '--test')
+    assert lines[0] in run.stdout + run.stderr
+
+
+# purlin: links PROOF-5
+def test_a_misspelt_spec_and_a_rule_with_proofs_read_the_runs_lines(login):
+    write(login, TESTS, read(login, TESTS)
+          + '\n# purlin: logn PROOF-1\ndef test_logn():\n    pass\n'
+          + '\n# purlin: login RULE-1\ndef test_rule():\n    pass\n')
+    lines, code = links(login)
+    assert lines[0] == ('logn PROOF-1: test comment to correct. '
+                        'tests/test_login.py:9 names it, and no spec has '
+                        'it. Run purlin:build.')
+    assert lines[1].startswith('login RULE-1: test comment to correct. '
+                               'tests/test_login.py:13 names the rule')
+    run = projects_project.run(login, '--feature', 'login', '--test')
+    for line in lines[:2]:
+        assert line in run.stdout + run.stderr
+    assert code == 1
+
+
+@pytest.fixture
+def billing():
+    """A root with one child, `billing`, whose spec is `invoice`."""
+    repo = monorepo_project.Monorepo(projects=[''])
+    try:
+        repo.add_project('billing', 'billing', 'invoice')
+        repo.commit('chore: billing')
+        yield repo
+    finally:
+        repo.close()
+
+
+# purlin: links PROOF-6
+def test_a_marker_naming_a_childs_spec_says_whose_it_is(billing):
+    billing.write('', 'tests/test_x.py',
+                  'import os\n\n# purlin: invoice PROOF-1\n'
+                  'def test_x():\n    pass\n')
+    lines, code = links(billing.top)
+    want = ('invoice PROOF-1: test comment to correct. invoice is a spec of '
+            'the project at billing; its tests belong there. Run '
+            'purlin:build.')
+    assert want in lines, lines
+    assert code == 1
+    run = projects_project.run(billing.top, '--all', '--test')
+    assert want in run.stdout + run.stderr
+
+
+# purlin: links PROOF-7
+def test_a_number_twice_and_conflict_lines_read_the_status_lines(login):
+    spec = read(login, SPEC)
+    write(login, SPEC, spec.replace(
+        '- RULE-2: Invalid credentials',
+        '- RULE-4: One\n- RULE-4: Two\n<<<<<<< HEAD\n'
+        '- RULE-2: Invalid credentials'))
+    lines, code = links(login)
+    problems = lines[:-1]
+    assert len(problems) == 2, lines
+    shown = status_lines(login)
+    for line in problems:
+        assert line in shown, (line, shown)
+        assert line.endswith('Run purlin:spec login.')
+    assert code == 1
+
+
+# purlin: links PROOF-8
+def test_a_scope_reaching_into_a_child_reads_the_status_line(billing):
+    spec_path = 'specs/flows/integration.md'
+    text = read(billing.top, spec_path)
+    billing.write('', spec_path, text.replace('> Scope: src/**',
+                                              '> Scope: billing/src/**'))
+    lines, code = links(billing.top)
+    reach = [line for line in lines
+             if 'scope reaches into another project' in line]
+    assert len(reach) == 1, lines
+    assert reach[0] in status_lines(billing.top)
+    assert code == 1
+
+
+# purlin: links PROOF-9
+@pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
+def test_no_history_hashing_or_network_is_asked_of_git(login):
+    folder = tempfile.mkdtemp(prefix='purlin-git-')
+    try:
+        fake = os.path.join(folder, 'git')
+        with open(fake, 'w', encoding='utf-8', newline='\n') as handle:
+            handle.write(test_status_speed.LOGGING_GIT)
+        os.chmod(fake, 0o755)
+        log = os.path.join(folder, 'log')
+        env = dict(os.environ,
+                   PATH=folder + os.pathsep + os.environ['PATH'],
+                   PURLIN_GIT_LOG=log, REAL_GIT=shutil.which('git'))
+        lines, code = links(login, env=env)
+        assert code == 0, lines
+        with open(log, encoding='utf-8') as handle:
+            asked = [test_status_speed._subcommand(line[4:].split())[:1]
+                     for line in handle.read().splitlines()
+                     if line.startswith('git ')]
+        for word in ('blame', 'log', 'fetch', 'ls-remote', 'hash-object'):
+            assert [word] not in asked, (word, asked)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+# purlin: links PROOF-10
+def test_an_evidence_file_that_cannot_be_read_is_not_warned_of(login):
+    write(login, '.purlin/evidence/local/login.json', '{ not json')
+    lines, code = links(login)
+    assert lines == ['Links: no problems in 1 spec and 2 markers.']
+    assert code == 0
+
+
+def _porcelain(root):
+    return subprocess.run(['git', 'status', '--porcelain', '--ignored'],
+                          cwd=root, capture_output=True, text=True).stdout
+
+
+# purlin: links PROOF-11
+def test_the_check_writes_nothing(login):
+    before = _porcelain(login)
+    links(login)
+    assert _porcelain(login) == before
+
+
+# purlin: links PROOF-12
+def test_purlins_own_root_and_dashboard_are_each_checked():
+    lines, code = links(ROOT, '--all-projects')
+    assert lines[-3].startswith('purlin: no problems in '), lines
+    assert lines[-2].startswith('dashboard: no problems in '), lines
+    assert lines[-1] == 'Links: no problems in 2 projects.'
+    assert code == 0
+
+
+# purlin: links PROOF-13
+def test_an_untracked_spec_is_read(login):
+    write(login, 'specs/auth/logout.md',
+          '# Feature: logout\n\n> Scope: src/login.py\n\n## Rules\n\n'
+          '- RULE-1: Signing out ends the session\n\n## Proof\n\n'
+          '- PROOF-1 (RULE-1): Sign out; the session is gone\n')
+    lines, code = links(login)
+    assert lines == ['1 proof has no test yet. Run purlin:status to see it.',
+                     'Links: no problems in 2 specs and 2 markers.']
+    assert code == 0
+
+
+# purlin: links PROOF-23
+def test_a_project_set_up_by_0_9_5_reads_the_update_line(login):
+    path = os.path.join(login, '.purlin', 'config.json')
+    with open(path, encoding='utf-8') as handle:
+        config = json.load(handle)
+    del config['tests']
+    with open(path, 'w', encoding='utf-8') as handle:
+        json.dump(config, handle)
+    lines, code = links(login)
+    assert lines == ['This project was set up by an older Purlin and not '
+                     'upgraded, so nothing was checked. Run purlin:init '
+                     '--update.']
+    assert code == 1
+
+
+# purlin: links PROOF-24
+@pytest.mark.skipif(os.name != 'nt', reason='the path separator of Windows')
+def test_a_windows_path_is_printed_with_slashes(login):
+    write(login, TESTS, read(login, TESTS) + BAD_MARKER)
+    lines, _code = links(login)
+    assert 'tests/test_login.py:9' in lines[0]
+    assert '\\' not in lines[0]
+
+
+# purlin: links PROOF-25
+def test_a_number_twice_reads_the_same_in_the_status(login):
+    spec = read(login, SPEC)
+    write(login, SPEC, spec.replace(
+        '- RULE-2: Invalid credentials',
+        '- RULE-2: Invalid credentials return 401\n'
+        '- RULE-2: Invalid credentials'))
+    lines, _code = links(login)
+    assert lines[0].startswith('login RULE-2: ')
+    assert lines[0].endswith('It is written twice, and the second is read. '
+                             'Run purlin:spec login.')
+    assert lines[0] in status_lines(login)
+
+
+# purlin: links PROOF-26
+def test_on_the_large_fixture_the_check_names_what_the_status_names():
+    scratch = tempfile.mkdtemp(prefix='purlin-links-large-')
+    try:
+        top = large_project.build(os.path.join(scratch, 'large'), 0.1)
+        child = os.path.join(top, 'services', 'billing')
+        specs = sorted(os.listdir(os.path.join(child, 'specs')))
+        folder = os.path.join(child, 'specs', specs[0])
+        spec_rel = 'specs/%s/%s' % (specs[0], sorted(os.listdir(folder))[0])
+        text = read(child, spec_rel)
+        first_rule = next(line for line in text.splitlines()
+                          if line.startswith('- RULE-'))
+        write(child, spec_rel, text.replace(first_rule,
+                                            first_rule + '\n' + first_rule))
+        tests = sorted(os.listdir(os.path.join(child, 'tests')))
+        test_rel = 'tests/' + next(name for name in tests
+                                   if name.endswith('.py'))
+        write(child, test_rel, read(child, test_rel)
+              + '\n# purlin: nothing_here PROOF-1\ndef test_nothing():\n'
+              '    pass\n')
+        root_spec = next(
+            os.path.join(dirpath, name)
+            for dirpath, _dirs, names in os.walk(os.path.join(top, 'specs'))
+            for name in sorted(names) if name.endswith('.md')
+            and '> Scope:' in read(dirpath, name))
+        rel = os.path.relpath(root_spec, top).replace(os.sep, '/')
+        text = read(top, rel)
+        scope = next(line for line in text.splitlines()
+                     if line.startswith('> Scope:'))
+        write(top, rel, text.replace(scope,
+                                     scope + ', services/billing/src/**'))
+        found, code = links(top, '--all-projects')
+        assert code == 1
+        problems = [line for line in found if KINDS.match(line)]
+        expected = set()
+        for folder in (top, child):
+            expected.update(line for line in status_lines(folder)
+                            if KINDS.match(line)
+                            and 'test comment to correct' not in line)
+        run = projects_project.run(child, '--all', '--test')
+        expected.update(line for line in (run.stdout + run.stderr
+                                          ).splitlines()
+                        if KINDS.match(line) and 'nothing_here' in line)
+        assert set(problems) == expected, (problems, expected)
+        assert len(problems) == 3, problems
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
