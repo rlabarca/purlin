@@ -11,19 +11,19 @@
 >   system it runs on. The reader never writes.
 > Scope: scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/evidence.py
 > Stack: python/stdlib, hashlib, json, subprocess (list-only)
-> Highest-Rule: 47
-> Highest-Proof: 112
+> Highest-Rule: 49
+> Highest-Proof: 116
 
 ## Rules
 
-- RULE-1: A fingerprint is three 64-character sha256 hex strings named `spec`, `code` and `tests`
+- RULE-1: A fingerprint is three 64-character sha256 hex strings named `spec`, `code` and `tests`, beside its `version` (RULE-48)
 - RULE-2: The `spec` part covers the spec's own rule and proof lines alone: editing a rule's text changes `spec` and no other part, and editing `> Description:` changes no part
 - RULE-34: The `code` part covers the tracked files the `> Scope:` entries reach, read from the working tree: an entry naming a file reaches that file, one naming a directory every tracked file under it, and one holding `*`, `?` or `[` is a glob; editing a file reached, committed or not, changes `code` and no other part
 - RULE-5: A scope entry that reaches no tracked file, because the path does not exist or the glob matches nothing, is listed as unmatched, and the fingerprint is still taken
 - RULE-6: A spec with no `> Scope:` line is reported incomplete with the reason `no > Scope: line`, and its fingerprint is still taken, with a `code` part that is the sha256 of the empty string
-- RULE-7: The `tests` part covers every tracked test file, one a suite of the `tests` setting names, carrying a marker for the feature, and the `tests` setting itself; editing such a file or that setting changes `tests` and no other part; a marker for another feature is not counted, and neither is the settings file's `version`
+- RULE-7: The `tests` part covers every tracked test file, one a suite of the `tests` setting names, carrying a marker for the feature; editing such a file changes `tests` and no other part; a marker for another feature is not counted, and neither is any key of the settings file, the `tests` setting included
 - RULE-8: An untracked file changes no part of the fingerprint; an untracked file under the feature's scope or in the directory of one of its marker files is listed as untracked, and a file git ignores is not listed
-- RULE-30: An anchor's `code` part covers every file git tracks but the records Purlin writes and the settings file `.purlin/config.json`, whose `tests` setting the `tests` part covers, so an edit to any other tracked file changes it and an untracked file does not
+- RULE-30: An anchor's `code` part covers every file git tracks but the records Purlin writes and the settings file `.purlin/config.json`, so an edit to any other tracked file changes it and an edit to the settings file or an untracked file does not
 - RULE-31: Writing Purlin's records, the evidence under `.purlin/evidence/`, the evidence package and its sign-offs, leaves an anchor's `code` part as it was
 - RULE-32: An anchor's `code` part is taken the same on Windows, where git writes each text file out with CRLF, as the blob ids the commit holds
 - RULE-11: The reader loads `.purlin/evidence/local/<feature>.json` and `.purlin/evidence/ci/<feature>.json`; a source with no file reads as no evidence and adds no warning
@@ -36,7 +36,7 @@
 - RULE-20: A section's result for a proof is the worst of the entries it lists against that proof: `fail` where one failed, else `not run` where one reads `missing` or `not run`, else `pass`, so a proof has passed only when every test tied to it ran and passed
 - RULE-27: The machine the reader runs on is `windows` on Windows, `macos` on macOS, and `linux` on any other system
 - RULE-36: The `spec` part covers the models a proof's `@ai` tag names, its `runs=` and the grader its `@graded` tag names: a proof's line ends `@ai(<models>)`, the models joined by `,` with `runs=<n>` after them where the proof sets it, then `@graded(<grader>)` where it names one, so naming another model, another `runs=` or another grader changes `spec` and no other part
-- RULE-37: The `runs` setting of `.purlin/config.json` is in no part of a fingerprint and is not read as a change to the `tests` setting, so changing it leaves every section current
+- RULE-37: The `runs` setting of `.purlin/config.json` is in no part of a fingerprint, so changing it leaves every section current, one with no `version` included
 - RULE-38: A model's entry under a proof's `models` reads `failed` where one of its runs reads `fail`; else `not run` where one of its runs reads `not run` or it holds fewer runs than are asked for now; else `passed`
 - RULE-39: Read against the runs asked for now, a proof entry that holds `models` gives `fail` where one model reads `failed`, else `not run` where one reads `not run` or the entry names no model, else `pass`, whatever `result` it stores
 - RULE-40: A feature's `code` part leaves out the files in every descendant project's folder, so a commit there leaves it as it was; an anchor's `code` part covers every descendant's files too, less Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` at any depth
@@ -47,11 +47,13 @@
 - RULE-45: A child's part over a folder in which git sees a change, staged or not, is hashed file by file from the working tree, a bare sha256, so it never equals a `tree:` part a section recorded
 - RULE-46: A section whose fingerprint differs from one taken now in children's parts alone is out of date in those children: the reader names each by its name, and the rule's passed cell reads `out of date` with the one reason `out of date in <name>`, `<name> and <name>` for two; where the project's own part `.` differs it reads `code changed since <sha7>` as before
 - RULE-47: The reader keeps a section's `reports` list and returns it with the section
+- RULE-48: A fingerprint taken now holds `version` 2; a stored fingerprint with no `version`, one Purlin 0.10.4 or earlier wrote, is compared with a `tests` part that also covers the `tests` setting as 0.10.4 hashed it, so a section 0.10.4 wrote reads as it read before the upgrade
+- RULE-49: A proof entry holding a `fingerprint` of its own, one kept from a section taken over another fingerprint, is read against the fingerprint taken now apart from its section: where they differ the entry's result is out of date and its section's other entries are read as before
 
 
 ## Proof
 
-- PROOF-1 (RULE-1): In a git repository where `login` covers the committed file `src/login.py`, the fingerprint of `login` carries exactly the three parts `code`, `spec` and `tests`, each 64 lowercase hex characters
+- PROOF-1 (RULE-1): In a git repository where `login` covers the committed file `src/login.py`, the fingerprint of `login` carries exactly the three parts `code`, `spec` and `tests`, each 64 lowercase hex characters, and `version` 2
 - PROOF-71 (RULE-1): On Windows, with `core.autocrlf` set to `true`, `login` covers the committed file `src/login.py`; its fingerprint carries the three parts `code`, `spec` and `tests`, and `code` equals the one taken of the same commit with `core.autocrlf` set to `false` @env(windows)
 - PROOF-2 (RULE-2): The rule `Valid credentials return 200` of `login` is reworded to `Valid credentials return 201`; the fingerprint of `login` differs from the one taken before in `spec` alone
 - PROOF-33 (RULE-2): The `> Description:` of `login` is rewritten from `What it does.` to `Something else entirely.`; all three parts of the fingerprint of `login` equal the ones taken before
@@ -63,7 +65,7 @@
 - PROOF-10 (RULE-6): `login` has no `> Scope:` line; it is reported incomplete with the reason `no > Scope: line`, and its fingerprint is taken with no error: `code` is `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`, the sha256 of the empty string, and `spec` and `tests` are 64 characters each
 - PROOF-11 (RULE-7): The committed file `tests/test_login.py`, named by a suite of the `tests` setting, carries `# purlin: login PROOF-1` above its test; editing it changes the fingerprint of `login` in `tests` alone
 - PROOF-43 (RULE-7): The committed file `tests/test_other.py`, named by a suite of the `tests` setting, carries a marker for `billing` and none for `login`; rewriting it leaves the fingerprint of `login` as it was
-- PROOF-88 (RULE-7): A `local` section of `login` stores the fingerprint taken now; the `run` command of the `tests` setting in `.purlin/config.json` is then changed to another of the same length; checked against a fingerprint taken again, the section reads out of date on exactly `tests`
+- PROOF-88 (RULE-7): A `local` section of `login` stores the fingerprint taken now; the `run` command of the `tests` setting in `.purlin/config.json` is then changed to another of the same length; checked against a fingerprint taken again, the section reads current, its three parts as they were
 - PROOF-89 (RULE-7): A `local` section of `login` stores the fingerprint taken now; the `version` in `.purlin/config.json` is then changed from `0.10.0` to `0.10.1`; checked against a fingerprint taken again, the section reads current
 - PROOF-13 (RULE-8): `login` covers `src` and its marker file is `tests/test_login.py`; `src/new_token.py` and `tests/helper.py` are written and not added to git, and the fingerprint of `login` equals the one taken before
 - PROOF-46 (RULE-8): `login` covers `src` and its marker file is `tests/test_login.py`; `src/new_token.py`, `tests/helper.py` and `docs/notes.md` are written and not added to git; the files listed as untracked are exactly `src/new_token.py` and `tests/helper.py`
@@ -71,7 +73,7 @@
 - PROOF-78 (RULE-30): The anchor `security` stands beside `login`, which covers `src/login.py`; `docs/guide.md`, a tracked file no `> Scope:` names, is edited and not committed; the fingerprint of `security` differs from the one taken before in `code` alone
 - PROOF-79 (RULE-30): Beside the anchor `security`, `docs/draft.md` is written and not added to git; all three parts of the fingerprint of `security` are as they were
 - PROOF-90 (RULE-30): Beside the anchor `security`, the `version` in `.purlin/config.json` is changed from `0.10.0` to `0.10.1` and nothing else; all three parts of the fingerprint of `security` are as they were
-- PROOF-91 (RULE-30): Beside the anchor `security`, the `run` command of the `tests` setting in `.purlin/config.json` is changed; the fingerprint of `security` differs from the one taken before in `tests` alone
+- PROOF-91 (RULE-30): Beside the anchor `security`, the `run` command of the `tests` setting in `.purlin/config.json` is changed; all three parts of the fingerprint of `security` are as they were
 - PROOF-80 (RULE-31): A new evidence file `.purlin/evidence/local/login.json` is written and committed; the fingerprint of the anchor `security` is the same as before
 - PROOF-82 (RULE-31): A sign-off file `.purlin/evidence/package/1.0.0.signoffs/jane.json` is written and committed; the fingerprint of the anchor `security` is the same as before
 - PROOF-83 (RULE-31): An evidence package `.purlin/evidence/package/1.0.0.json` is written and committed; the fingerprint of the anchor `security` is the same as before
@@ -100,7 +102,7 @@
 - PROOF-94 (RULE-36): The proof of `login` ends `@ai(model-a) @graded(grader-a)`; it is changed to end `@ai(model-a) @graded(grader-b)`, and the fingerprint of `login` differs from the one taken before in `spec` alone
 - PROOF-95 (RULE-36): The line the `spec` part reads for the proof `POST /login; verify 200 @ai(model-a, model-b, runs=5) @graded(grader-a)` is `specs/auth/login.md PROOF-1 RULE-1 POST /login; verify 200 @slow @ai(model-a,model-b,runs=5) @graded(grader-a)`, and for the proof `POST /login; verify 200` it is `specs/auth/login.md PROOF-1 RULE-1 POST /login; verify 200`
 - PROOF-96 (RULE-37): The settings hold `runs` `3` and are committed; `runs` is changed to `5`, and all three parts of the fingerprint of `login` equal the ones taken before
-- PROOF-97 (RULE-37): A `local` section of `login` for this system names the commit whose settings hold `runs` `3` and stores the fingerprint taken there; `runs` is changed to `5`, and the `tests` setting does not read as changed since the evidence was taken
+- PROOF-97 (RULE-37): A `local` section of `login` for this system names the commit whose settings hold `runs` `3` and stores the fingerprint taken there; `runs` is changed to `5`, and the section reads current, as does the same section stored with no `version` and its `tests` part as 0.10.4 took it
 - PROOF-98 (RULE-38): Asked for `3` runs, a model holding the runs `pass`, `fail`, `pass` reads `failed`, one holding `pass`, `not run` reads `not run`, one holding `pass`, `pass` reads `not run`, and one holding `pass`, `pass`, `pass` reads `passed`
 - PROOF-99 (RULE-38): A model holding the runs `pass`, `pass`, `pass` reads `passed` asked for `3` runs and `not run` asked for `5`
 - PROOF-100 (RULE-39): A section lists `PROOF-1` with `result` `pass` and one model holding three runs that each read `pass`; read with `3` runs asked for `PROOF-1`, the reader gives `PROOF-1` the result `pass`, and read with `5` it gives `not run`
@@ -116,3 +118,7 @@
 - PROOF-110 (RULE-46): After `--all --test --commit` at the root, a commit in `components/a` makes the root's `security` RULE-1 passed cell read `out of date` with the reasons exactly `out of date in a`, and a commit in `components/b` as well makes it `out of date in a and b`
 - PROOF-111 (RULE-46): An edit committed to `src/integration.py` at the root makes the same cell read `out of date` with the reason `code changed since <sha7>`
 - PROOF-112 (RULE-47): A section holding `reports` with one entry, `{"path": "out/core.xml", "sha256": "<64 hex>"}`, is read back with that entry
+- PROOF-113 (RULE-48): The fingerprint of `login` taken now holds `version` 2; a section storing the same fingerprint without `version`, its `tests` the sha256 of the marker lines and the line `tests-setting <sha256 of the setting>`, reads current, and one storing the new `tests` part without `version` reads out of date on exactly `tests`
+- PROOF-114 (RULE-48): Purlin's own tree at the commit 0.10.4 was signed at, its evidence written by 0.10.4 with no `version`, gives the status and the dashboard data 0.10.4's golden capture holds, 516 rules passing
+- PROOF-115 (RULE-48): A `local` section of `login` written by 0.10.4, with no `version`; the `run` command of the `tests` setting is changed; the section reads out of date on `tests` until a run writes a section with `version` 2, after which a second change to `run` leaves it current
+- PROOF-116 (RULE-49): A current `local` section of `login` lists `PROOF-1` passed and `PROOF-2` passed holding a `fingerprint` whose `code` differs from the one taken now; checked, `PROOF-1` reads from a current section and `PROOF-2` from one out of date on `code` alone

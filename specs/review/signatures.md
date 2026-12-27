@@ -9,8 +9,8 @@
 >   package with it and writes the tag `signed/<version>`, `signed/<name>/<version>` in a child project; later ones are added beside it.
 > Scope: scripts/mcp/purlin/signatures.py, scripts/review/sign.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/projects.py
 > Stack: python/stdlib (json, subprocess), git signed commits, SSH keys
-> Highest-Rule: 161
-> Highest-Proof: 338
+> Highest-Rule: 162
+> Highest-Proof: 340
 
 ## Rules
 
@@ -70,6 +70,7 @@
 - RULE-159: A project below, in its stop of the walk, `--show` or `--answers` of a project above or run with `--project`, that states no version and is given none is refused with `<path>: no version: nothing in this project states one. Write it to <path>/VERSION, or run purlin:sign --project <name> --version <version>.`, `<path>` its path from the git top folder and `<name>` its name; a version the project above is given is that project's alone; where the tag of the version it states is on a commit whose code has changed since, the refusal reads `No sign-off: <tag> is at <sha7>, and the code has changed since. To sign this code, name a new version: write it to <path>/VERSION, or run purlin:sign --project <name> --version <version>.`
 - RULE-160: In a project below's stop of the walk, `--show` or `--answers` of a project above, and in the output of a project run with `--project`, each command a line names ends ` --project <name>`, unless it names a project already
 - RULE-161: In an answers file, `version` under a project's entry in `projects` is the version that project signs in the walk of the project above
+- RULE-162: A commit after the evidence commit that changes only the project's own `.purlin/config.json`, besides Purlin's records, leaves every result recorded on this version of the code, so the command does not refuse for it; a commit changing any other file still does
 
 ## Proof
 
@@ -212,3 +213,5 @@
 - PROOF-336 (RULE-160): After a commit changing `alpha`'s code, `--show` at the root prints after `Sign alpha (components/a) first? yes / no` one line opening `No sign-off: these results are not recorded on this version of the code` and ending `, then purlin:sign --project alpha.`, each command in it ending ` --project alpha`; the walk answered yes and `--answers` with `alpha` answered yes each end on that line, exiting 1
 - PROOF-337 (RULE-161): `alpha`'s `VERSION` is removed, every project's results taken again and committed, and `beta` signed; `--answers` at the root, the file giving `alpha` the `version` `2.0.0`, exits 0 and the tags are `signed/1.0.0`, `signed/alpha/2.0.0`, `signed/beta/1.0.0` and `signed/sub/1.0.0`
 - PROOF-338 (RULE-159, RULE-160): After a commit changing `beta`'s code, `sign.py --show --project beta` at the root exits 1 and prints one line ending `, then purlin:sign --project beta.`, each command in it ending ` --project beta`; with `beta`'s `VERSION` removed and the results taken again, `--project components/b` prints only `components/b: no version: nothing in this project states one. Write it to components/b/VERSION, or run purlin:sign --project beta --version <version>.`
+- PROOF-339 (RULE-162): The tests of `login` pass and are committed at `<c>`; a commit then changes the `run` command of a suite in `.purlin/config.json`; `purlin:sign --show` prints no line beginning `No sign-off` and exits 0
+- PROOF-340 (RULE-162): The same, the commit changing `src/login.py`, a file in `login`'s scope, besides the setting; `purlin:sign --show` prints only one line beginning `No sign-off: these results are not recorded on this version of the code` and exits 1

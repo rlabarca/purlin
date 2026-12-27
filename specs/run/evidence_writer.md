@@ -12,8 +12,8 @@
 >   files a run removes, the two commits, and the audit's entries.
 > Scope: scripts/run/evidence.py, references/formats/evidence_format.md, templates/gitignore.purlin
 > Stack: python/stdlib (json, subprocess, datetime, platform), git
-> Highest-Rule: 42
-> Highest-Proof: 117
+> Highest-Rule: 44
+> Highest-Proof: 119
 
 ## Rules
 
@@ -48,6 +48,8 @@
 - RULE-40: An anchor's section in a project with children holds the fingerprint's `parts` as the run took them, `.` for the project's own files and one entry per direct child's folder, by its path from the project folder
 - RULE-41: A section recorded from reports carries `reports`, a list of objects with `path`, the report file's path from the project folder, and `sha256`, its sha256; a section a run wrote carries none
 - RULE-42: A `ci/` section recorded from reports lists every proof of the feature, not only those tagged `@env`, each taken from the reports or kept as `report_intake` RULE-5 says
+- RULE-43: Every section written carries the fingerprint taken now with `version` 2, beside `spec`, `code` and `tests`; a section carried forward keeps the fingerprint it holds, with or without `version`
+- RULE-44: A proof entry a recording from reports keeps from a section taken over another fingerprint than the one taken now holds that fingerprint as its own `fingerprint`; an entry kept from a section taken over the fingerprint taken now holds none, and neither does any entry a run wrote
 
 
 ## Proof
@@ -115,3 +117,5 @@
 - PROOF-114 (RULE-40): After `--all --test` at the root of a repository of four projects, `security`'s section holds `fingerprint.parts` with the keys `.`, `components/a` and `components/b` and no other, each child's opening `tree:`, and `alpha`'s section in `components/a` holds no `parts`
 - PROOF-116 (RULE-41): After `--from-report out/core.xml`, the section's `reports` is `[{"path": "out/core.xml", "sha256": "<the file's sha256>"}]`; after `--clean --test`, which runs every test, the key is absent
 - PROOF-117 (RULE-42): After `--ci --from-report out/core.xml`, the `ci/` section of `feat` lists its 3 proofs, none tagged `@env`, each `pass`
+- PROOF-118 (RULE-43): After `--feature feat --test`, the `fingerprint` of the section written holds `version` 2 and the three parts; a section 0.10.4 wrote over the tree as it stands may be carried forward, and carried it keeps its `fingerprint` with no `version`
+- PROOF-119 (RULE-44): `feat`'s 3 proofs passed at `<c>`; after an edit to a scoped file is committed, a report holding the tests of `PROOF-1` and `PROOF-2` writes `PROOF-3`'s entry with `carried` naming `<c>` and `fingerprint` equal to the section's fingerprint at `<c>`, and the entries of `PROOF-1` and `PROOF-2` hold no `fingerprint`
