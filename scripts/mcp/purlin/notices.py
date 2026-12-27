@@ -73,6 +73,10 @@ KINDS = (
     ('ambiguous', 'test name not unique'),
     # What `purlin:drift` adds.
     ('number_twice', 'number written twice'),
+    # A number this branch added that another branch holds with other text,
+    # or used and removed (`collisions`).
+    ('number_taken', 'number taken'),
+    ('number_retired', 'number retired'),
     ('merge', 'merge in progress'),
     ('fetch_age', 'last fetch'),
     # An anchor of a project above this one that the range changed.

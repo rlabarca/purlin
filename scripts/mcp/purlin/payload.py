@@ -223,6 +223,7 @@ if _MCP_DIR not in sys.path:
 
 from config_engine import resolve_config, settings_warnings
 from purlin import (PURLIN_VERSION,
+                    collisions as collisions_module,
                     evidence as evidence_module,
                     facts as facts_module,
                     fingerprint as fingerprint_module,
@@ -275,6 +276,8 @@ def build_payload(project_root, generated_by='sync_status', config=None,
     warnings.extend(specs_module.unnumbered_warnings(features))
     for line in specs_module.spec_mistakes(project_root, features):
         warnings.append(line)
+    # A number this branch added that the default branch took too.
+    warnings.extend(collisions_module.status_lines(project_root, features))
 
     (feature_entries, own_results, incomplete, tied, corrections, here_os,
      evidence) = _entries(project_root, config, features, warnings)
