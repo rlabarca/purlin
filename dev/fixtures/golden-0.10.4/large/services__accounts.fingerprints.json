@@ -1,0 +1,17 @@
+{
+  "accounts_barcode_17": {
+    "code": "3a19940c53b730c02cc5185534f58e6b7b05b26ec1933abc5506b2f238a03f76",
+    "spec": "2b0e2f6f967a4bc0818f179ffe8fc77d7717e0cdb0bc615741863eb1064ed318",
+    "tests": "d55c79bd41197e279c7e536fad294aa0902544fe015e7a8b2b02b86c25e47a99"
+  },
+  "accounts_courier_33": {
+    "code": "96bb5d8625d972592b0d5794c8a4e529032ccecf764dc031cb5928850a217320",
+    "spec": "ad48771c07fc2b2724bbfa6c0ae863ea8dfb4301b3919ae1f957cc1578db3234",
+    "tests": "590e06970510af2c5b5f5a9f074dd05aa6291e7c57bc2fd5c29dd671f5e5ec16"
+  },
+  "accounts_order_1": {
+    "code": "df5694ee6a9f4635ed70df09a97ca907aea5ceeeeef6759fe47b75453c0b1f83",
+    "spec": "412cc142f8c5744a5d75a2e19f1a6ef1c7664ce13361a80f71069aec5fa26e96",
+    "tests": "55bfb92ce12801e2878428432d4c6457f63171c06b8dfa5bbbc7e630fa0c79d5"
+  }
+}

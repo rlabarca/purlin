@@ -1,0 +1,15 @@
+Purlin status: reports, plugin <version>
+Tests: met
+Sign-off: not signed
+Part of: the root
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec               Rules  Proofs  Tests
+──────────────────────────────────────────
+reports_record_30  13     27      13 of 13
+reports_report_14  12     22      12 of 12
+──────────────────────────────────────────
+Anchors from the root: 2, all pass
+
+25 rules. 25 pass their tests.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign

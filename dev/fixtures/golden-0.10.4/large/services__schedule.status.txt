@@ -1,0 +1,15 @@
+Purlin status: schedule, plugin <version>
+Tests: met
+Sign-off: not signed
+Part of: the root
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec                  Rules  Proofs  Tests
+─────────────────────────────────────────────
+schedule_invoice_31   11     18      11 of 11
+schedule_shipment_15  7      12      7 of 7
+─────────────────────────────────────────────
+Anchors from the root: 2, all pass
+
+18 rules. 18 pass their tests.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign

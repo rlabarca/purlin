@@ -1,0 +1,252 @@
+"""The golden captures of Purlin 0.10.4, for the status's speed work.
+
+    python3 dev/golden_project.py (--write | --check) [CASE ...]
+
+A helper module, not a test file: it carries no marker and pytest collects
+nothing from it.
+
+Four checkouts, each built fresh, give the status text, the dashboard data
+and every feature's fingerprint, for the root and for each project below it:
+
+- `sample_lab`: the sample lab, its tests run once (`projects_project.lab`);
+- `login`: the `login` project of `dev/mcp_project.py`, one proof passing,
+  one failing, `RULE-1` audited strong (`projects_project.login`);
+- `purlin`: this repository at `PURLIN_REF`, the 0.10.4 code and specs,
+  checked out as a git worktree, with the dashboard project below it;
+- `large`: the repository `dev/large_project.py` writes at `LARGE_SCALE`,
+  its tests run once and its evidence committed, with 15 projects below it.
+
+Every value that differs from one build to the next is written as a
+placeholder by `projects_project.normalise`, with the paths of the Python
+that ran and of the folders the checkout was built in. Where a project's
+dashboard data is larger than `INLINE`, or the case is in `HASHED`, its
+capture keeps the data's sha256 and size instead of the data itself, so the
+folder stays small.
+
+The captures are kept in `dev/fixtures/golden-0.10.4/<case>/`: for each
+project, keyed by its path from the top (`root` for the top project),
+`<key>.status.txt`, `<key>.payload.json` (or `<key>.payload.sha256`) and
+`<key>.fingerprints.json`. `--write` writes them again from the code of this
+checkout, which is only ever done on purpose. `--check` builds each case
+again and names each file whose capture differs, exiting 1 on any.
+"""
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+DEV = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(DEV)
+for _path in (DEV, os.path.join(ROOT, 'scripts', 'mcp')):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+import large_project  # noqa: E402
+import projects_project  # noqa: E402
+from purlin import evidence as purlin_evidence  # noqa: E402
+from purlin import fingerprint as purlin_fingerprint  # noqa: E402
+from purlin import payload as purlin_payload  # noqa: E402
+from purlin import projects as purlin_projects  # noqa: E402
+from purlin import specs as purlin_specs  # noqa: E402
+
+GOLDEN = os.path.join(DEV, 'fixtures', 'golden-0.10.4')
+# The commit Purlin 0.10.4 was signed at, with the example company renamed:
+# the same code, a status of the same shape.
+PURLIN_REF = '28c86bb75'
+LARGE_SCALE = 0.1
+# Dashboard data larger than this many bytes, and every project's of the
+# cases named in HASHED, is kept as its sha256 and size.
+INLINE = 400000
+HASHED = ('large',)
+
+
+def _sha(text):
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()
+
+
+def _projects(top):
+    """`[(key, folder)]`: the top project, then each project below it."""
+    found = [('root', top)]
+    for folder in sorted(purlin_projects.descendants(top)):
+        found.append((os.path.relpath(folder, top).replace(os.sep, '/'),
+                      folder))
+    return found
+
+
+def _volatile(top, scratch):
+    pairs = projects_project._volatile(top)
+    extra = [(sys.executable, '<python>'),
+             (os.path.realpath(sys.executable), '<python>')]
+    for folder in {scratch, os.path.realpath(scratch)}:
+        extra.append((folder, '<scratch>'))
+    return sorted(pairs + extra, key=lambda pair: -len(pair[0]))
+
+
+def capture(top, scratch):
+    """`{key: {'status', 'payload', 'fingerprints'}}` for every project at
+    or below `top`, normalised."""
+    names = _volatile(top, scratch)
+    host = purlin_evidence.host_os()
+    out = {}
+    for key, folder in _projects(top):
+        text = projects_project.os_neutral(projects_project.normalise(
+            projects_project.status_text(folder), names), host)
+        data = purlin_payload.build_payload(folder)
+        data.pop('schema_version', None)
+        data = projects_project.payload_os_neutral(json.loads(
+            projects_project.normalise(json.dumps(data, indent=2,
+                                                  sort_keys=True), names)),
+            host)
+        features = purlin_specs.scan_specs(folder)
+        prints = {name: purlin_fingerprint.fingerprint(folder, name)
+                  for name in sorted(features)}
+        out[key] = {'status': text, 'payload': data,
+                    'fingerprints': json.loads(projects_project.normalise(
+                        json.dumps(prints, sort_keys=True), names))}
+    return out
+
+
+def _purlin(scratch):
+    top = os.path.join(scratch, 'purlin')
+    subprocess.run(['git', 'worktree', 'add', '-q', '--detach', top,
+                    PURLIN_REF], cwd=ROOT, check=True)
+    return top
+
+
+def _drop_worktree(top):
+    subprocess.run(['git', 'worktree', 'remove', '--force', top], cwd=ROOT,
+                   capture_output=True)
+
+
+def built(case):
+    """`(top, scratch)`: `case` built in a new temporary folder."""
+    scratch = tempfile.mkdtemp(prefix='purlin-golden-')
+    if case == 'sample_lab':
+        top = projects_project.lab(os.path.join(scratch,
+                                                projects_project.NAME))
+    elif case == 'login':
+        top = projects_project.login(os.path.join(scratch,
+                                                  projects_project.NAME))
+    elif case == 'purlin':
+        top = _purlin(scratch)
+    elif case == 'large':
+        top = large_project.build(os.path.join(scratch, 'large'),
+                                  LARGE_SCALE)
+    else:
+        raise ValueError(case)
+    return top, scratch
+
+
+def close(case, top, scratch):
+    if case == 'purlin':
+        _drop_worktree(top)
+    shutil.rmtree(scratch, ignore_errors=True)
+
+
+CASES = ('sample_lab', 'login', 'purlin', 'large')
+
+
+def _write(path, text):
+    with open(path, 'w', encoding='utf-8', newline='\n') as handle:
+        handle.write(text)
+
+
+def golden(case):
+    """`{key: {'status', 'payload' or 'payload_sha256', 'fingerprints'}}`
+    kept for `case`."""
+    folder = os.path.join(GOLDEN, case)
+    out = {}
+    for name in sorted(os.listdir(folder)):
+        key, kind = name.rsplit('.', 2)[0], '.'.join(name.rsplit('.', 2)[1:])
+        key = key.replace('__', '/')
+        with open(os.path.join(folder, name), encoding='utf-8') as handle:
+            text = handle.read()
+        entry = out.setdefault(key, {})
+        if kind == 'status.txt':
+            entry['status'] = text
+        elif kind == 'payload.json':
+            entry['payload'] = json.loads(text)
+        elif kind == 'payload.sha256':
+            entry['payload_sha256'] = text.split()[0]
+        elif kind == 'fingerprints.json':
+            entry['fingerprints'] = json.loads(text)
+    return out
+
+
+def payload_text(data):
+    return json.dumps(data, indent=2, sort_keys=True) + '\n'
+
+
+def _write_golden(cases):
+    for case in cases:
+        top, scratch = built(case)
+        try:
+            found = capture(top, scratch)
+        finally:
+            close(case, top, scratch)
+        folder = os.path.join(GOLDEN, case)
+        shutil.rmtree(folder, ignore_errors=True)
+        os.makedirs(folder)
+        for key, entry in found.items():
+            stem = os.path.join(folder, key.replace('/', '__'))
+            _write(stem + '.status.txt', entry['status'])
+            text = payload_text(entry['payload'])
+            if len(text) > INLINE or case in HASHED:
+                _write(stem + '.payload.sha256',
+                       '%s %d\n' % (_sha(text), len(text)))
+            else:
+                _write(stem + '.payload.json', text)
+            _write(stem + '.fingerprints.json',
+                   json.dumps(entry['fingerprints'], indent=2,
+                              sort_keys=True) + '\n')
+        print('wrote %s: %d projects' % (folder, len(found)))
+
+
+def differences(case):
+    """The names of the files of `case` whose capture, built again now,
+    differs from the one kept."""
+    top, scratch = built(case)
+    try:
+        found = capture(top, scratch)
+    finally:
+        close(case, top, scratch)
+    kept = golden(case)
+    named = []
+    for key in sorted(set(found) | set(kept)):
+        now, then = found.get(key), kept.get(key)
+        stem = key.replace('/', '__')
+        if now is None or then is None:
+            named.append(stem)
+            continue
+        if now['status'] != then.get('status'):
+            named.append(stem + '.status.txt')
+        if now['fingerprints'] != then.get('fingerprints'):
+            named.append(stem + '.fingerprints.json')
+        text = payload_text(now['payload'])
+        if 'payload_sha256' in then:
+            if _sha(text) != then['payload_sha256']:
+                named.append(stem + '.payload.sha256')
+        elif now['payload'] != then.get('payload'):
+            named.append(stem + '.payload.json')
+    return named
+
+
+if __name__ == '__main__':
+    args = sys.argv[1:]
+    if not args or args[0] not in ('--write', '--check'):
+        print('Usage: golden_project.py (--write | --check) [CASE ...]',
+              file=sys.stderr)
+        sys.exit(2)
+    if args[0] == '--write':
+        _write_golden(args[1:] or CASES)
+        sys.exit(0)
+    failed = False
+    for case in args[1:] or CASES:
+        named = differences(case)
+        print('%s: %s' % (case, ', '.join(named) if named else 'same'))
+        failed = failed or bool(named)
+    sys.exit(1 if failed else 0)

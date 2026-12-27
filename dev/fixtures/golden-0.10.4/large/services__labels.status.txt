@@ -1,0 +1,15 @@
+Purlin status: labels, plugin <version>
+Tests: met
+Sign-off: not signed
+Part of: the root
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec              Rules  Proofs  Tests
+───────────────────────────────────────
+labels_device_11  7      9       7 of 7
+labels_order_27   7      11      7 of 7
+───────────────────────────────────────
+Anchors from the root: 2, all pass
+
+14 rules. 14 pass their tests.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign

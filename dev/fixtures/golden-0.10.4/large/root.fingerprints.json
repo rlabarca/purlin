@@ -1,0 +1,63 @@
+{
+  "core_kit_32": {
+    "code": "78995d007594e4d3be31b3bbb7cd1cd91414a2c786ab393e85b1be6d9e487346",
+    "spec": "f33ea26d508447155cd3ba13738535694972ef975914ad7487b8ff04b3d34974",
+    "tests": "c5bb070bfa45130925a1a09b6c07533c39201182910c56890394fd77ff01c802"
+  },
+  "core_manifest_16": {
+    "code": "2374a3ebc53b44db328d7783290da89888564a868a1caf32cc1d95300039fabd",
+    "spec": "7827546fdbac05874a1cf161e52b03c501f8063c4501b3697a9cf04f479d0bc7",
+    "tests": "e3e7ae040377e5a6683a62e971cdb90d65917c36236a78e468b64718538a3607"
+  },
+  "core_sample_0": {
+    "code": "523f7c93dcdcf3dbd4f8f54e411cfd66d9d41f52e86949ced138f964200585f1",
+    "spec": "3ec7924981d876cfd7d4e6e81b189c94adb3d9768e6a3b15a6285cbc70486644",
+    "tests": "26d5eab31f9c209dce7c4dd2c5c5c1a832d76bb704482f56e7c0e54251f110b2"
+  },
+  "house_style": {
+    "code": "97caa6afb3157a37ba5a953ec47bc5f545f447d959bcbedb1c69ee9a81d06924",
+    "parts": {
+      ".": "c7c5434710859c927124c6f3ee2274385ced7573f818b5e82fb94a9436673ddf",
+      "services/accounts": "tree:927a651b3f1cce756229f67e4a684ebb9d9a40aa403b73af3fe644e7778a84ed",
+      "services/billing": "tree:7e1af75e08cda99ef803f5a0acd2d9f34dcdd4539a87a21568821ac652f5067e",
+      "services/catalog": "tree:0a5d0440f1750dcf03337b3bbef95f4da8c38ac5573995cbaf5fd40c193b9ddb",
+      "services/courier": "tree:ff69b8979768315608547f2ce8835ab86b087400c72ae5d995a41ef0f3269b8d",
+      "services/devices": "tree:635a57ed30d6fe99d85ac964d46481d7f6585c606e04d3f31e903593e62bac4e",
+      "services/exports": "tree:4e01f624bcddd7edb69e9cf0a51060a6189c54bbbd3d04cd9423cf874d597495",
+      "services/forms": "tree:6886cf41671a16374598f8ba610f65b6b73f06c636dfd3c6b2a40519b0a1a0de",
+      "services/gateway": "tree:fbe95e51ac6ec9bb739f92c445e78112e33ee148363da249d251d0fb2ed2b242",
+      "services/imaging": "tree:6825d56c86b597ef7ff4c6ad29ca14251a1425ed989273f15ef044fe65b09c97",
+      "services/inventory": "tree:600ec0da7d0093df5e3c31201ff6a7aaf5f04108b354a1c347f0218e0a62bdb3",
+      "services/labels": "tree:6b9cfd423be8223770b2ae6ff7b02f24cfc16eec240a90347251283c88e4cc07",
+      "services/notify": "tree:c05f046d7daf4c16f6b8561b555ac17228877592248b28d703da2ed858853fa4",
+      "services/orders": "tree:e36581deec92897fadc052f38174430907e489f8b359c4b24d64d330b195a69e",
+      "services/reports": "tree:102e7043a9c6a0a7505880b1c5fa8d95cdd9ae024e664c0568c5e06d4c318142",
+      "services/schedule": "tree:3dd7564b956437083f544d483570e6fe42b554392fb4b2f3d2b77c2de27bd573"
+    },
+    "spec": "a78a4d2d4499b588973b4016086def0683c8dc33f93d668cc012ade540a92c0f",
+    "tests": "074ab8ce65184e8974addfe4ccbe5a9277b248ecde4e00c79c32e48b0e5fa5b9"
+  },
+  "shared_policy": {
+    "code": "97caa6afb3157a37ba5a953ec47bc5f545f447d959bcbedb1c69ee9a81d06924",
+    "parts": {
+      ".": "c7c5434710859c927124c6f3ee2274385ced7573f818b5e82fb94a9436673ddf",
+      "services/accounts": "tree:927a651b3f1cce756229f67e4a684ebb9d9a40aa403b73af3fe644e7778a84ed",
+      "services/billing": "tree:7e1af75e08cda99ef803f5a0acd2d9f34dcdd4539a87a21568821ac652f5067e",
+      "services/catalog": "tree:0a5d0440f1750dcf03337b3bbef95f4da8c38ac5573995cbaf5fd40c193b9ddb",
+      "services/courier": "tree:ff69b8979768315608547f2ce8835ab86b087400c72ae5d995a41ef0f3269b8d",
+      "services/devices": "tree:635a57ed30d6fe99d85ac964d46481d7f6585c606e04d3f31e903593e62bac4e",
+      "services/exports": "tree:4e01f624bcddd7edb69e9cf0a51060a6189c54bbbd3d04cd9423cf874d597495",
+      "services/forms": "tree:6886cf41671a16374598f8ba610f65b6b73f06c636dfd3c6b2a40519b0a1a0de",
+      "services/gateway": "tree:fbe95e51ac6ec9bb739f92c445e78112e33ee148363da249d251d0fb2ed2b242",
+      "services/imaging": "tree:6825d56c86b597ef7ff4c6ad29ca14251a1425ed989273f15ef044fe65b09c97",
+      "services/inventory": "tree:600ec0da7d0093df5e3c31201ff6a7aaf5f04108b354a1c347f0218e0a62bdb3",
+      "services/labels": "tree:6b9cfd423be8223770b2ae6ff7b02f24cfc16eec240a90347251283c88e4cc07",
+      "services/notify": "tree:c05f046d7daf4c16f6b8561b555ac17228877592248b28d703da2ed858853fa4",
+      "services/orders": "tree:e36581deec92897fadc052f38174430907e489f8b359c4b24d64d330b195a69e",
+      "services/reports": "tree:102e7043a9c6a0a7505880b1c5fa8d95cdd9ae024e664c0568c5e06d4c318142",
+      "services/schedule": "tree:3dd7564b956437083f544d483570e6fe42b554392fb4b2f3d2b77c2de27bd573"
+    },
+    "spec": "1b1b424e6df424d9969f73570bef2cc2b88f36ea10662b65d41a7fa1e5d6cabb",
+    "tests": "074ab8ce65184e8974addfe4ccbe5a9277b248ecde4e00c79c32e48b0e5fa5b9"
+  }
+}

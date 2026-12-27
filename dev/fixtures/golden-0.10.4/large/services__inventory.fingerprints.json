@@ -1,0 +1,12 @@
+{
+  "inventory_account_10": {
+    "code": "a3bd8f793975c1e0c64c9719a0e23f100b69c559cb6a847e3771c59658844eda",
+    "spec": "fe4622604c12f55654d3153778f4bd7ec2908169c3c6ef8d5a1ddb9cf58f7fe9",
+    "tests": "8e13ce8e08921fee20c54c54b4e2ea758e57ffad16fb1fc10ceabc47f04dd2c4"
+  },
+  "inventory_sample_26": {
+    "code": "140afcd5e7c75b5da8ee290018f690c2a76738ca82921cd2a274a620c787acb9",
+    "spec": "db321383666ed60478d47c6e2bd625b8ab428e744a648732dd08b04946e17ec7",
+    "tests": "316889d3e59f89d60b82f0ac7451379664f26f48924c212ffb5225e7f0b893da"
+  }
+}

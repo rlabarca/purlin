@@ -1,0 +1,16 @@
+Purlin status: catalog, plugin <version>
+Tests: met
+Sign-off: not signed
+Part of: the root
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec               Rules  Proofs  Tests
+──────────────────────────────────────────
+catalog_batch_3    13     19      13 of 13
+catalog_result_35  10     16      10 of 10
+catalog_visit_19   8      13      8 of 8
+──────────────────────────────────────────
+Anchors from the root: 2, all pass
+
+31 rules. 31 pass their tests.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign

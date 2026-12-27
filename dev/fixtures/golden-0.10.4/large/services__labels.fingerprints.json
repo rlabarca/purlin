@@ -1,0 +1,12 @@
+{
+  "labels_device_11": {
+    "code": "0ff9796979cdb6f5200dfa30735ad20b284aae6ba36aa4f94acff3d208b4eb98",
+    "spec": "6f31a3d2db78c963601fa98da677157ebefb60841a8377c4be85ca924a6ed1d6",
+    "tests": "f998544b415f682e6954c274c617ba0645e484c6ea475f54d3903d24636db0fd"
+  },
+  "labels_order_27": {
+    "code": "db5ec1388b63a908a7ad71de51716b1cc1361e5da94bd2cd5c65925f308f6d95",
+    "spec": "1b1834ed6f4011c721587d1a7a59635cc1ff4d96da02030c4791a47e533144e7",
+    "tests": "209a1f7567f9667ead68c3b2aabc4bf3003a63ff53ab2dccb449409dacf40313"
+  }
+}

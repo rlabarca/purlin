@@ -1,0 +1,12 @@
+{
+  "notify_label_28": {
+    "code": "5fd7f0f73b95e69c712fe29a15e07a0c00524d79648015b808083665616c4fd7",
+    "spec": "0925a99327474883df0cc88d32898b0286d40296212632bc2d02d0faecfe9ab3",
+    "tests": "5eb65992b2de0bd35ed5717957747572bbae69d5e78012c849bfe037781327cd"
+  },
+  "notify_session_12": {
+    "code": "757d987ee05798c3fe2fd22eff6838bb9e0ff812eaa8c1adccee487638dea4bb",
+    "spec": "88ce863c58311eb2f60050a5ca36994fcf31e6e2c1d7e151afcced00358f9d98",
+    "tests": "b92d60ecf798b1e91324e6fa0576e04608e42a293d91fb925cdc3f36089c02c7"
+  }
+}
