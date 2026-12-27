@@ -80,7 +80,7 @@
     "tests": "0b74c16e12230dfe0c7abd6cde6d58e3a671494448f98a6d210200be85757b3b"
   },
   "purlin_version": {
-    "code": "1ac44a6f7eee658d40fbecb72cd60c1ed65c4c62966aa7fe956f4a1448010bb2",
+    "code": "a037305d28b5ef81873359088d6b82df6c0dba7c7fde481d4497c1ab3f55f5a8",
     "spec": "4d6cfb86d96b0513f48ac792de0eda22a5a3f042dc68f7459ff1da28da091b93",
     "tests": "b7a3a7dec6e531814df10300900083d19a0993c8a00b6b1e9324275cbb291c70"
   },
@@ -110,10 +110,10 @@
     "tests": "cfda2f6fd38391d5f7cea324f419fda9453e3ccce365465307066ba0df1e3586"
   },
   "security_no_dangerous_patterns": {
-    "code": "2904caace92505f081a32a5c936401c9a8432dad12d3c923852f71b7c1b1bab9",
+    "code": "c33efc7f93ffd068c724df4759ea7166e1841d2a137deec8af004b36690fbe69",
     "parts": {
       ".": "6e1c2a43246f6797d2a93fbe1851fc9774bc3d3cc4dfe6d763099c6a59774627",
-      "scripts/report": "tree:17b72ad30d28be2e1510384ddad38e0d653c1d83e371ad9c9e700d0ed30c0d69"
+      "scripts/report": "d8869e9e92d22d43fa3b40ca00c2c7f581c63c45a53ee5b9b97c7d23462da5e7"
     },
     "spec": "8a6b5bb7c4563e54f230c67146cc15ab6160c0171036b61b0179cbafbcaa6bf6",
     "tests": "f6e3bb252ca4aa0aeaac2f886fec486258c21200185a413c98efc8ccfcb40c04"

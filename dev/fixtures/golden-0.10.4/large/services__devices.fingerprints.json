@@ -2,16 +2,16 @@
   "devices_device_37": {
     "code": "3283eda938ecf617d838f474894790a12504836c6f04a530cccd5b430b9dbbda",
     "spec": "8042982fc50aeaf8daebba0259e0840592d83bdeaa58f739645c63b01b9f2ee3",
-    "tests": "f756fb3a1551e1da72327045d4b2597b913cb7e94055e64e4ba0bf876de30e21"
+    "tests": "ecbc6a8b0cc44f65f6d836bb21219c976607139a9af9da1f87877ea18a0fcc5c"
   },
   "devices_invoice_5": {
     "code": "d1bbcc64cae9ff3526f1c92f77f924182957e26e5754642728fcb26ca490d28b",
     "spec": "aa05b7eefb6c3d33cbccd18a1b8e3bd543541eff3be2ccea8e700312fd97f858",
-    "tests": "5dde94184001ab98b0f9db627c914d8328d5fd112a6f82790455b3c481041240"
+    "tests": "72b226924d5ebe31ae71e12b0ac17f5e263eafdc207330df83f67efb9b4ca51a"
   },
   "devices_notice_21": {
     "code": "9b6491bb221486cc7a86d0275b5c52053d01a3fb83cb8af1d2d0633133955bd1",
     "spec": "d504da23fe61f067b73031bf4b32f04eccf19d9829b779c5f8b042998e162afd",
-    "tests": "fd8c2390306f3862f57a78e7f0fb8734b34b82b474248fec54f7a7d2a160f721"
+    "tests": "21c5c4bedf601632ea8d51be4309d2ae167101e4dd9fcdc1897182a24c2e6d91"
   }
 }
