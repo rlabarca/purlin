@@ -37,7 +37,9 @@ child's payload is built, its summary written, and the payload kept in
 child whose specs name a shared path, `/<path>`, reads files outside its
 folder, so its key also holds `shared_sha`, the hash of each file those
 paths reach with what it holds now (`shared_hash`).
-`COUNTS` counts the summaries reused and the payloads built.
+With `PURLIN_NO_CACHE=1` no summary is read and every child is built
+(`cache.disabled`). `COUNTS` counts the summaries reused and the payloads
+built.
 """
 
 import hashlib
@@ -342,8 +344,9 @@ def write_summary(root, payload, key=None):
 def child_summary(child):
     """The summary of the project at `child`: the one it holds while its key
     is the key taken now, else one written from a payload built now."""
+    from purlin import cache
     key = cache_key(child)
-    held = read_summary(child)
+    held = None if cache.disabled() else read_summary(child)
     if key is not None and held and held.get('key') == key:
         COUNTS['reused'] += 1
         return held

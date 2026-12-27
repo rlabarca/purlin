@@ -772,3 +772,11 @@ def test_the_skill_holds_the_cue_line():
     without = text.replace('references/projects.md', '')
     assert CUE not in without.splitlines()
 
+
+
+# purlin: status_speed PROOF-16
+def test_with_no_cache_the_root_builds_every_child(monkeypatch, repo):
+    _settle(repo)
+    assert _children_built(repo, monkeypatch) == []
+    monkeypatch.setenv('PURLIN_NO_CACHE', '1')
+    assert _children_built(repo, monkeypatch) == sorted(CHILDREN)

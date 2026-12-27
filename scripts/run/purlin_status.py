@@ -94,6 +94,7 @@ _MCP_DIR = os.path.join(os.path.dirname(_HERE), 'mcp')
 if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
+from purlin import cache as cache_module                       # noqa: E402
 from purlin import console as console_module                   # noqa: E402
 from config_engine import config_problem                       # noqa: E402
 from purlin import evidence as evidence_module                 # noqa: E402
@@ -172,6 +173,8 @@ def rule_lines(project_root, spec):
             for rule_id in info.get('rule_order') or ()]
 
 
+@projects_module.snapshot
+@cache_module.using
 def spec_lines(project_root, name):
     """`(lines, exit code)` for `--spec NAME`."""
     info = specs_module.scan_specs(project_root).get(name)

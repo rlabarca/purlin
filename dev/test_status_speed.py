@@ -258,3 +258,331 @@ def test_purlins_own_status_reads_as_0_10_4s_code_reads_it():
             subprocess.run(['git', 'worktree', 'remove', '--force', folder],
                            cwd=ROOT, capture_output=True)
         shutil.rmtree(scratch, ignore_errors=True)
+
+
+# ---------------------------------------------------------------------------
+# The cache
+# ---------------------------------------------------------------------------
+
+def _status(root, cached=True):
+    env = dict(os.environ)
+    env.pop('PURLIN_NO_CACHE', None)
+    if not cached:
+        env['PURLIN_NO_CACHE'] = '1'
+    return subprocess.run([sys.executable, STATUS_SCRIPT, '--project-root',
+                           root], capture_output=True, text=True,
+                          encoding='utf-8', cwd=root, env=env).stdout
+
+
+def _commit(root, message, *more):
+    subprocess.run(['git', 'add', '-A'], cwd=root, check=True)
+    subprocess.run(['git', '-c', 'user.email=dana.dev@example.com', '-c',
+                    'user.name=Dana', 'commit', '-q', '--allow-empty', '-m',
+                    message] + list(more), cwd=root, check=True)
+
+
+def _write(root, rel, text):
+    path = os.path.join(root, *rel.split('/'))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8', newline='\n') as handle:
+        handle.write(text)
+
+
+def _replace(root, rel, old, new):
+    path = os.path.join(root, *rel.split('/'))
+    with open(path, encoding='utf-8') as handle:
+        text = handle.read()
+    assert old in text, (rel, old)
+    with open(path, 'w', encoding='utf-8', newline='\n') as handle:
+        handle.write(text.replace(old, new, 1))
+
+
+def _append(root, rel, text):
+    with open(os.path.join(root, *rel.split('/')), 'a', encoding='utf-8',
+              newline='\n') as handle:
+        handle.write(text)
+
+
+CACHE = os.path.join('.purlin', 'runtime', 'cache')
+
+
+def _blamed(calls):
+    """The paths each logged `git blame` named."""
+    return [words[-1] for words, _ in calls if words[:1] == ['blame']]
+
+
+def _steps(root):
+    """40 changes to the sample lab, one at a time: commits, edits of a test
+    and of the spec, a checkout of another branch, a rebase, an amend with
+    the same content, a `.gitattributes` asking for CRLF, a test file
+    deleted."""
+    spec = 'specs/intake/sample_intake.md'
+    test = 'tests/test_intake.py'
+    branch = subprocess.run(['git', 'rev-parse', '--abbrev-ref', 'HEAD'],
+                            cwd=root, capture_output=True,
+                            text=True).stdout.strip()
+
+    def git(*args):
+        subprocess.run(['git', '-c', 'user.email=dana.dev@example.com', '-c',
+                        'user.name=Dana'] + list(args), cwd=root, check=True,
+                       capture_output=True)
+
+    one = [
+        lambda: _append(root, test, '\n# a note\n'),
+        lambda: _commit(root, 'test: a note'),
+        lambda: _append(root, spec, '\n'),
+        lambda: _commit(root, 'spec: a blank line'),
+        lambda: git('checkout', '-q', '-b', 'side', 'HEAD~2'),
+        lambda: _write(root, 'tests/test_side.py',
+                       '# purlin: sample_intake PROOF-2\n'
+                       'def test_side():\n    assert True\n'),
+        lambda: _commit(root, 'test: on the side'),
+        lambda: git('checkout', '-q', branch),
+        lambda: git('rebase', '-q', 'side'),
+        lambda: git('commit', '-q', '--amend', '--no-edit'),
+        lambda: _write(root, '.gitattributes', '* text eol=crlf\n'),
+        lambda: _commit(root, 'chore: crlf'),
+        lambda: _write(root, 'tests/test_extra.py',
+                       '# purlin: sample_intake PROOF-1\n'
+                       'def test_extra():\n    assert True\n'),
+        lambda: _commit(root, 'test: an extra file'),
+        lambda: os.remove(os.path.join(root, 'tests', 'test_extra.py')),
+        lambda: _commit(root, 'test: the extra file goes'),
+        lambda: git('branch', '-q', '-D', 'side'),
+        lambda: os.remove(os.path.join(root, '.gitattributes')),
+        lambda: _commit(root, 'chore: no crlf'),
+        lambda: git('commit', '-q', '--amend', '-m', 'chore: no crlf again'),
+    ]
+    def reword():
+        _replace(root, spec, 'it is refused with `barcode is required`',
+                 'it is refused with the words `barcode is required`')
+
+    def show_it():
+        _replace(root, test, 'def test_an_empty_barcode_is_refused():\n',
+                 'def test_an_empty_barcode_is_refused():\n'
+                 '    # refused with the words\n')
+
+    return one + [
+        reword,
+        lambda: _commit(root, 'spec: PROOF-1 reworded'),
+        show_it,
+        lambda: _commit(root, 'test: PROOF-1 shows the words'),
+    ] + [
+        lambda: git('reset', '-q', '--hard', 'HEAD~1'),
+        lambda: _append(root, test, '\n# again\n'),
+        lambda: git('stash', 'push', '-q', '-m', 'purlin-speed-step'),
+        lambda: git('stash', 'pop', '-q'),
+        lambda: _commit(root, 'test: again'),
+        lambda: git('checkout', '-q', 'HEAD~1'),
+        lambda: git('checkout', '-q', branch),
+        lambda: _append(root, spec, '\n'),
+        lambda: git('checkout', '-q', '--', spec),
+        lambda: _write(root, '.gitattributes', '*.py text eol=crlf\n'),
+        lambda: _commit(root, 'chore: crlf for python'),
+        lambda: os.remove(os.path.join(root, *test.split('/'))),
+        lambda: _commit(root, 'test: the tests go'),
+        lambda: git('revert', '--no-edit', 'HEAD'),
+        lambda: git('commit', '-q', '--amend', '--no-edit'),
+        lambda: _commit(root, 'chore: last'),
+    ]
+
+
+# purlin: status_speed PROOF-5
+def test_after_each_of_40_steps_the_cached_status_equals_the_uncached(lab):
+    steps = _steps(lab)
+    assert len(steps) == 40
+    _status(lab)
+    stale = []
+    for number, step in enumerate(steps, 1):
+        step()
+        cached = _status(lab)
+        assert cached.startswith('Purlin status: '), (number, cached)
+        assert cached == _status(lab, cached=False), number
+        stale.append('PROOF-1 (RULE-1): test comment to correct' in cached)
+    # The reworded proof is named while its test is as it was, and no
+    # longer once its test shows the new words: the battery reaches the
+    # blame.
+    assert stale[19:24] == [False, True, True, False, False], stale
+    assert os.path.isfile(os.path.join(lab, CACHE, 'blame.json'))
+
+
+@pytest.fixture
+def initialised():
+    scratch = tempfile.mkdtemp(prefix='purlin-init-')
+    try:
+        subprocess.run(['git', 'init', '-q', scratch], check=True)
+        _write(scratch, 'src/app.py', 'def app():\n    return 1\n')
+        _commit(scratch, 'chore: start')
+        done = subprocess.run(
+            [sys.executable, os.path.join(ROOT, 'scripts', 'init',
+                                          'scaffold.py'),
+             '--project-root', scratch, '--yes'], capture_output=True,
+            encoding='utf-8', stdin=subprocess.DEVNULL, timeout=300)
+        assert done.returncode == 0, done.stdout + done.stderr
+        _write(scratch, 'specs/app/app.md',
+               '# Feature: app\n\n> Scope: src/app.py\n\n## Rules\n\n'
+               '- RULE-1: The app returns 1\n\n## Proof\n\n'
+               '- PROOF-1 (RULE-1): Calling the app gives 1\n')
+        _write(scratch, 'tests/test_app.py',
+               '# purlin: app PROOF-1\ndef test_app():\n    assert 1 == 1\n')
+        _commit(scratch, 'spec(app): the app')
+        yield scratch
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+# purlin: status_speed PROOF-6
+def test_the_cache_is_ignored_and_removing_it_changes_nothing(initialised):
+    first = _status(initialised)
+    assert first.startswith('Purlin status: '), first
+    ignored = subprocess.run(['git', 'check-ignore',
+                              '.purlin/runtime/cache/blame.json'],
+                             cwd=initialised, capture_output=True)
+    assert ignored.returncode == 0
+    second = _status(initialised)
+    shutil.rmtree(os.path.join(initialised, CACHE), ignore_errors=True)
+    assert _status(initialised) == second
+
+
+# purlin: status_speed PROOF-7
+def test_the_package_is_the_same_with_a_wrong_cache(lab, monkeypatch):
+    from purlin import cache
+    from purlin import projects as purlin_projects
+    sys.path.insert(0, os.path.join(ROOT, 'scripts', 'export'))
+    import package as purlin_package
+    _write(lab, 'VERSION', '0.1.0\n')
+    _commit(lab, 'chore: version')
+    clean = json.dumps(purlin_package.build(lab, '0.1.0'), sort_keys=True)
+    _status(lab)
+    path = os.path.join(lab, CACHE, 'blame.json')
+    with open(path, encoding='utf-8') as handle:
+        kept = json.load(handle)
+    for entry in kept['data']['files'].values():
+        entry['commits'] = [['0' * 40, 1, 'wrong@example.com']]
+        entry['lines'] = [0] * len(entry['lines'])
+    with open(path, 'w', encoding='utf-8') as handle:
+        json.dump(kept, handle)
+    opened = []
+    monkeypatch.setattr(cache, 'load',
+                        lambda *args: opened.append(args) or {})
+    assert purlin_projects.in_snapshot() is False
+    wrong = json.dumps(purlin_package.build(lab, '0.1.0'), sort_keys=True)
+    assert wrong == clean
+    assert opened == []
+
+
+def _twenty(root):
+    """A project with one spec of 21 proofs, the first 20 each with a marked
+    test of its own file, all committed."""
+    subprocess.run(['git', 'init', '-q', root], check=True)
+    _write(root, '.purlin/config.json', json.dumps(
+        {'version': PURLIN_VERSION,
+         'tests': [{'name': 'pytest', 'run': 'pytest {files}',
+                    'report': None, 'format': 'junit',
+                    'files': ['tests/test_*.py']}]}))
+    _write(root, '.gitignore', '.purlin/runtime/\n/purlin-report.html\n')
+    rules = ''.join('- RULE-%d: Case %d holds\n' % (n, n) for n in range(1, 22))
+    proofs = ''.join('- PROOF-%d (RULE-%d): Case %d gives %d\n' % (n, n, n, n)
+                     for n in range(1, 22))
+    _write(root, 'specs/app/cases.md',
+           '# Feature: cases\n\n> Scope: src/cases.py\n\n## Rules\n\n'
+           + rules + '\n## Proof\n\n' + proofs)
+    _write(root, 'src/cases.py', 'def case(n):\n    return n\n')
+    for n in range(1, 21):
+        _write(root, 'tests/test_case_%02d.py' % n,
+               '# purlin: cases PROOF-%d\ndef test_case_%d():\n'
+               '    assert %d == %d\n' % (n, n, n, n))
+    _commit(root, 'chore: twenty cases')
+    return root
+
+
+@pytest.fixture
+def twenty():
+    scratch = tempfile.mkdtemp(prefix='purlin-twenty-')
+    try:
+        yield _twenty(os.path.join(scratch, 'cases'))
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+# purlin: status_speed PROOF-8
+@pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
+def test_after_a_commit_only_the_changed_test_file_is_blamed(twenty):
+    _status(twenty)
+    _append(twenty, 'tests/test_case_07.py', '\n# changed\n')
+    _commit(twenty, 'test: case 7 changes')
+    _text, calls = _logged_status(twenty)
+    assert _blamed(calls) == ['tests/test_case_07.py']
+
+
+# purlin: status_speed PROOF-9
+@pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
+def test_after_a_checkout_of_another_branch_every_file_is_blamed(twenty):
+    subprocess.run(['git', 'checkout', '-q', '-b', 'other'], cwd=twenty,
+                   check=True)
+    _write(twenty, 'NOTES', 'other\n')
+    _commit(twenty, 'chore: notes')
+    subprocess.run(['git', 'checkout', '-q', '-'], cwd=twenty, check=True)
+    _write(twenty, 'README', 'main\n')
+    _commit(twenty, 'chore: readme')
+    _status(twenty)
+    subprocess.run(['git', 'checkout', '-q', 'other'], cwd=twenty,
+                   check=True)
+    _text, calls = _logged_status(twenty)
+    assert sorted(_blamed(calls)) == ['tests/test_case_%02d.py' % n
+                                      for n in range(1, 21)]
+
+
+# purlin: status_speed PROOF-10
+@pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
+def test_a_second_status_runs_no_blame_and_no_hash(lab):
+    _status(lab)
+    assert subprocess.run(['git', 'status', '--porcelain'], cwd=lab,
+                          capture_output=True, text=True).stdout == ''
+    _text, calls = _logged_status(lab)
+    assert [words for words, _ in calls
+            if words[:1] in (['blame'], ['hash-object'])] == []
+
+
+# purlin: status_speed PROOF-11
+def test_a_cache_file_that_cannot_be_read_is_written_again(lab):
+    uncached = _status(lab, cached=False)
+    os.makedirs(os.path.join(lab, CACHE), exist_ok=True)
+    path = os.path.join(lab, CACHE, 'blame.json')
+    with open(path, 'w', encoding='utf-8') as handle:
+        handle.write('{')
+    found = _status(lab)
+    assert found == uncached
+    assert 'cache' not in found
+    with open(path, encoding='utf-8') as handle:
+        assert json.load(handle)['version'] == PURLIN_VERSION
+
+
+# purlin: status_speed PROOF-12
+def test_a_cache_of_another_version_is_ignored(lab):
+    _status(lab)
+    path = os.path.join(lab, CACHE, 'blame.json')
+    with open(path, encoding='utf-8') as handle:
+        kept = json.load(handle)
+    for entry in kept['data']['files'].values():
+        entry['commits'] = [['0' * 40, 1, 'wrong@example.com']]
+        entry['lines'] = [0] * len(entry['lines'])
+    kept['version'] = '0.0.1'
+    with open(path, 'w', encoding='utf-8') as handle:
+        json.dump(kept, handle)
+    assert _status(lab) == _status(lab, cached=False)
+    with open(path, encoding='utf-8') as handle:
+        assert json.load(handle)['version'] == PURLIN_VERSION
+
+
+# purlin: status_speed PROOF-15
+def test_a_marker_in_an_untracked_test_file_shows_at_once(twenty):
+    before = _status(twenty)
+    _write(twenty, 'tests/test_case_21.py',
+           '# purlin: cases PROOF-21\ndef test_case_21():\n'
+           '    assert 21 == 21\n')
+    after = _status(twenty)
+    assert after != before
+    assert after == _status(twenty, cached=False)
+    assert 'cases  21     21 · 1 no test  0 of 21' in before.splitlines()
+    assert 'cases  21     21      0 of 21' in after.splitlines()

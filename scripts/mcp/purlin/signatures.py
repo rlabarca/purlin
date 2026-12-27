@@ -193,7 +193,15 @@ def load_signoffs(project_root, version):
     """
     return copy.deepcopy(projects_module.kept_now(
         ('signoffs', version), project_root,
-        lambda: _load_signoffs(project_root, version)))
+        lambda: _kept(project_root, 'versions', version,
+                      lambda: _load_signoffs(project_root, version))))
+
+
+def _kept(project_root, kind, name, ask):
+    """`ask()`, kept between statuses where the cache is read (`cache`)."""
+    from purlin import cache
+    kept = cache.signoffs(project_root)
+    return ask() if kept is None else kept.answer(kind, name, ask)
 
 
 def _load_signoffs(project_root, version):
@@ -575,7 +583,9 @@ def hand_notes(project_root, features=None):
             if key in found:
                 continue
             if rel not in distances:
-                distances[rel] = _distance(project_root, version, rel)
+                distances[rel] = _kept(
+                    project_root, 'distance', '%s %s' % (version, rel),
+                    lambda: _distance(project_root, version, rel))
             if version not in packages:
                 packages[version] = _signed_wording(project_root, version)
             if features is None:

@@ -261,7 +261,8 @@ key is:
   what it holds now.
 
 A parent reuses a child's summary while its key matches, and rebuilds only the children whose
-key changed. Delete the file to have it rebuilt.
+key changed. Delete the file to have it rebuilt; with `PURLIN_NO_CACHE=1` a parent reads no
+summary and builds every child.
 
 ## Running every project
 

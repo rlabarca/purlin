@@ -66,6 +66,7 @@ if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
 from config_engine import config_problem
+from purlin import cache as cache_module                       # noqa: E402
 from purlin import (board as board_module, drift as drift_module,
                     fingerprint as fingerprint_module,
                     markers as markers_module,
@@ -199,6 +200,7 @@ DASHBOARD_LINE = ('Dashboard: purlin-report.html (purlin:status --open opens '
 
 
 @projects_module.snapshot
+@cache_module.using
 def sync_status(project_root, every_project=False, against=None):
     """The whole status report for a project root, as text.
 
