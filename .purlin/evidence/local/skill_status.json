@@ -329,14 +329,14 @@
   "feature": "skill_status",
   "platforms": {
     "macos": {
-      "at": "2026-12-27T16:54:09Z",
-      "commit": "704b03a1e731ce1f28224b0cefadc7d0ceb4b27e",
+      "at": "2026-12-27T17:44:41Z",
+      "commit": "33061c73024a921793059db08a382c5410c76b90",
       "dirty": true,
       "email": "rich@labarca.org",
       "fingerprint": {
         "code": "a09691b682d23106edbb35fc12455ac82b979195bbb56bebe7505c36cd98e291",
         "spec": "fd71f7b6a8c868e84582c8d2791d502c8b85ddfb3689eb05f8605da5b03d83ed",
-        "tests": "1f4932c2e6fea4e33f7e20961e5a647444fd4a6734d58360c20df447eff5ef8d"
+        "tests": "4d027a89551ed189400c51cd9a80d60a305291010de175b5c6f0a983bd059472"
       },
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
@@ -348,14 +348,14 @@
             "cases": [
               {
                 "class": "dev.test_skill_status",
-                "duration": 0.001,
+                "duration": 0.002,
                 "name": "test_the_status_skill_names_each_of_its_six_commands",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
             }
           },
           "result": "pass",
@@ -377,7 +377,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
             }
           },
           "result": "pass",
@@ -399,7 +399,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
             }
           },
           "result": "pass",
@@ -421,7 +421,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
             }
           },
           "result": "pass",
@@ -443,7 +443,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
             }
           },
           "result": "pass",
@@ -465,7 +465,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
             }
           },
           "result": "pass",
@@ -487,7 +487,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
             }
           },
           "result": "pass",
@@ -502,14 +502,14 @@
             "cases": [
               {
                 "class": "dev.test_skill_status",
-                "duration": 0.946,
+                "duration": 0.815,
                 "name": "test_the_example_is_what_the_script_prints",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
             }
           },
           "result": "pass",
@@ -524,14 +524,14 @@
             "cases": [
               {
                 "class": "dev.test_skill_status",
-                "duration": 0.86,
+                "duration": 0.75,
                 "name": "test_a_copy_with_one_word_changed_differs",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
             }
           },
           "result": "pass",
@@ -546,14 +546,14 @@
             "cases": [
               {
                 "class": "dev.test_skill_status",
-                "duration": 0.59,
+                "duration": 0.518,
                 "name": "test_the_second_example_is_what_the_script_prints_for_an_ai_proof",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
             }
           },
           "result": "pass",
@@ -568,14 +568,14 @@
             "cases": [
               {
                 "class": "dev.test_skill_status",
-                "duration": 0.566,
+                "duration": 0.486,
                 "name": "test_a_copy_with_one_count_changed_differs",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
             }
           },
           "result": "pass",
@@ -597,7 +597,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
             }
           },
           "result": "pass",
@@ -619,7 +619,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
             }
           },
           "result": "pass",
@@ -641,7 +641,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
             }
           },
           "result": "pass",
@@ -656,14 +656,14 @@
             "cases": [
               {
                 "class": "dev.test_monorepo_status",
-                "duration": 0.01,
+                "duration": 0.006,
                 "name": "test_the_skill_gives_the_three_new_usage_lines",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
             }
           },
           "result": "pass",
@@ -685,7 +685,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
             }
           },
           "result": "pass",

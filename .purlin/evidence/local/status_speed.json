@@ -1,0 +1,263 @@
+{
+  "feature": "status_speed",
+  "platforms": {
+    "macos": {
+      "at": "2026-12-27T17:44:41Z",
+      "commit": "33061c73024a921793059db08a382c5410c76b90",
+      "dirty": true,
+      "email": "rich@labarca.org",
+      "fingerprint": {
+        "code": "132744a5570783b3fae2fffc1ed3717c9945e20d3f38af94384082d23165bcf7",
+        "spec": "45a6e9b44c5deb5d961a13b26efc9e5ec08f030861b7a5b08994764f251f9596",
+        "tests": "9df36c6e94d127c34d1eeea4c5078f37d4a2a1bb91ca02dcd34cd0d8bfc98e6a"
+      },
+      "machine": "LabConnect-M5-Max.local",
+      "proofs": [
+        {
+          "env": null,
+          "id": "PROOF-1",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_status_speed",
+                "duration": 150.798,
+                "name": "test_the_status_text_and_payload_equal_the_0_10_4_captures[sample_lab]",
+                "outcome": "pass"
+              },
+              {
+                "class": "dev.test_status_speed",
+                "duration": 0.0,
+                "name": "test_the_status_text_and_payload_equal_the_0_10_4_captures[login]",
+                "outcome": "pass"
+              },
+              {
+                "class": "dev.test_status_speed",
+                "duration": 0.005,
+                "name": "test_the_status_text_and_payload_equal_the_0_10_4_captures[large]",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-1",
+          "test": "dev/test_status_speed.py::test_the_status_text_and_payload_equal_the_0_10_4_captures"
+        },
+        {
+          "env": null,
+          "id": "PROOF-13",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_status_speed",
+                "duration": 1.52,
+                "name": "test_the_tool_returns_the_scripts_text",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-1",
+          "test": "dev/test_status_speed.py::test_the_tool_returns_the_scripts_text"
+        },
+        {
+          "env": null,
+          "id": "PROOF-14",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_status_speed",
+                "duration": 122.257,
+                "name": "test_purlins_own_status_reads_as_0_10_4s_code_reads_it",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-1",
+          "test": "dev/test_status_speed.py::test_purlins_own_status_reads_as_0_10_4s_code_reads_it"
+        },
+        {
+          "env": null,
+          "id": "PROOF-2",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_status_speed",
+                "duration": 0.0,
+                "name": "test_every_fingerprint_equals_the_0_10_4_capture[sample_lab]",
+                "outcome": "pass"
+              },
+              {
+                "class": "dev.test_status_speed",
+                "duration": 0.0,
+                "name": "test_every_fingerprint_equals_the_0_10_4_capture[login]",
+                "outcome": "pass"
+              },
+              {
+                "class": "dev.test_status_speed",
+                "duration": 0.0,
+                "name": "test_every_fingerprint_equals_the_0_10_4_capture[purlin]",
+                "outcome": "pass"
+              },
+              {
+                "class": "dev.test_status_speed",
+                "duration": 0.0,
+                "name": "test_every_fingerprint_equals_the_0_10_4_capture[large]",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-2",
+          "test": "dev/test_status_speed.py::test_every_fingerprint_equals_the_0_10_4_capture"
+        },
+        {
+          "env": "windows",
+          "id": "PROOF-3",
+          "manual": false,
+          "result": "not run",
+          "rule": "RULE-2",
+          "test": ""
+        },
+        {
+          "env": null,
+          "id": "PROOF-4",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_status_speed",
+                "duration": 1.817,
+                "name": "test_one_index_read_and_one_hash_for_the_one_edited_file",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-3",
+          "test": "dev/test_status_speed.py::test_one_index_read_and_one_hash_for_the_one_edited_file"
+        },
+        {
+          "env": null,
+          "id": "PROOF-5",
+          "manual": false,
+          "result": "missing",
+          "rule": "RULE-4",
+          "test": ""
+        },
+        {
+          "env": null,
+          "id": "PROOF-15",
+          "manual": false,
+          "result": "missing",
+          "rule": "RULE-4",
+          "test": ""
+        },
+        {
+          "env": null,
+          "id": "PROOF-6",
+          "manual": false,
+          "result": "missing",
+          "rule": "RULE-5",
+          "test": ""
+        },
+        {
+          "env": null,
+          "id": "PROOF-7",
+          "manual": false,
+          "result": "missing",
+          "rule": "RULE-6",
+          "test": ""
+        },
+        {
+          "env": null,
+          "id": "PROOF-8",
+          "manual": false,
+          "result": "missing",
+          "rule": "RULE-7",
+          "test": ""
+        },
+        {
+          "env": null,
+          "id": "PROOF-9",
+          "manual": false,
+          "result": "missing",
+          "rule": "RULE-7",
+          "test": ""
+        },
+        {
+          "env": null,
+          "id": "PROOF-10",
+          "manual": false,
+          "result": "missing",
+          "rule": "RULE-8",
+          "test": ""
+        },
+        {
+          "env": null,
+          "id": "PROOF-11",
+          "manual": false,
+          "result": "missing",
+          "rule": "RULE-9",
+          "test": ""
+        },
+        {
+          "env": null,
+          "id": "PROOF-12",
+          "manual": false,
+          "result": "missing",
+          "rule": "RULE-9",
+          "test": ""
+        },
+        {
+          "env": null,
+          "id": "PROOF-16",
+          "manual": false,
+          "result": "missing",
+          "rule": "RULE-10",
+          "test": ""
+        }
+      ],
+      "rules": {
+        "RULE-1": "passed",
+        "RULE-10": "no test",
+        "RULE-2": "no test",
+        "RULE-3": "passed",
+        "RULE-4": "no test",
+        "RULE-5": "no test",
+        "RULE-6": "no test",
+        "RULE-7": "no test",
+        "RULE-8": "no test",
+        "RULE-9": "no test"
+      },
+      "runner": "rich"
+    }
+  },
+  "schema": "purlin-evidence/2",
+  "source": "local",
+  "spec": "specs/mcp/status_speed.md"
+}

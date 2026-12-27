@@ -33,12 +33,12 @@
   "feature": "collaboration",
   "platforms": {
     "macos": {
-      "at": "2026-12-27T16:54:08Z",
-      "commit": "704b03a1e731ce1f28224b0cefadc7d0ceb4b27e",
+      "at": "2026-12-27T17:44:40Z",
+      "commit": "33061c73024a921793059db08a382c5410c76b90",
       "dirty": true,
       "email": "rich@labarca.org",
       "fingerprint": {
-        "code": "016d1ad7d0a7b4788a2d3336e33c84b4169fdca063f365eff84dd23dd9c38090",
+        "code": "c36201de4cf47da7dd4a76c3b62026638b7eeac5132af155a25e6ada7ff82f26",
         "spec": "288338e527e74393978cafd86960a75157c22cc5cf5d84eb92b504f76083ce74",
         "tests": "d2b064c749ee21ed79829ed445fbff8ee97c9b9b93b39b992ebc2f4d644647fc"
       },
