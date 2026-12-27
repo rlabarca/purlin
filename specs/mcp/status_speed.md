@@ -8,7 +8,7 @@
 >   never reads it, and `PURLIN_NO_CACHE=1` turns it off, along with a root's reuse of its
 >   children's summaries. No time is a rule: the times are measured and reported with each
 >   change.
-> Scope: scripts/mcp/purlin/status.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/markers.py, scripts/mcp/purlin/nested.py, scripts/mcp/purlin/cache.py
+> Scope: scripts/mcp/purlin/status.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/markers.py, scripts/mcp/purlin/nested.py, scripts/mcp/purlin/projects.py, scripts/mcp/purlin/signatures.py, scripts/mcp/purlin/cache.py
 > Stack: python/stdlib (hashlib, json, subprocess list-only), git (ls-files -s, status, diff, blame)
 > Highest-Rule: 10
 > Highest-Proof: 16

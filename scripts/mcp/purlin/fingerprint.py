@@ -91,6 +91,20 @@ def blob_ids(project_root, paths):
     prefix = projects_module.git_prefix(project_root)
     named = [posixpath.normpath(prefix + path) if prefix else path
              for path in present]
+    clean = _clean_index(project_root)
+    if clean:
+        # A regular file git reads as unchanged hashes to the blob id its
+        # index holds: that is what `hash-object` would answer.
+        rest = []
+        for path, name in zip(present, named):
+            if name in clean:
+                ids[path] = clean[name]
+            else:
+                rest.append((path, name))
+        if not rest:
+            return ids
+        present = [path for path, _name in rest]
+        named = [name for _path, name in rest]
     try:
         result = subprocess.run(
             ['git', 'hash-object', '--stdin-paths'], capture_output=True,
@@ -107,6 +121,54 @@ def blob_ids(project_root, paths):
         return ids
     ids.update(zip(present, lines))
     return ids
+
+
+def _index(project_root):
+    """`(entries, changed)` for the checkout `project_root` is in, read once
+    per checkout while a `projects.snapshot` call runs, or None outside one or
+    where git fails, so a caller that changes files between two reads is
+    never answered from an old index. `entries` is `[(path, tag, mode, blob
+    id, stage)]`, each path from the git top folder, as `git ls-files -s -v`
+    gives them; `changed` is the set of paths `git ls-files -m` names."""
+    if not projects_module.in_snapshot():
+        return None
+    top = projects_module.toplevel(project_root)
+    if not top:
+        return None
+    return projects_module.kept_now('index', top, lambda: _read_index(top))
+
+
+def _read_index(top):
+    staged = _git_lines(top, ['ls-files', '-s', '-v', '-z'])
+    changed = _git_lines(top, ['ls-files', '-m', '-z'])
+    if staged is None or changed is None:
+        return None
+    entries = []
+    for entry in staged:
+        head, _, path = entry.partition('\t')
+        fields = head.split()
+        if len(fields) == 4:
+            entries.append((path, fields[0], fields[1], fields[2], fields[3]))
+    return entries, set(changed)
+
+
+def _clean_index(project_root):
+    """`{path from the git top folder: blob id}` for each regular file the
+    index holds at stage 0, marked neither assume-unchanged nor
+    skip-worktree, that `git ls-files -m` does not name: the files whose
+    working-tree blob id is the index's. `{}` outside a `projects.snapshot`
+    call."""
+    read = _index(project_root)
+    if read is None:
+        return {}
+    top = projects_module.toplevel(project_root)
+
+    def clean():
+        entries, changed = read
+        return {path: blob for path, tag, mode, blob, stage in entries
+                if tag == 'H' and mode in ('100644', '100755')
+                and stage == '0' and path not in changed}
+    return projects_module.kept_now('clean_index', top, clean)
 
 
 def _one_blob_id(project_root, path):
@@ -184,18 +246,26 @@ def expand_scope(project_root, scope):
             continue
         if projects_module.scope_reach(project_root, entry, prunes):
             continue
-        if projects_module.is_shared(entry):
-            found = projects_module.shared_files(project_root, _git_lines(
-                project_root, ['ls-files', '-z', '--',
-                               pathspec(entry, top=True)]) or [])
-        else:
-            found = projects_module.keep_own(_git_lines(
-                project_root,
-                ['ls-files', '-z', '--', pathspec(entry)]) or [], prunes)
+        found = projects_module.kept_now(
+            ('scope', entry), project_root,
+            lambda entry=entry: _entry_files(project_root, entry, prunes))
         if not found:
             unmatched.append(entry)
         files.update(found)
     return sorted(files), unmatched
+
+
+def _entry_files(project_root, entry, prunes):
+    """The tracked files one `> Scope:` entry reaches, as `expand_scope`
+    counts them: a tuple, so an answer kept for the whole of one status
+    is never changed by a caller."""
+    if projects_module.is_shared(entry):
+        return tuple(projects_module.shared_files(project_root, _git_lines(
+            project_root, ['ls-files', '-z', '--',
+                           pathspec(entry, top=True)]) or []))
+    return tuple(projects_module.keep_own(_git_lines(
+        project_root, ['ls-files', '-z', '--', pathspec(entry)]) or [],
+        prunes))
 
 
 def code_hash(project_root, scope):
@@ -228,10 +298,7 @@ def project_hash(project_root, skip=()):
     equals `_files_part(project_root, project_files(project_root))`, and a
     large project is not read whole on every status.
     """
-    staged = _git_lines(project_root,
-                        ['ls-files', '-s', '-z', '--'] + list(RECORDS))
-    changed = _git_lines(project_root,
-                         ['ls-files', '-m', '-z', '--'] + list(RECORDS))
+    staged, changed = _own_index(project_root)
     skip = set(skip)
     if staged is None or changed is None:
         return _files_part(project_root, projects_module.keep_own(
@@ -252,6 +319,35 @@ def project_hash(project_root, skip=()):
             slow.append(path)
     ids.update(blob_ids(project_root, sorted(set(slow) - set(ids))))
     return _hash_lines('%s %s' % (path, ids[path]) for path in ids)
+
+
+def _own_index(project_root):
+    """`(staged, changed)` as `git ls-files -s -z` and `git ls-files -m -z`
+    give them in `project_root`, `RECORDS` left out: from the index read
+    once (`_index`) while a `projects.snapshot` call runs, else from git."""
+    read = _index(project_root)
+    if read is None:
+        return (_git_lines(project_root,
+                           ['ls-files', '-s', '-z', '--'] + list(RECORDS)),
+                _git_lines(project_root,
+                           ['ls-files', '-m', '-z', '--'] + list(RECORDS)))
+    entries, changed = read
+    prefix = projects_module.git_prefix(project_root)
+
+    def own(path):
+        if prefix and not path.startswith(prefix):
+            return None
+        path = path[len(prefix):]
+        if path == '.purlin/config.json' or path == '.purlin/evidence' \
+                or path.startswith('.purlin/evidence/'):
+            return None
+        return path
+    staged = []
+    for path, _tag, mode, blob, stage in entries:
+        mine = own(path)
+        if mine is not None:
+            staged.append('%s %s %s\t%s' % (mode, blob, stage, mine))
+    return staged, set(filter(None, (own(path) for path in changed)))
 
 
 # The part of an anchor's code that is the project's own files, beside one
@@ -539,6 +635,14 @@ def setting_changed(project_root, features=None, os_name=None, index=None):
     the section stored. So the setting is the one thing that moved. A
     section taken over a setting no commit held shows nothing.
     """
+    if features is None and os_name is None and index is None:
+        return projects_module.kept_now(
+            'setting_changed', project_root,
+            lambda: _setting_changed(project_root, None, None, None))
+    return _setting_changed(project_root, features, os_name, index)
+
+
+def _setting_changed(project_root, features, os_name, index):
     from purlin import evidence as evidence_module
 
     now = tests_setting_line(project_root)

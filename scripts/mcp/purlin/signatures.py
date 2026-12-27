@@ -39,6 +39,7 @@ signature, which is the key that signed whatever `user.signingkey` names.
 
 import base64
 import binascii
+import copy
 import hashlib
 import json
 import os
@@ -187,8 +188,15 @@ def load_signoffs(project_root, version):
     project-relative, `counts` and `count_reason`, as `counts` answers them
     for the commit and as the committed package's fingerprint answers them
     for `package_hash`. The working tree is not read. A file that is not a
-    JSON object is left out.
+    JSON object is left out. Read once for each version while a
+    `projects.snapshot` call runs; each caller gets its own copy.
     """
+    return copy.deepcopy(projects_module.kept_now(
+        ('signoffs', version), project_root,
+        lambda: _load_signoffs(project_root, version)))
+
+
+def _load_signoffs(project_root, version):
     rel_dir = signoffs_dir(version)
     names = [name for name in _names_at_head(project_root, rel_dir)
              if name.endswith('.json')]

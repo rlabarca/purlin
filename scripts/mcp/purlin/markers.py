@@ -1071,9 +1071,18 @@ def test_files(project_root, suites, tracked_only=False):
 
 
 def scan(project_root, suites=None, tracked_only=False):
-    """`{path: FileMarkers}` for every test file that carries a marker."""
+    """`{path: FileMarkers}` for every test file that carries a marker.
+    Read once for each set of suites while a `projects.snapshot` call runs."""
     if suites is None:
         suites = read_suites(project_root)[0]
+    question = ('scan', json.dumps(suites, sort_keys=True, default=str),
+                bool(tracked_only))
+    return dict(projects_module.kept_now(
+        question, project_root,
+        lambda: _scan(project_root, suites, tracked_only)))
+
+
+def _scan(project_root, suites, tracked_only):
     out = {}
     for path, suite in test_files(project_root, suites, tracked_only).items():
         full = os.path.join(project_root, *path.split('/'))

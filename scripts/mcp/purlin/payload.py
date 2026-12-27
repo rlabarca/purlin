@@ -250,7 +250,7 @@ def now_iso():
         datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
-@projects_module.held
+@projects_module.snapshot
 def build_payload(project_root, generated_by='sync_status', config=None,
                   tag_warnings=True, with_projects=True):
     """The whole payload for a project root.
@@ -361,6 +361,7 @@ def _entries(project_root, config, features, warnings, names=None):
     here_os, evidence)` for the features `names` gives, every feature where it gives
     none, each read as `build_payload` reads it. Lines to warn of are added
     to `warnings`."""
+    partial = names is not None
     names = sorted(features) if names is None else sorted(names)
     # Every feature's evidence, checked against a fingerprint taken now. A
     # section decides a cell only while it is current, so this is read once
@@ -379,11 +380,15 @@ def _entries(project_root, config, features, warnings, names=None):
     # Every comment above a test that names nothing a spec has, names a rule
     # that has proofs, or names a proof reworded since the test last changed
     # is counted under `to_correct`; the reworded ones are warned of here.
-    stale = wording_module.stale_comments(project_root, features, scanned)
+    # Asked for some features alone, as `anchor_entries` asks, the
+    # comments are not checked: their count and their lines are the whole
+    # project's, which only `build_payload` reads.
+    stale = [] if partial else wording_module.stale_comments(
+        project_root, features, scanned)
     warnings.extend(entry['text'] for entry in stale)
-    corrections = (len(markers_module.marker_problems(scanned, features,
-                                                      project_root))
-                   + len(stale))
+    corrections = None if partial else (
+        len(markers_module.marker_problems(scanned, features, project_root))
+        + len(stale))
     # `runs` is the `runs` setting, which a proof's own `runs=` wins over.
     sources = {'suites': suites, 'tests': {}, 'blobs': {},
                'runs': outputs_module.runs_setting(project_root, config)}
@@ -520,6 +525,8 @@ def _read_evidence(project_root, features, warnings, names=None):
     """
     markers = fingerprint_module.marker_index(project_root)
     uncommitted = _uncommitted_evidence(project_root)
+    # The project is hashed once for every anchor (`fingerprint.code_part`).
+    code_cache = {}
     out = {}
     for name in sorted(features) if names is None else names:
         loaded = evidence_module.load(project_root, name)
@@ -530,7 +537,7 @@ def _read_evidence(project_root, features, warnings, names=None):
         code = ''
         if any(loaded['files'].values()):
             now = fingerprint_module.fingerprint(project_root, name, features,
-                                                 markers)
+                                                 markers, code_cache)
             sections = evidence_module.checked_sections(loaded, now,
                                                         project_root)
             code = now['code']

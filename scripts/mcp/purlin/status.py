@@ -198,6 +198,7 @@ DASHBOARD_LINE = ('Dashboard: purlin-report.html (purlin:status --open opens '
                   'it)')
 
 
+@projects_module.snapshot
 def sync_status(project_root, every_project=False):
     """The whole status report for a project root, as text.
 
@@ -718,7 +719,14 @@ def ending_lines(data, project_root):
 
 def _pin_lines(project_root):
     """One line per anchor whose pin is not current, or whose Source is
-    refused, as `drift.pin_line` words it."""
+    refused, as `drift.pin_line` words it. Asked once while a
+    `projects.snapshot` call runs: the check of a pulled anchor's source goes
+    online."""
+    return list(projects_module.kept_now('pin_lines', project_root,
+                                      lambda: _read_pin_lines(project_root)))
+
+
+def _read_pin_lines(project_root):
     features = specs_module.scan_specs(project_root)
     rows = drift_module.pin_report(project_root, features)
     # An anchor whose source names no repository is read as any spec;

@@ -93,6 +93,45 @@ def held(function):
     return holding
 
 
+# What one status reads, kept while a `snapshot` call runs: nothing a
+# status reads changes while it is built, though a run, which `held`
+# covers whole, commits and writes between its statuses.
+_SNAPSHOT = {'depth': 0, 'answers': {}}
+
+
+def snapshot(function):
+    """`function`, with each answer `kept_now` gives kept while it runs: the
+    index, each scope entry's files, the markers, the sign-offs and the pin
+    check, each read once for one status. It holds `held` too. Calls nest;
+    the answers are let go when the outermost returns."""
+    @functools.wraps(function)
+    def keeping(*args, **kwargs):
+        _SNAPSHOT['depth'] += 1
+        try:
+            return held(function)(*args, **kwargs)
+        finally:
+            _SNAPSHOT['depth'] -= 1
+            if not _SNAPSHOT['depth']:
+                _SNAPSHOT['answers'].clear()
+    return keeping
+
+
+def in_snapshot():
+    """True while a `snapshot` call runs."""
+    return bool(_SNAPSHOT['depth'])
+
+
+def kept_now(question, root, ask):
+    """`ask()`, kept for `question` in `root` while a `snapshot` call
+    runs, and asked each time outside one."""
+    if not _SNAPSHOT['depth']:
+        return ask()
+    key = (question, os.path.abspath(root))
+    if key not in _SNAPSHOT['answers']:
+        _SNAPSHOT['answers'][key] = ask()
+    return _SNAPSHOT['answers'][key]
+
+
 def _kept(question, root, ask):
     """`ask()`, kept for `question` in `root` while a `held` call runs."""
     if not _HELD['depth']:
