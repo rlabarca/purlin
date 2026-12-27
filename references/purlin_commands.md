@@ -161,7 +161,7 @@ input, takes the end of input as no, and goes on only with a typed answer or the
 | `Apply <id>, which will <what it does>? [y/N]`, once per migration | `scripts/init/update.py` | `--yes`, or `--apply <id>[,<id>...]` for those named |
 | `Restore <file>? [y/N]`, once per missing file | `scripts/init/update.py` | `--yes` |
 | `Remove <file>? [y/N]`, once per workflow file that names a proof file | `scripts/init/update.py` | a typed yes alone; under `--yes` and `--apply` the file is kept and named |
-| `Do it? [y/N]`, before renumbering | `scripts/spec/renumber.py` | `--yes` |
+| `Do it? [y/N]`, before renumbering one spec, or every spec with `--all`; `--against <ref>` moves this branch's numbers `<ref>` also took, and `<spec> --next` prints the next free numbers over every branch and asks nothing | `scripts/spec/renumber.py` | `--yes` |
 | `Write this tests setting to .purlin/config.json and commit that file? [y/N]` | `scripts/run/purlin_run.py` | `--write-tests` |
 | `Sign the evidence package for <version> as <email>? [y/N]` | `scripts/review/sign.py` | a typed yes alone |
 | `Sign the evidence package for <version> as <email>? Type that address to sign:` | `scripts/review/sign.py --answers <file>` | the signer's address, typed by the person, as `sign` in the answers file |
@@ -285,7 +285,7 @@ agent runs.
 | `scripts/init/update.py` | nothing pending, or applied | the settings file cannot be read | no project, a name after `--apply` that is no migration, or a `--test-command` not written `<tool>=<command>` |
 | `scripts/mcp/purlin/markers.py --near-misses` | always | never | a bad command line |
 | `scripts/anchor/upstream.py` | `add`: the anchor was written; `sync`: every pin is current, or was advanced | `sync --check` alone: a pin is behind | any error, such as a source that is refused or cannot be read, a name already taken or no `--path`; no project root; a bad command line |
-| `scripts/spec/renumber.py` | planned or done, nothing to do, or the answer was not yes | the feature is no spec of this checkout | a bad command line |
+| `scripts/spec/renumber.py` | planned or done, a dry run, nothing to do, or `--next` printed | the feature is no spec of this checkout; something is left for a person: a conflict left as it is, a test comment not committed naming a moved number, an answer that was not yes; with `--against`, a ref this clone lacks or no merge base | a bad command line |
 
 A run that stops before running anything writes nothing and names the command that fixes it:
 

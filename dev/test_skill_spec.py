@@ -74,3 +74,24 @@ def test_the_part_on_proofs_asks_which_check_and_where_it_may_ask_picks_no_model
 # purlin: skill_spec PROOF-66
 def test_the_part_on_proofs_says_what_to_do_where_it_may_not_ask():
     assert NO_ASKING in flat(_proofs())
+
+
+def _part(heading):
+    return under_heading(read(SKILL), heading)
+
+
+# purlin: skill_spec PROOF-67
+def test_the_ids_part_fetches_quietly_then_asks_for_the_next_numbers():
+    part = _part('Ids')
+    assert 'GIT_TERMINAL_PROMPT=0 timeout 10 git fetch --quiet origin' in part
+    assert any(line.rstrip().endswith('scripts/spec/renumber.py" <name> --next')
+               for line in part.splitlines()), part
+
+
+# purlin: skill_spec PROOF-68
+def test_every_commit_of_a_spec_repairs_the_branchs_numbers_first():
+    part = _part('Before a commit')
+    assert any(line.rstrip().endswith(
+        'scripts/spec/renumber.py" --all --against origin/main --yes')
+        for line in part.splitlines()), part
+    assert '**Stop and ask**' in part

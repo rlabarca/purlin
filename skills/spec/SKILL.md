@@ -180,16 +180,15 @@ Write `runs=<n>` in a tag only where the person asks for a count of their own.
 
 ## Ids
 
-A new rule takes one more than the highest of these:
+Take new numbers from every branch: fetch, going on if it fails, then ask:
 
-- `> Highest-Rule:`;
-- every rule number in the working copy of the spec;
-- every rule number in `origin/main`'s copy, read with `git show origin/main:<spec>`.
+```bash
+GIT_TERMINAL_PROMPT=0 timeout 10 git fetch --quiet origin
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/spec/renumber.py" <name> --next
+```
 
-Write that number into `> Highest-Rule:`, so a deleted number is never used again.
-
-A new proof takes one more than the highest of `> Highest-Proof:` and every proof number in
-either copy. Write that number into `> Highest-Proof:`.
+Write the highest number used into `> Highest-Rule:` and `> Highest-Proof:`, so a deleted
+number is never used again.
 
 In a spec that has neither line, both go after the last `>` line of the header:
 `> Highest-Rule:` first, then `> Highest-Proof:`. Where one is there, the other goes beside it.
@@ -253,6 +252,17 @@ It makes the edits, commits nothing, and ends on `Renumbered in <name>: ...` or 
 conflicts in <name>. Nothing is committed.` On anything else, renumber nothing. Run without
 `--yes` the script asks the same question itself and, with nobody at a terminal, changes
 nothing.
+
+## Before a commit
+
+Before any commit holding a spec, here or in `purlin:build`, run, naming the default branch:
+
+```bash
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/spec/renumber.py" --all --against origin/main --yes
+```
+
+It moves this branch's numbers the default branch also took. Where it exits 1, show its output and
+**Stop and ask**.
 
 ## When you are done
 
