@@ -40,7 +40,7 @@
 
 ## Proof
 
-- PROOF-48 (RULE-20): In a project whose `pyproject.toml` names `labconnect`, two rules that pass their tests on committed evidence open the status on `Purlin status: labconnect, plugin <version>`, then `Tests: met`
+- PROOF-48 (RULE-20): In a project whose `pyproject.toml` names `examplelab`, two rules that pass their tests on committed evidence open the status on `Purlin status: examplelab, plugin <version>`, then `Tests: met`
 - PROOF-53 (RULE-20): One rule whose test fails makes the status's second line read `Tests: not met`
 - PROOF-50 (RULE-20): With `0.1.0` signed by the walk and then one commit changing `src/age.py` made after it, the status's third line reads `Sign-off: signed 0.1.0, 1 commit since`
 - PROOF-5 (RULE-22): A project of one rule that passes its tests reads `1 rule. 1 passes its tests.`
