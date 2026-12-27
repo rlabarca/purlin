@@ -277,7 +277,7 @@ CUE = ('Where the status shows Projects: or Part of:, or you pass --project, '
        'read references/projects.md.')
 # The commit Purlin 0.10.3 was released at, each skill's words then the base
 # its growth is counted from.
-RELEASED = '83c479e46'
+RELEASED = 'b0f401334'
 GROWTH = 40
 TREE_WORDS = re.compile(r'(?<![\w-])(?:child|children|parent|parents|'
                         r'--all-projects)(?![\w-])', re.I)
