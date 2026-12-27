@@ -37,7 +37,7 @@
 - PROOF-1 (RULE-1): The `login` project, one spec and two markers, prints `Links: no problems in 1 spec and 2 markers.` and exits 0
 - PROOF-2 (RULE-1): The `login` project with one more marker naming `login PROOF-99` and its spec writing `RULE-2` twice prints two lines, then `Links: 2 problems in 1 spec and 3 markers.`, and exits 1
 - PROOF-3 (RULE-2): With the marker of `login` PROOF-2 removed and nothing else wrong, `--links` prints `1 proof has no test yet. Run purlin:status to see it.` and `Links: no problems in 1 spec and 1 marker.`, and exits 0
-- PROOF-4 (RULE-3): A marker at `tests/test_login.py:7` naming `login PROOF-99` reads `login PROOF-99: test comment to correct. tests/test_login.py:7 names it, and no spec has it. Run purlin:build.`
+- PROOF-4 (RULE-3): A marker at `tests/test_login.py:9` naming `login PROOF-99` reads `login PROOF-99: test comment to correct. tests/test_login.py:9 names it, and no spec has it. Run purlin:build.`
 - PROOF-5 (RULE-3): A marker naming the spec `logn` reads the same line, naming `logn PROOF-1`, and a marker naming `login RULE-1`, which has a proof, reads the line a test run prints for it
 - PROOF-6 (RULE-4): In a root with a child `billing`, a root test at `tests/test_x.py:3` marked `invoice PROOF-1`, a spec of `billing`, reads `invoice PROOF-1: test comment to correct. invoice is a spec of the project at billing; its tests belong there. Run purlin:build.` from `--links` and from `purlin:test`
 - PROOF-7 (RULE-5): A spec writing `RULE-4` twice and a spec holding `<<<<<<<` are each named in the line the status prints for it
@@ -56,8 +56,8 @@
 - PROOF-20 (RULE-14): In a clone made with `--depth 1` of a branch whose merge base is older, `--against origin/main` prints `origin/main: no merge base in this clone. Fetch more history: git fetch --deepen 200.` and exits 1
 - PROOF-21 (RULE-15): With `FETCH_HEAD` and the ref's reflog dated 3 days ago, the first line reads `origin/main was fetched 3 days ago.`
 - PROOF-22 (RULE-16): Both branches add `specs/app/export.md`, one with `RULE-1: A` and the other with `RULE-1: B`; `--against main` prints `export RULE-1: number taken on main. Run purlin:spec --renumber --against main.`
-- PROOF-23 (RULE-1): A project set up with Purlin 0.9.5 and not upgraded prints the upgrade line the status prints, and exits 1
-- PROOF-24 (RULE-1): On Windows, a marker in `tests\test_login.py` naming `login PROOF-99` is printed with the path `tests/test_login.py` @env(windows)
+- PROOF-23 (RULE-1): A project whose `.purlin/config.json` carries no `tests` key, as Purlin 0.9.5 wrote it, prints `This project was set up by an older Purlin and not upgraded, so nothing was checked. Run purlin:init --update.` and exits 1
+- PROOF-24 (RULE-1): On Windows, a marker in `tests\test_login.py` naming `login PROOF-99` is printed with the path `tests/test_login.py:9` @env(windows)
 - PROOF-25 (RULE-5): A spec writing one number twice is named by `--links` and by `purlin:status` in the same line
 - PROOF-26 (RULE-5): On the large fixture from `dev/large_project.py` with one number written twice, one marker naming nothing and one scope entry reaching into a child, `--links` names exactly the problems of these kinds the status and a test run name @slow
 - PROOF-27 (RULE-17): `main` holds a marker naming `login PROOF-99`; the branch adds a marker naming `login PROOF-98`; `--links --against main` prints the line for `PROOF-98` alone, `1 problem was already on main. Run purlin:status --links to see it.` and `Links: 1 problem in 1 spec and 4 markers.`, and exits 1
