@@ -821,7 +821,7 @@ def _follows(project_root, ref, info, rule_id, lines):
     return found
 
 
-def numbers_twice(project_root, features, ref, spec_lines=None):
+def numbers_twice(project_root, features, ref, spec_lines=None, floor=None):
     """One entry per number a spec of this checkout writes twice.
 
     `features` is `specs.scan_specs`'s answer. The line whose text equals the
@@ -836,11 +836,14 @@ def numbers_twice(project_root, features, ref, spec_lines=None):
     its new number; none where there is no `ref`. `spec_lines` gives a
     spec's lines, `{feature: [line, ...]}`, where the caller parsed
     `features` out of them; any other spec's are read out of its file.
+    `floor`, `{feature: {'RULE': n, 'PROOF': m}}`, raises the next free
+    number of a kind above `n` or `m`: the numbers another branch holds.
     """
     found = []
     for name in sorted(features):
         info = features[name]
-        taken = {}
+        taken = {kind: [number] for kind, number
+                 in ((floor or {}).get(name) or {}).items()}
         default = default_spec(project_root, ref, info)
         lines = None
         for item in _written_twice(info):
