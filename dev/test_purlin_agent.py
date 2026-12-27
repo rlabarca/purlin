@@ -311,6 +311,7 @@ def tree_lines(text):
 def test_each_skill_holds_the_cue_once_and_grows_by_40_words_at_most():
     skills = skill_files()
     assert len(skills) == 10, skills
+    assert RELEASED == 'b0f401334'  # the commit signed as 0.10.4
     once = {rel: read(rel).splitlines().count(CUE) for rel in skills}
     assert once == {rel: 1 for rel in skills}
     grown = {rel: len(read(rel).split()) - len(_released(rel).split())
