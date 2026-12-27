@@ -113,7 +113,7 @@ def test_every_flag_a_skill_passes_is_one_its_script_takes():
 
 
 ANSWERS = '.purlin/runtime/signoff-answers.json'
-SIGNER = 'quinn.qa@labconnect.example'
+SIGNER = 'quinn.qa@example.com'
 # A spec with one hand check and one tested rule: its name, then the two
 # rule numbers.
 HAND_SPEC = ('# Feature: %s\n\n'

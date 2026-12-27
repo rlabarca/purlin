@@ -713,9 +713,9 @@ is mid-change. A child's tag names it, so two projects never collide on one vers
 
 | Project | Tag | Commit subject |
 |---|---|---|
-| the root | `signed/1.2.0` | `sign(1.2.0): quinn.qa@labconnect.example` |
-| `a` | `signed/a/1.4.0` | `a: sign(1.4.0): quinn.qa@labconnect.example` |
-| `sub` | `signed/sub/0.1.0` | `sub: sign(0.1.0): quinn.qa@labconnect.example` |
+| the root | `signed/1.2.0` | `sign(1.2.0): quinn.qa@example.com` |
+| `a` | `signed/a/1.4.0` | `a: sign(1.4.0): quinn.qa@example.com` |
+| `sub` | `signed/sub/0.1.0` | `sub: sign(0.1.0): quinn.qa@example.com` |
 
 Every commit Purlin writes in a child opens on its name, such as
 `a: purlin: evidence at 7f4432c`. The root reads only the `signed/<version>` tags as its own.

@@ -7,7 +7,7 @@ keys this module fills. No surface composes the text itself.
 
 The status opens on the project and the two facts:
 
-    Purlin status: labconnect, plugin 0.10.0
+    Purlin status: examplelab, plugin 0.10.0
     Tests: not met
     Sign-off: signed 0.1.0, 4 commits since
 

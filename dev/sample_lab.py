@@ -423,7 +423,7 @@ def build(folder):
     _git(root, 'init', '-q', '-b', 'main')
     _git(root, 'add', '-A')
     _git(root, '-c', 'user.name=Quinn', '-c',
-         'user.email=quinn.qa@labconnect.example', '-c',
+         'user.email=quinn.qa@example.com', '-c',
          'commit.gpgsign=false', 'commit', '-qm', 'chore: the sample lab')
     done = subprocess.run(
         [sys.executable, RUN_SCRIPT, '--project-root', root, '--all',
@@ -855,7 +855,7 @@ def build_note(folder, check=ANY_BARCODE, runs=1):
     _git(root, 'init', '-q', '-b', 'main')
     _git(root, 'add', '-A')
     _git(root, '-c', 'user.name=Quinn', '-c',
-         'user.email=quinn.qa@labconnect.example', '-c',
+         'user.email=quinn.qa@example.com', '-c',
          'commit.gpgsign=false', 'commit', '-qm', 'chore: the refusal note')
     done = subprocess.run(
         [sys.executable, RUN_SCRIPT, '--project-root', root, '--all',
@@ -966,7 +966,7 @@ LOOSE_REPLY = dict(REPLY, **{
         aim='past the test'),
 })
 QUINN = (('user.name', 'Quinn'),
-         ('user.email', 'quinn.qa@labconnect.example'),
+         ('user.email', 'quinn.qa@example.com'),
          ('commit.gpgsign', 'false'))
 
 

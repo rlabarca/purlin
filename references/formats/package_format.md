@@ -96,12 +96,12 @@ built at the tag again reads the same commit.
      "text": "2 rules to strengthen"}
   ],
   "purlin_version": "0.10.0",
-  "project": "labconnect",
+  "project": "examplelab",
   "version": "0.1.0",
   "tag": "signed/0.1.0",
   "commit": "1cf829e4b2d9c8e7f6a5b4c3d2e1f0a9b8c7d6e5",
   "runs": [
-    {"at": "2026-10-01T12:17:13Z", "by": "dana.dev@labconnect.example",
+    {"at": "2026-10-01T12:17:13Z", "by": "dana.dev@example.com",
      "commit": "1cf829e4b2d9c8e7f6a5b4c3d2e1f0a9b8c7d6e5",
      "carried": false, "machine": "dana-laptop", "os": "linux",
      "rules": 42, "source": "local"}

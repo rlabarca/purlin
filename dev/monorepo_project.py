@@ -45,7 +45,7 @@ from purlin import payload as purlin_payload  # noqa: E402
 RUN_SCRIPT = os.path.join(ROOT, 'scripts', 'run', 'purlin_run.py')
 STATUS_SCRIPT = os.path.join(ROOT, 'scripts', 'run', 'purlin_status.py')
 IDENTITY = ('-c', 'user.name=Quinn', '-c',
-            'user.email=quinn.qa@labconnect.example', '-c',
+            'user.email=quinn.qa@example.com', '-c',
             'commit.gpgsign=false')
 
 # `{path from the top: (name, feature, category)}`; the root has no name.
@@ -146,7 +146,7 @@ class Monorepo(object):
         os.makedirs(self.top, exist_ok=True)
         git(self.top, 'init', '-q', '-b', 'main')
         for name, value in (('user.name', 'Quinn'),
-                            ('user.email', 'quinn.qa@labconnect.example'),
+                            ('user.email', 'quinn.qa@example.com'),
                             ('commit.gpgsign', 'false')):
             git(self.top, 'config', name, value)
         write(self.top, '.gitignore', suites.ignored())

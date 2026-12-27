@@ -4,7 +4,7 @@ The report opens on three lines, the project and the two facts, which
 `scripts/mcp/purlin/summary.py` writes for every surface, then, where the
 status wrote the dashboard page, the line that names it:
 
-    Purlin status: labconnect, plugin 0.10.0
+    Purlin status: examplelab, plugin 0.10.0
     Tests: not met
     Sign-off: signed 0.1.0, 4 commits since
     Dashboard: purlin-report.html (purlin:status --open opens it)

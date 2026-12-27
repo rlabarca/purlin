@@ -9,7 +9,7 @@ be coupled to a layout; this is the shape they all read instead.
       "schema_version": 21,
       "generated_at": "2026-10-01T12:00:00Z",
       "generated_by": "sync_status",
-      "project": "labconnect",
+      "project": "examplelab",
       "version": "<the VERSION file>",
       "branch": "main",
       "commit": "<40 hex>",

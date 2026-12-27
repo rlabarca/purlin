@@ -671,11 +671,11 @@ class TestAHandCheckReadsTheAuditsWord:
 
 # A hand check: `RULE-2` of `login` is proven by hand alone.
 MANUAL_SPEC = SPEC.replace('body "denied"\n', 'body "denied" @manual\n')
-QUINN = 'quinn.qa@labconnect.example'
+QUINN = 'quinn.qa@example.com'
 
 
 def _signed_with_a_note(made, note='the tube is red'):
-    """`quinn.qa@labconnect.example` signs `0.1.0` at HEAD with `note` on
+    """`quinn.qa@example.com` signs `0.1.0` at HEAD with `note` on
     `login RULE-2`, by the walk: the sign-off's commit and `signed/0.1.0`
     on it."""
     _ready_to_sign(made, ('PROOF-1',), signer=QUINN)
@@ -694,7 +694,7 @@ class TestAHandCheck:
             made.close()
         assert cell['word'] == 'checked at sign-off', cell
         assert cell['reasons'] == [
-            'noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, '
+            'noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
             'at this commit: the tube is red'], cell
 
     # purlin: states PROOF-295
@@ -707,13 +707,13 @@ class TestAHandCheck:
             made.close()
         assert cell['word'] == 'passed', cell
         assert cell['reasons'] == [
-            'noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, '
+            'noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
             'at this commit: the tube is red'], cell
 
     # purlin: states PROOF-296
     def test_a_rule_reworded_since_its_note_is_checked_at_sign_off_again(self):
         note = ('noted at the sign-off of 0.1.0 by '
-                'quinn.qa@labconnect.example, 1 commit since: the tube is red')
+                'quinn.qa@example.com, 1 commit since: the tube is red')
         result = purlin_states.rule_cells({
             'proofs': [{'id': 'PROOF-1', 'manual': True, 'env': None,
                         'text': 'x', 'tests': []}],
@@ -738,13 +738,13 @@ class TestAHandCheck:
         assert read['word'] == 'checked at sign-off', read
         assert read['reasons'] == [
             "the rule's wording changed since its last note",
-            'noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, '
+            'noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
             '1 commit since: the tube is red'], read
 
     # purlin: states PROOF-297
     def test_a_proof_reworded_since_its_note_says_so_in_the_strong_cell(self):
         note = ('noted at the sign-off of 0.1.0 by '
-                'quinn.qa@labconnect.example, 1 commit since: the name shows')
+                'quinn.qa@example.com, 1 commit since: the name shows')
         result = purlin_states.rule_cells({
             'proofs': [{'id': 'PROOF-1', 'manual': True, 'env': None,
                         'text': 'x', 'tests': []}] + [
@@ -778,7 +778,7 @@ class TestAHandCheck:
         assert read['strong']['word'] == 'checked at sign-off', read
         assert read['strong']['reasons'] == [
             "the proof's wording changed since its last note",
-            'noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, '
+            'noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
             '1 commit since: the name shows'], read
 
     # purlin: states PROOF-277
@@ -794,7 +794,7 @@ class TestAHandCheck:
         finally:
             made.close()
         assert cell['reasons'] == [
-            'noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, '
+            'noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
             '4 commits since: the tube is red'], cell
 
 
@@ -1073,7 +1073,7 @@ class TestPayload:
         assert project.rule('RULE-2')['proofs'][0]['carried'] == {}
 
     # purlin: states PROOF-271
-    def test_a_project_in_work_named_by_pyproject_reads_labconnect(self):
+    def test_a_project_in_work_named_by_pyproject_reads_examplelab(self):
         made = Project()
         parent = tempfile.mkdtemp()
         try:
@@ -1082,13 +1082,13 @@ class TestPayload:
             made.root = moved
             _write(os.path.join(moved, 'pyproject.toml'),
                    '[build-system]\nrequires = ["setuptools"]\n\n'
-                   '[project]\nname = "labconnect"\nversion = "0.1.0"\n')
+                   '[project]\nname = "examplelab"\nversion = "0.1.0"\n')
             data = made.payload()
         finally:
             made.close()
             shutil.rmtree(parent, ignore_errors=True)
         assert os.path.basename(moved) == 'work'
-        assert data['project'] == 'labconnect', data['project']
+        assert data['project'] == 'examplelab', data['project']
 
 
 class TestAFailingTestsText:

@@ -14,7 +14,7 @@ Every surface shows the same two facts: the status's opening lines, the dashboar
 the evidence package.
 
 ```
-Purlin status: labconnect, plugin <version>
+Purlin status: examplelab, plugin <version>
 Tests: not met
 Sign-off: signed 0.1.0, 4 commits since
 ```
@@ -321,7 +321,7 @@ the package and the sign-off; a later one adds its own file alone.
 | a `@manual` proof beside tested proofs | as its tests make it | `checked at sign-off`, with the same reasons, unless the audit reads `weak`, `spot-checked` or `out of date` |
 
 The note's line names the version it was signed at and how many commits have come since, as in
-`noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, 4 commits since: the tube is red`.
+`noted at the sign-off of 0.1.0 by quinn.qa@example.com, 4 commits since: the tube is red`.
 The rule shows it there and in its stop of the next walk, under `The rule's wording changed
 since this note.` where it was reworded; the reader judges whether it still holds. A note is
 compared with the wording through the package of the version it was signed at.

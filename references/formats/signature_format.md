@@ -37,7 +37,7 @@ same version writes over it.
   "package": ".purlin/evidence/package/0.1.0.json",
   "package_hash": "<the package's fingerprint field>",
   "commit": "<the commit the package describes>",
-  "signer": "quinn.qa@labconnect.example",
+  "signer": "quinn.qa@example.com",
   "signer_name": "Quinn QA",
   "key_fingerprint": "SHA256:vrDM+WX4Ab76HvBbinAXOjKHP5EQjT33PqbnJT6Xy4Q",
   "timestamp": "2026-10-02T09:14:00Z",
@@ -52,7 +52,7 @@ same version writes over it.
       "reports": {"named": 3, "kept": 2},
       "ai_outputs": {"named": 36, "kept": 36}
     },
-    "runs": [{"at": "2026-10-01T12:17:13Z", "by": "dana.dev@labconnect.example",
+    "runs": [{"at": "2026-10-01T12:17:13Z", "by": "dana.dev@example.com",
               "commit": "<40 hex>", "machine": "dana-laptop", "os": "linux",
               "rules": 19, "source": "local"}],
     "models": [{"model": "claude-opus-5-5", "proofs": 12, "runs": [3, 3]}],

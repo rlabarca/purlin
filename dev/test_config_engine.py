@@ -319,32 +319,32 @@ class TestTheProjectsName:
         root = _folder(tmp, 'intake')
         with open(os.path.join(root, 'pyproject.toml'), 'w',
                   encoding='utf-8') as f:
-            f.write('[project]\nname = "labconnect"\n')
+            f.write('[project]\nname = "examplelab"\n')
         with open(os.path.join(root, 'package.json'), 'w',
                   encoding='utf-8') as f:
             json.dump({'name': 'intake-web'}, f)
         _set_up(root)
-        assert _first_line(root).startswith('Purlin status: labconnect,'), \
+        assert _first_line(root).startswith('Purlin status: examplelab,'), \
             _first_line(root)
         with open(os.path.join(root, '.purlin', 'config.json'),
                   encoding='utf-8') as f:
             settings = f.read()
         assert sorted(json.loads(settings)) == ['tests', 'version'], settings
-        assert 'labconnect' not in settings, settings
+        assert 'examplelab' not in settings, settings
 
     # purlin: config_engine PROOF-48
     def test_with_no_project_file_the_origin_remote_names_it(self, tmp):
         root = _folder(tmp, 'work')
         _set_up(root)
-        _git(root, 'remote', 'add', 'origin', '/srv/git/labconnect.git')
-        assert _first_line(root).startswith('Purlin status: labconnect,'), \
+        _git(root, 'remote', 'add', 'origin', '/srv/git/examplelab.git')
+        assert _first_line(root).startswith('Purlin status: examplelab,'), \
             _first_line(root)
 
     # purlin: config_engine PROOF-49
     def test_with_no_project_file_and_no_remote_the_folder_names_it(self, tmp):
-        root = _folder(tmp, 'labconnect')
+        root = _folder(tmp, 'examplelab')
         _set_up(root)
-        assert _first_line(root).startswith('Purlin status: labconnect,'), \
+        assert _first_line(root).startswith('Purlin status: examplelab,'), \
             _first_line(root)
 
 

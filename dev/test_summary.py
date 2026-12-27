@@ -111,14 +111,14 @@ class TestTheOpeningLines:
         made = Project()
         try:
             _write(os.path.join(made.root, 'pyproject.toml'),
-                   '[project]\nname = "labconnect"\nversion = "0.1.0"\n')
+                   '[project]\nname = "examplelab"\nversion = "0.1.0"\n')
             _git(made.root, 'add', '-A')
             _git(made.root, 'commit', '-q', '-m', 'chore: name the project')
             made.evidence(PASSING)
             lines = _status(made)
         finally:
             made.close()
-        assert lines[:2] == ['Purlin status: labconnect, plugin %s'
+        assert lines[:2] == ['Purlin status: examplelab, plugin %s'
                              % PURLIN_VERSION, 'Tests: met'], lines
 
     # purlin: summary PROOF-53

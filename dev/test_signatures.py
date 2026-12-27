@@ -58,7 +58,7 @@ from sign_project import (AI_SPEC, AI_TEST_FILE,  # noqa: E402
 # ---------------------------------------------------------------------------
 
 EMAIL = 'jane@acme.com'
-DANA = 'dana.dev@labconnect.example'
+DANA = 'dana.dev@example.com'
 MACHINE = 'dana-laptop'
 # The git email a project's own run on another system set.
 RUNNER = 'runner@example.com'
@@ -1056,7 +1056,7 @@ class TestTheWalk:
     def test_it_opens_on_who_ran_the_tests_where_and_when(self, nineteen):
         lines = walked(nineteen, [])[1]
         assert lines[0] == (
-            'Tests run by dana.dev@labconnect.example on dana-laptop at '
+            'Tests run by dana.dev@example.com on dana-laptop at '
             '2026-10-01 12:17 UTC on %s: 19 rules on Linux/Unix.'
             % nineteen.tests_ran_at[:7])
 
@@ -1201,7 +1201,7 @@ class TestTheWalk:
         commit_all(made, 'docs: a readme')
         taken = {'commit': ran_at, 'at': '2026-09-30T08:05:00Z',
                  'machine': 'pat-laptop',
-                 'email': 'pat.product@labconnect.example'}
+                 'email': 'pat.product@example.com'}
         section(made, [('PROOF-1', 'RULE-1', 'pass', TEST_NAMES['PROOF-1'],
                         None),
                        ('PROOF-3', 'RULE-2', 'pass', 'test_lockout_page',
@@ -1219,7 +1219,7 @@ class TestTheWalk:
             code, lines, _asked = walked(made, [])
             assert lines[0] == (
                 'Carried forward from earlier runs by '
-                'pat.product@labconnect.example on pat-laptop, the newest at '
+                'pat.product@example.com on pat-laptop, the newest at '
                 '2026-09-30 08:05 UTC on %s: 2 rules on Linux/Unix.'
                 % ran_at[:7]), lines
             assert lines[1] == 'Signing %s at %s.' % (
@@ -1573,7 +1573,7 @@ class TestTheSignOff:
         made = ready(version='0.1.0', signer=False)
         try:
             before = made.head()
-            code, lines, _asked = sign_as(made, 'quinn.qa@labconnect.example',
+            code, lines, _asked = sign_as(made, 'quinn.qa@example.com',
                                           'Quinn')
             head = made.head()
             assert code == 0
@@ -1581,7 +1581,7 @@ class TestTheSignOff:
             assert git(made.root, 'rev-list', '--count',
                        '%s..HEAD' % before).stdout.strip() == '1'
             assert git(made.root, 'log', '-1', '--format=%s').stdout.strip() \
-                == 'sign(0.1.0): quinn.qa@labconnect.example'
+                == 'sign(0.1.0): quinn.qa@example.com'
             assert '-----BEGIN SSH SIGNATURE-----' in git(
                 made.root, 'cat-file', 'commit', 'HEAD').stdout
             assert sorted(changed_in_head(made.root)) == [
@@ -1597,9 +1597,9 @@ class TestTheSignOff:
     def test_a_later_sign_off_adds_its_own_file_alone(self):
         made = ready(version='0.1.0', signer=False)
         try:
-            assert sign_as(made, 'quinn.qa@labconnect.example', 'Quinn')[0] == 0
+            assert sign_as(made, 'quinn.qa@example.com', 'Quinn')[0] == 0
             quinns = made.head()
-            assert sign_as(made, 'pat.product@labconnect.example',
+            assert sign_as(made, 'pat.product@example.com',
                            'Pat')[0] == 0
             assert changed_in_head(made.root) == [
                 '.purlin/evidence/package/0.1.0.signoffs/pat-product.json']
@@ -1770,7 +1770,7 @@ class TestTheKeyThatSigned:
             made.close()
 
 
-QUINN = 'quinn.qa@labconnect.example'
+QUINN = 'quinn.qa@example.com'
 STOP_HEAD = 'login RULE-2   hand check'
 
 
@@ -1802,11 +1802,11 @@ class TestTheLastNote:
     def test_a_second_signer_sees_the_note_at_this_commit(self):
         made = noted_by_quinn()
         try:
-            key(made.root, email='pat.product@labconnect.example', name='Pat',
+            key(made.root, email='pat.product@example.com', name='Pat',
                 file='pat')
             assert shown_stop(made)[-2:] == [
                 'Last note',
-                '  noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, '
+                '  noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
                 'at this commit: the tube is red']
         finally:
             made.close()
@@ -1820,7 +1820,7 @@ class TestTheLastNote:
                 commit_all(made, 'docs: note %d' % number)
             manual_results(made)
             assert shown_stop(made, '0.2.0')[-1] == (
-                '  noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, '
+                '  noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
                 '4 commits since: the tube is red')
         finally:
             made.close()
@@ -1850,7 +1850,7 @@ class TestTheLastNote:
             stop = shown_stop(made, '0.2.0')
             assert stop[stop.index('Last note') + 1:] == [
                 "  The rule's wording changed since this note.",
-                '  noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, '
+                '  noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
                 '2 commits since: the tube is red']
         finally:
             made.close()
@@ -1869,7 +1869,7 @@ class TestTheLastNote:
             stop = shown_stop(made, '0.2.0')
             assert stop[stop.index('Last note') + 1:] == [
                 "  The proof's wording changed since this note.",
-                '  noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, '
+                '  noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
                 '2 commits since: the tube is red']
         finally:
             made.close()
@@ -1887,7 +1887,8 @@ class TestTheLastNote:
             assert status(made.root).splitlines()[0] == ' M ' + rel
             reasons = made.rule('RULE-2')['cells']['strong']['reasons']
             assert [reason for reason in reasons
-                    if 'the tube is red' in reason], reasons
+                    if 'the tube is red' in reason
+                    and 'quinn.qa@example.com' in reason], reasons
             assert not [reason for reason in reasons
                         if 'the tube is blue' in reason], reasons
         finally:

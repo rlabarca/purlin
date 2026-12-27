@@ -53,7 +53,7 @@ RUN_SCRIPT = os.path.join(ROOT, 'scripts', 'run', 'purlin_run.py')
 # off the folder is the same wherever it is built.
 NAME = 'dir'
 IDENTITY = ('-c', 'user.name=Quinn', '-c',
-            'user.email=quinn.qa@labconnect.example', '-c',
+            'user.email=quinn.qa@example.com', '-c',
             'commit.gpgsign=false')
 # A fixed commit time, so two builds hold the same history.
 DATES = {'GIT_AUTHOR_DATE': '2026-09-13T12:00:00Z',
@@ -83,7 +83,7 @@ def _repository(root, top):
     if not os.path.isdir(os.path.join(top, '.git')):
         git(top, 'init', '-q', '-b', 'main')
         for name, value in (('user.name', 'Quinn'),
-                            ('user.email', 'quinn.qa@labconnect.example'),
+                            ('user.email', 'quinn.qa@example.com'),
                             ('commit.gpgsign', 'false')):
             git(top, 'config', name, value)
     if os.path.realpath(top) != os.path.realpath(root):

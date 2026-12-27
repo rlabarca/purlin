@@ -53,7 +53,7 @@ Print the status as the tool or the script printed it. Never rebuild it as a tab
 It opens on three lines, then the table:
 
 ```
-Purlin status: labconnect, plugin <version>
+Purlin status: examplelab, plugin <version>
 Tests: not met
 Sign-off: signed 0.1.0, 4 commits since
 

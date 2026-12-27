@@ -235,13 +235,13 @@ def test_a_local_section_names_the_git_email(tmp_path):
     _spec(root)
     _test_file(root)
     _repo(root)
-    _git(root, 'config', 'user.email', 'dana.dev@labconnect.example')
+    _git(root, 'config', 'user.email', 'dana.dev@example.com')
 
     code, out = _run(root, '--all', '--test')
 
     assert code == 0, out
     section = _evidence(root)['platforms'][HERE]
-    assert section['email'] == 'dana.dev@labconnect.example'
+    assert section['email'] == 'dana.dev@example.com'
 
 
 # purlin: evidence_writer PROOF-17
