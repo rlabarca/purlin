@@ -16,6 +16,8 @@ checked a second time.
 | `purlin-rules-classified.tsv`, `purlin-rules-rubric.md` | Each of Purlin's 1,025 rules labelled must, mechanism, case, wording or process by one pass of a smaller model, and the rubric it used |
 | `plain-tests.md` | Which tests outside the specs a large project needs, measured on KODA's 12,000 tests, with published guidance for agents |
 | `which-tests-agents-run.md` | What agents ran when left alone, counted from 2,534 KODA sessions, and a trial of Purlin reading KODA's own test reports |
+| `migration.md` | How hard the move is for a small project, KODA, a regulated project and Purlin itself, tried on copies |
+| `agentic-developer-review.md` | An independent review of the direction by a working agentic developer, with measurements of how noisy each signal would be |
 | `musts-direction.md` | The decisions and open points of the discussion on what a spec is for |
 | `followup-review.md` | The independent review of the follow-up branch |
 
