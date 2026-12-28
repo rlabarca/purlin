@@ -13,8 +13,8 @@
 >   changed. It reads only this checkout, reports facts and judges nothing.
 > Scope: scripts/mcp/purlin/drift.py, scripts/mcp/purlin/wording.py, scripts/run/purlin_drift.py
 > Stack: python/stdlib, json, re, subprocess (list-only)
-> Highest-Rule: 52
-> Highest-Proof: 103
+> Highest-Rule: 53
+> Highest-Proof: 105
 
 ## Rules
 
@@ -43,6 +43,7 @@
 - RULE-50: `purlin_drift.py --project <name or path>` reports the drift of the project below the one it runs in that carries that name or sits at that path, and one that names no such project prints only `<given>: no project below this one has that name or path. Run purlin:status to see the projects.` and exits 2
 - RULE-51: Drift, the status and a bare `--against` compare with one branch: the project's `base` setting, else that of the nearest project above it that sets one, else the default branch
 - RULE-52: Where a number is written twice and `base` names a ref this clone lacks, the view prints `<base>: not found. Run git fetch.` in place of the age of the branch, and says of no line that it is on that branch
+- RULE-53: The default branch is the one git recorded for the remote, else its `main`, else its `master`, and none where this clone holds none of them; the remote is `origin`, or the only remote of a clone that has no branch of an `origin`
 
 ## Proof
 
@@ -96,3 +97,5 @@
 - PROOF-101 (RULE-51): `origin/integration` holds `login PROOF-4: A` and `origin/main` no `PROOF-4`; a checkout whose settings hold `"base": "origin/integration"` writes `PROOF-4` twice, `B` then `A`, and the view reads `login PROOF-4: number written twice. The line on origin/integration keeps it. Renumber the other to PROOF-5 and move its test comments with it. It reads "B".`
 - PROOF-102 (RULE-51): The root sets `base` `origin/integration`, `components/a` sets `origin/a`, and `components/b/sub` and `components/b` set none: `a` compares with `origin/a` and `sub` with `origin/integration`; once the root's is taken out, `sub` compares with `origin/main`
 - PROOF-103 (RULE-52): A checkout whose settings hold `"base": "origin/nope"`, a ref it lacks, writes `PROOF-4` twice; the view's last two lines are `login PROOF-4: number written twice. No default branch here says which line keeps it. Renumber the one not yet merged to PROOF-5 and move its test comments with it.` and `origin/nope: not found. Run git fetch.`
+- PROOF-104 (RULE-53): A clone whose one remote is named `upstream` compares with `upstream/main`; with a second remote added and no `origin`, it compares with none
+- PROOF-105 (RULE-53): A clone that fetched only `trunk`, which git recorded as the default branch of `origin`, compares with `origin/trunk`; with the record taken out it compares with none
