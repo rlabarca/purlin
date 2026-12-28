@@ -367,5 +367,5 @@ On a project 0.9.5 set up, `purlin:init --update` names one migration per line w
 it does and the files it counted, ends with `→ Run: purlin:init --update`, and asks before
 applying each one. On any other project it names each file setup writes that is missing, and
 `.purlin/config.json` where its `version` is not this release's, and asks before restoring each
-one. Restoring the settings file writes this release's `version` and keeps `name`, `tests` and
-`runs`.
+one. Restoring the settings file writes this release's `version` and keeps `name`, `tests`,
+`runs` and `base`.

@@ -2617,6 +2617,22 @@ def test_a_name_and_runs_are_settings_the_update_keeps(tmp_path, capsys):
     assert _ids(root) == []
 
 
+# purlin: update PROOF-239
+def test_a_base_is_a_setting_the_update_keeps(tmp_path, capsys):
+    root = _fresh(tmp_path)
+    tests = _config(root)['tests']
+    _set_config(root, base='origin/integration')
+    assert 'config' not in _ids(root)
+    _set_config(root, version='0.0.1')
+    _git(root, 'add', SETTINGS)
+    _git(root, 'commit', '-qm', 'a base at an older stamp')
+    _apply(root)
+    capsys.readouterr()
+    assert _config(root) == {'version': VERSION, 'tests': tests,
+                             'base': 'origin/integration'}
+    assert _ids(root) == []
+
+
 # purlin: update PROOF-227
 def test_settings_with_no_tests_setting_make_it_a_project_0_9_5_set_up(
         tmp_path, capsys):
