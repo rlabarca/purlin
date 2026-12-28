@@ -347,9 +347,10 @@ class Changed(object):
 
     def project(self):
         """True where a file an anchor's `code` part reads is among them:
-        any in the folder but Purlin's records and the settings file."""
+        any in the folder but Purlin's records and the settings files."""
         return any(not projects_module.is_record(path)
-                   and path != projects_module.CONFIG for path in self.inside)
+                   and not projects_module.is_settings(path)
+                   for path in self.inside)
 
 
 def changed_parts(changed, name, info, tested):

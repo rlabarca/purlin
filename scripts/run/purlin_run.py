@@ -2788,6 +2788,9 @@ def inherited_parts(project_root, os_name):
                 continue
             now = fingerprint_module.fingerprint(ancestor, name, features,
                                                  index, cache)
+            stale = fingerprint_module.stale_parts(stored, now)
+            if key not in stale:
+                continue
             if [part for part in fingerprint_module.differing_parts(
                     stored, now) if part != 'code'] \
                     or not fingerprint_module.same_command(
@@ -2796,11 +2799,14 @@ def inherited_parts(project_root, os_name):
                     or not fingerprint_module._all_pass(section, os_name):
                 found['lines'].append(PART_NEEDS_RUN % (name, place, place))
                 continue
-            # Spec and tests are the ones taken now: the section written
-            # holds them as taken now, `version` included.
-            found['due'].append((name, dict(stored, tests=now['tests'],
-                                            version=now['version']),
-                                 now.command))
+            # Spec and tests, and each part that is current, are the ones
+            # taken now: the section written holds them as taken now,
+            # `version` included.
+            found['due'].append((name, dict(
+                stored, tests=now['tests'], version=now['version'],
+                parts=dict(stored['parts'], **{
+                    folder: value for folder, value in now['parts'].items()
+                    if folder not in stale})), now.command))
             found['commits'][name] = section.get('commit')
     return entries
 
