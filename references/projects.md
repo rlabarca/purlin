@@ -5,11 +5,53 @@ and its children. Read it where the status shows `Projects:` or `Part of:`, or w
 carries `--project` or `--all-projects`. A repository with one `.purlin/` folder holds one
 project, and nothing on this page applies to it.
 
+**An agent reads "On every task" and stops.** Read a later section only where its row of the table
+that ends "On every task" names your case.
+
 Other pages own the parts this page points at: `references/evidence_and_signoff.md` the two
 facts and the tag, `references/formats/evidence_format.md` the evidence and its fingerprint,
 `references/formats/marker_format.md` the `tests` setting, `references/formats/package_format.md`
 the package, `references/commit_conventions.md` the subjects and `references/purlin_commands.md`
 the syntax of every command.
+
+## On every task
+
+**One project owns each file**: the nearest folder at or above it that holds
+`.purlin/config.json`. `purlin:spec` writes only to the owning project's `specs/`, and
+`purlin:build` edits only inside its project. Before you write or edit a file, find its owner:
+
+```bash
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/mcp/purlin/projects.py" --owner <path>
+```
+
+It prints one line: the owner's path from the git top folder, `.` for the top folder, a tab and
+its name. A path no project owns prints `<path>: no Purlin project holds it.` and exits 1. Where
+the owner is not the project you work in, print this line, with `<owner>` the path it printed,
+and stop:
+`<path>: in the project at <owner>. Its code and rules are that project's. Run purlin:build --project <owner>.`
+
+**Each project keeps its own** `specs/`, `.purlin/config.json`, whose `tests` setting names its
+tests and runs them from its folder, and results in `.purlin/evidence/`. A project never writes
+in another's.
+
+**`--project` on a skill the agent runs.** For `purlin:spec`, `purlin:build`,
+`purlin:spec-from-code`, `purlin:anchor`, `purlin:status`, `purlin:drift` and `purlin:sign`,
+`--project <name|path>` makes that project's folder the project for the whole skill: pass the
+folder as `project_root` to every Purlin tool call, pass `--project-root <folder>` to every
+script the skill names in place of `--project-root .`, and write every file under that folder.
+`purlin:spec <name> --project cart` writes `components/cart/specs/`, as `purlin:spec cart:<name>`
+does.
+
+**An anchor of a project above holds here too.** The status lists it under `Anchors from <parent>`,
+read-only. Read its `## Rules` before you build, and never copy it down.
+
+| Read on only where | Section |
+|--------------------|---------|
+| a command prints a line about another project | "Messages" |
+| you give a spec by name and it is in another project | "The project a command acts on" |
+| the status shows a table or a line you must explain | "What a project shows" |
+| you set a project up, name one or split one | "Setting up every project from the root", "A project's name", "Splitting a project" |
+| a sign-off is asked for | "Signing a parent" |
 
 ## The boundary
 
@@ -54,14 +96,6 @@ Every Purlin tool call names `project_root`: the project folder, the nearest fol
 the files you work on that holds `.purlin/config.json`. A session started at the root reaches a
 child by passing the child's folder. The tools take no other argument for it.
 
-**`--project` on a skill the agent runs.** For `purlin:spec`, `purlin:build`,
-`purlin:spec-from-code`, `purlin:anchor`, `purlin:status`, `purlin:drift` and `purlin:sign`,
-`--project <name|path>` makes that project's folder the project for the whole skill: pass the
-folder as `project_root` to every Purlin tool call, pass `--project-root <folder>` to every
-script the skill names in place of `--project-root .`, and write every file under that folder.
-`purlin:spec <name> --project cart` writes `components/cart/specs/`, as `purlin:spec cart:<name>`
-does.
-
 **A spec name is routed.** At a project that has no spec of that name, Purlin looks it up in the
 descendants by file name alone, `*/specs/**/<name>.md` through `git ls-files`, and parses no
 spec to route:
@@ -76,23 +110,11 @@ is accepted in place of its name, `components/vision:login`.
 `purlin:test` and `purlin:audit` route each feature they are given the same way. Features that
 fall in two projects are refused, and you run each project's features on their own.
 
-**The boundary stops work.** `purlin:spec` writes only to the owning project's `specs/`, and
-`purlin:build` edits only inside its project. A change needed in another project is named with
-its owner, and the work stops there.
-
-Before you write or edit a file, find the project that owns it:
-
-```bash
-sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/mcp/purlin/projects.py" --owner <path>
-```
-
-It prints one line: the owner's path from the git top folder, `.` for the top folder, a tab and
-its name. A path no project owns prints `<path>: no Purlin project holds it.` and exits 1. Where
-the owner is not the project you work in, print the boundary line from "Messages",
-`<path>: in the project at <owner>. Its code and rules are that project's. Run purlin:build --project <owner>.`,
-with `<owner>` the path it printed, and stop. `--tree [--project-root <dir>]` prints the project
-of that folder and each project below it, one line each, its name, a tab and its path, indented
-two spaces for each level down.
+**The boundary stops work.** A change needed in another project is named with its owner, and the
+work stops there: "On every task" gives the command that finds the owner of a path, and the line
+to print. `projects.py --tree [--project-root <dir>]` prints the project of that folder and each
+project below it, one line each, its name, a tab and its path, indented two spaces for each level
+down.
 
 ## What each command does in a tree
 

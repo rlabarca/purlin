@@ -14,7 +14,7 @@ the same package.
 is relative to the plugin root; see `references/purlin_commands.md#path-resolution`. Pass
 `project_root` on every Purlin tool call: the project folder, the nearest folder at or above the files you work on that holds `.purlin/config.json`.
 
-Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.
+Where the status shows Projects: or Part of:, or with --project, read references/projects.md, "On every task".
 
 **Pending migrations:** when the status opens with a pending-migrations advisory, stop and
 follow `references/purlin_commands.md#pending-migrations` before doing this skill's work.

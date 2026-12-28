@@ -767,8 +767,8 @@ def test_sign_of_no_project_below_is_refused(built):
 # ---------------------------------------------------------------------------
 
 SKILL = os.path.join(ROOT, 'skills', 'status', 'SKILL.md')
-CUE = ('Where the status shows Projects: or Part of:, or you pass --project, '
-       'read references/projects.md.')
+CUE = ('Where the status shows Projects: or Part of:, or with --project, read '
+       'references/projects.md, "On every task".')
 
 
 def _skill():
