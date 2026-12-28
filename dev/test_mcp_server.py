@@ -565,7 +565,39 @@ def _ai_view(tags, *models, **kwargs):
 AI_TEST = 'tests/test_login.py::test_proof_2'
 
 
+KEPT = ('      kept until the spec, the code or the tests change; '
+        'purlin:test --clean starts it again')
+BARRED = '@ai(%s, runs=24, pass=18)' % OPUS
+
+
 class TestAnAIProofInTheView:
+
+    # purlin: server PROOF-204
+    def test_a_pass_bar_stands_beside_the_count_that_met_it(self):
+        lines = _ai_view(BARRED, _model(OPUS, *['pass'] * 19 + ['fail'] * 5,
+                                        bar=18))
+        assert _under(lines, '  RULE-2  passed  not audited') == [
+            '    PROOF-2  passed  19 of 24, bar 18, on claude-opus-5-5  '
+            + AI_TEST], lines
+
+    # purlin: server PROOF-205
+    def test_a_pass_bar_stands_beside_the_count_that_missed_it(self):
+        lines = _ai_view(BARRED, _model(OPUS, *['pass'] * 16 + ['fail'] * 8,
+                                        bar=18))
+        assert lines[-2:] == [
+            '    PROOF-2  failed  16 of 24, bar 18, on claude-opus-5-5  '
+            + AI_TEST, KEPT], lines
+
+    # purlin: server PROOF-206
+    def test_a_failure_no_model_answered_in_is_not_said_to_be_kept(self):
+        model = _model(OPUS, 'pass', 'fail', 'pass')
+        for key in ('output', 'made'):
+            del model['runs'][1][key]
+        lines = _ai_view('@ai(%s)' % OPUS, model)
+        assert '    PROOF-2  failed  2 of 3 on claude-opus-5-5  ' + AI_TEST \
+            in lines, lines
+        assert not [line for line in lines
+                    if line.startswith('      kept until')], lines
 
     # purlin: server PROOF-193
     def test_a_model_that_passed_reads_its_runs_and_its_name(self):
@@ -583,8 +615,8 @@ class TestAnAIProofInTheView:
             '    failed: failing: %s, local' % purlin_evidence.os_word(
                 purlin_evidence.host_os()),
             '    failed: claude-opus-5-5: 2 of 3 passed',
-            '    PROOF-2  failed  2 of 3 on claude-opus-5-5  ' + AI_TEST], \
-            lines
+            '    PROOF-2  failed  2 of 3 on claude-opus-5-5  ' + AI_TEST,
+            KEPT], lines
 
     # purlin: server PROOF-195
     def test_a_graded_proof_reads_graded_on_its_model(self):

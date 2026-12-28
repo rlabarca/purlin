@@ -534,6 +534,45 @@ def test_ai_and_graded_with_manual_conflict_and_read_as_manual(tmp_path):
     assert purlin_specs.broken_reasons(info) == []
 
 
+# purlin: schema_spec_format PROOF-103
+def test_a_pass_bar_is_read_beside_the_count_of_runs(tmp_path):
+    proof, reasons, _lines = _tagged(tmp_path,
+                                     '@ai(%s, runs=24, pass=18)' % OPUS)
+    assert (proof['ai'], proof['runs'], proof['bar']) == ([OPUS], 24, 18)
+    assert reasons == []
+
+
+# purlin: schema_spec_format PROOF-104
+def test_a_tag_with_no_pass_sets_no_bar(tmp_path):
+    proof, _reasons, _lines = _tagged(tmp_path, '@ai(%s, runs=24)' % OPUS)
+    assert proof['runs'] == 24 and 'bar' not in proof, proof
+
+
+# purlin: schema_spec_format PROOF-105
+def test_a_bar_with_no_runs_beside_it_is_a_spec_to_repair(tmp_path):
+    proof = _to_repair(tmp_path, '@ai(%s, pass=18)' % OPUS,
+                       'pass=18 stands with no runs= in the same tag.',
+                       'PROOF-1 carries pass= with no runs=')
+    assert 'bar' not in proof, proof
+
+
+# purlin: schema_spec_format PROOF-106
+def test_a_bar_of_zero_is_a_spec_to_repair(tmp_path):
+    _to_repair(tmp_path, '@ai(%s, runs=24, pass=0)' % OPUS,
+               'pass=0 is not a whole number from 1 to 24.',
+               'PROOF-1 carries a pass= outside 1 to its runs=')
+
+
+# purlin: schema_spec_format PROOF-107
+def test_a_bar_above_the_runs_is_a_spec_to_repair(tmp_path):
+    _to_repair(tmp_path / 'over', '@ai(%s, runs=24, pass=25)' % OPUS,
+               'pass=25 is not a whole number from 1 to 24.',
+               'PROOF-1 carries a pass= outside 1 to its runs=')
+    proof, reasons, _lines = _tagged(tmp_path / 'at',
+                                     '@ai(%s, runs=24, pass=24)' % OPUS)
+    assert proof['bar'] == 24 and reasons == [], reasons
+
+
 # purlin: schema_spec_format PROOF-101
 def test_runs_that_is_no_whole_number_is_not_read(tmp_path):
     proof, reasons, lines = _tagged(tmp_path, '@ai(%s, runs=0)' % OPUS)

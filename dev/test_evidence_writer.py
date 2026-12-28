@@ -1053,6 +1053,52 @@ def test_a_run_over_a_conflicted_file_keeps_the_audit_that_still_matches(
     assert entry['findings'] == ['b'], entry
 
 
+def _checked(root, at, message):
+    """Commit `feat`'s evidence with a check of PROOF-1's grader."""
+    data = _evidence(root)
+    data['graders'] = {'PROOF-1': {'model': 'g', 'at': at}}
+    _put(root, data)
+    _git(root, 'commit', '-q', '-am', message)
+    return data['graders']
+
+
+# purlin: evidence_writer PROOF-122
+def test_a_check_of_a_grader_stays_through_a_run_and_an_audit(tmp_path):
+    root = _project(tmp_path)
+    _spec(root)
+    _test_file(root)
+    _repo(root)
+    _run(root, '--all', '--test', '--commit')
+    graders = _checked(root, '2026-09-01T00:00:00Z', 'a check')
+    code, out = _run(root, '--clean', '--test')
+    assert code == 0, out
+    writer.write_audit(str(root), 'local', 'feat', {
+        'spec_path': 'specs/a/feat.md', 'rule_order': ['RULE-1']},
+        {'RULE-1': {'verdict': 'strong'}})
+    held = _evidence(root)
+    assert held['graders'] == graders, held
+    assert 'RULE-1' in held['audit']['rules'], held
+
+
+# purlin: evidence_writer PROOF-123
+def test_a_run_over_a_conflicted_file_keeps_the_newer_check(tmp_path):
+    root = _project(tmp_path)
+    _spec(root)
+    _test_file(root)
+    _repo(root)
+    _run(root, '--all', '--test', '--commit')
+    _git(root, 'checkout', '-q', '-b', 'other')
+    newer = _checked(root, '2026-09-02T00:00:00Z', 'check b')
+    _git(root, 'checkout', '-q', 'main')
+    _checked(root, '2026-09-01T00:00:00Z', 'check a')
+    merged = subprocess.run(['git', 'merge', '-q', 'other'], cwd=str(root),
+                            capture_output=True, encoding='utf-8')
+    assert merged.returncode != 0, merged.stdout
+    code, out = _run(root, '--all', '--test')
+    assert code == 0, out
+    assert _evidence(root)['graders'] == newer
+
+
 # purlin: evidence_writer PROOF-89
 def test_a_run_over_a_conflicted_file_drops_an_audit_of_older_text(tmp_path):
     root = _conflicted_audits(tmp_path, reword=True)
@@ -1427,6 +1473,25 @@ def test_a_carried_mark_and_another_duration_leave_the_section():
         [_timed(_model(), 0.25, 'a' * 64)],
         [_timed(_model(carried=dict(EARLIER)), 0.75, 'b' * 64)])
     assert kept['at'] == '2026-09-01T00:00:00Z'
+
+
+# purlin: evidence_writer PROOF-120
+def test_how_long_a_model_took_and_what_it_replaced_leave_the_section():
+    first, second = _model(), _model()
+    first['runs'][0].update(tokens={'out': 10}, seconds=3.5, grade={
+        'model': 'g', 'seconds': 1.0})
+    second['runs'][0].update(tokens={'out': 90}, seconds=9.5, grade={
+        'model': 'g', 'seconds': 2.0})
+    second['earlier'] = [{'passed': 1, 'of': 1, 'at': 'then', 'commit': 'c'}]
+    assert _merged_models([first], [second])['at'] == '2026-09-01T00:00:00Z'
+
+
+# purlin: evidence_writer PROOF-121
+def test_another_model_behind_the_name_replaces_the_section():
+    first, second = _model(), _model()
+    first['runs'][0]['answered_by'] = 'model-a-1'
+    second['runs'][0]['answered_by'] = 'model-a-2'
+    assert _merged_models([first], [second])['at'] == '2026-09-02T00:00:00Z'
 
 
 # purlin: evidence_writer PROOF-109

@@ -33,6 +33,7 @@ if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
 from purlin import fingerprint as fingerprint_module, notices  # noqa: E402
+from purlin import specs as specs_module                       # noqa: E402
 
 SCHEMA = 'purlin-evidence/2'
 SOURCES = ('local', 'ci')
@@ -47,10 +48,14 @@ AUDIT_PARTS = (('rule', 'rule_hash'), ('proof', 'proof_hash'),
 # its file and line. A test run names it in an `evidence missing` line and
 # writes it as the `why` of a model run that reads `not run`, as
 # `references/formats/evidence_format.md` gives it; any other `why` is the
-# reason a model gave no answer. `NO_RESULT_WHY` matches the whole sentence.
+# reason a model gave no answer. `STOPPED` says the same of a test that
+# failed before any model answered, under a pass bar. `NO_RESULT_WHY`
+# matches either sentence whole.
 NO_RESULT = 'The test at %s:%d has no result.'
-NO_RESULT_WHY = re.compile(re.escape(NO_RESULT).replace('%s', '.+')
-                           .replace('%d', r'\d+') + '$')
+STOPPED = 'The test at %s:%d stopped before the model answered.'
+NO_RESULT_WHY = re.compile('(?:%s)$' % '|'.join(
+    re.escape(said).replace('%s', '.+').replace('%d', r'\d+')
+    for said in (NO_RESULT, STOPPED)))
 
 # A proof whose every tied test skipped with a reason starting with these
 # words reads this result, its reason the text after them.
@@ -307,6 +312,58 @@ def audit_entry(loaded, rule_id, rule_hash, proof_hash, test_hash, code_hash):
     return best
 
 
+# What a check of a grader against a person found, and where none counts.
+GRADER_AGREED = ('grader agreed with a person on %d of %d outputs: %d of %d '
+                 'passes, %d of %d fails')
+GRADER_NOT_CHECKED = 'grader not checked against a person'
+
+
+def grader_agreed(check):
+    """What one `grader_check` found in one line, `GRADER_NOT_CHECKED` where
+    there is none."""
+    if not check:
+        return GRADER_NOT_CHECKED
+    passes, fails = check.get('passes') or {}, check.get('fails') or {}
+    counts = (passes.get('accepted') or 0, passes.get('of') or 0,
+              fails.get('rejected') or 0, fails.get('of') or 0)
+    return GRADER_AGREED % ((counts[0] + counts[2], counts[1] + counts[3])
+                            + counts)
+
+
+def grader_check(loaded, proof, models):
+    """The check of a graded proof's grader against a person, or None.
+
+    The newest entry `graders.<PROOF-N>` of the feature's files, where it is
+    of the grader the tag names and of the proof's text as it stands, and
+    where every grade of `models`, the proof's results, that names the
+    reported model or the instructions names the ones checked. A grade that
+    names neither is older than the record of them and is compared with
+    nothing.
+    """
+    if not proof.get('graded'):
+        return None
+    grades = [run.get('grade') for model in models or ()
+              for run in model.get('runs') or ()
+              if isinstance(run.get('grade'), dict)]
+    found = None
+    for source in SOURCES:
+        held = (loaded['files'].get(source) or {}).get('graders')
+        entry = held.get(proof['id']) if isinstance(held, dict) else None
+        if not isinstance(entry, dict) \
+                or entry.get('model') != proof['graded'] \
+                or entry.get('proof_hash') != specs_module.proof_text_hash(
+                    proof['text']):
+            continue
+        if any(grade.get(key) and entry.get(key)
+               and grade[key] != entry[key]
+               for grade in grades for key in ('answered_by',
+                                               'instructions')):
+            continue
+        if found is None or _text(entry.get('at')) > _text(found.get('at')):
+            found = entry
+    return found
+
+
 # A proof's result in one section is the worst of its tests', in this order.
 _WORST = {'fail': 3, 'not run': 2, NOTHING_TO_CHECK: 1, 'pass': 0}
 _READ_AS = {'pass': 'pass', 'fail': 'fail', 'missing': 'not run',
@@ -319,17 +376,56 @@ def model_word(model, asked=None):
     `failed` where one of its runs reads `fail`; else `not run` where one
     reads anything but `pass` or it holds fewer runs than `asked`, the runs
     asked for now, its own `of` where none is given; else `passed`.
+
+    An entry that holds a pass bar, `bar`, reads `not run` until every run
+    asked has passed or failed, then `passed` where at least `bar` of them
+    passed, else `failed`. The bar is part of the spec's fingerprint, so a
+    current section holds the one the tag sets now.
     """
     model = model if isinstance(model, dict) else {}
     runs = [run.get('result') if isinstance(run, dict) else None
             for run in model.get('runs') or ()]
     if asked is None:
         asked = model.get('of') if isinstance(model.get('of'), int) else 1
+    bar = bar_of(model)
+    if bar is not None:
+        if any(result not in ('pass', 'fail') for result in runs) \
+                or len(runs) < max(asked, 1):
+            return 'not run'
+        return 'passed' if runs.count('pass') >= bar else 'failed'
     if 'fail' in runs:
         return 'failed'
     if any(result != 'pass' for result in runs) or len(runs) < max(asked, 1):
         return 'not run'
     return 'passed'
+
+
+def bar_of(model):
+    """The pass bar one entry of `models` holds, or None where every run
+    must pass."""
+    bar = (model or {}).get('bar')
+    return bar if isinstance(bar, int) and not isinstance(bar, bool) \
+        and bar > 0 else None
+
+
+def answered(run):
+    """True for one run of a model that a model answered in: it passed, or
+    it failed and kept an output or the helper's record. A test that
+    stopped before any model answered keeps neither."""
+    run = run if isinstance(run, dict) else {}
+    return run.get('result') == 'pass' or (
+        run.get('result') == 'fail'
+        and bool(run.get('output') or run.get('made')))
+
+
+def complete(model):
+    """True where one entry of `models` is a complete result, pass or
+    fail: it holds the runs its own `of` asked for, and a model answered in
+    each (`answered`). Anything less is no result, and is taken again."""
+    model = model if isinstance(model, dict) else {}
+    runs = model.get('runs') or ()
+    asked = model.get('of') if isinstance(model.get('of'), int) else 1
+    return len(runs) >= max(asked, 1) and all(answered(run) for run in runs)
 
 
 def models_result(models, asked=None):

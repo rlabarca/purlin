@@ -41,6 +41,10 @@ the calls arrive; the last one repeats. `answer(...)` builds one:
     raw         printed as it is in place of every JSON line
     model       the model `modelUsage` names; where None, the one `--model`
                 named, or `DEFAULT_MODEL`
+    usage       the counts `modelUsage` holds for it, 10 tokens out where
+                none are given
+    version     the program version the session's first line names, none
+                where it is None
 
 A plain string stands for `answer(<that string>)`, and None for `answer()`.
 
@@ -151,12 +155,15 @@ result = {'type': 'result',
           'subtype': 'error_during_execution' if answer.get('error')
           else 'success',
           'is_error': bool(answer.get('error')), 'result': reply,
-          'duration_ms': 5, 'modelUsage': {model: {'outputTokens': 10}}}
+          'duration_ms': 5, 'modelUsage': {
+              model: answer.get('usage') or {'outputTokens': 10}}}
 if answer.get('raw') is not None:
     sys.stdout.write(answer['raw'])
 elif value('--output-format') == 'stream-json':
-    lines = [{'type': 'system', 'subtype': 'init', 'cwd': cwd,
-              'model': model},
+    named = ({'claude_code_version': answer['version']}
+             if answer.get('version') else {})
+    lines = [dict({'type': 'system', 'subtype': 'init', 'cwd': cwd,
+                   'model': model}, **named),
              {'type': 'assistant', 'message': {
                  'role': 'assistant', 'model': model,
                  'content': [{'type': 'text', 'text': reply}]}}]
@@ -171,14 +178,15 @@ sys.exit(int(answer.get('exit') or 0))
 
 
 def answer(reply=None, writes=None, removes=None, exit_code=0, sleep=0,
-           error=False, no_result=False, stderr='', raw=None, model=None):
+           error=False, no_result=False, stderr='', raw=None, model=None,
+           usage=None, version=None):
     """One scripted answer; the module's docstring says what each part
     does."""
     return {'reply': reply, 'writes': dict(writes or {}),
             'removes': list(removes or ()), 'exit': exit_code,
             'sleep': sleep, 'error': bool(error),
             'no_result': bool(no_result), 'stderr': stderr, 'raw': raw,
-            'model': model}
+            'model': model, 'usage': usage, 'version': version}
 
 
 def install(directory, answers=(None,), model=DEFAULT_MODEL):

@@ -83,6 +83,8 @@ KINDS = (
     # Information: nothing here stops the tests being met.
     ('not_written', 'spec ahead of its code'),
     ('nothing_to_check', 'nothing to check here'),
+    # One name a tag gives, answered by two models the provider reports.
+    ('model_changed', 'model changed'),
     ('no_scope', 'spec with no scope'),
     # Projects in one repository (`references/projects.md`): a `> Scope:`
     # entry reaching into another project, two descendants carrying one
@@ -149,6 +151,13 @@ def run(command):
     return 'Run %s.' % command
 
 
+CHANGED_ONE = ('The newest run was answered by %s; %s %s holds results %s '
+               'gave.')
+CHANGED_MANY = ('The newest run was answered by %s; %d proofs, %s %s first, '
+                'hold results %s gave.')
+CHANGED_DO = 'purlin:test --clean starts them again.'
+
+
 def model_not_reached(model, why):
     """The line for a model an AI proof names that gave no answer:
     `<model>: model not reached. <why> Run purlin:test --all.` `why` is one
@@ -157,6 +166,17 @@ def model_not_reached(model, why):
     keeps until a later run reaches the model. It names no spec, since one
     model stands for every proof tried on it, so it never folds."""
     return line('model_not_reached', model, why, run('purlin:test --all'))
+
+
+def model_changed(model, new, held):
+    """The line for a name whose newest run another model answered than the
+    one the results kept from earlier hold: `held` is `[(spec, proof id,
+    reported model)]` in the order the payload lists them. It is
+    information: nothing is run again for it."""
+    spec, proof, old = held[0]
+    wrong = (CHANGED_ONE % (new, spec, proof, old) if len(held) == 1
+             else CHANGED_MANY % (new, len(held), spec, proof, old))
+    return line('model_changed', model, wrong, CHANGED_DO)
 
 
 def about_proof(info, name, proof_id):

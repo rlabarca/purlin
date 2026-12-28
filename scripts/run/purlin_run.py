@@ -87,12 +87,15 @@ many times as the proof's `runs=` says, else the `runs` setting, else 3
 <feature> <PROOF-N> on <model>, <i> of <n>`, and sets `PURLIN_AI`, the path
 of the helper, `PURLIN_AI_MODEL` and `PURLIN_AI_OUT`, the folder. Every run
 is recorded under its model, pass or fail, with the sha256 of its folder,
-and the proof passes on a model where every run passed. A run whose record
+and the proof passes on a model where every run passed, or, where its tag
+sets a pass bar with `pass=`, where at least that many did. A run whose record
 says a model gave no answer reads `not run`: the run prints one `model not
 reached` warning for that model, starts no further test on it, and exits as
-it would have without it. Outside `--clean` and `--ci`, a model that passed
-every run asked, in the section the run replaces over the same spec, code
-and tests, is kept and marked `carried`, and only the other models start.
+it would have without it. Outside `--clean` and `--ci`, a model that holds
+a complete result, pass or fail, in the section the run replaces over the
+same spec, code and tests, is kept and marked `carried`, and only the other
+models start: a failure stays until one of those changes or `--clean` starts
+it again. The sets of runs a later one replaced stay under `earlier`.
 A run that leaves the test out keeps the whole entry the same way. What a
 suite's own pass saw of such a test, where its command cannot leave it out,
 is no result of the proof.
@@ -262,6 +265,7 @@ from purlin import (console as console_module,                # noqa: E402
                     status as status_module,
                     wording as wording_module)
 from purlin import outputs as outputs_module                   # noqa: E402
+from purlin import states as states_module                     # noqa: E402
 import evidence as evidence_writer                             # noqa: E402
 import reports as reports_module                               # noqa: E402
 
@@ -348,6 +352,8 @@ NO_REPORT_DO = 'Check the suite in .purlin/config.json, then run purlin:test.'
 # What to do about a marker whose test has no passing or failing result,
 # which `evidence.NO_RESULT` names.
 NO_RESULT_DO = 'Check that it ran and was not skipped, then run purlin:test.'
+# The same for an AI proof's test that stopped before any model answered.
+STOPPED_DO = 'Repair the test, then run purlin:test --all.'
 # A marker whose test ran and is named differently in the report: the file,
 # the marker's line and the report's name.
 RAN_AS = 'The report names the test at %s:%d "%s".'
@@ -1236,6 +1242,30 @@ def kept_results(project_root, name, os_name, fingerprint, source='local',
     return found, evidence_writer.taken_by(kept)
 
 
+def replaced_results(project_root, name, os_name, fingerprint,
+                     source='local'):
+    """`({(id, test): entry}, taken)` for the section this run replaces,
+    where it was taken over the same spec, code and tests, by whatever
+    command and with changes not committed or without: what a set of model
+    runs keeps as `earlier` is read from it. A file a merge left conflicted
+    is read from its first side holding such a section."""
+    data = evidence_writer.read_file(project_root, source, name)
+    for one in [data] if data else evidence_writer.read_conflicted(
+            project_root, source, name):
+        section = (one.get('platforms') or {}).get(os_name)
+        if not isinstance(section, dict) or not fingerprint_module.same(
+                section.get('fingerprint'), fingerprint):
+            continue
+        return {(entry.get('id'), entry.get('test')): entry
+                for entry in section.get('proofs') or ()
+                if isinstance(entry, dict)
+                and (not isinstance(entry.get('fingerprint'), dict)
+                     or fingerprint_module.same(entry['fingerprint'],
+                                                fingerprint))
+                }, evidence_writer.taken_by(section)
+    return {}, {}
+
+
 def keep_slow_results(project_root, name, os_name, fingerprint, entries,
                       source='local', keep_stale=False, dirty=False):
     """`entries` with each held test given the result the feature's local
@@ -1249,6 +1279,8 @@ def keep_slow_results(project_root, name, os_name, fingerprint, entries,
     under, else that section's own. An AI proof's entry is kept whatever it
     reads, with its `models`, each marked `carried` the same way; one this
     run started, which holds `models` already, is left as the run made it.
+    One that can be kept nothing of keeps what its models hold under
+    `earlier` alone (`evidence.history_alone`).
     `source` is the folder whose section is read: `local`, or `ci` for a
     `--ci` run that records reports (`intake`). `keep_stale` is
     `kept_results`': an entry kept from a section over another fingerprint
@@ -1263,12 +1295,25 @@ def keep_slow_results(project_root, name, os_name, fingerprint, entries,
     results = (reports_module.PASS, reports_module.FAIL,
                evidence_reader.NOTHING_TO_CHECK)
     out = {}
+    replaced = None
     for marker_id, found in entries.items():
         out[marker_id] = []
         for entry in found:
             listed = known.get((marker_id, '%s::%s' % (
                 entry.get('test_file', ''), entry.get('test_name', ''))))
             models = (listed or {}).get('models')
+            if entry.get('held') and 'models' not in entry \
+                    and listed is None:
+                if replaced is None:
+                    replaced = replaced_results(project_root, name, os_name,
+                                                fingerprint, source)
+                history = evidence_writer.history_alone(
+                    (replaced[0].get((marker_id, '%s::%s' % (
+                        entry.get('test_file', ''),
+                        entry.get('test_name', '')))) or {}).get('models'),
+                    replaced[1])
+                if history:
+                    entry = dict(entry, models=history)
             if not entry.get('held') or 'models' in entry or listed is None \
                     or not (listed.get('result') in results
                             or isinstance(models, list)):
@@ -1430,6 +1475,10 @@ def ai_variables(model, folder, replay=None):
 # What the run prints, flushed, before each run of an AI proof's test: the
 # feature, the proof, the model, which run this is and how many are asked.
 AI_RUNNING = 'Running %s %s on %s, %d of %d'
+# What the run prints where it keeps a model that failed, in place of
+# starting it: the feature, the proof, the model and its count.
+AI_KEPT_FAILED = ('Kept %s %s on %s, failed %s on the same spec, code and '
+                  'tests. purlin:test --clean starts it again.')
 # What the warning about a model that gave no answer says where the
 # helper's record gives no reason.
 NO_ANSWER = 'It gave no answer.'
@@ -1491,9 +1540,14 @@ def ai_start(project_root, feature, proof, entry, model, run, test, timeout,
     the run as the evidence holds it: `result`, then `output`, the folder's
     sha256, where the run passed or failed and left a file; `made`, as the
     record says; `why` where it reads `not run`; `reported`, what the
-    suite's report held; and `grade` where the record holds one. `silent`
+    suite's report held; and `grade` where the record holds one, with what
+    the record names of what ran (`RAN_FIELDS`) and `input`, the sha256 of
+    what the AI was given alone. `silent`
     is `(model, why)` where a model gave no answer, the model tested or the
     grader, else None: the run then reads `not run` whatever the test did.
+    Under a pass bar a test that failed before any model answered, its
+    folder holding neither a file nor a record, reads `not run` too: a
+    failure the bar allows is the AI's own.
     """
     folder = os.path.join(project_root, *outputs_module.ai_run_dir(
         feature, proof['id'], model, run, test).split('/'))
@@ -1516,6 +1570,11 @@ def ai_start(project_root, feature, proof, entry, model, run, test, timeout,
         made = {'result': reports_module.NOT_RUN, 'why': silent[1]}
     elif word == 'pass':
         made = {'result': reports_module.PASS}
+    elif word in ('fail', 'error') and proof.get('bar') and not record \
+            and not outputs_module.folder_files(folder):
+        made = {'result': reports_module.NOT_RUN,
+                'why': evidence_reader.STOPPED % (entry['test_file'],
+                                                  entry['line'])}
     elif word in ('fail', 'error'):
         made = {'result': reports_module.FAIL}
     else:
@@ -1526,23 +1585,42 @@ def ai_start(project_root, feature, proof, entry, model, run, test, timeout,
         sha = outputs_module.folder_sha256(folder)
         if sha:
             made['output'] = sha
+        given = outputs_module.folder_sha256(
+            os.path.join(folder, outputs_module.INPUT))
+        if given:
+            made['input'] = given
     if record.get('made'):
         made['made'] = record['made']
+    made.update(_named(record, RAN_FIELDS))
     reported = found[0].get('reported') if found else None
     if isinstance(reported, dict) and reported.get('cases'):
         made['reported'] = reported
     if grade is not None:
-        made['grade'] = {key: grade.get(key)
-                         for key in ('model', 'accepted', 'reason')}
+        made['grade'] = dict({key: grade.get(key)
+                              for key in ('model', 'accepted', 'reason')},
+                             **_named(grade, GRADED_FIELDS))
     return made, silent
 
 
-def run_ai_proofs(project_root, features, index, started, kept_for, setting,
-                  timeout, log):
+# What the helper's record names of what ran, for the model tested and for
+# the grader: the model as the provider reported it, the `claude` program's
+# version, the grader's instructions by their sha256, the tokens in and out
+# and the seconds it took.
+RAN_FIELDS = ('answered_by', 'claude', 'tokens', 'seconds')
+GRADED_FIELDS = ('answered_by', 'instructions', 'tokens', 'seconds')
+
+
+def _named(record, keys):
+    """The values of `keys` the record names, one it does not left out."""
+    return {key: record[key] for key in keys if record.get(key) is not None}
+
+
+def run_ai_proofs(project_root, features, index, started, kept_for,
+                  replaced_for, setting, timeout, log):
     """Start each AI proof in `started` on each model its tag names, as
     many times as are asked, and write what happened onto its entries in
     `index`. `(missing, files)`: the tests that left no result, as
-    `(feature, proof id, entry)`, and the test files started.
+    `(feature, proof id, why)`, and the test files started.
 
     For each proof, each model in the tag's order and each run from 1, the
     run prints `AI_RUNNING` and starts each of the proof's tests alone
@@ -1550,8 +1628,16 @@ def run_ai_proofs(project_root, features, index, started, kept_for, setting,
     model that gave no answer is named once, in a `model not reached`
     warning, and no further test is started on it, or graded by it, in
     this run. `kept_for(feature)` is `kept_results`' answer for the section
-    this run replaces: a model that passed there every run now asked is
-    kept, marked `carried`, and not started.
+    this run replaces: a model that holds a complete result there, pass or
+    fail, is kept, marked `carried`, and not started, but for one that
+    passed fewer runs than are now asked. A failure kept is named
+    (`AI_KEPT_FAILED`). `replaced_for(feature)` is `replaced_results`'
+    answer: a model started again keeps under `earlier` the sets of runs it
+    held there (`evidence.earlier_sets`).
+
+    Under a pass bar the entry holds it as `bar`, and a test that stopped
+    before any model answered leaves the set unfinished, so the model is
+    started no further.
 
     Each entry then holds `models`, one per model of the tag, and reads
     the worst of them (`evidence.models_result`): `fail`, else `not run`,
@@ -1564,28 +1650,41 @@ def run_ai_proofs(project_root, features, index, started, kept_for, setting,
         proof = dict(features[name]['proofs'][proof_id], id=proof_id)
         asked = outputs_module.runs_asked(proof, setting)
         known, taken = kept_for(name) if entries else ({}, {})
-        listed = [known.get((proof_id, '%s::%s' % (
+        before, since = replaced_for(name) if entries else ({}, {})
+        listed, older = [[found.get((proof_id, '%s::%s' % (
             entry['test_file'], entry['test_name']))) or {}
-            for entry in entries]
+            for entry in entries] for found in (known, before)]
         models = [[] for _entry in entries]
         for model in proof['ai']:
             fresh = []
+            said = False
             for at, entry in enumerate(entries):
-                held = next((
-                    kept for kept in listed[at].get('models') or ()
-                    if isinstance(kept, dict) and kept.get('model') == model
-                    and evidence_reader.model_word(kept, asked) == 'passed'),
-                    None)
-                if held is not None:
+                held = _model_of(listed[at], model)
+                if evidence_reader.complete(held) and \
+                        evidence_reader.model_word(held, asked) != 'not run':
                     models[at].extend(evidence_writer.carried_models(
                         [held], taken))
+                    if evidence_reader.model_word(held, asked) == 'failed' \
+                            and not said:
+                        said = True
+                        print(AI_KEPT_FAILED % (
+                            name, proof_id, model,
+                            states_module.count_words(held)), flush=True)
                     continue
                 models[at].append({'model': model, 'passed': 0, 'of': asked,
                                    'graded': bool(proof.get('graded')),
                                    'runs': []})
+                if proof.get('bar'):
+                    models[at][-1]['bar'] = proof['bar']
+                sets = evidence_writer.earlier_sets(
+                    _model_of(older[at], model), since)
+                if sets:
+                    models[at][-1]['earlier'] = sets
                 fresh.append(at)
+            stopped = False
             for run in range(1, asked + 1):
-                if not fresh or {model, proof.get('graded')} & silent:
+                if stopped or not fresh \
+                        or {model, proof.get('graded')} & silent:
                     break
                 print(AI_RUNNING % (name, proof_id, model, run, asked),
                       flush=True)
@@ -1602,9 +1701,10 @@ def run_ai_proofs(project_root, features, index, started, kept_for, setting,
                                   flush=True)
                         silent.add(gone[0])
                         break
-                    if made['result'] == reports_module.NOT_RUN \
-                            and (name, proof_id, entry) not in missing:
-                        missing.append((name, proof_id, entry))
+                    if made['result'] == reports_module.NOT_RUN:
+                        stopped = stopped or bool(proof.get('bar'))
+                        if (name, proof_id, made['why']) not in missing:
+                            missing.append((name, proof_id, made['why']))
         for at, entry in enumerate(entries):
             for model in models[at]:
                 model['passed'] = sum(
@@ -1619,6 +1719,13 @@ def run_ai_proofs(project_root, features, index, started, kept_for, setting,
                 entry['carried'] = (dict(earlier) if isinstance(earlier, dict)
                                     else dict(taken))
     return missing, files
+
+
+def _model_of(entry, model):
+    """The entry of `model` among a proof entry's `models`, or None."""
+    return next((one for one in (entry or {}).get('models') or ()
+                 if isinstance(one, dict) and one.get('model') == model),
+                None)
 
 
 def marked_files(scan, suite, selected, proofs=None):
@@ -1784,7 +1891,7 @@ def write_sections(project_root, features, sections, os_name, source):
     every other section as it was.
 
     A file a merge left conflicted is written afresh, then keeps from both
-    of its sides each audit entry whose rule, proof and test are the rule's
+    of its sides the newer check of each proof's grader and each audit entry whose rule, proof and test are the rule's
     current ones.
     """
     conflicted = {}
@@ -1795,6 +1902,9 @@ def write_sections(project_root, features, sections, os_name, source):
     paths = [evidence_writer.write_section(
         project_root, source, name, features.get(name) or {}, os_name,
         section) for name, section in sections.items()]
+    for name, sides in conflicted.items():
+        evidence_writer.restore_graders(
+            project_root, source, name, evidence_writer.kept_graders(sides))
     if conflicted:
         # The current hashes are read after the new sections are written:
         # a rule's test hash is taken over the tests its results name.
@@ -2303,9 +2413,11 @@ def main(argv=None):
     hold_ai_results(features, index)
     ai_files = []
     if ai_started:
-        # A model that passed every run asked, in the section this run
-        # replaces, is kept; `--clean` and `--ci` start every model.
-        kept = {}
+        # A model that holds a complete result in the section this run
+        # replaces, pass or fail, is kept; `--clean` and `--ci` start every
+        # model, and keep what the section held as `earlier`.
+        kept, replaced = {}, {}
+        source = 'ci' if args.action == 'ci' else 'local'
         tracked = fingerprint_module.marker_index(project_root)
         dirty = working_tree_dirty(project_root)
 
@@ -2319,15 +2431,22 @@ def main(argv=None):
                                                    features, tracked),
                     dirty=dirty)
             return kept[name]
+
+        def replaced_for(name):
+            if name not in replaced:
+                replaced[name] = replaced_results(
+                    project_root, name, os_name,
+                    fingerprint_module.fingerprint(project_root, name,
+                                                   features, tracked), source)
+            return replaced[name]
         unseen, ai_files = run_ai_proofs(
-            project_root, features, index, ai_started, kept_for,
+            project_root, features, index, ai_started, kept_for, replaced_for,
             outputs_module.runs_setting(project_root), args.arm_timeout, log)
-        for feature, marker_id, entry in unseen:
+        for feature, marker_id, why in unseen:
             missing.append(missing_line(
-                features, feature, marker_id,
-                evidence_reader.NO_RESULT % (entry['test_file'],
-                                             entry['line']),
-                NO_RESULT_DO))
+                features, feature, marker_id, why,
+                STOPPED_DO if why.endswith(evidence_reader.STOPPED[-20:])
+                else NO_RESULT_DO))
     for (feature, marker_id), entries in sorted(index.items()):
         if feature not in selected or (feature, marker_id) in foreign_ids:
             continue
@@ -2834,7 +2953,6 @@ def _prove_part(project_root, ancestor, features, due, key, part, os_name,
 
 def states_passes(word):
     """True for a rule's word in a section that is a pass."""
-    from purlin import states as states_module
     return states_module.passes(word) or word == 'checked at sign-off'
 
 

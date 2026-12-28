@@ -17,6 +17,8 @@ What each group holds:
 *record*    an output the project's own test made
 *grade*     the grader's call, its answer and the record of it
 *input*     what the AI was given, kept beside what it produced
+*ran*       which model answered, with what and how long
+*check*     `check-grader`: the grader against a person's own verdicts
 """
 
 import hashlib
@@ -48,7 +50,8 @@ USAGE = (
     '                        [--project <sample folder>] --input <file> | '
     '--say "<text>"\n'
     '       purlin_ai.py record --from <folder> [--model <name>]\n'
-    '       purlin_ai.py grade --feature <name> --proof PROOF-N\n')
+    '       purlin_ai.py grade --feature <name> --proof PROOF-N\n'
+    '       purlin_ai.py check-grader --feature <name> --proof PROOF-N\n')
 
 BARE = ['-p', '--output-format', 'json', '--max-turns', '1', '--tools', '',
         '--strict-mcp-config', '--safe-mode', '--setting-sources', '',
@@ -110,10 +113,22 @@ def inside(path, folder):
     return path == folder or path.startswith(folder + os.sep)
 
 
-def record_of(folder):
+# What the record and its grade hold of what ran, which `TestWhatRan` reads.
+RAN = ('answered_by', 'claude', 'tokens', 'seconds', 'instructions')
+
+
+def whole_record_of(folder):
     with open(os.path.join(str(folder), 'purlin.json'),
               encoding='utf-8') as handle:
         return json.load(handle)
+
+
+def record_of(folder):
+    """The record without what ran."""
+    def without(held):
+        return {key: without(value) if key == 'grade' else value
+                for key, value in held.items() if key not in RAN}
+    return without(whole_record_of(folder))
 
 
 class Made(object):
@@ -1241,3 +1256,189 @@ class TestTheInput:
               'Summarise them.')
         after = outputs.folder_sha256(made.out)
         assert len(after) == 64 and after != before
+
+
+class TestWhatRan:
+
+    # purlin: ai_helper PROOF-80
+    def test_a_session_names_the_model_the_program_and_the_tokens(
+            self, made):
+        made.answers(fake.answer(
+            'F-1.', model='claude-test-1-20260901', version='2.1.289',
+            usage={'inputTokens': 100, 'cacheReadInputTokens': 20,
+                   'outputTokens': 40}))
+        assert made.session().returncode == 0
+        record = whole_record_of(made.out)
+        assert record['answered_by'] == 'claude-test-1-20260901', record
+        assert record['claude'] == '2.1.289', record
+        assert record['tokens'] == {'in': 120, 'out': 40}, record
+        assert record['seconds'] >= 0, record
+
+    # purlin: ai_helper PROOF-81
+    def test_a_bare_call_leaves_out_what_the_program_does_not_say(
+            self, made):
+        made.answers(fake.answer('F-1.', model='claude-test-1-20260901'))
+        assert made.prompt().returncode == 0
+        record = whole_record_of(made.out)
+        assert record['answered_by'] == 'claude-test-1-20260901', record
+        assert record['tokens'] == {'out': 10}, record
+        assert 'claude' not in record, record
+
+    # purlin: ai_helper PROOF-82
+    def test_no_answer_names_nothing_that_ran(self, made):
+        made.answers(fake.answer('Half done.', exit_code=3))
+        assert made.session().returncode == 2
+        assert sorted(whole_record_of(made.out)) == [
+            'made', 'model', 'reached', 'why']
+
+    # purlin: ai_helper PROOF-83
+    def test_a_grade_names_the_grader_and_its_instructions(self, made):
+        assert made.prompt().returncode == 0
+        made.answers(fake.answer('accept: it holds F-1',
+                                 model='grader-20260901'))
+        assert TestGrade._grade(made).returncode == 0
+        grade = whole_record_of(made.out)['grade']
+        assert grade['answered_by'] == 'grader-20260901', grade
+        assert grade['instructions'] == hashlib.sha256(
+            GRADER_PROMPT.encode('utf-8')).hexdigest(), grade
+
+
+SAMPLES = '.purlin/grader-check/review/PROOF-2'
+
+
+class TestTheGraderCheck:
+
+    ANSWERS = ('accept: it is right', 'accept: it is right',
+               'reject: F-9 is made up', 'accept: it reads well')
+
+    @staticmethod
+    def _samples(made, names=('fail/a', 'fail/b', 'pass/a', 'pass/b')):
+        for name in names:
+            write(os.path.join(made.root, *('%s/%s/reply.md' % (
+                SAMPLES, name)).split('/')), 'The reply of %s.\n' % name[-1])
+        for argv in (['init', '-q'],
+                     ['config', 'user.email', 'qa@example.com'],
+                     ['config', 'user.name', 'qa'], ['add', '-A'],
+                     ['commit', '-q', '-m', 'the samples']):
+            subprocess.run(['git'] + argv, cwd=made.root, check=True)
+
+    @staticmethod
+    def _check(made, proof='PROOF-2'):
+        return made.start('check-grader', '--feature', 'review', '--proof',
+                          proof, PURLIN_AI_MODEL=None, PURLIN_AI_OUT=None)
+
+    @staticmethod
+    def _evidence(made):
+        return os.path.join(made.root, '.purlin', 'evidence', 'local',
+                            'review.json')
+
+    def _held(self, made):
+        with open(self._evidence(made), encoding='utf-8') as handle:
+            return json.load(handle)
+
+    # purlin: ai_helper PROOF-84
+    def test_it_counts_where_the_grader_and_the_person_agree(self, made):
+        self._samples(made)
+        made.answers(*self.ANSWERS)
+        folder = os.path.join(made.root, *SAMPLES.split('/'))
+        before = tree(folder)
+        done = self._check(made)
+        assert (done.returncode, done.stderr) == (0, ''), done.stderr
+        assert done.stdout.splitlines() == [
+            'grader accepted fail/b: it reads well',
+            'grader agreed with a person on 3 of 4 outputs: 2 of 2 passes, '
+            '1 of 2 fails.'], done.stdout
+        assert tree(folder) == before
+
+    # purlin: ai_helper PROOF-85
+    def test_the_grader_is_never_told_the_persons_verdict(self, made):
+        self._samples(made)
+        made.answers(*self.ANSWERS)
+        self._check(made)
+        prompts = [call['prompt'] for call in made.calls()]
+        assert len(prompts) == 4
+        for prompt, name in zip(prompts, 'abab'):
+            assert SENTENCE in prompt, prompt
+            assert 'The reply of %s.' % name in prompt, prompt
+            assert 'pass' not in prompt and 'fail' not in prompt, prompt
+
+    # purlin: ai_helper PROOF-86
+    def test_the_check_is_written_into_the_features_evidence(self, made):
+        from purlin import specs
+        self._samples(made)
+        made.answers(*[fake.answer(text, model='grader-20260901')
+                       for text in self.ANSWERS])
+        assert self._check(made).returncode == 0
+        head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=made.root,
+                              capture_output=True, text=True).stdout.strip()
+        entry = self._held(made)['graders']['PROOF-2']
+        assert entry.pop('at').endswith('Z')
+        assert entry == {
+            'model': GRADER, 'answered_by': 'grader-20260901',
+            'instructions': hashlib.sha256(
+                GRADER_PROMPT.encode('utf-8')).hexdigest(),
+            'proof_hash': specs.proof_text_hash(SENTENCE),
+            'passes': {'accepted': 2, 'of': 2},
+            'fails': {'rejected': 1, 'of': 2},
+            'outputs': outputs.folder_sha256(
+                os.path.join(made.root, *SAMPLES.split('/'))),
+            'commit': head, 'email': 'qa@example.com'}, entry
+
+    # purlin: ai_helper PROOF-87
+    def test_a_check_leaves_the_rest_of_the_file(self, made):
+        self._samples(made)
+        kept = {'schema': 3, 'feature': 'review', 'source': 'local',
+                'spec': 'specs/docs/review.md',
+                'platforms': {'linux': {'at': 'then', 'proofs': []}},
+                'audit': {'rules': {'RULE-1': {'verdict': 'strong'}}}}
+        from purlin import evidence
+        kept['schema'] = evidence.SCHEMA
+        write(self._evidence(made), json.dumps(kept))
+        made.answers(*self.ANSWERS)
+        self._check(made)
+        made.answers('reject: no')
+        self._check(made)
+        held = self._held(made)
+        entry = held.pop('graders')['PROOF-2']
+        assert held == kept, held
+        assert (entry['passes'], entry['fails']) == (
+            {'accepted': 0, 'of': 2}, {'rejected': 2, 'of': 2}), entry
+
+    # purlin: ai_helper PROOF-88
+    def test_a_grader_that_gives_no_answer_records_nothing(self, made):
+        self._samples(made)
+        made.answers('accept: fine', 'accept: fine', fake.answer(exit_code=1))
+        done = self._check(made)
+        assert (done.returncode, done.stdout) == (2, ''), done.stdout
+        assert said(done).startswith('no answer from %s:' % GRADER)
+        assert not os.path.exists(self._evidence(made))
+
+    def _refused(self, made, line, proof='PROOF-2'):
+        done = self._check(made, proof)
+        assert (done.returncode, done.stdout) == (2, ''), done.stdout
+        assert said(done) == line, done.stderr
+        assert made.calls() == []
+        assert not os.path.exists(self._evidence(made))
+
+    # purlin: ai_helper PROOF-89
+    def test_a_person_must_have_failed_one_too(self, made):
+        self._samples(made, ('pass/a', 'pass/b'))
+        self._refused(made, SAMPLES + '/fail holds no sample. Put at least '
+                      'one output a person failed there, in a folder of its '
+                      'own with its reply.md.')
+
+    # purlin: ai_helper PROOF-90
+    def test_a_proof_with_no_grader_has_none_to_check(self, made):
+        self._refused(made, 'review PROOF-1 names no grader. Add '
+                      '@graded(<model>) to the proof with purlin:spec.',
+                      'PROOF-1')
+
+    # purlin: ai_helper PROOF-91
+    def test_a_sample_needs_its_reply(self, made):
+        self._samples(made)
+        os.rename(
+            os.path.join(made.root, *(SAMPLES + '/pass/a/reply.md').split(
+                '/')),
+            os.path.join(made.root, *(SAMPLES + '/pass/a/notes.md').split(
+                '/')))
+        self._refused(made, SAMPLES + '/pass/a holds no reply.md.')

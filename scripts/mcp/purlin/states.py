@@ -180,11 +180,20 @@ PASSING = ('passed', GRADED)
 # how many of its runs passed where one failed, or how many gave a result
 # where the proof still waits for some.
 MODEL_FAILED = '%s: %d of %d passed'               # claude-opus-5-5, 2, 3
+MODEL_UNDER_BAR = '%s: %d of %d passed, bar %d'    # claude-opus-5-5, 16, 24, 18
 MODEL_RUN = '%s: %d of %d run'                     # claude-opus-5-5, 3, 5
 
+# A count of runs that passed, and the same under a pass bar, which is never
+# left out of it.
+COUNT = '%d of %d'                                 # 3, 3
+COUNT_AT_BAR = '%d of %d, bar %d'                  # 19, 24, 18
+
 # The fields of one run of an AI proof's test that a model's result carries,
-# as the evidence holds them.
-RUN_FIELDS = ('result', 'output', 'made', 'why', 'grade')
+# as the evidence holds them, and those of the model's own entry it carries
+# where the evidence holds them.
+RUN_FIELDS = ('result', 'output', 'input', 'made', 'answered_by', 'claude',
+              'tokens', 'seconds', 'why', 'grade')
+MODEL_FIELDS = ('bar', 'earlier')
 
 # The buckets a rollup counts, one per rule.
 BUCKETS = ('untested', 'failing', 'partial', 'by_hand', 'passed')
@@ -313,22 +322,75 @@ def _section_models(proof, section):
     for name in proof['ai']:
         if not any(name in models for models in held):
             continue
-        reads = [_model_read(models.get(name), asked) for models in held]
+        reads = [_model_read(models.get(name), asked, section)
+                 for models in held]
         found[name] = max(reads, key=lambda read: _MODEL_WORST[read['word']])
     return found
 
 
-def _model_read(model, asked):
+def _model_read(model, asked, section=None):
     """`{word, passed, of, runs}` for one model entry of the evidence, None
-    for a test that holds none."""
+    for a test that holds none, with the entry's own `bar` and `earlier`
+    where it holds them. `at`, when its runs were taken, stands beside them
+    only where one names the model that answered, which `changed_models`
+    compares by it."""
     runs = [run for run in (model or {}).get('runs') or ()
             if isinstance(run, dict)]
     results = [run.get('result') for run in runs]
-    return {'word': evidence_module.model_word(model, asked),
-            'passed': _count(model, 'passed', results.count('pass')),
-            'of': _count(model, 'of', len(runs)),
-            'runs': [{key: run[key] for key in RUN_FIELDS if key in run}
-                     for run in runs]}
+    held = {key: model[key] for key in MODEL_FIELDS if key in (model or {})}
+    if any(answered_by(run) or answered_by(run.get('grade'))
+           for run in runs):
+        held['at'] = str(((model.get('carried') or section or {})
+                          .get('at')) or '')
+    return dict(
+        held,
+        word=evidence_module.model_word(model, asked),
+        passed=_count(model, 'passed', results.count('pass')),
+        of=_count(model, 'of', len(runs)),
+        runs=[{key: run[key] for key in RUN_FIELDS if key in run}
+              for run in runs])
+
+
+def answered_by(entry):
+    """The model the provider said answered, for one run or its `grade`, or
+    None where the evidence does not name it."""
+    return (entry.get('answered_by') or None) if isinstance(entry, dict) \
+        else None
+
+
+def changed_models(features):
+    """`[(name, newest, [(spec, proof id, held)])]`: each name a tag gives,
+    tested model or grader, whose newest result another model answered than
+    the one the other results of that name hold.
+
+    `features` is the payload's `features`. The newest is the result with
+    the latest `at`; a result that names no model is left out.
+    """
+    found = {}
+    for feature in features or ():
+        for rule in feature.get('rules') or ():
+            for proof in rule.get('proofs') or ():
+                for model in proof.get('models') or ():
+                    for name, answers in (
+                            (model['model'],
+                             [answered_by(run) for run in model['runs']]),
+                            (proof.get('graded'),
+                             [answered_by(run.get('grade'))
+                              for run in model['runs']])):
+                        answers = [one for one in answers if one]
+                        one = (rule.get('feature') or feature.get('name'),
+                               proof['id'], answers[-1] if answers else None)
+                        if answers and one not in [
+                                seen for _at, seen in found.get(name, ())]:
+                            found.setdefault(name, []).append(
+                                (model.get('at') or '', one))
+    out = []
+    for name in sorted(found):
+        newest = max(found[name], key=lambda pair: pair[0])[1][2]
+        held = [one for _at, one in found[name] if one[2] != newest]
+        if held:
+            out.append((name, newest, held))
+    return out
 
 
 def _count(model, key, counted):
@@ -372,6 +434,8 @@ def model_results(proof, sections, anchor=False):
     for name in proof['ai']:
         entry = dict(found.get(name) or {'word': 'not run', 'passed': 0,
                                          'of': 0, 'runs': []}, model=name)
+        if proof.get('bar'):
+            entry['bar'] = proof['bar']
         if entry['word'] == 'passed' and proof.get('graded'):
             entry['word'] = GRADED
         out.append(entry)
@@ -384,10 +448,10 @@ def not_reached(features):
 
     `features` is the payload's `features`. A model is listed where one of
     its runs under a proof, as `model_results` gives them, reads `not run`
-    for want of an answer: the run holds a `why` that is not `evidence.NO_RESULT`'s,
-    which says the test itself left no result. Where the run holds a
-    `grade` with no verdict, the grader gave no answer and is the model
-    listed. The reason is that of the first such run, in the order of the
+    for want of an answer: the run holds a `why` `evidence.NO_RESULT_WHY`
+    does not match, the sentences that say the test itself left no result.
+    Where the run holds a `grade` with no verdict, the grader gave no answer
+    and is the model listed. The reason is that of the first such run, in the order of the
     specs, their rules, their proofs and each proof's tag. A model whose
     entry holds no such run, a model no run has tried and a model the tag
     no longer names are not listed.
@@ -412,6 +476,14 @@ def not_reached(features):
     return list(found.items())
 
 
+def count_words(entry, asked=None):
+    """`3 of 3` for one model of an AI proof, or for one of its `earlier`
+    sets, and `19 of 24, bar 18` where it holds a pass bar."""
+    count = (entry.get('passed') or 0, runs_of(entry, asked))
+    bar = evidence_module.bar_of(entry)
+    return COUNT % count if bar is None else COUNT_AT_BAR % (count + (bar,))
+
+
 def runs_of(entry, asked):
     """The `<n>` of a model's `<k> of <n>`: the runs its entry of
     `model_results` holds, or the runs `asked` now where they are more."""
@@ -428,7 +500,8 @@ def _model_reasons(proofs, current, anchor=False):
     """`(failed, waiting, missing)` over the AI proofs of a rule a run has
     tried, each reason once, in the order the proofs and their tags give.
 
-    `failed` holds `MODEL_FAILED` for each model a run failed on. `waiting`
+    `failed` holds `MODEL_FAILED` for each model a run failed on, or
+    `MODEL_UNDER_BAR` for one under its pass bar. `waiting`
     holds, for each model that reads `not run`, `NO_RUN_YET` where it has no
     run and `MODEL_RUN` where some of its runs are still to make; `missing`
     names those models.
@@ -442,7 +515,10 @@ def _model_reasons(proofs, current, anchor=False):
         for entry in found:
             name = entry['model']
             if entry['word'] == 'failed':
-                reason = MODEL_FAILED % (name, entry['passed'], entry['of'])
+                counted = (name, entry['passed'], entry['of'])
+                bar = evidence_module.bar_of(entry)
+                reason = (MODEL_FAILED % counted if bar is None
+                          else MODEL_UNDER_BAR % (counted + (bar,)))
                 if reason not in failed:
                     failed.append(reason)
             elif entry['word'] == 'not run':

@@ -3859,7 +3859,196 @@ class TestAiProofs:
         assert code == 0, output
         assert _ai_starts(root) == ['model-a %d' % run
                                     for run in (1, 2, 3, 4)]
-        assert _models(_ai_entry(root)) == [_passed_model('model-a', runs=4)]
+        (model,) = _models(_ai_entry(root))
+        earlier = model.pop('earlier')
+        assert model == _passed_model('model-a', runs=4)
+        assert [(one['passed'], one['of']) for one in earlier] == [(3, 3)]
+
+    @staticmethod
+    def _counts(root):
+        """`{model: (passed, of)}` of PROOF-2, and what each keeps as
+        `earlier`, as `(passed, of)`."""
+        models = _ai_entry(root)['models']
+        return ({model['model']: (model['passed'], model['of'])
+                 for model in models},
+                {model['model']: [(one['passed'], one['of'])
+                                  for one in model['earlier']]
+                 for model in models if 'earlier' in model})
+
+    # purlin: run_script PROOF-407
+    def test_a_failure_stays_under_a_second_full_run(self, tmp_path):
+        root = _ai_checkout(tmp_path, '@ai(model-a)', fail=['model-a 2'])
+        code, output = _run(root, '--all', '--test')
+        assert code == 1 and len(_ai_starts(root)) == 3, output
+        first = (root / '.purlin' / 'evidence' / 'local'
+                 / 'feat.json').read_bytes()
+        (root / 'starts.log').unlink()
+        _ai_plan(root)
+        code, output = _run(root, '--all', '--test')
+        assert code == 1, output
+        assert _ai_starts(root) == [], output
+        entry = _ai_entry(root)
+        assert entry['result'] == 'fail', entry
+        assert self._counts(root) == ({'model-a': (2, 3)}, {})
+        path = root / '.purlin' / 'evidence' / 'local' / 'feat.json'
+        assert path.read_bytes() == first
+
+    # purlin: run_script PROOF-408
+    def test_a_failure_kept_is_named_with_the_way_to_start_it(self, tmp_path):
+        root = _ai_checkout(tmp_path, '@ai(model-a)', fail=['model-a 2'])
+        kept = ('Kept feat PROOF-2 on model-a, failed 2 of 3 on the same '
+                'spec, code and tests. purlin:test --clean starts it again.')
+        _code, output = _run(root, '--all', '--test')
+        assert kept not in output, output
+        _code, output = _run(root, '--all', '--test')
+        assert output.splitlines().count(kept) == 1, output
+
+    # purlin: run_script PROOF-409
+    def test_a_failure_goes_once_the_test_changes(self, tmp_path):
+        root = _ai_checkout(tmp_path, '@ai(model-a)', fail=['model-a 2'])
+        _run(root, '--all', '--test')
+        (root / 'starts.log').unlink()
+        _ai_plan(root)
+        path = root / 'tests' / 'test_feat.py'
+        path.write_text(path.read_text(encoding='utf-8') + '\n\nMORE = 1\n',
+                        encoding='utf-8')
+        code, output = _run(root, '--all', '--test')
+        assert code == 0, output
+        assert len(_ai_starts(root)) == 3
+        assert _ai_entry(root)['result'] == 'pass'
+        assert self._counts(root) == ({'model-a': (3, 3)}, {})
+
+    # purlin: run_script PROOF-410
+    def test_a_count_at_the_pass_bar_passes(self, tmp_path):
+        root = _ai_project(tmp_path, '@ai(model-a, runs=4, pass=3)',
+                           fail=['model-a 2'])
+        code, output = _run(root, '--all', '--test')
+        assert code == 0, output
+        assert len(_ai_starts(root)) == 4, _ai_starts(root)
+        entry = _ai_entry(root)
+        assert entry['result'] == 'pass', entry
+        assert _evidence(root)['platforms'][HERE_OS]['rules'][
+            'RULE-2'] == 'passed'
+        (model,) = entry['models']
+        assert (model['passed'], model['of'], model['bar']) == (3, 4, 3)
+
+    # purlin: run_script PROOF-411
+    def test_the_bar_is_met_on_each_model_apart(self, tmp_path):
+        root = _ai_project(tmp_path, '@ai(model-a, model-b, runs=4, pass=3)',
+                           fail=['model-b 1', 'model-b 4'])
+        code, output = _run(root, '--all', '--test')
+        assert code == 1, output
+        assert _ai_entry(root)['result'] == 'fail'
+        assert self._counts(root)[0] == {'model-a': (4, 4), 'model-b': (2, 4)}
+
+    # purlin: run_script PROOF-412
+    def test_a_test_that_stops_first_uses_up_no_allowance(self, tmp_path):
+        root = _ai_project(tmp_path, '@ai(model-a, runs=4, pass=3)',
+                           stop=['model-a 2'])
+        code, output = _run(root, '--all', '--test')
+        assert code == 1, output
+        assert _ai_starts(root) == ['model-a 1', 'model-a 2']
+        assert ('feat PROOF-2 (RULE-2): evidence missing. The test at '
+                'tests/test_feat.py:46 stopped before the model answered. '
+                'Repair the test, then run purlin:test --all.'
+                ) in output.splitlines(), output
+        assert 'model not reached' not in output, output
+        assert _ai_entry(root)['result'] == 'not run'
+
+    # purlin: run_script PROOF-413
+    def test_a_test_that_stops_first_fails_a_proof_with_no_bar(
+            self, tmp_path):
+        root = _ai_checkout(tmp_path, '@ai(model-a)', stop=['model-a 2'])
+        code, output = _run(root, '--all', '--test')
+        assert code == 1 and len(_ai_starts(root)) == 3, output
+        assert _ai_entry(root)['result'] == 'fail'
+        code, output = _run(root, '--all', '--test')
+        assert len(_ai_starts(root)) == 6, output
+
+    # purlin: run_script PROOF-414
+    def test_a_model_not_reached_uses_up_no_allowance(self, tmp_path):
+        root = _ai_checkout(tmp_path, '@ai(model-a, runs=4, pass=3)',
+                            unreached={'model-a 4': ''})
+        code, output = _run(root, '--all', '--test')
+        assert code == 0, output
+        assert _ai_entry(root)['result'] == 'not run'
+        assert self._counts(root)[0] == {'model-a': (3, 4)}
+        (root / 'starts.log').unlink()
+        _run(root, '--all', '--test')
+        assert len(_ai_starts(root)) == 4
+
+    # purlin: run_script PROOF-415
+    def test_a_set_a_later_one_replaced_is_kept_as_earlier(self, tmp_path):
+        root = _ai_checkout(tmp_path, '@ai(model-a)', fail=['model-a 2'])
+        _run(root, '--all', '--test')
+        first = _evidence(root)['platforms'][HERE_OS]
+        _ai_plan(root)
+        code, output = _run(root, '--clean', '--test')
+        assert code == 0, output
+        (model,) = _ai_entry(root)['models']
+        assert (model['passed'], model['of']) == (3, 3)
+        assert model['earlier'] == [
+            {'passed': 2, 'of': 3, 'at': first['at'],
+             'commit': first['commit']}], model
+
+    # purlin: run_script PROOF-416
+    def test_every_try_is_kept_in_order(self, tmp_path):
+        root = _ai_checkout(tmp_path, '@ai(model-a)', fail=['model-a 2'])
+        _run(root, '--all', '--test')
+        _ai_plan(root, fail=['model-a 2', 'model-a 3'])
+        _run(root, '--clean', '--test')
+        _ai_plan(root)
+        code, output = _run(root, '--clean', '--test')
+        assert code == 0, output
+        assert self._counts(root) == ({'model-a': (3, 3)},
+                                      {'model-a': [(2, 3), (1, 3)]})
+
+    # purlin: run_script PROOF-417
+    def test_a_failure_on_uncommitted_changes_stays_in_the_history(
+            self, tmp_path):
+        root = _ai_checkout(tmp_path, '@ai(model-a)', fail=['model-a 2'])
+        (root / 'README.md').write_text('two\n', encoding='utf-8')
+        _run(root, '--all', '--test')
+        (root / 'README.md').write_text('one\n', encoding='utf-8')
+        _run(root, '--feature', 'feat', '--test')
+        entry = _ai_entry(root)
+        assert entry['result'] == 'not run', entry
+        assert entry['models'][0]['runs'] == []
+        assert self._counts(root)[1] == {'model-a': [(2, 3)]}
+        _ai_plan(root)
+        code, output = _run(root, '--all', '--test')
+        assert code == 0, output
+        assert self._counts(root) == ({'model-a': (3, 3)},
+                                      {'model-a': [(2, 3)]})
+
+    # purlin: run_script PROOF-418
+    def test_each_run_holds_what_ran(self, tmp_path):
+        import hashlib
+        names = {'answered_by': 'model-a-20260901', 'claude': '2.1.289',
+                 'tokens': {'in': 120, 'out': 40}, 'seconds': 3.5}
+        root = _ai_project(tmp_path, '@ai(model-a)', names=names)
+        code, output = _run(root, '--all', '--test')
+        assert code == 0, output
+        message = hashlib.sha256(b'Summarise it.').hexdigest()
+        given = hashlib.sha256(
+            ('%s  message.md\n' % message).encode()).hexdigest()
+        (model,) = _ai_entry(root)['models']
+        assert len(model['runs']) == 3
+        for run in model['runs']:
+            assert {key: run[key] for key in names} == names, run
+            assert run['input'] == given, run
+            assert run['output'] != given, run
+
+    # purlin: run_script PROOF-419
+    def test_each_grade_holds_which_grader_answered(self, tmp_path):
+        grade = {'model': 'grader-a', 'accepted': True, 'reason': 'It does.',
+                 'answered_by': 'grader-a-1', 'instructions': 'c' * 64}
+        root = _ai_project(tmp_path, '@ai(model-a) @graded(grader-a)',
+                           grade=grade)
+        code, output = _run(root, '--all', '--test')
+        assert code == 0, output
+        (model,) = _ai_entry(root)['models']
+        assert [run['grade'] for run in model['runs']] == [grade] * 3
 
     @staticmethod
     def _runner_project(tmp_path):

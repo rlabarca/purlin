@@ -436,6 +436,26 @@ def test_a_runs_count_in_the_ai_tag_changes_spec_alone(project):
     assert _changed(first, project.fp('login')) == ['spec']
 
 
+# purlin: evidence PROOF-130
+def test_another_pass_bar_changes_spec_alone(project):
+    first = _tagged(project, '@ai(model-a, runs=24, pass=18)')
+    project.login(proof=LOGIN_PROOF + ' @ai(model-a, runs=24, pass=17)')
+    assert _changed(first, project.fp('login')) == ['spec']
+
+
+# purlin: evidence PROOF-131
+def test_a_proof_line_holds_its_bar_and_nothing_where_it_has_none(project):
+    from purlin import specs
+    lines = []
+    for tag in ('@ai(m, runs=24, pass=18)', '@ai(m, runs=24)'):
+        project.login(proof='%s %s' % (LOGIN_PROOF, tag))
+        info = specs.scan_specs(project.root)['login']
+        lines.append(fingerprint.proof_line(
+            info['spec_path'], 'PROOF-1', info['proofs']['PROOF-1']))
+    assert lines[0].endswith(' @slow @ai(m,runs=24,pass=18)'), lines
+    assert lines[1].endswith(' @slow @ai(m,runs=24)'), lines
+
+
 # purlin: evidence PROOF-94
 def test_another_grader_changes_spec_alone(project):
     first = _tagged(project, '@ai(model-a) @graded(grader-a)')

@@ -1,4 +1,4 @@
-> Format-Version: 26
+> Format-Version: 27
 
 # Spec format
 
@@ -261,15 +261,30 @@ grades the output against the proof's own sentence, and names that model:
 - PROOF-4 (RULE-2): With the sample report, the reply names the three findings by their ids @ai(claude-opus-5-5)
 - PROOF-5 (RULE-3): The summary states no fact the sample report does not hold @ai(claude-opus-5-5) @graded(claude-haiku-4-5-20251001)
 - PROOF-6 (RULE-4): Asked for a refund over the limit, the reply refuses and names the limit @ai(claude-opus-5-5, claude-sonnet-5-5, runs=10)
+- PROOF-7 (RULE-5): With the sample thread, the reply asks which order is meant @ai(claude-opus-5-5, runs=24, pass=18)
 ```
 
 | Tag | Value | What it says |
 |-----|-------|--------------|
-| `@ai(<model>, ...)` | One model or several, separated by commas, and at most one `runs=<n>`, `<n>` a whole number from 1 up | The proof's test runs on each model named, in the order written, and the proof passes when it passes on every one. `runs=<n>` is how many times the test runs on each model. Without it the `runs` setting of `.purlin/config.json` says, and 3 where that is not set |
+| `@ai(<model>, ...)` | One model or several, separated by commas, at most one `runs=<n>`, `<n>` a whole number from 1 up, and at most one `pass=<k>` beside it, `<k>` a whole number from 1 to `<n>` | The proof's test runs on each model named, in the order written, and the proof passes when it passes on every one. `runs=<n>` is how many times the test runs on each model. Without it the `runs` setting of `.purlin/config.json` says, and 3 where that is not set. `pass=<k>` is the pass bar, below |
 | `@graded(<model>)` | One model | That model grades the output. `@ai` names the model tested, so `@graded` always stands beside an `@ai` |
 
 A model's name holds letters, digits, `.`, `_`, `-`, `:` and `/`. A model named
 twice in one `@ai(...)` is read once.
+
+**The pass bar.** With `runs=24, pass=18` the proof passes on a model when at
+least 18 of its 24 model runs there pass. With no `pass=`, every model run must
+pass.
+
+- It is a count, never a percentage, so nothing is rounded.
+- It stands beside `runs=` in the same tag, so a change of the `runs` setting
+  never moves it, and no setting gives a bar to every proof.
+- It applies to each model the tag names on its own.
+- It is part of the fingerprint: moving it starts the model runs again.
+- A set that is not whole meets no bar. A model run no model answered in, because
+  the model was not reached or the test stopped first, leaves the proof
+  `not run`.
+- Only `@ai(...)` takes one. A test of any other proof passes or fails.
 
 A proof that names a model is an AI proof. It is a proof like any other, with
 one marked test, and it is a slow proof with or without `@slow`: everything
@@ -286,6 +301,8 @@ The status names each mistake in one line:
 | A name holding any other character | `<spec> PROOF-N (RULE-N): spec to repair. A model's name holds letters, digits, ., _, -, : and /. Run purlin:spec <spec>.` | Every rule of the spec reads `failed`, with the reason `PROOF-N carries a model's name that cannot be read` |
 | `@ai` or `@graded` beside `@manual` | `<spec> PROOF-N (RULE-N): tags that conflict. It is read as @manual, not @ai or @graded. Run purlin:spec <spec>.` | As `@manual` alone. The line names each of `@slow`, `@ai` and `@graded` the proof carries |
 | `runs=` that is not a whole number from 1 up | `<spec> PROOF-N (RULE-N): tag not read. runs=0 is not a whole number from 1 up. Run purlin:spec <spec>.` | With its models and no `runs=` |
+| `pass=` with no `runs=` in the same tag | `<spec> PROOF-N (RULE-N): spec to repair. pass=18 stands with no runs= in the same tag. Run purlin:spec <spec>.` | Every rule of the spec reads `failed`, with the reason `PROOF-N carries pass= with no runs=` |
+| `pass=` of 0, above `runs=` or no whole number | `<spec> PROOF-N (RULE-N): spec to repair. pass=25 is not a whole number from 1 to 24. Run purlin:spec <spec>.` | Every rule of the spec reads `failed`, with the reason `PROOF-N carries a pass= outside 1 to its runs=` |
 
 A spec to repair stays so until the tag is corrected, as a number written
 twice does.
