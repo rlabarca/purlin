@@ -53,13 +53,14 @@ Purlin 0.9.5; no version is stated or named;
 `signed/<version>` is on a commit this checkout does not hold, or the code
 changed since it; the committed package does not match its fingerprint; a
 result is not recorded on this version of the code, or a model an AI proof
-names holds no counting result on it; a result was taken while
-files were changed and not
-committed; a rule has no test; a rule does not pass; the branch's copy on the
-host, as this checkout last fetched it, holds commits HEAD lacks; the signer
-already signed this package. Then, for the walk and `--answers`, no key to
-sign with. A direct child project not signed at its code is refused
-before the version is read. Nothing is fetched and nothing is pushed.
+names holds no counting result on it; a report a build wrote gave a result and
+the evidence does not name its environment in full, the time the report holds
+among it; a result was taken while files were changed and not committed; a
+rule has no test; a rule does not pass; the branch's copy on the host, as this
+checkout last fetched it, holds commits HEAD lacks; the signer already signed
+this package. Then, for the walk and `--answers`, no key to sign with. A
+direct child project not signed at its code is refused before the version is
+read. Nothing is fetched and nothing is pushed.
 
 **The key that signed** is read from the sign-off's commit once it is made.
 Where it is not the key `user.signingkey` names, as when a global
@@ -153,6 +154,8 @@ NO_SIGNOFF_PACKAGE = ('No sign-off: %s does not match its fingerprint: %s. Resto
                       'was signed, or name a new version: purlin:sign --version <version>.')
 NO_SIGNOFF_NOT_THIS_CODE = ('No sign-off: these results are not recorded on this version '
                             'of the code, %s: %s. Run %s, then purlin:sign.')
+NO_SIGNOFF_REPORT = ('No sign-off: these results were recorded from a report with no '
+                     '%s: %s. Run %s, then purlin:sign.')
 NO_SIGNOFF_DIRTY = ('No sign-off: these results were taken while files were changed and '
                     'not committed: %s. Run %s, then purlin:sign.')
 NO_SIGNOFF_NO_TEST = 'No sign-off: %s at %s: %s. Run purlin:build %s, then purlin:sign.'
@@ -679,6 +682,11 @@ def refusal(project_root, name=None, children=True, below=None):
     off = off_code_fill(package, project_root)
     if off:
         return ([NO_SIGNOFF_NOT_THIS_CODE % (head[:7], off[0], off[1])],
+                EXIT_NOTHING, None)
+    missing, given = package_module.report_gaps(package, project_root)
+    if given:
+        return ([NO_SIGNOFF_REPORT % ((', '.join(missing),)
+                                      + _results_fill(given))],
                 EXIT_NOTHING, None)
     dirty = dirty_fill(package, project_root)
     if dirty:
@@ -1864,7 +1872,7 @@ def _run(project_root, args, below):
     # A plugin older than this project, or than one below it whose
     # sign-off the package reads, signs nothing.
     for folder in [project_root] + projects_module.descendants(project_root):
-        older = status_module.older_plugin(folder)
+        older = status_module.older_plugin(folder, True)
         if older:
             print(older)
             return EXIT_NOTHING

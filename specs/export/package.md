@@ -11,8 +11,8 @@
 >   system of record; Purlin makes no claim of compliance.
 > Scope: scripts/export/package.py, scripts/mcp/purlin/outputs.py
 > Stack: python/stdlib (json, hashlib, subprocess), git worktree
-> Highest-Rule: 59
-> Highest-Proof: 136
+> Highest-Rule: 60
+> Highest-Proof: 137
 
 ## Rules
 
@@ -61,6 +61,7 @@
 - RULE-57: A sign-off, and a result for a sign-off, are out of date after a commit changing any file in the project's folder, the folders of the projects below it included, `.purlin/config.json` among them whatever key changes, except Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` at any depth, and, for a result alone, the project's own `.purlin/config.json` (RULE-33); a commit changing only files outside the folder, a sibling project's among them, leaves them current unless a shared scope entry of the project reaches one of those files (RULE-59)
 - RULE-58: In a project below the git top folder, the step back to the commit the evidence was taken at also passes over each commit that changed files elsewhere in the checkout and none in the project's folder, the folders of the projects below it included, so `commit`, and the `Signing <version> at <sha7>.` line, never name a commit that changed only another project's files
 - RULE-59: In a project below the git top folder whose spec names a shared path, `/<path>` in its `> Scope:`, a commit changing a file that entry reaches is a change to the project's code though the file lies outside its folder: its sign-off reads `signed <version>, <n> commits since`, counting that commit, a result taken before it is not on this version of the code, the step back to the commit the evidence was taken at stops at it, and the parent's walk refuses the project as not signed at its code
+- RULE-60: The package says which results a report a build wrote gave: each such test under a result's `tests` carries `from_report`, whose `at` is the time that report holds, null where it holds none, beside the report's path and sha256 under `reported`; and they are a group of their own under `runs`, which carries `from_report`, the newest of those times; a result a run took carries no such key in either
 
 ## Proof
 
@@ -162,3 +163,4 @@
 - PROOF-132 (RULE-58): In the tree, with every project's evidence committed at `<c>`, a commit changing only `beta`'s code, then one changing only the root's code; `alpha`'s package names `<c>` as its `commit`, and `purlin:sign --show` in `alpha` prints `Signing 1.0.0 at <c7>.`
 - PROOF-135 (RULE-59): `beta`'s spec adds the shared entry `/lib/shared.py`, a file of the root's own, and `alpha` and `beta` are signed `1.0.0`; one commit changes only `lib/shared.py`; `beta`'s status reads `signed 1.0.0, 1 commit since`, its results to retake are `code` for `ci`, the step back to the evidence commit stops at that commit, `alpha`'s status still reads `signed 1.0.0 at <sha7>`, and the root's walk prints only `No sign-off: the project at components/b is not signed at this code. Run purlin:sign --project beta.` and exits 1
 - PROOF-136 (RULE-33): The tests run and are committed at `<c>`, their section holding the `command` they ran by, then a commit changes that suite's `run`; every result of the package built reads `same_code` `false`, and `true` once a commit puts the `run` back
+- PROOF-137 (RULE-60): `login`'s 3 rules are recorded from pytest's report and `signup`'s 2 by `purlin:test`, both committed; the package built holds two entries under `runs`, one of 2 `rules` with no `from_report` and one of 3 whose `from_report` is the report's own time in UTC, both naming this host and the checkout's git email; each `login` test carries `from_report` with that time and `reported.report` naming `out/core.xml` and its sha256, and no `signup` test carries the key

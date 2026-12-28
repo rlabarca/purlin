@@ -233,7 +233,7 @@ cannot be parsed, and any `go test -json` stream whose last line is cut
 short, each named on its own line. A file of the folder that parses and is
 none of the three, such as a `coverage.xml`, is passed over.
 
-A report older than the code is not recorded, as
+A report older than the code it tests is not recorded, as
 `references/evidence_and_signoff.md`, "Which evidence counts", says.
 
 Each report is tied once per suite of the `tests` setting other than an

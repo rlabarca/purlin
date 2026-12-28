@@ -92,9 +92,11 @@ PENDING = ('This project was set up by Purlin 0.9.5. Nothing here counts '
 
 # The other way round: the plugin is older than the project. The status
 # prints it first, and every run that would write evidence or a sign-off
-# prints it alone and stops. The project's version, then the plugin's.
+# prints it alone, `NOTHING_RECORDED` after it, and stops. The project's
+# version, then the plugin's.
 OLDER_PLUGIN = ('This project was set up by Purlin %s, newer than this plugin, '
-                '%s, so nothing is recorded. Update the plugin.')
+                '%s. Run claude plugin update purlin@purlin --scope project.')
+NOTHING_RECORDED = ' Nothing was recorded.'
 
 # What the status says while a tracked test file still holds a marker Purlin
 # 0.9.5 wrote, where that release read it. In the terminal: the line, about
@@ -212,10 +214,11 @@ def release_number(version):
     return tuple(numbers)
 
 
-def older_plugin(project_root):
+def older_plugin(project_root, stopped=False):
     """`OLDER_PLUGIN` where this plugin's version is lower than the one the
     project's settings hold, else None: one line for the status, the runs
-    and the sign-off. A project with no `version`, and a version that is no
+    and the sign-off, with `NOTHING_RECORDED` after it where `stopped`, as a
+    command that would have written evidence prints it. A project with no `version`, and a version that is no
     release number, answer None, as does a plugin whose own `VERSION`
     cannot be read, which reads as `0.0.0`."""
     plugin = payload_module.PURLIN_VERSION
@@ -223,7 +226,8 @@ def older_plugin(project_root):
     mine, theirs = release_number(plugin), release_number(project)
     if not mine or theirs is None or mine >= theirs:
         return None
-    return OLDER_PLUGIN % (project.strip(), plugin)
+    return OLDER_PLUGIN % (project.strip(), plugin) + (
+        NOTHING_RECORDED if stopped else '')
 
 
 @projects_module.snapshot

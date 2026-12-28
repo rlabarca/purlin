@@ -13,7 +13,8 @@ out and `ai_proofs_started` which AI proofs it starts. With `--all`, a
 child project also lists each anchor of a project above whose part over it
 the run would prove (`inherited_parts`). The reasons are the run's; one a run
 gives no reason for, under `--all` or `--feature`, has one of `NAMED`,
-`EVERY_ANCHOR`, `NO_LOCAL_RUN`, `NOT_COMMITTED` and `NOT_ALL_PASS`.
+`EVERY_ANCHOR`, `NO_LOCAL_RUN`, `NOT_COMMITTED`, `FROM_REPORT` and
+`NOT_ALL_PASS`, or says which part or that the test command changed since.
 
 **What the branch changed.** With `--against` the answer is static. It
 compares the merge base of `HEAD` and the ref with the working tree, once
@@ -21,10 +22,13 @@ for every project, by the names git gives: `git diff --name-only`, and
 `git ls-files --others` for untracked files. A feature is listed where its
 spec file, a file under its `> Scope:` or a test file carrying one of its
 markers is among them; an anchor, whose code is the project, where any file
-its fingerprint reads is. No evidence is read, no fingerprint taken and no
-history walked. A file is compared whole, so an edit to a spec's
-description lists its feature. A test file the branch deleted carries no
-marker any longer and lists nothing. Slow and AI proofs are listed with
+its fingerprint reads is. The merge base's copy of each changed test file is
+read too, so one the branch deleted, renamed or took a marker out of lists
+the feature it spoke for, and where the settings file changed, a feature is
+listed whose tests another command now runs (`Base`). No evidence is read,
+no fingerprint taken and no history walked. A file is compared whole, so an
+edit to a spec's description lists its feature. A helper no scope names, a
+`conftest.py` among them, is not seen. Slow and AI proofs are listed with
 their tags, since no run is being foretold.
 
 **The text.** One line per feature (`FEATURE_LINE`), then a line per
@@ -36,14 +40,16 @@ leaves out, then the count (`LISTED`). A feature of another project is named
 start", is its contract. Every line that is not part of it goes to stderr.
 
 **The exit code.** 0, whether or not anything is listed. 1 where the ref
-cannot be compared, and where `purlin:test` would stop before any test: the
-settings file, or, without `--against`, no spec or no test command. No
-object is printed then.
+cannot be compared, where `--against` finds no branch to compare with, and
+where `purlin:test` would stop before any test: the settings file, or, without
+`--against`, no spec or no test command. No object is printed then.
 """
 
 import json
+import os
 import posixpath
 import re
+import subprocess
 import sys
 
 import purlin_run
@@ -72,6 +78,12 @@ EVERY_ANCHOR = 'an anchor, which --all always runs'
 NO_LOCAL_RUN = 'no run on %s in .purlin/evidence/local yet'
 NOT_COMMITTED = 'its results were taken with changes not committed'
 NOT_ALL_PASS = 'its results are not all passes'
+FROM_REPORT = 'its results are from a report with no %s'
+# `fingerprint.CHANGED_SINCE`'s part where another command took the results,
+# in the words of the status's last line, and the reason for a test file the
+# branch deleted or renamed.
+COMMAND = 'test command'
+FILE_REMOVED = 'a test file was removed since %s'
 # The last line.
 LISTED = 'Listed %d of %s: %s in %s. Nothing was run. Run %s to run them.'
 LISTED_NONE = 'Listed 0 of %s. Nothing was run.'
@@ -79,13 +91,9 @@ LISTED_NONE = 'Listed 0 of %s. Nothing was run.'
 # comparison git did not make.
 NOTHING_CHANGED = ('No spec, no file under a > Scope: and no marked test '
                    'differs from the merge base with %s.')
-NO_BRANCH = ('No branch to compare with: this checkout knows no default '
-             'branch. Nothing was listed. Run purlin:test --list --against '
-             '<ref>.')
+NO_BRANCH = collisions_module.NO_BRANCH
 NOT_COMPARED = ('%s: git could not compare it with the working tree. Run '
                 'git diff --name-only %s to see why.')
-# How many features the last line names in its command.
-NAMES_SHOWN = 3
 
 
 class Stopped(Exception):
@@ -178,7 +186,20 @@ def _why_all(project_root, name, info, given, os_name):
                 or {}).get('platforms') or {}).get(os_name)
     if not isinstance(section, dict):
         return NO_LOCAL_RUN % evidence_reader.os_word(os_name)
-    return NOT_COMMITTED if section.get('dirty') is True else NOT_ALL_PASS
+    if section.get('dirty') is True:
+        return NOT_COMMITTED
+    now = fingerprint_module.fingerprint(project_root, name)
+    parts = fingerprint_module.differing_parts(section.get('fingerprint'), now)
+    if not parts and not fingerprint_module.same_command(section, now.command):
+        parts = [COMMAND]
+    if parts:
+        since = str(section.get('commit') or 'unknown')[:7]
+        return '; '.join(fingerprint_module.CHANGED_SINCE % (part, since)
+                         for part in parts)
+    gaps = evidence_reader.report_gaps(section)
+    if gaps:
+        return FROM_REPORT % ', '.join(gaps)
+    return NOT_ALL_PASS
 
 
 def _would_run(project_root, args):
@@ -340,19 +361,105 @@ def changed_parts(changed, name, info, tested):
             'tests': name in tested}
 
 
-def reaches(project_root, path, name, info, scan):
-    """True where `path`, from the git top folder, is a file of the
-    feature's fingerprint: its spec, a file under its `> Scope:` or a test
-    file carrying one of its markers."""
-    changed = Changed(project_root, [path])
-    return any(changed_parts(changed, name, info,
-                             _tested(scan, changed)).values())
+class Reach(object):
+    """Which features `paths`, each from the git top folder, reach: one
+    whose fingerprint reads any of them, its spec, a file under its
+    `> Scope:` or a test file carrying one of its markers."""
+
+    def __init__(self, project_root, paths, scan):
+        self._changed = Changed(project_root, paths)
+        self._tested = _tested(scan, self._changed)
+
+    def of(self, name, info):
+        return any(changed_parts(self._changed, name, info,
+                                 self._tested).values())
 
 
 def _tested(scan, changed):
     """The features the changed test files carry a marker of."""
     return {feature for path in changed.own & set(scan)
             for feature in scan[path].features()}
+
+
+class Base(object):
+    """What the commit `base` held of one project's tests, where the branch
+    changed them: `removed`, the features a test file it no longer has
+    carried a marker of; `unmarked`, those a file it still has carried one
+    of and no longer does; and `commanded`, those whose tests the `tests`
+    setting now runs by another command."""
+
+    def __init__(self, project_root, base, changed, scan):
+        prefix = projects_module.git_prefix(project_root)
+        suites = markers_module.read_suites(project_root)[0]
+        before = None
+        if projects_module.CONFIG in changed.inside:
+            held = _texts_at(project_root, base,
+                             [prefix + projects_module.CONFIG])
+            before = self._suites(project_root, held)
+        self.removed, self.unmarked, self.commanded = set(), set(), set()
+        wanted = {}
+        for path in sorted(changed.own):
+            suite = markers_module.suite_of(path, before or suites) \
+                or markers_module.suite_of(path, suites)
+            if suite is not None:
+                wanted[prefix + path] = (path, suite.format)
+        for full, text in _texts_at(project_root, base, wanted).items():
+            path, fmt = wanted[full]
+            if 'purlin:' not in text:
+                continue
+            carried = markers_module.read_text(path, text, fmt).features()
+            here = scan[path].features() if path in scan else set()
+            gone = not os.path.isfile(os.path.join(project_root,
+                                                   *path.split('/')))
+            (self.removed if gone else self.unmarked).update(carried - here)
+        if before is not None:
+            index = markers_module.marker_index(project_root)
+            now, then = {'suites': suites}, {'suites': before}
+            self.commanded = {
+                name for name in index
+                if fingerprint_module.command_hash(
+                    project_root, name, index, now)
+                != fingerprint_module.command_hash(
+                    project_root, name, index, then)}
+
+    @staticmethod
+    def _suites(project_root, held):
+        """The suites of the settings text `held`, or None where the base
+        held no settings file that can be read."""
+        try:
+            config = json.loads(next(iter(held.values()), ''))
+        except ValueError:
+            return None
+        return markers_module.read_suites(project_root, config)[0] \
+            if isinstance(config, dict) else None
+
+
+def _texts_at(project_root, base, paths):
+    """`{path from the git top folder: its text}` for each of `paths` the
+    commit `base` holds, through one `git cat-file`."""
+    paths = [path for path in paths if '\n' not in path]
+    if not paths:
+        return {}
+    try:
+        done = subprocess.run(
+            ['git', 'cat-file', '--batch'], capture_output=True, timeout=60,
+            cwd=projects_module.toplevel(project_root) or project_root,
+            input=''.join('%s:%s\n' % (base, path)
+                          for path in paths).encode('utf-8'))
+    except (subprocess.SubprocessError, OSError):
+        return {}
+    out, found, at = done.stdout, {}, 0
+    for path in paths:
+        end = out.find(b'\n', at)
+        if end < 0:
+            break
+        header = out[at:end].split()
+        at = end + 1
+        if len(header) == 3 and header[1] == b'blob':
+            size = int(header[2])
+            found[path] = out[at:at + size].decode('utf-8', 'replace')
+            at += size + 1
+    return found
 
 
 def _branch_changed(project_root, paths, base):
@@ -365,7 +472,8 @@ def _branch_changed(project_root, paths, base):
             for entry in info.get('scope') or ()):
         return [], len(features)
     scan = markers_module.scan(project_root)
-    tested = _tested(scan, changed)
+    held = Base(project_root, base, changed, scan)
+    tested = _tested(scan, changed) | held.unmarked
     ties = _ties(scan)
     entries = []
     for name in sorted(features):
@@ -373,6 +481,11 @@ def _branch_changed(project_root, paths, base):
         parts = changed_parts(changed, name, info, tested)
         reasons = [fingerprint_module.CHANGED_SINCE % (part, base[:7])
                    for part in fingerprint_module.PARTS if parts[part]]
+        if name in held.removed:
+            reasons.append(FILE_REMOVED % base[:7])
+        if name in held.commanded:
+            reasons.append(fingerprint_module.CHANGED_SINCE % (COMMAND,
+                                                               base[:7]))
         if reasons:
             entries.append(_entry(project_root, name, '; '.join(reasons),
                                   info, ties))
@@ -408,17 +521,21 @@ def _shown(ids):
     return AND_MORE % (', '.join(ids[:PROOFS_SHOWN]), len(ids) - PROOFS_SHOWN)
 
 
-def _command(args, names):
-    """The command that runs what was listed."""
+def _command(args, entries, names):
+    """The command that runs what was listed: with `--against` one for each
+    project, since a run takes the features of one."""
     command = 'purlin:test'
+    if args.against is not None:
+        by_project = {}
+        for entry, name in zip(entries, names):
+            by_project.setdefault(entry['project'], []).append(name)
+        return ' and '.join('%s %s' % (command, ' '.join(found))
+                            for found in by_project.values())
     if args.all:
         command += ' --all'
-    elif args.against is not None:
-        command += (' ' + ' '.join(names) if len(names) <= NAMES_SHOWN
-                    else ' with each name')
     elif args.features:
         command += ' ' + ' '.join(names)
-    if args.all_projects and args.against is None:
+    if args.all_projects:
         command += ' --all-projects'
     return command
 
@@ -440,7 +557,8 @@ def _text(here, args, entries, total, lines, ref):
     proofs = sum(len(entry['proofs']) for entry in entries)
     return out + lines + [LISTED % (
         len(entries), features, _count(proofs, 'proof'),
-        _count(len(_files(entries)), 'test file'), _command(args, names))]
+        _count(len(_files(entries)), 'test file'),
+        _command(args, entries, names))]
 
 
 @projects_module.snapshot
@@ -470,12 +588,10 @@ def run(project_root, args):
     against = None
     if args.against is not None:
         ref = args.against or drift_module.base_branch(project_root)
-        against = {'ref': ref or None, 'merge_base': None}
+        against = {'ref': ref, 'merge_base': None}
         if not ref:
             aside(NO_BRANCH)
-            if args.json:
-                _print_json(against, [])
-            return 0
+            return 1
         base, why = collisions_module.against(project_root, ref)
         paths = None if why else _changed(project_root, base)
         if paths is None:

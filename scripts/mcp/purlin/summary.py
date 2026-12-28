@@ -165,9 +165,19 @@ PROJECT_COMMAND = '%s --project %s'
 LAST_LINE_RUN_FIRST = ('Every rule passes its tests on the committed evidence. Before a '
                        'sign-off, run %s: a sign-off counts only results recorded on '
                        'this version of the code.')
+LAST_LINE_RUN_COMMAND = ('Every rule passes its tests on the committed evidence. Before a '
+                         'sign-off, run %s: the test command changed since these '
+                         'results were taken.')
+LAST_LINE_RUN_REPORT = ('Every rule passes its tests on the committed evidence. Before a '
+                        'sign-off, run %s: a sign-off counts no result from a report '
+                        'whose time, machine or person is not recorded.')
 LAST_LINE_RUN_CLEAN = ('Every rule passes its tests on the committed evidence. Before a '
                        'sign-off, run %s: a sign-off counts only results taken with '
                        'nothing uncommitted.')
+# The line for each reason `facts.results_to_retake` gives.
+LAST_LINE_RUN = {'code': LAST_LINE_RUN_FIRST, 'command': LAST_LINE_RUN_COMMAND,
+                 'report': LAST_LINE_RUN_REPORT,
+                 'dirty': LAST_LINE_RUN_CLEAN}
 # The last line while a test still carries a marker Purlin 0.9.5 wrote, which
 # `purlin:sign` refuses: the one for a single test, then the one for more.
 LAST_LINE_OLD_ONE = ('Every rule passes its tests on the committed evidence. Before a '
@@ -548,15 +558,13 @@ def closing_line(last, retake):
     `last` is `last_line`'s answer and `retake` is
     `facts.results_to_retake`'s. Any other line than `LAST_LINE` stays as it
     is, and so does `LAST_LINE` where nothing would be refused. Otherwise
-    the line names the run to make before a sign-off: `LAST_LINE_RUN_FIRST`
-    for results recorded on another version of the code, `LAST_LINE_RUN_CLEAN`
-    for results taken while files were changed and not committed.
+    the line names the run to make before a sign-off, and why, as
+    `LAST_LINE_RUN` words it.
     """
     if last != LAST_LINE or not retake:
         return last
     why, found = retake
-    words = LAST_LINE_RUN_FIRST if why == 'code' else LAST_LINE_RUN_CLEAN
-    return words % run_again(found)
+    return LAST_LINE_RUN[why] % run_again(found)
 
 
 def opening(payload):

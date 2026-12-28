@@ -828,7 +828,8 @@ def test_update_all_projects_leaves_a_newer_project_as_it_is(repo):
     head = git(repo.top, 'rev-parse', 'HEAD').strip()
     done = _update(repo, '', '--yes', '--all-projects')
     assert ('a: This project was set up by Purlin 99.0.0, newer than this '
-            'plugin, %s, so nothing is recorded. Update the plugin.'
+            'plugin, %s. Run claude plugin update purlin@purlin --scope '
+            'project.'
             % PURLIN_VERSION) in done.stdout.splitlines(), done.stdout
     assert done.returncode == 1
     assert git(repo.top, 'diff', '--name-only', head, '--', rel) == ''

@@ -58,7 +58,7 @@
 - RULE-79: `--all-projects` updates each project below, deepest first, then this one: each with nothing pending prints `<name>: nothing pending, at <version>.`, and each with migrations pending prints `<name>: <n> pending.` and runs its whole update in its own folder, with a commit of its own
 - RULE-80: In a child project the update's commit subject opens `<name>: `
 - RULE-81: The settings step keeps `name`, `runs` and `base` where the file holds them, beside `version` and `tests`, and a file holding only those five keys, with this release's `version` and a `tests` list, has no settings step pending
-- RULE-82: Where the plugin is older than the project's `version`, the update changes nothing: it prints the line the status opens with, `This project was set up by Purlin <version>, newer than this plugin, <version>, so nothing is recorded. Update the plugin.`, and exits 1; no migration is pending, and under `--all-projects` such a project is left as it is while the others are updated
+- RULE-82: Where the plugin is older than the project's `version`, the update changes nothing: it prints the line the status opens with, `This project was set up by Purlin <version>, newer than this plugin, <version>. Run claude plugin update purlin@purlin --scope project.`, and exits 1; no migration is pending, and under `--all-projects` such a project is left as it is while the others are updated
 
 ## Proof
 

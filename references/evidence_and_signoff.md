@@ -116,8 +116,14 @@ commit after which a commit changes a file outside Purlin's records under `.purl
 `.purlin/runtime/`, it reads
 `Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test --all --commit: a sign-off counts only results recorded on this version of the code.`
 For a result from a project's own run on another system the command reads
-`purlin:test on <systems>`. For a result taken while files were changed and not committed the
-line ends `a sign-off counts only results taken with nothing uncommitted.`
+`purlin:test on <systems>`. After the run named, the line says why instead where the reason is
+another:
+
+| Why | How the line ends |
+|-----|-------------------|
+| another command of the `tests` setting now runs the tests | `the test command changed since these results were taken.` |
+| a report gave a result and its environment is not recorded in full | `a sign-off counts no result from a report whose time, machine or person is not recorded.` |
+| it was taken while files were changed and not committed | `a sign-off counts only results taken with nothing uncommitted.` |
 
 ## Which evidence counts
 
@@ -160,9 +166,9 @@ compared it, so the upgrade puts no result out of date.
 
 **For a sign-off**, a result counts only when it is recorded on this exact version of the code: its
 section is current, the run saw no uncommitted change, the feature's tests are still run by the
-command that took it, and every commit from the section's commit to `HEAD` changes only Purlin's
-records under `.purlin/evidence/` and `.purlin/runtime/`, or `.purlin/config.json`, which ends no
-result. A change to `.purlin/config.json` still puts a sign-off itself out of date, as "The two
+command that took it, where a report gave it the evidence names its whole environment, and every
+commit from the section's commit to `HEAD` changes only Purlin's records under `.purlin/evidence/` and
+`.purlin/runtime/`, or `.purlin/config.json`, which ends no result. A change to `.purlin/config.json` still puts a sign-off itself out of date, as "The two
 facts" says. A result from a run on another system counts on the same terms. Where one does not,
 `purlin:sign` refuses and names the run that records it: `purlin:test --all --commit` for this
 machine's results, and `purlin:test on <System>` for another system's, the same instruction as in
@@ -170,8 +176,8 @@ machine's results, and `purlin:test on <System>` for another system's, the same 
 
 **`purlin:test --all --commit` runs what changed and carries the rest forward.** It runs each
 feature whose spec, code or tests changed since its results were taken, each feature whose tests are
-now run by another command, each feature whose results are not all passes, and every anchor. Every
-other feature it carries forward: its results are recorded again on this commit, each marked
+now run by another command, each feature whose results are not all passes, each one with a result from
+a report that holds no time of its own, and every anchor. Every other feature it carries forward: its results are recorded again on this commit, each marked
 `carried` with the commit, the time, the machine and the person of the run that took it, and none of
 its tests run. A result from another system is carried the same way, from whichever machine took it,
 and so is a slow proof's. A carried result counts for a sign-off like one taken now, and the
@@ -181,30 +187,67 @@ slow proof's test out carries its result the same way while nothing its spec cov
 that runs it changed. `references/formats/evidence_format.md`, "Carried forward", gives the test a
 section must meet.
 
-**A result recorded from a report counts like one Purlin ran.** `purlin:test --from-report <path>`
-and `scripts/run/purlin_run.py --ci --from-report <path>` read the reports the project's own build
-already wrote, JUnit XML, TRX or `go test -json`, and start no test. They run in the checkout the
-build ran in, after it: the section names `HEAD` as its commit and this host as its machine, and
-lists each report read, with its sha256, under `reports`. `--from-report` writes this machine's
-section of `local/`, and `--ci --from-report` the section of `ci/`. A proof whose tests the
-reports hold takes their result. Every other proof keeps the result the section held, marked
-`carried`, and reads `out of date` once its spec, code or tests change. A result taken with
-changes not committed is not kept beside one recorded with none: it reads `not run`. An AI proof
-is never taken from a report. A change no commit holds, outside the report files given, records
-the section with `dirty` true, and a sign-off refuses it as it refuses any such result.
+**A result recorded from a report counts, and the signer is told it is one.**
+`purlin:test --from-report <path>` and `scripts/run/purlin_run.py --ci --from-report <path>` read
+the reports the project's own build already wrote, JUnit XML, TRX or `go test -json`, and start no
+test. They run in the checkout the build ran in, after it. The first writes this machine's section
+of `local/`, the second the section of `ci/`, and both count for the status and for a sign-off.
 
-**A report older than the code is refused.** A report says when its tests began: the `timestamp`
-of JUnit, the `Times` of TRX, the `Time` of `go test -json`, or the file's own modification time
-where it carries none. It is not recorded where that second is before the committer time of the
-newest commit that changes more than Purlin's records, nor for a feature one of whose tracked
-files differs from `HEAD` and was changed later. The run names the report, says what to run and
-exits 1. A build that checks out, tests and records passes both checks.
+For a sign-off the evidence must name the whole environment the result was taken in:
 
-This stops a stale report and no more. It does not catch a report written by hand, a report of
-another checkout or branch taken after the newest commit here, or one taken in the same second as
-the commit. A time with no zone may be read later than it was, by no more than the machine's
-distance from UTC. A project that needs the tests themselves to have run here runs them with
-`purlin:test`.
+| What | Where the evidence holds it |
+|------|-----------------------------|
+| when the tests ran, as the report itself says | the entry's `from_report` |
+| the report's path and sha256 | the section's `reports`, and the entry's `reported.report` |
+| the commit | the section's `commit`, `HEAD` of the checkout |
+| the machine and the system | the section's `machine`, and the system it sits under |
+| who recorded it | the section's `email` and `runner` |
+| whether files were changed and not committed | the section's `dirty`; a sign-off refuses a true one |
+
+Where any of these is missing `purlin:sign` refuses, naming it:
+`No sign-off: these results were recorded from a report with no time of its own: <feature> on <System>. Run purlin:test --all --commit, then purlin:sign.`
+`purlin:test --all` carries no such result: it runs those tests here, and leaves one under `ci/` as
+it was. So a tool that writes no time in its report gives results for the status alone.
+
+**What the signer is shown.** The walk opens with a line of its own for such results:
+`Taken from a report, not from a run by Purlin: recorded by <who> on <machine> at <time> on <sha7>, its tests run at <time>: <n> rules on <System>.`
+The evidence package marks each such test with `from_report`, names its report and sha256, and
+commits the report with the package where the signing machine keeps it.
+
+**What stays the signer's judgment.** Purlin records where a report was read and what it says. It
+cannot tell whether a person wrote the report by hand, and it does not decide whether the machine
+named is one the project trusts: nothing stops `--ci` being run on a laptop. The signer decides
+both from the lines above.
+
+A proof whose tests the reports hold takes their result. Every other proof keeps the result the
+section held, marked `carried`, and reads `out of date` once its spec, code or tests change. A
+result taken with changes not committed is not kept beside one recorded with none: it reads
+`not run`. An AI proof is never taken from a report. A change no commit holds, outside the report
+files given, records the section with `dirty` true, and a sign-off refuses it as it refuses any
+such result.
+
+**A report older than the code it tests is refused.** A report says when its tests began: the
+`timestamp` of JUnit, the `Times` of TRX, the `Time` of `go test -json`. It is not recorded for a
+feature where that is before the newest commit that changed the feature's spec, a file under its
+`> Scope:` or a marked test file, or before such a file, changed and not committed, was last
+edited. A commit of anything else refuses nothing, and neither does an `--amend` of a message. The
+run names the report, the feature and the commit, says what to run and exits 1. A build that checks
+out, tests and records passes.
+
+A time with no zone is read as the earlier of this machine's time and UTC, so a report may be
+refused wrongly by the machine's distance from UTC and is never taken to be newer than it is. A
+report with no time is refused where its file was last modified before the commit. Otherwise
+nothing says when its tests ran, since a copy or a download gives a file a new time.
+
+This stops a stale report and no more. It does not catch:
+
+- a report written by hand;
+- a report of another checkout or branch taken after the newest commit here, or one taken in the
+  same second as that commit;
+- a report of tests that ran over an uncommitted change since undone: nothing in the checkout
+  shows the change was there.
+
+A project that needs the tests themselves to have run here runs them with `purlin:test`.
 `references/formats/evidence_format.md`, "Recorded from reports", holds the fields.
 
 The developer's hand-off is therefore run and commit: `purlin:test --all --commit` here, the

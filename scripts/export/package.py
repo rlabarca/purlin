@@ -700,8 +700,9 @@ def _carried(section, ids):
 
 
 def _taken(section, ids):
-    """`{by, machine, at, commit, carried}`: the run a rule's results in one
-    section were taken in.
+    """`{by, machine, at, commit, carried, from_report}`: the run a rule's
+    results in one section were taken in, and the newest time a report that
+    gave one of them holds, None where no report did.
 
     Where every entry the section holds for the rule was carried forward,
     that is the newest of the runs that took them, and `carried` is true.
@@ -709,6 +710,9 @@ def _taken(section, ids):
     """
     entries = [entry for found in _entries(section, ids).values()
                for entry in found]
+    times = [str(entry['from_report'].get('at') or '') for entry in entries
+             if isinstance(entry.get('from_report'), dict)]
+    given = max(times) if times else None
     carried = [entry['carried'] for entry in entries
                if isinstance(entry.get('carried'), dict)]
     if entries and len(carried) == len(entries):
@@ -716,11 +720,13 @@ def _taken(section, ids):
         return {'by': str(newest.get('email') or 'unknown'),
                 'machine': newest.get('machine') or None,
                 'at': str(newest.get('at') or ''),
-                'commit': newest.get('commit') or None, 'carried': True}
+                'commit': newest.get('commit') or None, 'carried': True,
+                'from_report': given}
     return {'by': str((section or {}).get('email') or 'unknown'),
             'machine': (section or {}).get('machine') or None,
             'at': str((section or {}).get('at') or ''),
-            'commit': (section or {}).get('commit'), 'carried': False}
+            'commit': (section or {}).get('commit'), 'carried': False,
+            'from_report': given}
 
 
 def _results(rule_id, proofs, sections, same):
@@ -773,6 +779,9 @@ def _result_tests(section, ids):
                     'result': entry.get('result'),
                     'reported': (json.loads(json.dumps(reported))
                                  if isinstance(reported, dict) else None)})
+        if isinstance(entry.get('from_report'), dict):
+            out[-1]['from_report'] = {
+                'at': entry['from_report'].get('at') or None}
         if isinstance(entry.get('models'), list):
             out[-1]['models'] = json.loads(json.dumps(entry['models']))
     return out
@@ -916,23 +925,27 @@ def _status(rule, name):
 
 def runs_of(seen):
     """`runs[]`: one per group of results sharing a source, a system, who
-    took them, a machine and whether they were carried forward, local first,
-    then by system, a group of carried results after the run that carried
-    them.
+    took them, a machine, whether they were carried forward and whether a
+    report gave them, local first, then by system, a group of carried results
+    after the run that carried them.
 
     `seen` is `(section entry, feature, rule id, taken)` per result, `taken`
     being `_taken`'s answer. Each run names `by`, `machine`, `os`, `source`,
     `at` and `commit`, those of the newest run its results were taken in,
-    `rules`, how many rules it holds a result for, and `carried`.
+    `rules`, how many rules it holds a result for, and `carried`. One of
+    results a report gave also names `from_report`, the newest time one of
+    those reports holds.
     """
     groups = {}
     for entry, feature, rule_id, taken in seen:
         key = (entry['source'], entry['os'], taken['by'],
-               taken['machine'] or '', taken['carried'])
+               taken['machine'] or '', taken['carried'],
+               taken['from_report'] is not None)
         group = groups.setdefault(key, {'rules': set(), 'at': '',
-                                        'commit': None,
+                                        'commit': None, 'given': '',
                                         'machine': taken['machine']})
         group['rules'].add((feature, rule_id))
+        group['given'] = max(group['given'], taken['from_report'] or '')
         if group['commit'] is None or taken['at'] > group['at']:
             group['at'], group['commit'] = taken['at'], taken['commit']
     order = {name: index for index, name in
@@ -941,13 +954,15 @@ def runs_of(seen):
     for key in sorted(groups, key=lambda key: (
             evidence_module.SOURCES.index(key[0])
             if key[0] in evidence_module.SOURCES else 9,
-            order.get(key[1], 9), key[1], key[4], key[2], key[3])):
-        source, os_name, by, _machine, carried = key
+            order.get(key[1], 9), key[1], key[4], key[5], key[2], key[3])):
+        source, os_name, by, _machine, carried, given = key
         group = groups[key]
         out.append({'by': by, 'machine': group['machine'], 'os': os_name,
                     'source': source, 'at': group['at'] or None,
                     'commit': group['commit'], 'rules': len(group['rules']),
                     'carried': carried})
+        if given:
+            out[-1]['from_report'] = group['given'] or None
     return out
 
 
@@ -961,6 +976,15 @@ RUN_LINE = 'Tests run by %s on %s at %s on %s: %s on %s.'
 # machine, and the time and commit of the newest run among them.
 CARRIED_LINE = ('Carried forward from earlier runs by %s on %s, the newest at '
                 '%s on %s: %s on %s.')
+# The same two for results a report a build wrote gave: who recorded them, on
+# which machine, when and on which commit, then the time the newest of those
+# reports holds, or `NO_TIME`.
+REPORT_LINE = ('Taken from a report, not from a run by Purlin: recorded by %s on %s '
+               'at %s on %s, its tests run at %s: %s on %s.')
+CARRIED_REPORT_LINE = ('Carried forward, taken from a report, not from a run by Purlin: '
+                       'recorded by %s on %s, the newest at %s on %s, its tests '
+                       'run at %s: %s on %s.')
+NO_TIME = 'a time it does not hold'
 
 
 def _rules_words(count):
@@ -974,9 +998,14 @@ def run_lines(package):
         at = time_words(str(run.get('at') or ''))
         commit = str(run.get('commit') or '')[:7]
         system = evidence_module.os_word(run.get('os'))
+        named = (run.get('by'), run.get('machine'), at, commit)
         words = CARRIED_LINE if run.get('carried') else RUN_LINE
-        lines.append(words % (run.get('by'), run.get('machine'), at, commit,
-                              _rules_words(run.get('rules') or 0), system))
+        if 'from_report' in run:
+            words = CARRIED_REPORT_LINE if run.get('carried') else REPORT_LINE
+            named += (time_words(run['from_report']) if run['from_report']
+                      else NO_TIME,)
+        lines.append(words % (named + (_rules_words(run.get('rules') or 0),
+                                       system)))
     return lines
 
 
@@ -1046,17 +1075,36 @@ def taken_dirty(package, project_root):
     """[(system words, source, [features])]: the committed results taken while
     the working tree held changes that were not committed, in `off_code`'s
     shape and order. A section says so itself, under `dirty`."""
+    return _sections_where(package, project_root, lambda source, section, ids:
+                           section.get('dirty') is True)
+
+
+def report_gaps(package, project_root):
+    """`(missing, [(system words, source, [features])])`: the committed
+    results a report gave whose environment the evidence does not name in
+    full, in `off_code`'s shape and order, and what is missing of it
+    (`evidence.report_gaps`)."""
+    missing = []
+
+    def gaps(source, section, ids):
+        found = evidence_module.report_gaps(section, ids)
+        missing.extend(word for word in found if word not in missing)
+        return bool(found)
+    return missing, _sections_where(package, project_root, gaps)
+
+
+def _sections_where(package, project_root, test):
+    """[(system words, source, [features])]: the committed sections holding a
+    result for a rule of the package for which `test(source, section, ids)`
+    is true, `ids` that rule's proofs."""
     found = {}
     for feature in package.get('features') or ():
         name = feature['name']
         loaded = evidence_module.load(project_root, name)
         for entry in evidence_module.sections(loaded):
-            if entry['section'].get('dirty') is not True:
-                continue
-            if not any(_speaks(entry['section'], rule.get('id'),
-                               {proof.get('id') for proof
-                                in rule.get('proofs') or ()}
-                               or {rule.get('id')})
+            section = entry['section']
+            if not any(_speaks(section, rule.get('id'), _ids(rule))
+                       and test(entry['source'], section, _ids(rule))
                        for rule in feature.get('rules') or ()):
                 continue
             names = found.setdefault((entry['os'], entry['source']), [])

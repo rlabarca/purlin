@@ -17,8 +17,9 @@ files, with one line naming `git fetch --tags`.
 
 `results_to_retake` answers a third question for the status's last line:
 whether `purlin:sign` would refuse the committed results as they stand,
-because some are recorded on an earlier version of the code or were taken
-while files were changed and not committed.
+because some are recorded on an earlier version of the code, were taken by
+another test command, came from a report whose environment is not recorded
+in full or were taken while files were changed and not committed.
 """
 
 import os
@@ -206,12 +207,16 @@ def results_to_retake(project_root, features):
     `why` is `code` where a section that holds a result for a rule names
     another version of the code than HEAD's, one from which a commit since
     changes a path other than Purlin's records under `.purlin/evidence/` and
-    `.purlin/runtime/` and the project's own `.purlin/config.json`, or was
-    taken by another command of the `tests` setting than the one that runs
-    the feature's tests now (`fingerprint.same_command`); else `dirty`
-    where such a section was taken while files were changed and not
-    committed. A result a run carried forward is recorded in a section that
-    names the run's own commit, and counts there. `features` is the payload's
+    `.purlin/runtime/` and the project's own `.purlin/config.json`, `found`
+    then naming those taken by another command too; `command` where a
+    section was taken by another command of the `tests` setting than the one
+    that runs the feature's tests now (`fingerprint.same_command`) and none
+    names another version; else `report`, where a report gave one of its
+    results and its environment is not named in full
+    (`evidence.report_gaps`); else `dirty` where such a section was taken
+    while files were changed and not committed. A result a run carried
+    forward is recorded in a section that names the run's own commit, and
+    counts there. `features` is the payload's
     feature entries; each rule is read under the spec that owns it. This is
     what `scripts/export/package.py` records for the sign-off, `off_code`
     then `taken_dirty`, read here from the working tree.
@@ -219,7 +224,7 @@ def results_to_retake(project_root, features):
     from purlin import evidence, fingerprint
     same = {}
     cache = {}
-    off, dirty = [], []
+    off, commands, reports, dirty = [], [], [], []
     for feature in features or ():
         name = feature.get('name')
         own = [rule for rule in feature.get('rules') or ()
@@ -239,15 +244,26 @@ def results_to_retake(project_root, features):
             if commit not in same:
                 same[commit] = records_only_since(project_root, commit,
                                                   settings=True)
-            if key not in off and not (same[commit] and (
-                    section.get('command') is None
-                    or fingerprint.same_command(
-                        section, _command(project_root, name, cache)))):
-                off.append(key)
+            if not same[commit]:
+                if key not in off:
+                    off.append(key)
+            elif key not in commands and section.get('command') is not None \
+                    and not fingerprint.same_command(
+                        section, _command(project_root, name, cache)):
+                commands.append(key)
+            if key not in reports and evidence.report_gaps(section, {
+                    one for rule in own for one in
+                    [proof.get('id') for proof in rule.get('proofs') or ()]
+                    or [rule.get('id')]}):
+                reports.append(key)
             if section.get('dirty') is True and key not in dirty:
                 dirty.append(key)
     if off:
-        return 'code', off
+        return 'code', off + [key for key in commands if key not in off]
+    if commands:
+        return 'command', commands
+    if reports:
+        return 'report', reports
     if dirty:
         return 'dirty', dirty
     return None

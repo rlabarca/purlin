@@ -93,8 +93,9 @@ one, and it is left out where the package lists none.
 
 There is one `Tests run by` line per run the results come from, this machine's first. Results
 `purlin:test --all` carried forward have a line of their own, `Carried forward from earlier runs
-by <who> on <machine>, the newest at <time> on <sha7>: <n> rules on <System>.` The audit's
-line shows only where the audit read a rule. The co-author line counts the last changes whose
+by <who> on <machine>, the newest at <time> on <sha7>: <n> rules on <System>.` So do results a
+build's report gave, `Taken from a report, not from a run by Purlin: ...`. The audit's line shows
+only where the audit read a rule. The co-author line counts the last changes whose
 commit carries a `Co-Authored-By` line, as a commit made with an AI's help usually does; it
 records what git holds and judges nothing. The line after it counts the test reports the package
 lists that are committed with it. Where this machine does not hold one, it ends ` 1 is not on

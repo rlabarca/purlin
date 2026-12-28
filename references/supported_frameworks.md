@@ -195,9 +195,19 @@ patterns hold a test file gives the folder its report's names are read from, its
 | go | `go test -json ./... > <file>`; give the file |
 | sql, shell | nothing: an `exit` suite writes no report, so its proofs keep the result `purlin:test` gave them |
 
+**When the tests ran.** Each of these tools that writes a report writes the time its tests began,
+with nothing to set. An older pytest writes it in local time and `jest-junit` in UTC, neither
+naming the zone, so it is read as the earlier of the two, and away from UTC a report can be
+refused for hours after a commit it does follow. pytest 8.3 and later name the zone. For
+`jest-junit`, set `TZ=UTC` for the command that records.
+A tool not listed here may write no time, as Node's own `node --test
+--test-reporter=junit` does; no setting of it adds one. Its results are recorded, and a sign-off
+does not count them (`references/evidence_and_signoff.md`, "Which evidence counts"): `purlin:test --all` runs
+those tests again. Or write the report with a tool that gives one.
+
 A folder may hold other files: one that parses and is no report, such as a `coverage.xml`, is
 passed over, and a report cut short stops the run. A folder's subfolders are not read. Run the build and record its
-reports before the next commit of code: a report older than the code is refused.
+reports before the next commit of the code they test: a report older than that is refused.
 Have git ignore the folder: an untracked report makes a later `purlin:test` read as taken with
 changes not committed.
 

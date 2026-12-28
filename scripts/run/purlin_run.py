@@ -41,11 +41,12 @@ and proposes a command, writes nothing and exits 1.
 **Which features run.** `--feature` names them. `--all`, under `--test` and
 `--audit`, covers every feature: it runs each one `fingerprint.carry_plan`
 answers `run` for, a feature whose spec, code or tests changed since its
-last results here, one whose results here are not all passes, and every
-anchor, and it carries every other feature forward (`carry_forward`): the
-feature's section is recorded again on this run's commit, each result
-marked `carried` with the commit, time, machine and person of the run that
-took it. It carries a section another system or another source wrote the
+last results here, one whose results here are not all passes, one with
+results from a report that holds no time of its own
+(`evidence.carried_plan`), and every anchor, and it carries every other
+feature forward (`carry_forward`): the feature's section is recorded again
+on this run's commit, each result marked `carried` with the commit, time,
+machine and person of the run that took it. It carries a section another system or another source wrote the
 same way, into that section, where it was taken over the spec, code and
 tests as they are now. The run then prints how many features it ran and how
 many it carried forward. `--clean`, with `--test`, runs every test of every
@@ -1283,12 +1284,16 @@ def keep_slow_results(project_root, name, os_name, fingerprint, entries,
                 entry = dict(entry, models=evidence_writer.carried_models(
                     models, taken))
             if listed['result'] == evidence_reader.NOTHING_TO_CHECK:
+                if isinstance(listed.get('from_report'), dict):
+                    entry = dict(entry, from_report=listed['from_report'])
                 out[marker_id].append(dict(
                     entry, held=False, carried=where,
                     reported=listed.get('reported'), reason='%s %s' % (
                         evidence_reader.NOTHING_TO_CHECK_PREFIX,
                         listed.get('reason') or '')))
             elif listed['result'] in results:
+                if isinstance(listed.get('from_report'), dict):
+                    entry = dict(entry, from_report=listed['from_report'])
                 out[marker_id].append(dict(entry, held=False, carried=where,
                                            reported=listed.get('reported'),
                                            status=listed['result']))
@@ -2105,7 +2110,7 @@ def main(argv=None):
             # Deepest first, then here, as `all_projects` runs them.
             projects = projects_below(project_root) + [project_root]
         stopped = settings_stop(project_root) or next(
-            filter(None, (status_module.older_plugin(folder)
+            filter(None, (status_module.older_plugin(folder, True)
                           for folder in projects or [project_root])), None)
         if stopped:
             print(stopped)
@@ -2148,7 +2153,7 @@ def main(argv=None):
             return listing.run(project_root, args)
 
     stopped = settings_stop(project_root) \
-        or status_module.older_plugin(project_root)
+        or status_module.older_plugin(project_root, True)
     if stopped:
         print(stopped)
         return 1
@@ -2922,12 +2927,15 @@ def run_selection(project_root, args, features, os_name):
     names them, and why. A run and `--list` both ask here.
 
     `carry` is `fingerprint.carry_plan`'s rows for a run over every feature
-    that carries results forward, else empty. `rows` is
+    that carries results forward, as `evidence.carried_plan` leaves them,
+    else empty. `rows` is
     `fingerprint.selection`'s for a run with no feature named, else None. A
     name no spec has is left out: `unknown_specs` words it.
     """
     if args.all and args.action != 'ci' and not args.clean:
-        carry = fingerprint_module.carry_plan(project_root, features, os_name)
+        carry = evidence_writer.carried_plan(
+            project_root, fingerprint_module.carry_plan(
+                project_root, features, os_name), os_name)
         return [row['feature'] for row in carry if row['run']], carry, None
     if args.all or (not args.features and args.action == 'ci'):
         return sorted(features), [], None

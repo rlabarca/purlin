@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -1694,8 +1695,9 @@ class TestTheSettingsFile:
 class TestAPluginOlderThanTheProject:
 
     LINE = ('This project was set up by Purlin 99.0.0, newer than this '
-            'plugin, %s, so nothing is recorded. Update the plugin.'
-            % PURLIN_VERSION)
+            'plugin, %s. Run claude plugin update purlin@purlin --scope '
+            'project.' % PURLIN_VERSION)
+    STOPPED = LINE + ' Nothing was recorded.\n'
 
     @staticmethod
     def _stamp(root, version='99.0.0'):
@@ -1730,7 +1732,7 @@ class TestAPluginOlderThanTheProject:
             self, tmp_path):
         root = self._newer(tmp_path)
         before = _purlin_tree(root)
-        assert _run(root, '--test', '--all') == (1, self.LINE + '\n')
+        assert _run(root, '--test', '--all') == (1, self.STOPPED)
         assert not (root / 'ran.txt').exists()
         assert _purlin_tree(root) == before
 
@@ -1741,7 +1743,7 @@ class TestAPluginOlderThanTheProject:
         for args in (('--audit',), ('--ci',),
                      ('--test', '--from-report', 'out/core.xml'),
                      ('--ci', '--from-report', 'out/core.xml')):
-            assert _run(root, *args) == (1, self.LINE + '\n'), args
+            assert _run(root, *args) == (1, self.STOPPED), args
             assert _purlin_tree(root) == before, args
         assert not (root / 'ran.txt').exists()
 
@@ -1767,7 +1769,7 @@ class TestAPluginOlderThanTheProject:
         subprocess.run(['git', 'init', '-q'], cwd=str(root), check=True)
         before = _purlin_tree(root), _purlin_tree(root / 'b')
         assert _run(root, '--test', '--all-projects', '--from-report',
-                    'out/core.xml') == (1, self.LINE + '\n')
+                    'out/core.xml') == (1, self.STOPPED)
         assert (_purlin_tree(root), _purlin_tree(root / 'b')) == before
         # At the plugin's version the same command records the report.
         self._stamp(root / 'b', PURLIN_VERSION)
@@ -2752,9 +2754,10 @@ class TestAChangedTestsSetting:
             return [line for line in lines[:-1] if 'config.json' not in line
                     and 'not committed' not in line]
         assert same(after) == same(before), (before, after)
-        assert after[-1].startswith(
+        assert after[-1] == (
             'Every rule passes its tests on the committed evidence. Before a '
-            'sign-off, run purlin:test --all --commit'), after[-1]
+            'sign-off, run purlin:test --all --commit: the test command '
+            'changed since these results were taken.'), after[-1]
 
     # purlin: states PROOF-307
     def test_an_edited_test_file_alone_is_out_of_date(self, tmp_path):
@@ -2956,6 +2959,11 @@ def _section(root, feature, source='local', os_name=None):
     return _evidence(root, feature, source)['platforms'][os_name or HERE_OS]
 
 
+def _later():
+    """A report's time a few seconds after now, later than any commit."""
+    return time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + 5))
+
+
 OTHER_OS = 'windows' if HERE_OS != 'windows' else 'linux'
 
 
@@ -2979,6 +2987,70 @@ def _other_system_section(root, feature='export', machine='other-box',
     _git(root, 'add', '-A')
     _git(root, 'commit', '-q', '-m', 'purlin: evidence from the other box')
     return section
+
+
+class TestResultsAReportGave:
+    """`--all` carries a report's results only where the report holds the
+    time its tests ran."""
+
+    @staticmethod
+    def _recorded(root, action, timestamp):
+        """`login`'s results of this system from a report, the only ones the
+        checkout `root` holds, committed; then a commit of `README.md`."""
+        shutil.rmtree(str(root / '.purlin' / 'evidence'))
+        (root / 'out.xml').write_text(
+            '<testsuites><testsuite name="s"%s><testcase '
+            'classname="tests.test_login" name="test_login" time="0.1"/>'
+            '</testsuite></testsuites>' % (
+                ' timestamp="%s"' % timestamp if timestamp else ''),
+            encoding='utf-8')
+        code, output = _run(root, action, '--from-report', 'out.xml')
+        assert code == 0, output
+        os.remove(str(root / 'out.xml'))
+        _git(root, 'add', '-A')
+        _git(root, 'commit', '-q', '-m', 'purlin: evidence from a report')
+        _readme_commit(root, 'after %s %s\n' % (action, timestamp))
+
+    # purlin: run_script PROOF-405
+    def test_all_runs_what_a_report_with_no_time_gave(self, tmp_path):
+        root, _sha = _touched_project(tmp_path)
+        self._recorded(root, '--test', None)
+        section = _section(root, 'login')
+        assert section['reports'] and [
+            entry['from_report'] for entry in section['proofs']] == [
+                {'at': ''}]
+        code, output = _run(root, '--all', '--test', '--commit')
+        assert code == 0 and 'Ran ' in output, output
+        section = _section(root, 'login')
+        assert 'reports' not in section and not [
+            entry for entry in section['proofs'] if 'from_report' in entry]
+        _readme_commit(root, 'again\n')
+        code, output = _run(root, '--all', '--test')
+        assert code == 0, output
+        assert 'carried' in _section(root, 'login')['proofs'][0], output
+
+    # purlin: run_script PROOF-406
+    def test_all_carries_a_report_that_holds_a_time(self, tmp_path):
+        root, _sha = _touched_project(tmp_path)
+        for action, source in (('--test', 'local'), ('--ci', 'ci')):
+            self._recorded(root, action, _later())
+            taken = _section(root, 'login', source)['commit']
+            code, output = _run(root, '--all', '--test')
+            assert code == 0, output
+            section = _section(root, 'login', source)
+            assert section['commit'] == _head(root) != taken
+            assert {entry['carried']['commit']
+                    for entry in section['proofs']} == {taken}
+            assert all(entry['from_report']['at']
+                       for entry in section['proofs'])
+            _git(root, 'add', '-A')
+            _git(root, 'commit', '-q', '-m', 'purlin: evidence')
+        self._recorded(root, '--ci', None)
+        path = root / '.purlin' / 'evidence' / 'ci' / 'login.json'
+        before = path.read_bytes()
+        code, output = _run(root, '--all', '--test')
+        assert code == 0, output
+        assert path.read_bytes() == before
 
 
 class TestARunOverEveryFeatureCarriesForward:

@@ -60,17 +60,25 @@ Left out 1 slow proof: stock PROOF-2. purlin:test --all runs it when it is due.
 Listed 2 of 9 features: 4 proofs in 3 test files. Nothing was run. Run purlin:test to run them.
 ```
 
-The reason is the one the run gives, `named` for a feature you named. More than 10 proofs of the
+The reason is the one the run gives, `named` for a feature you named. The last line's command names every feature with `--against`, one
+command for each project. More than 10 proofs of the
 same files are the first 10 `and <n> more`. A feature of a project below is
 `<project>:<feature>`, and every path is from the git top folder.
 
 **`--against [<ref>]`** answers from the branch's own changes and reads no result: a feature is
 listed where its spec file, a file under its `> Scope:` or a test file carrying one of its
 markers differs between the merge base of `HEAD` and `<ref>` and the working tree, uncommitted
-and untracked files included. An anchor covers the whole project, so any changed file lists it,
-Purlin's own records and `.purlin/config.json` apart. A test file the branch deleted lists
-nothing, and an edit to a spec's description lists its feature. Slow and AI proofs are listed
-with their tags. With no `<ref>` it compares with the branch this checkout's work joins.
+and untracked files included. A test file is read as the merge base holds it too, so one the
+branch deleted or renamed lists the feature it tested, with `a test file was removed since
+<sha7>`. Where `.purlin/config.json` changed, a feature another command now tests is listed with
+`test command changed since <sha7>`. An anchor covers the whole project, so any changed file lists
+it, Purlin's own records and `.purlin/config.json` apart. An edit to a spec's description lists
+its feature. Slow and AI proofs are listed with their tags. With no `<ref>` it compares with the
+branch this checkout's work joins, and exits 1 where there is none.
+
+It reads names, not what a test calls. A `conftest.py`, a fixture or a helper that no `> Scope:`
+names is not seen, so a feature it breaks is not listed. Name such a file in the scope, or run
+`purlin:test --all`.
 
 **`--json`** prints one object, for a runner that starts the tests itself:
 
@@ -98,7 +106,7 @@ with their tags. With no `<ref>` it compares with the branch this checkout's wor
 
 | Field | What it holds |
 |-------|---------------|
-| `against` | `null` without `--against`; else `ref` and the whole `merge_base` sha, both `null` where there is no branch to compare with |
+| `against` | `null` without `--against`; else `ref` and the whole `merge_base` sha |
 | `features[].project`, `name`, `reason` | The project's name as its status opens on it, the feature, and the reason of its line |
 | `features[].proofs` | Each proof whose test the run would start, with every test tied to it. `id` is a `RULE-<n>` where a comment names a rule with no proof |
 | `features[].left_out` | Each proof whose test the run would leave out, a slow one without `--all`, in the same shape. With `--against`, empty |
@@ -348,8 +356,8 @@ agent runs.
 |---------|---|---|---|
 | `scripts/run/purlin_run.py --test`, `--audit` | everything asked happened | a tied test failed or did not run; evidence is missing; a marker names a feature, a proof or a rule no spec has, or a rule that has proofs; a spec under `specs/` writes a number twice or holds a line left from a merge conflict, after every test ran; no settings file; the settings file cannot be read; a project set up by 0.9.5 and not upgraded; a plugin older than the project; no spec; no test command; `--settle` names a rule its spec does not have, or `--sound` is refused; for `--audit`, a file of the project changed while the audit ran. A weak or unaudited rule never exits 1, and neither does a marker naming a proof that was reworded | a bad command line, or a feature named that no spec has |
 | `scripts/run/purlin_run.py --ci` | the tests tied to the proofs tagged for this machine's system passed | one of those failed or could not run, or the plugin is older than the project, and nothing else | a bad command line |
-| `scripts/run/purlin_run.py --test`, `--ci`, with `--from-report` | every report was read and recorded, and no recorded test failed | a path given is no report, or a file of a folder given cannot be parsed; a report older than the code; a recorded test failed; no settings file, or a settings file that cannot be read; a plugin older than a project read; no spec or no test command in any project read | a bad command line, such as `--from-report` beside `--audit`, `--clean`, `--all`, `--settle` or `--feature`: `--from-report records reports; it cannot run with <flag>` |
-| `scripts/run/purlin_run.py --list` | whether or not anything is listed; with a bare `--against` and no branch to compare with | with `--against`, a ref this clone lacks or no merge base; where `purlin:test` would stop before any test: the settings file, or, without `--against`, no spec or no test command | a bad command line, such as `--list` beside `--commit` or `--against` beside `--all`, or a feature named that no spec has |
+| `scripts/run/purlin_run.py --test`, `--ci`, with `--from-report` | every report was read and recorded, and no recorded test failed | a path given is no report, or a file of a folder given cannot be parsed; a report older than the code it tests; a recorded test failed; no settings file, or a settings file that cannot be read; a plugin older than a project read; no spec or no test command in any project read | a bad command line, such as `--from-report` beside `--audit`, `--clean`, `--all`, `--settle` or `--feature`: `--from-report records reports; it cannot run with <flag>` |
+| `scripts/run/purlin_run.py --list` | whether or not anything is listed | with `--against`, a ref this clone lacks, no merge base, or, given bare, no branch to compare with; where `purlin:test` would stop before any test: the settings file, or, without `--against`, no spec or no test command | a bad command line, such as `--list` beside `--commit` or `--against` beside `--all`, or a feature named that no spec has |
 | `scripts/run/purlin_status.py --links` | no problem | a problem; the settings file cannot be read; a project set up by 0.9.5 and not upgraded; with `--against`, a ref this clone lacks, or no merge base. A proof with no test yet never exits 1, and neither does a bare `--against` with no branch to compare with, which checks the links alone | a bad command line |
 | `scripts/review/sign.py` | signed, shown, checked and matching, stopped, or answered no | a refusal, one line beginning `No sign-off:` or `No version:`, each of which `skills/sign/SKILL.md` gives in the order it is checked; a plugin older than the project or one below it; no key; the package was not written; the commit was not made; git could not write the tag; `--check` did not match | a bad command line |
 | `scripts/review/ai_audit.py` | a rule was printed | the rule is not in the project; the settings file cannot be read | a bad command line |
@@ -365,9 +373,9 @@ A run that stops before running anything writes nothing and names the command th
 - `No .purlin/config.json here, so nothing ran. Run purlin:init to write it.`
 - `.purlin/config.json cannot be read: <cause>. Fix the file by hand; nothing ran and nothing was saved.`
 - `This project was set up by an older Purlin and not upgraded, so nothing ran. Run purlin:init --update.`
-- `This project was set up by Purlin <version>, newer than this plugin, <version>, so nothing is recorded. Update the plugin.`
+- `This project was set up by Purlin <version>, newer than this plugin, <version>. Run claude plugin update purlin@purlin --scope project.`
   The status prints it first and answers under it, as `--list` does; every run that would write
-  evidence, and `purlin:sign`, print it alone. The project's version is `version` in its
+  evidence, and `purlin:sign`, print it alone, ending `Nothing was recorded.` The project's version is `version` in its
   `.purlin/config.json`, which `purlin:init --update` of the newer plugin wrote.
 - `No test command is set in .purlin/config.json, so nothing ran.`, when it recognises a test
   tool, then for each tool it recognises `Suggested for <name>: <run>` followed by what that
