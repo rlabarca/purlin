@@ -3,6 +3,7 @@ changes nothing a status prints, returns or fingerprints."""
 
 import json
 import os
+import pathlib
 import shutil
 import subprocess
 import sys
@@ -18,8 +19,14 @@ for _path in (DEV, os.path.join(ROOT, 'scripts', 'mcp')):
 
 import golden_project  # noqa: E402
 import mcp_project  # noqa: E402
+import monorepo_project  # noqa: E402
 import projects_project  # noqa: E402
+import sign_project  # noqa: E402
+import suites  # noqa: E402
 from purlin import PURLIN_VERSION  # noqa: E402
+from purlin import cache as purlin_cache  # noqa: E402
+from purlin import fingerprint as purlin_fingerprint  # noqa: E402
+from purlin import projects as purlin_projects  # noqa: E402
 
 STATUS_SCRIPT = projects_project.STATUS_SCRIPT
 
@@ -186,22 +193,42 @@ def lab():
         shutil.rmtree(scratch, ignore_errors=True)
 
 
+SIGN_SCRIPT = os.path.join(ROOT, 'scripts', 'review', 'sign.py')
+
+
+@pytest.fixture
+def signed():
+    """A project of one spec whose rules pass, signed `2.1.0` with an SSH
+    key. Its folder."""
+    made = sign_project.signing_project()
+    answers = os.path.join(made.root, '.git', 'answers.json')
+    try:
+        sign_project.write(os.path.join(made.root, 'VERSION'), '2.1.0\n')
+        sign_project.commit_all(made.root, 'chore: version')
+        made.evidence(source='ci')
+        sign_project.write(answers, json.dumps(sign_project.sign_answers()))
+        done = subprocess.run(
+            [sys.executable, SIGN_SCRIPT, '--project-root', made.root,
+             '--answers', answers], capture_output=True, text=True,
+            encoding='utf-8', cwd=made.root)
+        assert done.returncode == 0, done.stdout + done.stderr
+        yield made.root
+    finally:
+        made.close()
+
+
 # purlin: status_speed PROOF-4
 @pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
-def test_one_index_read_and_one_hash_for_the_one_edited_file(lab):
-    path = os.path.join(lab, 'src', 'intake.py')
-    with open(path, encoding='utf-8') as handle:
-        source = handle.read()
-    with open(path, 'w', encoding='utf-8', newline='\n') as handle:
-        handle.write(source + '\n# edited\n')
-    text, calls = _logged_status(lab)
-    assert text.startswith('Purlin status: '), text
+def test_one_index_read_and_one_hash_for_the_one_edited_file(signed):
+    _append(signed, 'src/login.py', '\n# edited\n')
+    text, calls = _logged_status(signed)
+    assert 'Sign-off: signed 2.1.0 at ' in text, text
     index_reads = [words for words, _ in calls
                    if words[:1] == ['ls-files'] and '-s' in words]
     assert len(index_reads) == 1, index_reads
     hashed = [stdin for words, stdin in calls if words[:1] == ['hash-object']]
     assert hashed, calls
-    assert all(lines == ['src/intake.py'] for lines in hashed), hashed
+    assert all(lines == ['src/login.py'] for lines in hashed), hashed
 
 
 # purlin: status_speed PROOF-13
@@ -504,31 +531,50 @@ def test_the_cache_is_ignored_and_removing_it_changes_nothing(initialised):
     assert _status(initialised) == second
 
 
-# purlin: status_speed PROOF-7
-def test_the_package_is_the_same_with_a_wrong_cache(lab, monkeypatch):
-    from purlin import cache
-    from purlin import projects as purlin_projects
-    sys.path.insert(0, os.path.join(ROOT, 'scripts', 'export'))
-    import package as purlin_package
-    _write(lab, 'VERSION', '0.1.0\n')
-    _commit(lab, 'chore: version')
-    clean = json.dumps(purlin_package.build(lab, '0.1.0'), sort_keys=True)
-    _status(lab)
-    path = os.path.join(lab, CACHE, 'blame.json')
+def _wrong_blames(root):
+    """Every blame `root`'s cache holds made to name one unknown commit."""
+    path = os.path.join(root, CACHE, 'blame.json')
     with open(path, encoding='utf-8') as handle:
         kept = json.load(handle)
+    assert kept['data']['files'], kept
     for entry in kept['data']['files'].values():
         entry['commits'] = [['0' * 40, 1, 'wrong@example.com']]
         entry['lines'] = [0] * len(entry['lines'])
+    return path, kept
+
+
+# purlin: status_speed PROOF-7
+def test_the_sign_off_is_the_same_with_a_wrong_cache(signed):
+    sys.path.insert(0, os.path.join(ROOT, 'scripts', 'export'))
+    import package as purlin_package
+
+    def shown():
+        done = subprocess.run(
+            [sys.executable, SIGN_SCRIPT, '--project-root', signed, '--show',
+             '--version', '2.1.1'], capture_output=True, text=True,
+            encoding='utf-8', cwd=signed)
+        assert done.returncode == 0, done.stdout + done.stderr
+        return done.stdout, purlin_package.canonical_bytes(
+            purlin_package.build(signed, '2.1.1'))
+    shutil.rmtree(os.path.join(signed, CACHE), ignore_errors=True)
+    clean = shown()
+    first = _status(signed)
+    assert 'Sign-off: signed 2.1.0 at ' in first, first
+    path, kept = _wrong_blames(signed)
+    _write(signed, os.path.relpath(path, signed), json.dumps(kept))
+    path = os.path.join(signed, CACHE, 'signoffs.json')
+    with open(path, encoding='utf-8') as handle:
+        kept = json.load(handle)
+    held = kept['data']['kept']['versions']['2.1.0']
+    assert [item['counts'] for item in held] == [True]
+    held[0]['counts'], held[0]['count_reason'] = False, 'wrong'
+    held[0]['notes'] = [{'feature': 'login', 'rule': 'RULE-1',
+                         'note': 'wrong'}]
     with open(path, 'w', encoding='utf-8') as handle:
         json.dump(kept, handle)
-    opened = []
-    monkeypatch.setattr(cache, 'load',
-                        lambda *args: opened.append(args) or {})
-    assert purlin_projects.in_snapshot() is False
-    wrong = json.dumps(purlin_package.build(lab, '0.1.0'), sort_keys=True)
-    assert wrong == clean
-    assert opened == []
+    # The status does read the file, so a sign-off that read it would differ.
+    assert 'Sign-off: not signed' in _status(signed)
+    assert shown() == clean
 
 
 def _twenty(root):
@@ -621,12 +667,7 @@ def test_a_cache_file_that_cannot_be_read_is_written_again(lab):
 # purlin: status_speed PROOF-12
 def test_a_cache_of_another_version_is_ignored(lab):
     _status(lab)
-    path = os.path.join(lab, CACHE, 'blame.json')
-    with open(path, encoding='utf-8') as handle:
-        kept = json.load(handle)
-    for entry in kept['data']['files'].values():
-        entry['commits'] = [['0' * 40, 1, 'wrong@example.com']]
-        entry['lines'] = [0] * len(entry['lines'])
+    path, kept = _wrong_blames(lab)
     kept['version'] = '0.0.1'
     with open(path, 'w', encoding='utf-8') as handle:
         json.dump(kept, handle)
@@ -646,3 +687,277 @@ def test_a_marker_in_an_untracked_test_file_shows_at_once(twenty):
     assert after == _status(twenty, cached=False)
     assert 'cases  21     21 · 1 no test  0 of 21' in before.splitlines()
     assert 'cases  21     21      0 of 21' in after.splitlines()
+
+
+# ---------------------------------------------------------------------------
+# A status and a run take one fingerprint
+# ---------------------------------------------------------------------------
+
+def _raw(root, rel, data):
+    """Write `data` as bytes, its time long before the index's, so git
+    reads the file as unchanged from its size and time alone."""
+    path = os.path.join(root, *rel.split('/'))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'wb') as handle:
+        handle.write(data)
+    os.utime(path, (1700000000, 1700000000))
+
+
+def _plain_git(root, *args):
+    return subprocess.run(['git', '-c', 'user.email=dana.dev@example.com',
+                           '-c', 'user.name=Dana'] + list(args), cwd=root,
+                          check=True, capture_output=True, text=True).stdout
+
+
+def _both(root, feature='app'):
+    """The fingerprint of `feature` as a run takes it and as a status does."""
+    found = {}
+
+    def status():
+        found['status'] = dict(purlin_fingerprint.fingerprint(root, feature))
+    purlin_projects.snapshot(status)()
+    return dict(purlin_fingerprint.fingerprint(root, feature)), found['status']
+
+
+@pytest.fixture
+def app():
+    """`app`, one rule whose marked test passes, nothing committed yet."""
+    scratch = os.path.realpath(tempfile.mkdtemp(prefix='purlin-app-'))
+    try:
+        subprocess.run(['git', 'init', '-q', scratch], check=True)
+        subprocess.run(['git', 'config', 'core.autocrlf', 'false'],
+                       cwd=scratch, check=True)
+        for name, value in (('user.email', 'dana.dev@example.com'),
+                            ('user.name', 'Dana'),
+                            ('commit.gpgsign', 'false')):
+            subprocess.run(['git', 'config', name, value], cwd=scratch,
+                           check=True)
+        _write(scratch, '.purlin/config.json', json.dumps(
+            {'version': PURLIN_VERSION, 'tests': [suites.pytest_suite()]}))
+        _write(scratch, '.gitignore', suites.ignored() + '__pycache__/\n')
+        _write(scratch, 'specs/app/app.md',
+               '# Feature: app\n\n> Scope: src/app.py\n\n## Rules\n\n'
+               '- RULE-1: The app returns 1\n\n## Proof\n\n'
+               '- PROOF-1 (RULE-1): Calling the app gives 1\n')
+        _raw(scratch, 'src/app.py', b'def app():\n    return 1\n')
+        _raw(scratch, 'tests/test_app.py',
+             b'# purlin: app PROOF-1\ndef test_app():\n    assert 1 == 1\n')
+        yield scratch
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+def _run_all(root, *more):
+    done = subprocess.run(
+        [sys.executable, projects_project.RUN_SCRIPT, '--project-root', root,
+         '--all', '--test'] + list(more), capture_output=True, text=True,
+        encoding='utf-8', cwd=root)
+    assert done.returncode == 0, done.stdout + done.stderr
+    return done.stdout
+
+
+# purlin: status_speed PROOF-17
+def test_a_file_committed_with_crlf_then_normalised_stays_current(app):
+    _raw(app, 'src/app.py', b'def app():\r\n    return 1\r\n')
+    _raw(app, 'tests/test_app.py', b'# purlin: app PROOF-1\r\n'
+         b'def test_app():\r\n    assert 1 == 1\r\n')
+    _commit(app, 'chore: start')
+    _write(app, '.gitattributes', '* text=auto\n')
+    _commit(app, 'chore: line ends')
+    assert _plain_git(app, 'status', '--porcelain') == ''
+    out = _run_all(app, '--commit')
+    assert 'Tests: met' in out, out
+    text = _status(app)
+    assert 'Tests: met' in text, text
+    assert 'out of date' not in text, text
+    held = _plain_git(app, 'hash-object', 'src/app.py').strip()
+    assert held != _plain_git(app, 'rev-parse', 'HEAD:src/app.py').strip()
+    run, status = _both(app)
+    assert run == status
+    assert run['code'] == golden_project._sha('src/app.py ' + held)
+
+
+# purlin: status_speed PROOF-18
+def test_a_filter_set_after_the_commit_gives_one_fingerprint(app):
+    _commit(app, 'chore: start')
+    subprocess.run(['git', 'config', 'filter.capitals.clean',
+                    'tr a-z A-Z'], cwd=app, check=True)
+    _write(app, '.gitattributes', 'src/*.py filter=capitals\n')
+    _plain_git(app, 'add', '.gitattributes')
+    _plain_git(app, 'commit', '-q', '-m', 'chore: a filter')
+    assert _plain_git(app, 'status', '--porcelain') == ''
+    run, status = _both(app)
+    assert run == status
+
+
+# purlin: status_speed PROOF-19
+def test_crlf_left_by_a_setting_taken_out_gives_one_fingerprint(app):
+    _write(app, '.gitattributes', '*.py text eol=crlf\n')
+    _commit(app, 'chore: start')
+    path = os.path.join(app, 'src', 'app.py')
+    os.remove(path)
+    _plain_git(app, 'checkout', '--', 'src/app.py')
+    with open(path, 'rb') as handle:
+        assert b'\r\n' in handle.read()
+    os.utime(path, (1700000000, 1700000000))
+    _plain_git(app, 'update-index', '--refresh')
+    _write(app, '.gitattributes', '# no line ends\n')
+    _plain_git(app, 'add', '.gitattributes')
+    _plain_git(app, 'commit', '-q', '-m', 'chore: as they are')
+    assert _plain_git(app, 'status', '--porcelain') == ''
+    run, status = _both(app)
+    assert run == status
+
+
+# purlin: status_speed PROOF-20
+@pytest.mark.skipif(os.name == 'nt', reason='Windows keeps no ctime to miss')
+def test_an_edit_that_keeps_size_and_time_is_seen(app):
+    for name, value in (('core.trustctime', 'false'),
+                        ('core.checkStat', 'minimal')):
+        subprocess.run(['git', 'config', name, value], cwd=app, check=True)
+    _commit(app, 'chore: start')
+    assert 'Tests: met' in _run_all(app, '--commit')
+    assert 'Tests: met' in _status(app)
+    _raw(app, 'src/app.py', b'def app():\n    return 2\n')
+    assert _plain_git(app, 'status', '--porcelain') == ''
+    text = _status(app)
+    assert 'Tests: not met' in text, text
+
+
+# ---------------------------------------------------------------------------
+# The cache over a longer way forward
+# ---------------------------------------------------------------------------
+
+NAMED = 'app PROOF-1 (RULE-1): test comment to correct'
+TEST_BODY = ('# purlin: app PROOF-1\ndef test_app():\n    assert 1 == 1%s\n')
+
+
+def _reword(root):
+    _replace(root, 'specs/app/app.md', 'Calling the app gives 1',
+             'Calling the app gives exactly 1')
+    _commit(root, 'spec(app): exactly')
+
+
+def _agrees(root):
+    """The status with the cache, equal to the one without."""
+    cached = _status(root)
+    assert cached.startswith('Purlin status: '), cached
+    assert cached == _status(root, cached=False)
+    return cached
+
+
+# purlin: status_speed PROOF-21
+def test_a_change_and_its_revert_between_two_statuses(app):
+    _commit(app, 'chore: start')
+    _reword(app)
+    assert NAMED in _status(app)
+    _write(app, 'tests/test_app.py', TEST_BODY % '  # exactly')
+    _commit(app, 'test: exactly')
+    _plain_git(app, 'revert', '--no-edit', 'HEAD')
+    assert NAMED not in _agrees(app)
+
+
+# purlin: status_speed PROOF-22
+def test_a_merge_of_a_branch_that_holds_the_same_changes(app):
+    _commit(app, 'chore: start')
+    branch = _plain_git(app, 'rev-parse', '--abbrev-ref', 'HEAD').strip()
+    _plain_git(app, 'checkout', '-q', '-b', 'side')
+    _write(app, 'tests/test_app.py', TEST_BODY % '  # exactly')
+    _commit(app, 'test: exactly')
+    _reword(app)
+    assert NAMED in _status(app)
+    # The same two changes in the other order, then both joined.
+    _plain_git(app, 'checkout', '-q', branch)
+    _reword(app)
+    _write(app, 'tests/test_app.py', TEST_BODY % '  # exactly')
+    _commit(app, 'test: exactly, after the wording')
+    _plain_git(app, 'merge', '-q', '--no-ff', '--no-edit', 'side')
+    _plain_git(app, 'checkout', '-q', 'side')
+    assert NAMED in _status(app)
+    _plain_git(app, 'merge', '-q', '--ff-only', branch)
+    assert NAMED not in _agrees(app)
+
+
+# purlin: status_speed PROOF-23
+def test_a_shallow_clone_given_its_history(app):
+    _commit(app, 'chore: start')
+    _reword(app)
+    scratch = tempfile.mkdtemp(prefix='purlin-shallow-')
+    try:
+        clone = os.path.join(scratch, 'app')
+        subprocess.run(['git', 'clone', '-q', '--depth', '1',
+                        pathlib.Path(app).as_uri(), clone], check=True)
+        assert NAMED not in _status(clone)
+        before = _plain_git(clone, 'rev-parse', 'HEAD')
+        _plain_git(clone, 'fetch', '-q', '--unshallow')
+        assert _plain_git(clone, 'rev-parse', 'HEAD') == before
+        assert NAMED in _agrees(clone)
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+# purlin: status_speed PROOF-24
+def test_a_replaced_commit_is_read_again(app):
+    _commit(app, 'chore: start')
+    _reword(app)
+    assert NAMED in _status(app)
+    _plain_git(app, 'replace', '--graft', 'HEAD')
+    assert NAMED not in _agrees(app)
+
+
+# purlin: status_speed PROOF-25
+def test_a_cache_with_no_schema_is_ignored(lab):
+    _status(lab)
+    path, kept = _wrong_blames(lab)
+    assert kept.pop('schema') == purlin_cache.SCHEMA
+    assert kept['version'] == PURLIN_VERSION
+    with open(path, 'w', encoding='utf-8') as handle:
+        json.dump(kept, handle)
+    assert _status(lab) == _status(lab, cached=False)
+    with open(path, encoding='utf-8') as handle:
+        assert json.load(handle)['schema'] == purlin_cache.SCHEMA
+
+
+# purlin: status_speed PROOF-26
+def test_a_childs_summary_with_no_schema_is_not_read():
+    scratch = tempfile.mkdtemp(prefix='purlin-schema-')
+    try:
+        root = monorepo_project.Monorepo(
+            os.path.join(scratch, 'repo')).top
+        before = _status(root)
+        path = os.path.join(root, 'components', 'a', '.purlin', 'runtime',
+                            'summary.json')
+        with open(path, encoding='utf-8') as handle:
+            held = json.load(handle)
+        held['name'] = 'wrong'
+        with open(path, 'w', encoding='utf-8') as handle:
+            json.dump(held, handle)
+        # Under its key the summary is what the row is read from.
+        assert 'wrong' in _status(root)
+        assert held['key'].pop('schema') == purlin_cache.SCHEMA
+        with open(path, 'w', encoding='utf-8') as handle:
+            json.dump(held, handle)
+        assert _status(root) == before
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+# purlin: status_speed PROOF-27
+def test_two_statuses_writing_one_cache_file(tmp_path, monkeypatch):
+    root = str(tmp_path)
+    replace = os.replace
+    held = []
+
+    def second_first(made, path):
+        # The first write has its temporary file and has not moved it.
+        if not held:
+            held.append(made)
+            purlin_cache.save(root, 'blame', {'from': 'the second'})
+            with open(made, encoding='utf-8') as handle:
+                assert json.load(handle)['data'] == {'from': 'the first'}
+        replace(made, path)
+    monkeypatch.setattr(purlin_cache.os, 'replace', second_first)
+    purlin_cache.save(root, 'blame', {'from': 'the first'})
+    assert held
+    assert os.listdir(os.path.join(root, CACHE)) == ['blame.json']
+    assert purlin_cache.load(root, 'blame') == {'from': 'the first'}

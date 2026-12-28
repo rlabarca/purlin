@@ -76,6 +76,13 @@ RECORDS = (':(exclude).purlin/evidence', ':(exclude).purlin/config.json')
 
 def _git_lines(project_root, args, stdin=None):
     """NUL-separated output of one git command, or `None` when git failed."""
+    text = _git_text(project_root, args, stdin)
+    return None if text is None else [
+        part for part in text.split('\0') if part]
+
+
+def _git_text(project_root, args, stdin=None):
+    """What one git command prints, or `None` when git failed."""
     try:
         result = subprocess.run(
             ['git'] + list(args), capture_output=True, cwd=project_root,
@@ -85,8 +92,7 @@ def _git_lines(project_root, args, stdin=None):
         return None
     if result.returncode != 0:
         return None
-    text = result.stdout.decode('utf-8', 'replace')
-    return [part for part in text.split('\0') if part]
+    return result.stdout.decode('utf-8', 'replace')
 
 
 def blob_ids(project_root, paths):
@@ -106,10 +112,9 @@ def blob_ids(project_root, paths):
     prefix = projects_module.git_prefix(project_root)
     named = [posixpath.normpath(prefix + path) if prefix else path
              for path in present]
-    clean = _clean_index(project_root)
+    clean = _index_ids(project_root)
     if clean:
-        # A regular file git reads as unchanged hashes to the blob id its
-        # index holds: that is what `hash-object` would answer.
+        # The index holds what `hash-object` would answer for these.
         rest = []
         for path, name in zip(present, named):
             if name in clean:
@@ -154,8 +159,9 @@ def _index(project_root):
 
 
 def _read_index(top):
-    staged = _git_lines(top, ['ls-files', '-s', '-v', '-z'])
-    changed = _git_lines(top, ['ls-files', '-m', '-z'])
+    staged, changed = side_by_side(
+        lambda: _git_lines(top, ['ls-files', '-s', '-v', '-z']),
+        lambda: _git_lines(top, ['ls-files', '-m', '-z']))
     if staged is None or changed is None:
         return None
     entries = []
@@ -167,23 +173,166 @@ def _read_index(top):
     return entries, set(changed)
 
 
+def side_by_side(*calls):
+    """What each of `calls` returns, in their order, run at the same time."""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=len(calls)) as pool:
+        return [found.result() for found in
+                [pool.submit(call) for call in calls]]
+
+
 def _clean_index(project_root):
     """`{path from the git top folder: blob id}` for each regular file the
     index holds at stage 0, marked neither assume-unchanged nor
-    skip-worktree, that `git ls-files -m` does not name: the files whose
-    working-tree blob id is the index's. `{}` outside a `projects.snapshot`
-    call."""
+    skip-worktree, that `git ls-files -m` does not name: the files git reads
+    as unchanged. `{}` outside a `projects.snapshot` call, and where
+    `core.trustctime` is false or `core.checkStat` is `minimal`: git then
+    reads an edit that keeps a file's size and time as no change."""
     read = _index(project_root)
     if read is None:
         return {}
     top = projects_module.toplevel(project_root)
 
     def clean():
+        settings = _git_settings(top)
+        if _is_off(settings.get('core.trustctime')) or (settings.get(
+                'core.checkstat') or '').lower() == 'minimal':
+            return {}
         entries, changed = read
         return {path: blob for path, tag, mode, blob, stage in entries
                 if tag == 'H' and mode in ('100644', '100755')
                 and stage == '0' and path not in changed}
     return projects_module.kept_now('clean_index', top, clean)
+
+
+def _git_settings(top):
+    """The git settings that decide whether git sees an edit and what it
+    writes for a file, `{name in lower case: value}`, the last value of
+    each, read once while a `projects.snapshot` call runs."""
+    def read():
+        found = {}
+        for line in _git_lines(top, [
+                'config', '-z', '--get-regexp',
+                r'^(core\.(trustctime|checkstat|autocrlf)'
+                r'|filter\..*\.(clean|process))$']) or ():
+            name, _, value = line.partition('\n')
+            found[name] = value
+        return found
+    return projects_module.kept_now('git_settings', top, read)
+
+
+def _is_off(value):
+    """True for a git setting that is given and reads false."""
+    return value is not None and value.lower() in ('false', 'no', 'off', '0')
+
+
+# The attributes under which git writes a file otherwise than it holds it.
+_CONVERTING = ('text', 'eol', 'crlf', 'filter', 'ident',
+               'working-tree-encoding')
+_NOT_SET = ('unspecified', 'unset')
+
+
+def _index_ids(project_root):
+    """`_clean_index`, less each file whose blob id is not the one
+    `git hash-object` gives for what the disk holds, so a status and a run,
+    which hashes every file, take the same fingerprint.
+
+    git reads a file as unchanged from its size and time, though the
+    line-ending settings, the attributes and the filters of today would
+    write another blob for it. Left out, and so hashed:
+
+    - a file a filter that runs here, `ident` or `working-tree-encoding`
+      converts;
+    - a file whose line endings git converts and whose blob holds a carriage
+      return, as one committed with CRLF before `* text=auto` was written;
+    - any other file whose size is not its blob's, as one checked out with
+      CRLF under a setting since taken out.
+
+    Every file is, while a `.gitattributes` is deleted and not committed.
+    """
+    clean = _clean_index(project_root)
+    if not clean:
+        return {}
+    top = projects_module.toplevel(project_root)
+    return projects_module.kept_now('index_ids', top,
+                                    lambda: _unconverted(top, clean))
+
+
+def _unconverted(top, clean):
+    if any(path.rsplit('/', 1)[-1] == '.gitattributes'
+           and not os.path.exists(os.path.join(top, path))
+           for path in _index(top)[1]):
+        return {}
+    paths = sorted(clean)
+    blobs = sorted(set(clean.values()))
+    said, sizes = side_by_side(
+        lambda: _git_text(top, ['check-attr', '-z', '--stdin']
+                          + list(_CONVERTING), '\0'.join(paths) + '\0'),
+        lambda: _git_text(top, ['cat-file', '--batch-check=%(objectsize)'],
+                          '\n'.join(blobs) + '\n'))
+    if said is None or sizes is None:
+        return {}
+    sizes = dict(zip(blobs, sizes.split('\n')))
+    said = said.split('\0')
+    given = {}
+    for at in range(0, len(said) - 2, 3):
+        if said[at + 2] not in _NOT_SET or said[at + 2] == 'unset' \
+                and said[at + 1] in ('text', 'crlf'):
+            given.setdefault(said[at], {})[said[at + 1]] = said[at + 2]
+    settings = _git_settings(top)
+    line_ends = settings.get('core.autocrlf') is not None \
+        and not _is_off(settings['core.autocrlf'])
+    kept, converted = {}, {}
+    for path in paths:
+        attributes = given.get(path) or {}
+        name = attributes.get('filter')
+        if 'ident' in attributes or 'working-tree-encoding' in attributes \
+                or name and any('filter.%s.%s' % (name, kind) in settings
+                                for kind in ('clean', 'process')):
+            continue
+        if _converts_line_ends(attributes, line_ends):
+            converted[path] = clean[path]
+            continue
+        try:
+            size = os.stat(os.path.join(top, path)).st_size
+        except (OSError, ValueError):
+            continue
+        if sizes.get(clean[path]) == str(size):
+            kept[path] = clean[path]
+    if converted:
+        holding = _holding_a_return(top)
+        if holding is not None:
+            kept.update((path, blob) for path, blob in converted.items()
+                        if path not in holding)
+    return kept
+
+
+def _converts_line_ends(attributes, line_ends):
+    """True where git writes a file with these attributes with LF line ends;
+    `line_ends` is whether `core.autocrlf` is on."""
+    if attributes.get('text') == 'unset':
+        return False
+    if 'text' in attributes or 'eol' in attributes:
+        return True
+    if 'crlf' in attributes:
+        return attributes['crlf'] != 'unset'
+    return line_ends
+
+
+def _holding_a_return(top):
+    """The paths whose blob in the index holds a carriage return, or None
+    where git cannot say."""
+    try:
+        result = subprocess.run(
+            ['git', '-c', 'grep.fullName=true', 'grep', '--cached', '-l',
+             '-z', '--no-color', '--no-recurse-submodules', '--no-textconv',
+             '-F', '-e', '\r'], capture_output=True, cwd=top, timeout=60)
+    except (subprocess.SubprocessError, OSError):
+        return None
+    # 1 is `git grep` finding nothing.
+    if result.returncode not in (0, 1):
+        return None
+    return set(result.stdout.decode('utf-8', 'replace').split('\0'))
 
 
 def _one_blob_id(project_root, path):
@@ -653,7 +802,7 @@ def fingerprint(project_root, feature, features=None, index=None, cache=None):
     """`{spec, code, tests, version}` for one feature, taken from the
     working tree now, and `parts` beside them for an anchor of a project
     with children (`anchor_parts`). A `Fingerprint`, carrying
-    `legacy_tests`.
+    `legacy_tests` and `command`.
 
     `features` is `specs.scan_specs`'s answer, `index` is `marker_index`'s
     and `cache` is `code_part`'s; a caller taking many fingerprints passes

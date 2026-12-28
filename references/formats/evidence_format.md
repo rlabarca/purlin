@@ -530,8 +530,11 @@ test again writes an entry without it.
 ## The fingerprint
 
 A fingerprint says what a section was taken over. Each part is a sha256 hex
-string, and every file is read from the working tree with `git hash-object`,
-so an edit counts before it is committed.
+string, and every `<blob>` is what `git hash-object <path>` gives for the file
+in the working tree, so an edit counts before it is committed. A reader may
+take the blob git's index holds only where it is that same id. It is not for
+a file with an uncommitted change, nor for one whose committed content git's
+line-ending settings, attributes or filters would now write differently.
 
 | Part | What it covers |
 |---|---|
