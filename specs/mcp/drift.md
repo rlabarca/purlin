@@ -13,8 +13,8 @@
 >   changed. It reads only this checkout, reports facts and judges nothing.
 > Scope: scripts/mcp/purlin/drift.py, scripts/mcp/purlin/wording.py, scripts/run/purlin_drift.py
 > Stack: python/stdlib, json, re, subprocess (list-only)
-> Highest-Rule: 50
-> Highest-Proof: 100
+> Highest-Rule: 52
+> Highest-Proof: 103
 
 ## Rules
 
@@ -41,6 +41,8 @@
 - RULE-48: Each anchor of a project above this one, in that project's `specs/_anchors/`, that the range changed is named in one line, `<anchor>: inherited anchor changed. <n> rules changed in <place>. Read its rules again, then run purlin:test --all.`, where `<n>` counts the rules added, changed and removed, `Its proofs changed` stands in for the count where no rule changed, and `<place>` is that project's path from the git top folder or `the root`
 - RULE-49: At a project with projects below it, each direct child whose own specs the range added, changed or removed a rule in is named in one line, `<name>: <n> rules changed. Run purlin:drift --project <name>.`, `1 rule changed` for one, and a child whose rules the range left alone is not named
 - RULE-50: `purlin_drift.py --project <name or path>` reports the drift of the project below the one it runs in that carries that name or sits at that path, and one that names no such project prints only `<given>: no project below this one has that name or path. Run purlin:status to see the projects.` and exits 2
+- RULE-51: Drift, the status and a bare `--against` compare with one branch: the project's `base` setting, else that of the nearest project above it that sets one, else the default branch
+- RULE-52: Where a number is written twice and `base` names a ref this clone lacks, the view prints `<base>: not found. Run git fetch.` in place of the age of the branch, and says of no line that it is on that branch
 
 ## Proof
 
@@ -91,3 +93,6 @@
 - PROOF-98 (RULE-49): The merge of PROOF-93 read at the root holds exactly the lines `a: 1 rule changed. Run purlin:drift --project a.` and `b: 1 rule changed. Run purlin:drift --project b.`, after `No rule was added, changed or removed since your last merge.`, and no line names `sub` or `gamma`
 - PROOF-99 (RULE-50): After the merge of PROOF-93, `purlin_drift.py --project sub` at the root prints the drift of `components/b/sub`, naming `1 rule changed: gamma RULE-1.`, as does `--project components/b/sub`; `--project nowhere` prints only `nowhere: no project below this one has that name or path. Run purlin:status to see the projects.` and exits 2
 - PROOF-100 (RULE-42): After the merge of PROOF-93 the view of `components/a` carries `anchors_inherited` and no `projects_changed`, the root's `projects_changed` and no `anchors_inherited`, `components/b`'s both, and a project alone in its checkout neither
+- PROOF-101 (RULE-51): `origin/integration` holds `login PROOF-4: A` and `origin/main` no `PROOF-4`; a checkout whose settings hold `"base": "origin/integration"` writes `PROOF-4` twice, `B` then `A`, and the view reads `login PROOF-4: number written twice. The line on origin/integration keeps it. Renumber the other to PROOF-5 and move its test comments with it. It reads "B".`
+- PROOF-102 (RULE-51): The root sets `base` `origin/integration`, `components/a` sets `origin/a`, and `components/b/sub` and `components/b` set none: `a` compares with `origin/a` and `sub` with `origin/integration`; once the root's is taken out, `sub` compares with `origin/main`
+- PROOF-103 (RULE-52): A checkout whose settings hold `"base": "origin/nope"`, a ref it lacks, writes `PROOF-4` twice; the view's last two lines are `login PROOF-4: number written twice. No default branch here says which line keeps it. Renumber the one not yet merged to PROOF-5 and move its test comments with it.` and `origin/nope: not found. Run git fetch.`
