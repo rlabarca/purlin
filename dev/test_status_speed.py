@@ -71,6 +71,33 @@ def test_every_fingerprint_equals_the_0_10_4_capture(captured, case):
             assert 'version' not in then, (key, name)
 
 
+# purlin: status_speed PROOF-3
+@pytest.mark.skipif(os.name != 'nt', reason='CRLF checkouts are a Windows case')
+@pytest.mark.parametrize('case', ['sample_lab', 'login'])
+def test_a_crlf_checkout_on_windows_takes_the_fingerprints_of_linux(case):
+    # The captures were taken from LF checkouts. Checked out again with
+    # core.autocrlf=true, every file carries CRLF, and each fingerprint is
+    # still the one the capture holds.
+    top, scratch = golden_project.built(case)
+    try:
+        subprocess.run(['git', 'config', 'core.autocrlf', 'true'], cwd=top,
+                       check=True)
+        subprocess.run(['git', 'rm', '-q', '-r', '--cached', '.'], cwd=top,
+                       check=True)
+        subprocess.run(['git', 'reset', '-q', '--hard'], cwd=top, check=True)
+        crlf = [name for base, dirs, names in os.walk(top)
+                if '.git' not in base.split(os.sep) for name in names
+                if b'\r\n' in open(os.path.join(base, name), 'rb').read()]
+        assert crlf, 'the checkout holds no CRLF file'
+        found = golden_project.capture(top, scratch)
+    finally:
+        golden_project.close(case, top, scratch)
+    kept = golden_project.golden(case)
+    assert sorted(found) == sorted(kept)
+    for key in found:
+        assert found[key]['fingerprints'] == kept[key]['fingerprints'], key
+
+
 # purlin: evidence PROOF-114
 def test_the_0_10_4_evidence_of_purlin_reads_as_0_10_4_read_it(captured):
     # Purlin's tree at the commit 0.10.4 was signed at holds the evidence
