@@ -14,8 +14,8 @@
 >   asked, and claims them for the whole clone, so two worktrees never get the same number.
 > Scope: scripts/spec/renumber.py, scripts/mcp/purlin/collisions.py
 > Stack: python/stdlib (argparse, re, subprocess), git
-> Highest-Rule: 37
-> Highest-Proof: 75
+> Highest-Rule: 39
+> Highest-Proof: 78
 
 ## Rules
 
@@ -35,12 +35,12 @@
 - RULE-15: With `--against <ref>`, of a number this branch and `<ref>` both took, the line this branch added since the merge base moves, wherever it stands in the file, and the line `<ref>` holds keeps the number
 - RULE-16: With `--against <ref>`, a moved line takes one more than the highest of this spec's `> Highest-` line, `<ref>`'s `> Highest-` line, every number either side's copy holds and every number claimed in this spec
 - RULE-17: With `--against <ref>`, a number this branch added that `<ref>` has retired moves as RULE-16 says
-- RULE-18: A run exits 0 when nothing is left for a person, and 1 when a conflict is left, a test comment is left as RULE-5 says, or the answer was not yes; a dry run exits 0
+- RULE-18: A run exits 0 when nothing is left for a person, and 1 when a conflict is left, a test comment is left as RULE-5 says, or the answer was not yes; a dry run that prints its plan exits 0
 - RULE-19: `--against` with a ref this clone does not have prints `<ref>: not found. Run git fetch.`, and with no merge base prints `<ref>: no merge base in this clone. Fetch more history: git fetch --deepen 200.`; each changes nothing and exits 1
 - RULE-20: `--yes` with `--against <ref>` moves, without asking, only lines this branch added since the merge base, so a number the merge base or `<ref>` itself writes twice stays, and still leaves a conflict where both sides changed one line, exiting 1 as RULE-18 says
 - RULE-21: `renumber.py <spec> --next` prints `<spec>: the next rule is RULE-<n> and the next proof is PROOF-<m>.`, each one more than the highest number of its kind the spec holds or names in its `> Highest-` line in the working tree and on every branch this clone holds, local and fetched, and changes no file of the checkout
 - RULE-22: `--against` with no ref named compares with the branch this checkout's work joins, the one the status compares with
-- RULE-23: `--against` with no ref named, in a checkout that knows no branch its work joins, prints `No branch to compare with: this checkout has no copy of a default branch. Nothing is changed.`, asks nothing, changes nothing and exits 0
+- RULE-23: `--against` with no ref named, in a clone with no remote, prints `--against: no branch to compare with. This clone has no remote, so nothing was compared.`, asks nothing, changes nothing and exits 0
 - RULE-24: `--next` with `--rules <n>` and `--proofs <m>` gives that many numbers of each kind in a row, 1 of a kind not counted and none of a kind counted 0, and prints `<spec>: the next rules are RULE-<a> to RULE-<b> and the next proofs are PROOF-<c> to PROOF-<d>.`
 - RULE-25: A number `--next` gave is claimed for the whole clone: every other `--next` on that spec, in any worktree of the clone, gives numbers above it, two run at the same moment included
 - RULE-26: A claim ends once a branch of the clone holds that number in that spec, and 14 days after the number was given otherwise; a number only a working tree holds stays claimed
@@ -55,6 +55,8 @@
 - RULE-35: With `--against <ref>`, a run compares only the specs this branch changed since the merge base, and starts no `git blame` where no number moves
 - RULE-36: `--next` first fetches from the remote for at most 10 seconds; with `--no-fetch`, or in a clone with no remote, it fetches nothing, and where the fetch fails or runs out of time it answers from the branches the clone holds and prints no further line
 - RULE-37: A line that moves takes a number above every number claimed in its spec, and once the edits are made that number is claimed in turn
+- RULE-38: `--against` with no ref named, in a clone that has a remote and does not hold its default branch, prints `--against: default branch not found. Run git fetch, or set base in .purlin/config.json.`, changes nothing and exits 1
+- RULE-39: A run whose plan would leave a proof naming a rule that moved, with no line of that number left in the spec, prints one line for each such proof in place of the plan, changes nothing in any spec and exits 1
 
 ## Proof
 
@@ -90,7 +92,7 @@
 - PROOF-32 (RULE-21): `login`'s highest rule and proof are `RULE-8` and `PROOF-8`, as both `> Highest-` lines say; a fetched branch `origin/feature` adds `RULE-9` and `PROOF-14`; `renumber.py login --next` prints `login: the next rule is RULE-10 and the next proof is PROOF-15.` and changes no file of the checkout
 - PROOF-33 (RULE-21): In a clone with no remote and no other branch, the same spec gives `login: the next rule is RULE-9 and the next proof is PROOF-9.`
 - PROOF-34 (RULE-22): In a clone, `origin/main` holds `RULE-9: A` and the branch, made before that, holds `RULE-9: B`; `renumber.py --all --against --yes`, naming no ref, prints `login: RULE-9 at line 14 becomes RULE-10: "B". origin/main holds RULE-9 with other text.` and exits 0
-- PROOF-35 (RULE-23): In a checkout with no remote, `renumber.py --all --against --yes` prints `No branch to compare with: this checkout has no copy of a default branch. Nothing is changed.` alone, exits 0, and every file reads as before
+- PROOF-35 (RULE-23): In a checkout with no remote, `renumber.py --all --against --yes` prints `--against: no branch to compare with. This clone has no remote, so nothing was compared.` alone, exits 0, and every file reads as before
 - PROOF-36 (RULE-23): In a checkout with no remote whose `login` writes `PROOF-2` twice, `renumber.py login --against`, with neither `--yes` nor anything to answer from, prints that one line, asks nothing, exits 0 and leaves the spec as it was
 - PROOF-37 (RULE-24): `login`'s highest rule and proof are `RULE-8` and `PROOF-8`; `renumber.py login --next --rules 3 --proofs 5` prints `login: the next rules are RULE-9 to RULE-11 and the next proofs are PROOF-9 to PROOF-13.`
 - PROOF-38 (RULE-24): On the same spec, `renumber.py login --next --rules 0 --proofs 2` prints `login: the next proofs are PROOF-9 to PROOF-10.`, and a plain `--next` after it still gives `RULE-9`
@@ -131,3 +133,6 @@
 - PROOF-73 (RULE-37): `--next --rules 2` in one worktree of a clone gives `RULE-9` and `RULE-10`; in a second worktree the branch's `RULE-9: B` clashes with `main`'s `RULE-9: A`, and `--against main --yes` makes it `RULE-11: B`
 - PROOF-74 (RULE-37): After a run with `--against main --yes` moves the branch's `RULE-9: B` to `RULE-10` in one worktree, not committed, `--next` in a second worktree gives `RULE-11`
 - PROOF-75 (RULE-37): After the same run with `--dry-run`, `--next` in a second worktree gives `RULE-10`
+- PROOF-76 (RULE-38): In a clone whose remote is set and never fetched, `renumber.py --all --against --yes` prints `--against: default branch not found. Run git fetch, or set base in .purlin/config.json.` alone, exits 1, and every file reads as before
+- PROOF-77 (RULE-39): The branch's `RULE-9: B` clashes with `main`'s `RULE-9: A`, and both hold the line `PROOF-9 (RULE-9): Same`; `--all --against main --yes` prints `login PROOF-9 (RULE-9): proof left without its rule. RULE-9 moves to RULE-10 and main holds the same proof line, so nothing is changed. Give the proof a new number, then run purlin:spec login.` alone, exits 1, and every file reads as before
+- PROOF-78 (RULE-39): The branch's `RULE-9: B` clashes with `main`'s, and a proof of the spec names `RULE-5`, which no line of either side holds; `--all --against main --yes` makes the branch's line `RULE-10: B` and exits 0
