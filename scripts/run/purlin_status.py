@@ -40,10 +40,10 @@ how many of its runs passed, of how many, and the model:
 
 Under
 a proof whose results a run carried forward, one line per system names the
-commit they were taken at:
+commit they were taken at and how long ago:
 
         PROOF-1  passed  tests/test_login.py::test_proof_1
-          carried forward from 4f1c2ab on macOS
+          kept from 4f1c2ab on macOS, 3 days
 
 Under a test that failed, where the evidence keeps the text its tool
 reported, one line gives that text's first line, at most 200 characters:

@@ -342,7 +342,8 @@ spec's view says where it came from:
 ```
 
 A kept result lasts only while it is current. Once the feature's spec, code or tests change,
-the next report recorded leaves the proof `not run`, until a report or a run covers its test. An
+the proof reads `out of date`, and its reason names what changed, until a report or a run covers
+its test. An
 AI proof is never taken from a report: it needs its model runs.
 
 **It records the checkout the build ran in, now.** Run it in that checkout, after the tests. The
