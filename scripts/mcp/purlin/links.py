@@ -27,6 +27,7 @@ made, and nothing here writes the index, the tree or the git folder.
 
 import contextlib
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -180,8 +181,7 @@ def _write_files(tree, base, paths):
                 continue
             full = os.path.join(tree, *path.split('/'))
             os.makedirs(os.path.dirname(full), exist_ok=True)
-            with open(full, 'wb') as handle:
-                handle.write(content)
+            pathlib.Path(full).write_bytes(content)
     except (subprocess.SubprocessError, OSError, ValueError, IndexError):
         return False
     return True
