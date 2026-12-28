@@ -5,9 +5,10 @@ owner says. The decisions are in `research-2026-12/musts-direction.md`, the meas
 
 ## What the release is
 
-A spec lists what may never break. The agent runs the project's own tests and keeps the rules
-and their tests right as asks change. Purlin guides at the moment a must is touched, detects
-from git what changed, and proves on demand. Small and large projects, informal and regulated,
+A spec lists what may never break. Purlin acts at three moments: when a person defines what
+the software must do, when a rule, its test or the code it covers is touched, and at the
+project's final step. Between them the agent runs the project's own tests and Purlin runs
+nothing. It guides at those moments, detects from git what changed, and proves on demand. Small and large projects, informal and regulated,
 use the same three layers and differ only in how often they ask for proof.
 
 It also carries what is built: the fixes to PR #16, the `base` setting, `purlin:test --list`,
@@ -21,10 +22,10 @@ lanes run on Opus; labelling and small edits on Sonnet; none on Fable.
 | # | Phase | What it produces | The checkpoint shows |
 |---|-------|------------------|----------------------|
 | 0 | Land what is built | The two parked branches merged; one full test pass; the golden check | The counts, and what the merge changed |
-| 1 | The words | `references/musts.md`: what makes a rule a must, the question for a plain test and the three never kept, what a fix adds, an ask that conflicts with a rule, a failing plain test, the closing report. The card and the three one-line notes, word for word | The reference, the card and the notes, to read. Every later phase follows them |
-| 2 | Guide at the moment | The plugin's notes: the card at session start, after compaction and at sub-agent start; the line on an edit to code a rule covers, a test that proves a rule, or a spec. Under 100 ms an edit on KODA's size, no model call, silent outside a Purlin project | Each note fired in a real session and in a sub-agent; the time per edit on Purlin and on a copy of KODA |
+| 1 | The words | `references/musts.md`: what makes a rule a must, the question for a plain test and the three never kept, what a fix adds, an ask that conflicts with a rule, a failing plain test, the closing report. The card and the one-line notes for each of the three moments, word for word, and the `purlin:spec` skill's description that makes an agent reach for it when a person says what the software must do | The reference, the card and the notes, to read. Every later phase follows them |
+| 2 | Guide at the moment | The plugin's notes: the card at session start, after compaction and at sub-agent start; the line on an edit to code a rule covers, a test that proves a rule, or a spec; once a session, the line on the first edit of code no rule covers; before a push, a tag or a publish, the line saying what is unproven. Under 100 ms an edit on KODA's size, no model call, silent outside a Purlin project | Each note fired in a real session and in a sub-agent; the time per edit on Purlin and on a copy of KODA |
 | 3 | Detect from git | Rules with no test; rules added, changed, removed; a test changed under an unchanged rule; since the last sign-off or a named commit. In the status, drift, the audit's selection and the sign-off walk | The output on Purlin and on a copy of KODA; the time it adds to a status |
-| 4 | Prove on demand | Results kept local while working and committed at the hand-off; the status says which it shows. A report the project already writes is read at a gate or on request, with the age check corrected and the machine named. The build skill says to run the project's own tests | A copy of KODA's gate reading its own reports; a small project from first ask to hand-off |
+| 4 | Prove on demand | Results kept local while working and committed at the hand-off; the status says which it shows. A report the project already writes is read at a gate or on request, with the age check corrected and the machine named. The build skill says to run the project's own tests. One command for a project's final step, with an exit code: every rule has a test, each passed on this commit, what changed since the last sign-off | A copy of KODA's gate reading its own reports; a small project from first ask to hand-off |
 | 5 | The instructions and every markdown file | Each line of the agent file, the 11 skills, the references, `CLAUDE.md` and the templates mapped to the behaviour it provides, then rewritten around musts with each behaviour kept. `purlin:spec-from-code` applies the criteria and shows what became rules and what was left as plain tests. `purlin:spec <feature> --trim` | Words before and after per file; contradictions found; behaviours dropped on purpose; the skills' own proofs passing before and after |
 | 6 | Purlin cut back | Every spec trimmed with phase 5's mode. Tests of cut rules sorted by the plain-test question: kept, folded into a table, moved to one saved-output test per command, or deleted | Rules, proofs, tests and suite time before and after; each cut a second reader disputed |
 | 7 | Windows and Mac | Each remaining rule's test judged for whether it could run differently on each system; those tagged; the tagged tests run on GitHub's Windows runner. The notes of phase 2 are among them | The tagged list with the reason for each; the Windows result. The run pushes a temporary branch, so the checkpoint before it asks for that |

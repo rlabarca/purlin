@@ -31,8 +31,16 @@ quietly weakens a must or its test. Purlin is active only where a failure would 
 | Detect from git | Rules with no test; rules added, changed or removed; a test changed under an unchanged rule. Shown in the status, drift, the audit's selection and the sign-off walk | A read of files and git. Nothing stored |
 | Prove on demand | `purlin:test` at a build gate, a hand-off or on request; a report the project already writes is read then. The audit and the sign-off for those who want more | Chosen by the project |
 
+### The three moments Purlin acts at
+
+| Moment | What goes wrong silently | What Purlin does |
+|--------|--------------------------|------------------|
+| Defining: a person says what the software should do, or changes it | The agent builds it and no rule records it, or it contradicts a rule already there | The card and the `purlin:spec` skill's own description make the agent reach for `purlin:spec` first. It applies the must criteria, reconciles with the rules already there and says what it recorded. On the first edit of code no rule covers, once a session, one line asks whether the ask adds something that must never break |
+| Maintaining: code a rule covers, a test that proves one, or a spec is edited | A test is softened, or the tests that guard the code are not run | One line naming the rule, where its tests are, and that the test changes only if the ask changed the rule |
+| The final step: a push, a tag, a release, or the project's own gate | Software ships with a rule unproven, untested or quietly changed | One command gives the verdict with an exit code: every rule has a test, each passed on this commit, and what changed since the last sign-off. It reads the reports the project's own final tests wrote, or runs the rules' tests where there are none. A project puts that command in its own final step. Where there is no such step, one line before a push, a tag or a publish says what is unproven, once per state, and never blocks |
+
 While an agent works, Purlin runs no test, records no result and edits no project file. The
-agent runs the project's own tests. No note fires when work ends: it would cost a turn at every
+agent runs the project's own tests. No note fires when a turn ends: it would cost a turn at every
 stop, and what it would ask for is already computed from git. No setting turns the notes on or
 off: they act in a Purlin project and nowhere else, and Claude Code's own switch stops them.
 
