@@ -722,6 +722,13 @@ def default_branch(project_root):
     return None
 
 
+def base_branch(project_root):
+    """The branch this checkout's work joins, as `origin/main`, or None: the
+    one `--against` compares with where no ref is given. The default branch
+    until the `base` setting is read here."""
+    return default_branch(project_root)
+
+
 def fetched_age(project_root, ref):
     """Seconds since this checkout last updated `ref`, or None.
 
