@@ -7,6 +7,7 @@ the anchor `security`, `components/a` (`a`, the spec `alpha`),
 them is merged into `main`, which git logs as a merge.
 """
 
+import json
 import os
 import subprocess
 import sys
@@ -196,3 +197,27 @@ def test_the_keys_of_projects_above_and_below(repo, tmp_path):
         assert set(_report(alone)['view']) == set(purlin_drift.VIEW_KEYS)
     finally:
         alone.close()
+
+
+def _with_base(repo, rel, ref):
+    """Write `base` into the settings of the project at `rel`, or take it
+    out where `ref` is None."""
+    path = os.path.join(repo.path(rel), '.purlin', 'config.json')
+    with open(path, encoding='utf-8') as handle:
+        config = json.load(handle)
+    config.pop('base', None)
+    if ref:
+        config['base'] = ref
+    repo.write(rel, '.purlin/config.json', json.dumps(config))
+
+
+# purlin: drift PROOF-102
+def test_a_project_with_no_base_takes_the_one_above_it(repo):
+    git(repo.top, 'update-ref', 'refs/remotes/origin/main', 'HEAD')
+    _with_base(repo, '', 'origin/integration')
+    _with_base(repo, 'components/a', 'origin/a')
+    sub = repo.path('components/b/sub')
+    assert purlin_drift.base_branch(repo.path('components/a')) == 'origin/a'
+    assert purlin_drift.base_branch(sub) == 'origin/integration'
+    _with_base(repo, '', None)
+    assert purlin_drift.base_branch(sub) == 'origin/main'

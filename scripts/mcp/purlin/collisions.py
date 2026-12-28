@@ -23,8 +23,10 @@ changed too, are read, so a status in a large project pays a few git calls.
 
 `against(project_root, ref)` resolves the ref and the merge base, or gives
 the one line that says why it cannot: `REF_NOT_FOUND` or `NO_MERGE_BASE`.
-`status_lines` gives the lines the plain status prints against the default
-branch, and `line` words one entry for any caller, `links` included.
+`compared_with` gives the ref a command line's `--against` names, a bare one
+included. `status_lines` gives the lines the plain status prints against the
+branch the project's work joins (`drift.base_branch`), and `line` words one
+entry for any caller, `links` included.
 """
 
 import os
@@ -38,6 +40,12 @@ from purlin import specs as specs_module
 REF_NOT_FOUND = '%s: not found. Run git fetch.'
 NO_MERGE_BASE = ('%s: no merge base in this clone. Fetch more history: '
                  'git fetch --deepen 200.')
+# What a bare `--against` says where no branch is known: a clone with no
+# remote has nothing to compare with, and one with a remote is missing it.
+NO_REMOTE = ('--against: no branch to compare with. This clone has no '
+             'remote, so nothing was compared.')
+NO_DEFAULT = ('--against: default branch not found. Run git fetch, or set '
+              'base in .purlin/config.json.')
 
 # What one collision is, after `<spec> <id>: `: the kind and the ref.
 TAKEN = 'number taken on %s.'
@@ -64,6 +72,23 @@ def against(project_root, ref):
     if not base or not base.strip():
         return None, NO_MERGE_BASE % ref
     return base.strip(), None
+
+
+def compared_with(project_root, given):
+    """`(ref, None, 0)` for the `<ref>` of `--against <ref>`, or for a bare
+    `--against`, `given` empty, the branch the project's work joins
+    (`drift.base_branch`). `(None, line, exit code)` where none is known: 0
+    in a clone with no remote, which has no other branch to hold work to,
+    and 1 where there is a remote, so a check never passes unread."""
+    if given:
+        return given, None, 0
+    from purlin import drift as drift_module
+    ref = drift_module.base_branch(project_root)
+    if ref:
+        return ref, None, 0
+    if (_git(project_root, 'remote') or '').strip():
+        return None, NO_DEFAULT, 1
+    return None, NO_REMOTE, 0
 
 
 def _changed_specs(project_root, rev_a, rev_b=None):
@@ -174,17 +199,20 @@ def line(entry, ref, do):
 
 
 def status_lines(project_root, features, ref=None):
-    """The lines the plain status prints: each collision against `ref`, the
-    default branch where None, ending `Run purlin:spec <spec>.`; none where
-    this checkout knows no such branch, `HEAD` is on it, or no merge base is
-    found. Nothing is fetched."""
+    """The lines the plain status prints: each collision against `ref`,
+    `drift.base_branch` where None, ending `Run purlin:spec <spec>.`; none
+    where this checkout knows no such branch, `HEAD` is on it, or no merge
+    base is found. A `base` setting naming a ref this clone lacks is the one
+    line `REF_NOT_FOUND`. Nothing is fetched."""
     from purlin import drift as drift_module
-    ref = ref or drift_module.default_branch(project_root)
+    ref = ref or drift_module.base_branch(project_root)
     if not ref:
         return []
     head = _git(project_root, 'rev-parse', '-q', '--verify', 'HEAD')
     tip = _git(project_root, 'rev-parse', '-q', '--verify',
                '--end-of-options', ref + '^{commit}')
+    if head and not tip and drift_module.base_setting(project_root) == ref:
+        return [REF_NOT_FOUND % ref]
     if not head or not tip or head.strip() == tip.strip():
         return []
     base, _why = against(project_root, ref)

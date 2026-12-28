@@ -1,7 +1,7 @@
 """Config resolver for Purlin projects.
 
 A project has one settings file, `.purlin/config.json`, committed to git. It
-holds `version`, `name`, `tests` and `runs` and nothing else. `name` is the
+holds `version`, `name`, `tests`, `runs` and `base` and nothing else. `name` is the
 name a project nested in another goes by (`references/projects.md`); with
 none, the name is read from the project's own files each time
 (`purlin.project.project_name`). resolve_config reads the file whole; update_config sets one top-level
@@ -10,8 +10,8 @@ read is never read as empty: both raise ConfigUnreadable with the sentence
 config_problem gives, so a save never overwrites a file a person can still fix.
 settings_warnings names every other key the file carries, in one line, a
 `runs` that is no number of runs in another, a `name` that is no name in
-a third, and each `tests` entry whose `cwd` is no path from the git top
-folder in one more.
+a third, a `base` that is no branch in a fourth, and each `tests` entry
+whose `cwd` is no path from the git top folder in one more.
 """
 
 import json
@@ -19,8 +19,9 @@ import os
 import re
 
 
-# The keys `.purlin/config.json` holds, in the order setup writes them.
-KNOWN_KEYS = ('version', 'name', 'tests', 'runs')
+# The keys `.purlin/config.json` holds. Setup writes the first three; a
+# project adds `runs` and `base` itself.
+KNOWN_KEYS = ('version', 'name', 'tests', 'runs', 'base')
 
 # The keys Purlin 0.9.5 wrote, each of which `purlin:init --update` takes out
 # of the file.
@@ -36,6 +37,7 @@ RUNS_NOT_READ = 'runs is not a whole number from 1 up.'
 SETTINGS_CORRECT = 'Correct it in the file.'
 NAME_NOT_READ = ('name is not a name: it holds letters, digits, ., _ and -, '
                  'opening on a letter or a digit.')
+BASE_NOT_READ = 'base is not a branch as git names it, such as origin/main.'
 _NAME_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]*$')
 CWD_NOT_READ = ('The cwd of the %s suite is not a path from the git top '
                 'folder.')
@@ -82,15 +84,26 @@ def name(config):
     return None
 
 
+def base(config):
+    """The branch the project's work joins, as git names it, such as
+    `origin/integration`: the `base` setting, or None where `config` holds
+    none or holds anything but a non-empty string. `drift.base_branch`
+    stands where it is not set."""
+    value = (config or {}).get('base')
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    return None
+
+
 def settings_warnings(config):
     """The warnings about the keys of `config`, `[]` where it has none.
 
-    One line names every key it holds but `version`, `name`, `tests` and
-    `runs`, joined `, ` in the file's order. The line ends on
+    One line names every key it holds but `KNOWN_KEYS`, joined `, ` in the
+    file's order. The line ends on
     `purlin:init --update` where the upgrade takes out every key it names,
     else on removing it by hand. One more names a `runs` that `runs` does
-    not read, one more a `name` that `name` does not read, and one per
-    `tests` entry whose `cwd` is no path from the git top folder
+    not read, one more a `name` that `name` does not read, one more a
+    `base` that `base` does not read, and one per `tests` entry whose `cwd` is no path from the git top folder
     (`bad_cwds`).
     """
     config = config or {}
@@ -111,6 +124,9 @@ def settings_warnings(config):
     if 'name' in config and name(config) is None:
         warnings.append(notices.line('setting_unread', SETTINGS_FILE,
                                      NAME_NOT_READ, SETTINGS_CORRECT))
+    if 'base' in config and base(config) is None:
+        warnings.append(notices.line('setting_unread', SETTINGS_FILE,
+                                     BASE_NOT_READ, SETTINGS_CORRECT))
     for suite in bad_cwds(config):
         warnings.append(notices.line('setting_unread', SETTINGS_FILE,
                                      CWD_NOT_READ % suite, SETTINGS_CORRECT))

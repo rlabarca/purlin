@@ -1,4 +1,4 @@
-> Criteria-Version: 15
+> Criteria-Version: 16
 
 # Drift criteria
 
@@ -108,6 +108,12 @@ written, else unknown. It reads
 `under a minute`, then whole minutes, hours or days, rounded down. Unknown reads
 `origin/main: last fetch. None is on record, and drift does not fetch. Run git fetch, then purlin:drift.`
 
+**A project whose work joins another branch** names it in its settings, as
+`"base": "origin/integration"`, and what this page says of the default branch then holds for that
+one. A project that sets no `base` takes that of the nearest project above it that does. Where this
+clone lacks the ref, a number written twice reads as with no default branch, and drift's last line
+on it is `origin/integration: not found. Run git fetch.`
+
 **A number written twice.** The line whose text equals that id's text on the default branch
 keeps the number; the other moves to the next free number, one above the spec's
 `> Highest-Rule:` or `> Highest-Proof:` and above every number of that kind the spec holds.
@@ -139,16 +145,20 @@ longer holds it but its `> Highest-` line of that kind is at or above it, `retir
 both sides added with the same text is none. On the default branch itself, or with no default
 branch, the plain status names nothing.
 
+A bare `--against`, with no ref after it, takes the target the plain status takes.
+
 | Case | Line |
 |------|------|
 | The target holds the number with other text | `login RULE-9: number taken on origin/main. Run purlin:spec login.` |
 | The target used the number and removed it | `login RULE-9: number retired on origin/main. Run purlin:spec login.` |
-| `--against` names a ref this clone lacks | `origin/release: not found. Run git fetch.` |
+| `--against`, or `base`, names a ref this clone lacks | `origin/release: not found. Run git fetch.` |
+| A bare `--against`, no `base`, and a clone with no remote | `--against: no branch to compare with. This clone has no remote, so nothing was compared.`, and exit 0 |
+| A bare `--against`, no `base`, and a remote whose default branch this clone does not hold | `--against: default branch not found. Run git fetch, or set base in .purlin/config.json.`, and exit 1 |
 | No merge base in this clone, as in a shallow one | `origin/main: no merge base in this clone. Fetch more history: git fetch --deepen 200.` |
 
-The plain status prints the first two among its warnings. `purlin:status --links --against <ref>`
-prints them too, and exits 1 on any. The repair is
-`scripts/spec/renumber.py --all --against <ref> --yes`, which `purlin:spec` and `purlin:build`
+The plain status prints the first two among its warnings, and the third for a `base`.
+`purlin:status --links --against` prints them too, and exits 1 on any. The repair is
+`scripts/spec/renumber.py --all --against --yes`, which `purlin:spec` and `purlin:build`
 run before a commit holding a spec: each number this branch added that the target took or
 retired moves above the highest either side has held, with this branch's committed test
 comments, and nothing on the target moves. `<spec> --next` prints the next free numbers over
@@ -191,7 +201,7 @@ somewhere else gets read before it is adopted.
 
 ## Config field ownership
 
-`.purlin/config.json` holds four settings, and which command owns each.
+`.purlin/config.json` holds five settings, and which command owns each.
 
 | Field | Written by | Read by | Default |
 |-------|-----------|---------|---------|
@@ -199,13 +209,15 @@ somewhere else gets read before it is adopted.
 | `tests` | `purlin:test`, at the first run, once you answer yes to its question, or with `--write-tests` | `scripts/run/purlin_run.py`, which runs each suite's own command and reads its report; the fingerprint, which reads markers only from the files a suite names | `[]` in the template; see `references/formats/marker_format.md` |
 | `name` | `purlin:init` in a project nested in another, as the folder's name; you, through the `purlin_config` tool or by hand | The tag, the commit subjects, the parent's table and `<name>:<spec>`; see `references/projects.md`, "A project's name" | Not set: the name is read from the project's own files |
 | `runs` | You, through the `purlin_config` tool or by hand, where the project wants another count than 3. Setup writes none | `scripts/run/purlin_run.py`, for how many times the test of an AI proof runs on each model its `@ai(...)` names. A proof's own `runs=` wins over it; see `references/formats/spec_format.md`, "The AI tags" | Not set, which reads as 3. `templates/config.json` does not carry it |
+| `base` | You, through the `purlin_config` tool or by hand, where the project's work joins another branch than the default one. Setup writes none | The status, drift, a bare `--against` and the renumbering, for the branch they compare numbers with; see "Numbers written twice, and the default branch" | Not set, which reads as the `base` of the nearest project above that sets one, else the default branch. `templates/config.json` does not carry it |
 
 `purlin:init` is the only command that writes the settings unprompted. `purlin:test` writes
-`tests` once you confirm it, the `purlin_config` tool writes `name`, `tests` or `runs` when it is
+`tests` once you confirm it, the `purlin_config` tool writes `name`, `tests`, `runs` or `base` when it is
 asked to and refuses any other key, and every other command reads. With no `name`, the project's
 name is read from the project's own files each time. Any
 other key is not read, and the status names it with its fix. `runs` is a whole number from 1
-up; any other value is read as not set, and the status names it. This table must name every field
+up and `base` a branch as git names it; any other value is read as not set, and the status names
+it. This table must name every field
 `templates/config.json` carries: a field written into new projects but absent here has no owner
 on this page.
 
