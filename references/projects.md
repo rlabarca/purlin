@@ -265,7 +265,9 @@ key changed. Delete the file to have it rebuilt; with `PURLIN_NO_CACHE=1` a pare
 summary and builds every child.
 
 Each status also keeps, under `.purlin/runtime/cache/`, the `git blame` of each marked test file
-and each version's sign-off checks, for the next status. Only the status reads them: the evidence
+and each version's sign-off checks, for the next status. The checks are kept only while every
+sign-off of that version counts and is signed with an SSH key; any other signature is verified
+again by each status. Only the status reads them: the evidence
 package and `purlin:sign` never do. Deleting the folder changes no output, and `PURLIN_NO_CACHE=1`
 turns it off too.
 

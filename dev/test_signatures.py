@@ -375,9 +375,118 @@ def tamper_last_commit(root):
     git(root, 'update-ref', 'refs/heads/main', made.decode().strip())
 
 
+def read_signoffs(made):
+    """`2.1.0`'s sign-offs as a status reads them, its cache included."""
+    from purlin import cache, projects
+    return cache.using(projects.snapshot(purlin_signatures.load_signoffs))(
+        made.root, VERSION)
+
+
 def counted(made):
     return [(item['counts'], item['count_reason']) for item in
             purlin_signatures.load_signoffs(made.root, VERSION)]
+
+
+# A stand-in for `gpg`, which a machine that runs these tests need not have.
+# It signs anything, and verifies while no file `revoked` sits beside it.
+FAKE_GPG = """#!%s
+import os, sys
+here = os.path.dirname(os.path.abspath(__file__))
+if '--verify' in sys.argv:
+    revoked = os.path.exists(os.path.join(here, 'revoked'))
+    print('[GNUPG:] NEWSIG')
+    print('[GNUPG:] %%s 0123456789ABCDEF Jane'
+          %% ('REVKEYSIG' if revoked else 'GOODSIG'))
+    sys.exit(1 if revoked else 0)
+sys.stdin.buffer.read()
+print('-----BEGIN PGP SIGNATURE-----\\n\\nAAAA\\n-----END PGP SIGNATURE-----')
+sys.stderr.write('\\n[GNUPG:] SIG_CREATED D 22 8 00 1 0123456789ABCDEF\\n')
+"""
+
+
+def fake_gpg(folder):
+    """The stand-in written into `folder`; the options that sign with it."""
+    path = os.path.join(folder, 'gpg')
+    write(path, FAKE_GPG % sys.executable)
+    os.chmod(path, 0o755)
+    return ('-c', 'gpg.format=openpgp', '-c', 'gpg.program=' + path,
+            '-c', 'user.signingkey=0123456789ABCDEF',
+            '-c', 'commit.gpgsign=true')
+
+
+def signoff_line(made, **env):
+    """The status command's `Sign-off:` line, in a process of its own."""
+    done = subprocess.run(
+        [sys.executable, os.path.join(ROOT, 'scripts', 'run',
+                                      'purlin_status.py'),
+         '--project-root', made.root], cwd=made.root, capture_output=True,
+        text=True, encoding='utf-8', env=dict(os.environ, **env))
+    found = [line for line in done.stdout.splitlines()
+             if line.startswith('Sign-off: ')]
+    assert len(found) == 1, done.stdout + done.stderr
+    return found[0]
+
+
+class TestWhatAStatusKeeps:
+    """A sign-off's check kept between two statuses, for an SSH key alone."""
+
+    @staticmethod
+    def _signed_again(made, folder):
+        """The last commit, the sign-off's, made again with the stand-in."""
+        options = fake_gpg(folder)
+        git(made.root, 'config', 'gpg.program', os.path.join(folder, 'gpg'))
+        git(made.root, *options, 'commit', '-q', '--amend', '--no-edit')
+        assert 'PGP SIGNATURE' in git(made.root, 'cat-file', 'commit',
+                                      'HEAD').stdout
+        git(made.root, '-c', 'tag.gpgsign=false', 'tag', '-f', '-a', '-m',
+            'signed', 'signed/2.1.0')
+
+    # purlin: signatures PROOF-342
+    @pytest.mark.skipif(os.name == 'nt', reason='the stand-in is a script')
+    def test_a_gpg_sign_off_is_verified_by_every_status(self, signed,
+                                                        tmp_path):
+        assert walked(signed, ['y'])[0] == 0
+        self._signed_again(signed, str(tmp_path))
+        assert signoff_line(signed).startswith('Sign-off: signed 2.1.0')
+        write(str(tmp_path / 'revoked'), '')
+        assert signoff_line(signed) == 'Sign-off: not signed'
+
+    # purlin: signatures PROOF-343
+    @pytest.mark.skipif(os.name == 'nt', reason='the logger is a script')
+    def test_an_ssh_sign_off_is_verified_once(self, signed, tmp_path):
+        import shutil
+        real = shutil.which('ssh-keygen')
+        log = tmp_path / 'log'
+        write(str(tmp_path / 'bin' / 'ssh-keygen'),
+              '#!/bin/sh\necho "$2" >> "%s"\nexec "%s" "$@"\n' % (log, real))
+        os.chmod(str(tmp_path / 'bin' / 'ssh-keygen'), 0o755)
+        path = str(tmp_path / 'bin') + os.pathsep + os.environ['PATH']
+        assert walked(signed, ['y'])[0] == 0
+        first = signoff_line(signed, PATH=path)
+        assert first.startswith('Sign-off: signed 2.1.0')
+        assert 'check-novalidate' in log.read_text(encoding='utf-8')
+        log.unlink()
+        assert signoff_line(signed, PATH=path) == first
+        assert not log.exists()
+
+    # purlin: signatures PROOF-344
+    @pytest.mark.skipif(os.name == 'nt', reason='the stand-in is a script')
+    def test_one_gpg_sign_off_beside_an_ssh_one(self, signed, tmp_path):
+        assert walked(signed, ['y'])[0] == 0
+        rel = SIGNOFFS + '/' + purlin_signatures.signer_slug(
+            'omar@example.org') + '.json'
+        held = dict(signed_off(signed), signer='omar@example.org')
+        write(os.path.join(signed.root, *rel.split('/')), json.dumps(held))
+        git(signed.root, 'add', '-A')
+        git(signed.root, 'config', 'gpg.program', str(tmp_path / 'gpg'))
+        git(signed.root, *fake_gpg(str(tmp_path)), 'commit', '-q', '-m',
+            'sign(2.1.0): omar@example.org')
+        assert counted(signed) == [(True, ''), (True, '')]
+        assert signoff_line(signed).startswith('Sign-off: signed 2.1.0')
+        write(str(tmp_path / 'revoked'), '')
+        assert signoff_line(signed).startswith('Sign-off: signed 2.1.0')
+        kept = read_signoffs(signed)
+        assert sorted(item['counts'] for item in kept) == [False, True]
 
 
 class TestWhatCounts:
@@ -759,21 +868,31 @@ class TestTheRefusals:
             made.close()
 
     @staticmethod
-    def _setting_changed_after(made, also=None):
-        """A commit changing a suite's `run`, and the file `also` with it."""
-        made.config(tests=[{'name': 'pytest', 'run': 'pytest -x {files}',
-                            'report': None, 'format': 'junit',
-                            'files': ['tests/test_*.py']}])
+    def _setting_changed_after(made, also=None, taken=None, **changed):
+        """`login`'s results held as taken by `taken`, the command they are
+        run by unless given, then a commit making `changed` to the suite,
+        and the file `also` with it."""
+        path = os.path.join(made.root, '.purlin', 'evidence', 'local',
+                            'login.json')
+        with open(path, encoding='utf-8') as handle:
+            data = json.load(handle)
+        for held in data['platforms'].values():
+            held['command'] = taken or purlin_fingerprint.command_hash(
+                made.root, 'login')
+        write(path, json.dumps(data, indent=2, sort_keys=True))
+        commit_all(made)
+        made.config(tests=[dict({'name': 'pytest', 'run': 'pytest {files}',
+                                 'report': None, 'format': 'junit',
+                                 'files': ['tests/test_*.py']}, **changed)])
         if also:
             write(os.path.join(made.root, *also.split('/')), 'CHANGED = 1\n')
         commit_all(made, 'chore: the test command')
 
     # purlin: signatures PROOF-339
-    def test_a_changed_test_command_after_the_evidence_is_signable(
-            self, capsys):
+    def test_a_renamed_suite_after_the_evidence_is_signable(self, capsys):
         made = ready()
         try:
-            self._setting_changed_after(made)
+            self._setting_changed_after(made, name='unit')
             code, lines = run_main(made, capsys, ['--show'])
             assert code == 0, lines
             assert not [line for line in lines
@@ -781,11 +900,27 @@ class TestTheRefusals:
         finally:
             made.close()
 
+    # purlin: signatures PROOF-345
+    def test_a_changed_command_after_the_evidence_is_refused(self, capsys):
+        made = ready()
+        try:
+            self._setting_changed_after(
+                made, run='pytest -k nothing_matches {files}')
+            code, lines = run_main(made, capsys, ['--show'])
+            assert code == 1, lines
+            assert lines == [
+                'No sign-off: these results are not recorded on this version '
+                'of the code, %s: login on Linux/Unix. Run purlin:test '
+                '--all --commit, then purlin:sign.' % made.head()[:7]]
+        finally:
+            made.close()
+
     # purlin: signatures PROOF-340
     def test_a_scoped_file_changed_with_it_is_refused(self, capsys):
         made = ready()
         try:
-            self._setting_changed_after(made, also='src/login.py')
+            self._setting_changed_after(made, also='src/login.py',
+                                        name='unit')
             code, lines = run_main(made, capsys, ['--show'])
             assert code == 1, lines
             assert len(lines) == 1, lines
