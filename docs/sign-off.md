@@ -84,6 +84,17 @@ login RULE-2   what did you see, in one line, or Enter for no note, or stop:
 | | `stop` ends the walk. Nothing is signed. |
 | `Sign the evidence package for 0.1.0 as <you>? [y/N]` | `y` signs. Any other answer prints `Nothing was signed.` |
 
+Where your build's report gave the results, the first line says so instead:
+
+```text
+Taken from a report, not from a run by Purlin: recorded by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on 1cf829e, its tests run at 2026-10-01 12:15 UTC: 19 rules on Linux/Unix.
+```
+
+Purlin cannot tell a report written by hand, and it does not decide whether that machine is one the
+project trusts. You judge both.
+[running-and-evidence.md](running-and-evidence.md#your-build-already-ran-the-tests) says which reports
+count.
+
 A stop also shows the last note an earlier sign-off holds for that rule, with its version and
 how many commits have come since. You judge whether it still holds.
 

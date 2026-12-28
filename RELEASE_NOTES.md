@@ -18,13 +18,20 @@ time, with a link check fast enough for a push hook.
   `kept from bf1cf09 on macOS, 3 days`. A result taken with changes not committed is not kept beside
   one recorded with none. An AI proof is never taken from a report.
 - **The same checkout, now.** The results name `HEAD` and this machine, and list each report with
-  its sha256 under `reports`. They count like a run's, for the status and for a sign-off. A change
-  that is not committed is recorded as one, the report files given aside, and a sign-off refuses
-  those results as it does today.
-- **A report older than the code is refused**: one taken before the newest commit of code, or, for a
-  feature, before an uncommitted change to its files. A report that cannot be parsed stops the run
-  before anything is written, one in a folder given included. A report written by hand is not
-  caught, nor a newer one from another checkout.
+  its sha256 under `reports`. A change that is not committed is recorded as one, the report files
+  given aside, and a sign-off refuses those results as it does today.
+- **They count for a sign-off, on any machine, and the signer is told.** The evidence must name the
+  report's time, path and sha256, the commit, the machine, who recorded it and whether anything was
+  uncommitted. The package and the walk say it:
+  `Taken from a report, not from a run by Purlin: recorded by <who> on <machine> at <time> on <sha7>, its tests run at <time>: <n> rules on <System>.`
+  Whether a person wrote the report by hand, and whether the machine is one the project trusts, stay
+  the signer's judgment.
+- **A report older than the code it tests is refused**, feature by feature: one taken before the
+  newest commit, or uncommitted change, to the feature's spec, scope or marked tests. A time with no
+  zone is read as the earlier of local time and UTC. A report that cannot be parsed stops the run
+  before anything is written. A newer report from another checkout is not caught.
+- **A report with no time of its own**, as `node --test` writes, gives results for the status alone:
+  `purlin:test --all` does not carry them and a sign-off does not count them.
 - **On a build server**, `scripts/run/purlin_run.py --ci --from-report <folder> --commit` records
   the `ci/` section after the tests. `--all-projects` records one build's reports in each project;
   a case two projects could both hold is recorded by neither and named.
@@ -36,19 +43,21 @@ time, with a link check fast enough for a push hook.
 - **`purlin:test --list`** prints each feature the same run would start, why, and its proofs and
   test files. It starts nothing and writes nothing.
 - **`--against [<ref>]`** lists what the branch changed instead, uncommitted and untracked files
-  included, and reads no result.
+  included, and reads no result. A helper no `> Scope:` names, such as a `conftest.py`, is not seen,
+  so the listing is not a guarantee.
 - **`--json`** prints either listing as one object, for a job runner that starts the tests itself.
   With `--all-projects` one call covers every project.
 
 ### Number collisions repaired before the merge
 
 - **A safe number when the rule is written.** `scripts/spec/renumber.py <spec> --next`, which
-  `purlin:spec` runs, fetches from `origin` for 10 seconds at most, goes on where it cannot, and
-  gives the number above every one the spec holds on any branch this clone knows:
+  `purlin:spec` runs, fetches the remote the work joins, for 10 seconds at most and at most once in
+  5 minutes, goes on where it cannot, and gives the number above every one the spec holds on any branch this clone knows:
   `login: the next rule is RULE-10 and the next proof is PROOF-2.` `--rules <n> --proofs <m>` asks
   for several.
-- **A number given is claimed** for every worktree of the clone, until a branch holds it or for 14
-  days, so two sessions side by side never get the same one.
+- **A number given is claimed** for the worktree that asked, until a branch holds it or for 14 days,
+  so no other worktree of the clone gets it. Asked again before it is written, `--next` gives the
+  same number back.
 - **The `base` setting names the branch a project's work joins**, as `"base": "origin/integration"`.
   The status, `purlin:drift` and `--against` with no ref compare with it, else with the remote's
   default branch. A child project with none takes that of the project above.
@@ -60,8 +69,9 @@ time, with a link check fast enough for a push hook.
 - **The branch's own collisions are fixed without a question.** Before a commit holding a spec,
   `purlin:spec` and `purlin:build` run `renumber.py --all --against --yes`. Only lines the branch added
   move, above the highest number either side has held, with the branch's test comments, committed or
-  not. It still stops and asks where both sides changed the same line, and it refuses a move that
-  would leave a proof without its rule.
+  not. It still stops and asks where both sides changed the same line. Where
+  both sides wrote the same proof line for a rule that moves, the branch's takes a number of its own.
+  With no branch to compare with, it changes nothing and exits 0.
 - **Lines that still cite a moved number are named**, up to 20, and left to you:
   `docs/guide.md:3 names login PROOF-4, which is not changed. If it means the line that moves, change it to PROOF-5.`
 - **The backstop** is a pull request check running
@@ -108,17 +118,16 @@ time, with a link check fast enough for a push hook.
 - `purlin:status --links [--all-projects] [--against [<ref>]]`.
 - `purlin:status --against [<ref>]`, the collisions against another target.
 - `scripts/spec/renumber.py --all --against [<ref>]` and
-  `scripts/spec/renumber.py <spec> --next [--rules <n>] [--proofs <m>] [--no-fetch]`, run by the
-  skills.
+  `scripts/spec/renumber.py <spec> --next [--rules <n>] [--proofs <m>]`, run by the skills.
 - The `base` setting in `.purlin/config.json`, which the `purlin_config` tool writes too.
 
 ### Formats
 
 | File | Format-Version | What changed |
 |---|---|---|
-| `evidence_format.md` | 20 to 21 | `reports` on a section recorded from reports; a `ci/` section holds what its run ran or read; proofs carried within a section; the fingerprint's `tests` part without the `tests` setting, and its `version`; `command` on a section, the sha256 of how the feature's tests were run |
+| `evidence_format.md` | 20 to 21 | `reports` on a section recorded from reports; a `ci/` section holds what its run ran or read; proofs carried within a section; the fingerprint's `tests` part without the `tests` setting, and its `version`; `command` on a section, the sha256 of how the feature's tests were run; `from_report` on a result a report gave |
 | `marker_format.md` | 7 to 8 | reading a report a build wrote: the format from its content, which proofs a report updates, the `cwd` a report's names are read from |
-| `package_format.md` | unchanged | the package already names each report through `reported.report` |
+| `package_format.md` | 20 to 21 | `from_report` on a run and on a test whose result a report gave |
 | `spec_format.md` | unchanged | `> Highest-Rule:` and `> Highest-Proof:` stay |
 
 ### Upgrading
@@ -129,7 +138,7 @@ or if a hook of yours checks ids.
 
 **Update the plugin on every machine.** A plugin older than the project now says so and records
 nothing:
-`This project was set up by Purlin 0.11.1, newer than this plugin, 0.11.0, so nothing is recorded. Update the plugin.`
+`This project was set up by Purlin 0.11.1, newer than this plugin, 0.11.0. Run claude plugin update purlin@purlin --scope project.`
 0.10.4 and earlier have no such check.
 
 ## v0.10.4

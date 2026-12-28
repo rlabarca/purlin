@@ -858,7 +858,8 @@ also names a rule or proof number both branches took. One call checks every proj
 - **It is safe in a pre-commit hook.** It reads the other branch from git's own store and changes
   no file, no index and no commit.
 - **It needs history.** A shallow checkout has no common commit to compare from, and the check
-  exits 1 and says so. A clone with no remote has nothing to compare with, and exits 0.
+  exits 1 and says so. Where the checkout knows no branch to compare with, as in a clone with no
+  remote, it says so and checks the links alone.
 
 **A job runner can ask what to run.** `--list` starts nothing, and `--json` prints one object: each
 feature the branch changed, its proofs, their tests and the test files.
@@ -875,7 +876,9 @@ flowchart LR
 ```
 
 An anchor covers the whole project, so any changed file outside Purlin's own records lists
-every anchor.
+every anchor. The listing is not a guarantee: a `conftest.py` or a helper that no `> Scope:` names is
+not seen, so run `purlin:test --all` before a sign-off. Where the checkout knows no branch to compare
+with, `--list --against` exits 1 and prints no object.
 [purlin_commands.md](../references/purlin_commands.md#what-a-run-would-start) holds each field.
 
 **Reports from one build.** A workspace whose build runs every project's tests from the top folder

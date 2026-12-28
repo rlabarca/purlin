@@ -45,6 +45,7 @@ work.
 | The test case | each proof, with its expected result |
 | The test | its file and name |
 | The execution | pass or fail, the commit, the time, the machine, the operating system, who ran it, and what the test tool reported |
+| The source, for a result your build's report gave | that it came from a report and not from a run by Purlin, when its tests ran, and the report's path and sha256 |
 | The model, for an AI proof | each model named, every model run on it, and for a graded one the grader and its reason |
 | The strength of the test | what the audit found, and the bug a test missed |
 | The authors | who wrote and last changed each rule, proof and test, and any co-author git names on those commits, such as an AI |
@@ -146,6 +147,9 @@ records that your own process can use.
   Decide which requirements need a hand check as well, or in its place.
 - **Who reads the outputs.** Purlin keeps each output and shows the signer each grade. It
   does not read them for you.
+- **Whether a build's report is enough.** Purlin records who read a report, where and when. It
+  cannot tell one written by hand. Decide which machines may record one, or run every test with
+  Purlin.
 - **What was observed.** The evidence keeps what the test tool reported for each test: its
   outcome, how long it took, and the whole failure text where it failed. For a signed version
   the tool's report file is committed with the package. Sign on the machine that ran the
