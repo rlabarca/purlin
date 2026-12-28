@@ -1,0 +1,32 @@
+# Musts: the direction discussed on 2026-12-28
+
+A record of a discussion, not a plan. Nothing here is built. 0.11.0 is paused for it.
+
+## What a spec is for
+
+- A spec lists what may never break. The code is the permanent record of the system.
+- Agents do the work. An engineer or PM gives asks piece by piece; the agents keep the musts
+  consistent as the asks change. QA reviews musts and signs off where the work is regulated.
+- People rarely read specs. The value is trusting agents to build, with a record of what the
+  software must do that is not violated.
+- The same tool serves a GxP audit and lighter work. What differs is how much confidence a
+  project asks for.
+
+## Decisions
+
+| Question | Decision |
+|----------|----------|
+| A new ask conflicts with a must | The agent reconciles the musts, builds, and reports which musts changed, which were removed and why. It stops only where the ask is ambiguous |
+| Which tests cover musts | The marker is the line. A test with one proves a must and is tracked. A test without one is a plain test the code owns, and Purlin ignores it |
+| A record of changes to musts | Nothing is stored. One command computes from git the net difference in musts since the last sign-off or a named commit: each must added, changed or removed, once, with the commit message that caused it |
+| A test softened under an unchanged must | Named in that same list. The audit runs on those on request, and the agent names them when it offers the audit |
+| Getting the right musts over time | The agent says at the end of each ask what it recorded as musts and what it left as plain tests; a bug no must caught may become a must; a must whose behaviour or test is gone is named until retired; a signer reviews the list and its net changes |
+
+## Open
+
+- What makes a must: the owner asked how to be sure the right ones are recorded; the four
+  moments above are the answer so far. Whether Purlin ever refuses a rule is undecided; the
+  stated preference is a light touch.
+- Token use and maintenance weight of each piece: to be kept as low as it can be.
+- Why Purlin's own rules regrew after the October pruning: under investigation.
+- Held-out checks the builder cannot see: not decided.
