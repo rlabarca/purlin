@@ -136,7 +136,10 @@ one of them changes, the rule reads `out of date` and names what changed, such a
 `code changed since 373225b`. The next run clears it.
 
 - A change to a spec, even to one rule's words, puts every rule of that spec out of date.
-- A change to a test command in `.purlin/config.json` puts every result out of date.
+- A change to `.purlin/config.json`, a test command included, puts no result out of date. If
+  you change a command so that the same test checks something else, such as
+  `DB=postgres pytest` for `DB=sqlite pytest`, the old pass stays. Run `purlin:test --clean`
+  after such a change.
 - An anchor covers the whole project, so a change to any tracked file puts its rules out of
   date.
 
@@ -306,6 +309,68 @@ For Azure DevOps or any other git host, ask the agent to
 `set up a Windows run for this project on Azure DevOps`. It writes the pipeline file for that
 host. The five things every such file does are in
 [evidence_and_signoff.md](../references/evidence_and_signoff.md#a-run-on-another-system).
+
+## Your build already ran the tests
+
+If your build already runs the marked tests, Purlin can record the reports it wrote instead of
+running the tests again:
+
+```
+pytest -o junit_family=xunit1 --junitxml=out/pytest.xml
+purlin:test --from-report out/pytest.xml
+```
+
+It reads JUnit XML, TRX and `go test -json`, tells them apart by their content, and ties each
+case to its marked test the way a run does. It starts no test. Give it a file or a folder of
+reports, as often as you need. Here the build left one test out:
+
+```
+login: 2 proofs updated, 1 kept from bf1cf09.
+Evidence written to .purlin/evidence/local/login.json.
+
+Updated 2 proofs of 1 feature from 1 report.
+```
+
+**Each proof keeps its latest result.** A proof whose test is in the reports takes the report's
+result. Every other proof keeps the result it had while that result is still current, and the
+spec's view says where it came from:
+
+```
+  RULE-3  passed  not audited
+    PROOF-3  passed  tests/test_login.py::test_locked
+      kept from bf1cf09 on macOS, today
+```
+
+A kept result lasts only while it is current. Once the feature's spec, code or tests change,
+the next report recorded leaves the proof `not run`, until a report or a run covers its test. An
+AI proof is never taken from a report: it needs its model runs.
+
+**It records the checkout the build ran in, now.** Run it in that checkout, after the tests. The
+results name `HEAD` as their commit and this machine as where they ran, and they list each report
+with its sha256. They count like the results of a run, for the status and for a sign-off. A
+change that is not committed is recorded as one, as a run records it, and a sign-off does not
+take those results. The report files you give are left out of that check.
+
+**Each test tool needs its report settings.** pytest needs `-o junit_family=xunit1`, so each case
+names its file. jest needs the four `JEST_JUNIT_*` variables of its suggested entry.
+[supported_frameworks.md](../references/supported_frameworks.md#reports-your-build-writes)
+lists each tool's. A report where no case ties to a marked test is named, with a pointer there.
+The `tests` setting is still read: each suite's `files` and `cwd` say how a report's names are
+read.
+
+**On a build server**, add one step after the tests:
+
+```
+python3 <purlin>/scripts/run/purlin_run.py --ci --from-report out/ --commit
+```
+
+It writes `.purlin/evidence/ci/` and commits the evidence alone. Push that commit the way your
+build keeps its other work.
+
+**What it does not do.** `purlin:audit` still runs the tests itself, so a project you audit needs
+suites that run where you are. An anchor of a project with children is proven in parts by
+`purlin:test --all`, not from a report. A shell or SQL suite writes no report, so its proofs keep
+the results `purlin:test` gave them.
 
 ## Several projects run in one command
 

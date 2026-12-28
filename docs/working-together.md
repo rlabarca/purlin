@@ -78,11 +78,17 @@ run tests at once without disturbing each other.
 | What collides | What you do |
 |---|---|
 | Two branches both commit one feature's evidence, and the merge conflicts under `.purlin/evidence/` | Take either side, then run `purlin:test --commit`. The file is written again. |
-| Two branches took the same rule or proof number | The number already on the default branch keeps it. `purlin:spec` shows the renumbering of the other and asks before it does it. |
+| Two branches took the same rule or proof number | Mostly it never happens: `purlin:spec` fetches first and takes a number no branch this clone knows has used. Where one slips through, your status names it, as `login RULE-9: number taken on origin/main. Run purlin:spec login.`, and the next commit `purlin:spec` or `purlin:build` makes moves your branch's number, with its test comments, without asking. A pull request check running `scripts/run/purlin_status.py --links --against origin/<target>` catches the rest. |
 | A proof was reworded after its test was last changed | `Left to do` counts a test comment to correct. Run `purlin:build`. |
 
-While a number is written twice, every rule of that spec reads `failed`, and `Left to do`
-reads `1 spec to repair: purlin:spec`.
+Only your branch's lines move, so the other branch has nothing to resolve, and a branch that
+merges later repairs itself the same way. Where both sides changed the same line, `purlin:spec`
+still stops and asks. A clone that has not fetched lately can still take a number a pushed branch
+took; the status or the check then names it.
+
+While a number is written twice, the rule it touches reads `failed`, and `Left to do` reads
+`1 spec to repair: purlin:spec`. A line git left from a merge conflict fails every rule of its
+spec.
 
 ## A remote anchor is changed at its source
 

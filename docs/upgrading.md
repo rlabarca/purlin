@@ -149,3 +149,24 @@ restores all of them with `--yes`, in one commit. It restores four:
 | `.purlin/config.json` | `version`, where it is not this release; `tests` stays as it is |
 | `.purlin/evidence/README.md` | the README, where there is none |
 | `purlin-report.html` | the page the plugin ships, where the page at the project root is another |
+
+## From 0.10.4 to 0.11.0
+
+**Nothing is required.** Run `purlin:init --update` as for any release. Evidence written by
+0.10.4 stays current, and the status is faster and reads the same.
+
+- **A settings edit no longer puts results out of date.** After you change a test command so
+  that the same test checks something else, run `purlin:test --clean`.
+- **A number written twice fails only its own rule**, until `purlin:spec` renumbers it.
+- **If your build already runs the marked tests**, add one step after them,
+  `scripts/run/purlin_run.py --ci --from-report <report folder>`, and commit the evidence where
+  your build keeps its work. For pytest set `junit_family=xunit1`; for jest set the four
+  `JEST_JUNIT_*` variables
+  [supported_frameworks.md](../references/supported_frameworks.md#reports-your-build-writes)
+  lists.
+- **If you renumber by hand or with your own tool**, add
+  `scripts/run/purlin_status.py --links --against origin/<target>` to your pull request check,
+  and drop the tool: `purlin:spec <spec>` and `purlin:build` repair the branch's numbers before
+  each commit, running `scripts/spec/renumber.py --all --against <ref> --yes`.
+- **If you had a push hook of your own that checks ids**, replace its body with
+  `scripts/run/purlin_status.py --links`.

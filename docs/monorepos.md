@@ -791,7 +791,7 @@ components/a/.purlin/evidence/package/1.4.0.json: The package matches its finger
 - **Deleting a child's `.purlin/` folds it back.** Its files join the parent's specs walk and
   fingerprint on the next run, and its row is gone.
 
-## Sparse checkouts and big repos
+## Big repositories
 
 **A child works without its parent.** In a sparse checkout that leaves the parent out, the child
 reads:
@@ -806,6 +806,59 @@ and leaves out its inherited anchors with that one line.
 status or a run finishes. The root rebuilds a child's row only when its folder, its config, its
 tags, the plugin or a file its shared paths reach changed ([projects.md](../references/projects.md#caching) gives the key). A root anchor's part over a clean folder is
 fingerprinted by the same tree hash, so an unchanged child costs no hashing.
+
+**The status reads git once per checkout.** It takes every clean file's blob id from one
+`git ls-files` and hashes only the files you changed. It keeps the `git blame` of each marked
+test file and each version's sign-off checks under `.purlin/runtime/cache/`, for the next status.
+Only the status reads that cache, never the evidence package or `purlin:sign`, and deleting it
+changes no output. `PURLIN_NO_CACHE=1` turns it off, and the root's reuse of its children's
+summaries with it.
+
+Wall clock of one status, the median of 3, on an Apple M5 Max. The large repository is generated:
+16 projects, 384 specs, 3,400 rules, 5,300 proofs and 1,300 marked test files over 2,000 commits.
+Cold means `.purlin/runtime/` removed first; warm is the same status again; the edit appends to one
+marked test file.
+
+| | Cold | Warm | After one edit |
+|---|---|---|---|
+| Purlin itself, 0.10.4 | 14.2 s | 14.3 s | 14.2 s |
+| Purlin itself, 0.11.0 | 7.5 s | 3.7 s | 3.8 s |
+| Large repository, its root, 0.10.4 | 31.4 s | 3.6 s | 6.0 s |
+| Large repository, its root, 0.11.0 | 18.2 s | 2.2 s | 3.1 s |
+| Large repository, one child, 0.10.4 | 3.1 s | 3.1 s | 3.1 s |
+| Large repository, one child, 0.11.0 | 1.6 s | 1.3 s | 1.3 s |
+
+**The link check is for a hook.** `purlin:status --links` reads the specs and the marked tests and
+nothing else: no evidence, no fingerprint, no history. It names a marker that points at nothing, a
+number written twice, a marker on another project's spec and lines left from a merge conflict, and
+exits 1 on any. A proof with no test yet is counted on one line, and is no failure. It takes
+0.9 s on Purlin's two projects and 1.3 s on all 16 of the large repository:
+
+```text
+1 proof has no test yet. Run purlin:status to see it.
+purlin: no problems in 45 specs and 1886 markers.
+dashboard: no problems in 2 specs and 166 markers.
+Links: no problems in 2 projects.
+```
+
+Purlin installs no hook. Add the line to your own hook or check:
+
+```text
+python3 <purlin>/scripts/run/purlin_status.py --links --all-projects
+python3 <purlin>/scripts/run/purlin_status.py --links --against origin/main
+```
+
+The second, for a pull request, fails only on what the branch added since it left `origin/main`:
+problems already there are one count line, so an old backlog never blocks a push. It also names a
+rule number the branch took that `origin/main` took too. `--against` checks one project, so run it
+in each project with `--project <name>`.
+
+**Reports from one build.** A workspace whose build runs every project's tests from the top folder
+writes one set of reports. `purlin:test --from-report out/ --all-projects` records them in each
+project: each ties only the cases of its own test files, and a case two projects could both hold is
+recorded by neither and named. Write pytest's report with `-o junit_family=xunit1`, so each case
+names its file. [running-and-evidence.md](running-and-evidence.md#your-build-already-ran-the-tests)
+says what a report records.
 
 ## Purlin itself
 
