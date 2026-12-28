@@ -49,9 +49,9 @@ Each option of `purlin:test` goes on that command line as typed, before `--proje
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/run/purlin_run.py" --test --all --commit --project-root .
 ```
 
-With `--all` the run covers every feature. It runs each feature whose spec, code, tests or test
+`--all` covers every feature. It runs each feature whose spec, code, tests or test
 command changed since its results were taken, each whose results here are not all passes, and
-every anchor. It carries every other feature forward: no test of it runs, and its results are
+every anchor. It carries the others forward: no test of one runs, and its results are
 recorded again on this commit, each marked `carried` with the commit, the time, the machine and
 the person of the run that took it. A result from another system is carried the same way. The
 run then prints `Ran <suite> on <n> features and carried <k> forward. purlin:test --clean runs
