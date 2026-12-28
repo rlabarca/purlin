@@ -11,8 +11,8 @@
 >   the same run restores each file, names it and ends as the status ends.
 > Scope: scripts/init/update.py
 > Stack: python3 (stdlib only, 3.9 floor)
-> Highest-Rule: 81
-> Highest-Proof: 239
+> Highest-Rule: 82
+> Highest-Proof: 241
 
 ## Rules
 
@@ -58,7 +58,7 @@
 - RULE-79: `--all-projects` updates each project below, deepest first, then this one: each with nothing pending prints `<name>: nothing pending, at <version>.`, and each with migrations pending prints `<name>: <n> pending.` and runs its whole update in its own folder, with a commit of its own
 - RULE-80: In a child project the update's commit subject opens `<name>: `
 - RULE-81: The settings step keeps `name`, `runs` and `base` where the file holds them, beside `version` and `tests`, and a file holding only those five keys, with this release's `version` and a `tests` list, has no settings step pending
-
+- RULE-82: Where the plugin is older than the project's `version`, the update changes nothing: it prints the line the status opens with, `This project was set up by Purlin <version>, newer than this plugin, <version>, so nothing is recorded. Update the plugin.`, and exits 1; no migration is pending, and under `--all-projects` such a project is left as it is while the others are updated
 
 ## Proof
 
@@ -178,3 +178,5 @@
 - PROOF-237 (RULE-81): A child whose settings hold this release's `version`, `"name": "a"`, a `tests` list and `"runs": 2` has no `config` step pending; with `"colour": "red"` added, `--yes` leaves the file holding exactly `version`, `name` `a`, the same `tests` and `runs` `2`
 - PROOF-238 (RULE-81): A sample project this release set up, given settings holding `name` `dashboard` and `runs` `3` beside `version` and `tests`, has no `config` migration pending; with `version` set to `0.0.1` and updated with `--yes`, its settings hold exactly `version` as the release in the `VERSION` file, `name` `dashboard`, `tests` as it was and `runs` `3`
 - PROOF-239 (RULE-81): A sample project this release set up, given `base` `origin/integration` beside `version` and `tests`, has no `config` migration pending; with `version` set to `0.0.1` and updated with `--yes`, its settings hold exactly `version` as the release in the `VERSION` file, `tests` as it was and `base` `origin/integration`
+- PROOF-240 (RULE-82): A project whose settings hold `"version": "99.0.0"` and that lacks `.purlin/evidence/README.md` is updated with `--yes`; the output is that one line, the exit code is 1, no file changed, no commit was made and `pending` is empty
+- PROOF-241 (RULE-82): In a repository of a root and three projects below it, `a`'s settings at `99.0.0`, `--yes --all-projects` prints that line after `a: `, exits 1, and leaves `components/a/.purlin/config.json` byte for byte as it was while `b` gets its missing file

@@ -15,8 +15,8 @@
 >   tool it knows.
 > Scope: scripts/run/purlin_run.py, scripts/mcp/purlin/frameworks.py, references/supported_frameworks.md, scripts/mcp/purlin/projects.py
 > Stack: python/stdlib (subprocess, re, hashlib), bash, pytest, sqlite3
-> Highest-Rule: 150
-> Highest-Proof: 402
+> Highest-Rule: 151
+> Highest-Proof: 404
 
 ## Rules
 
@@ -98,6 +98,7 @@
 - RULE-148: A `--feature` written `<name>:<spec>` or `<path>:<spec>`, or a spec name this project does not have and exactly one project below holds, runs in that project as `--project` would with the bare spec name, after the line `<spec> is in the project <path>.`; a spec name two or more projects below hold is refused with exit 2 and the line naming each and the qualified form to give, and features that fall in two or more projects are refused with exit 2 and `purlin: the features named are in the projects <paths>. Run the features of each project on their own.`; in each refusal nothing runs and nothing is written
 - RULE-149: A run given `--project`, or a `--feature` that runs in a project below, prints that project's output with each command its lines name ending ` --project <name>`, `<name>` the project's name, unless it names a project already or is followed by `in <project>`; the lines a test tool printed keep their own
 - RULE-150: Where the plugin's version is lower than the project's, every run that writes evidence, `--test`, `--audit`, `--ci` and `--from-report`, stops before any test, prints only the line the status opens on there, writes nothing and exits 1; `--list`, which writes nothing, answers under that line
+- RULE-151: A result a run took with changes not committed is never carried into a section taken with nothing uncommitted: a slow proof's then reads `not run`, and a model of an AI proof is started again
 
 ## Proof
 
@@ -288,3 +289,5 @@
 - PROOF-400 (RULE-150): In that project `--audit`, `--ci` and `--test --from-report out/core.xml` each print that one line, exit 1 and leave every file under `.purlin/` as it was
 - PROOF-401 (RULE-150): In that project `--list` prints that line first, then lists `feat`, and exits 0
 - PROOF-402 (RULE-150): At a root on the plugin's version whose child `b` is at `99.0.0`, `--test --all-projects --from-report out/core.xml` prints that line and leaves every evidence file of both as it was
+- PROOF-403 (RULE-151): In a git checkout, `--all --test` passes `feat`'s slow `PROOF-2` while `README.md`, which no scope names, is edited and not committed; the edit is undone and a plain `--feature feat --test` runs; the section's `dirty` is false and `PROOF-2` reads `not run`
+- PROOF-404 (RULE-151): In a git checkout, `--all --test` passes the AI proof `PROOF-2` on `model-a` while `README.md` is edited and not committed; the edit is undone and `--all --test` runs again; its test is started on `model-a` once per model run again, and `PROOF-2` reads `pass` with no `carried`
