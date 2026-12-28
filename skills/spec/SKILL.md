@@ -62,8 +62,11 @@ read `references/spec_quality_guide.md`. Neither is restated here.
 | A screenshot | Read the image. Write rules about what a person would see on the screen |
 | An existing spec plus a change | Edit in place. Never renumber |
 
-Ask at most one round of questions, and only where a claim no test could settle as written.
-"Fast" and "secure" always need a number; most other gaps can wait for the build.
+Ask at most one round of questions, and only where no test could settle a claim or two rules
+contradict. "Fast" and "secure" always need a number; most other gaps can wait for the build.
+
+Before adding or changing a rule, read the spec's other rules. Where it contradicts one, or makes
+an exception one denies, name both and **Stop and ask** which holds.
 
 One sentence in, at least three rules out:
 
@@ -121,7 +124,7 @@ One claim per line, in the present tense, saying what the software does rather t
 rule line carries the claim and nothing else.
 
 A rule about what the software must never do is an ordinary rule with a proof that asserts
-absence. There is no separate syntax for it.
+absence.
 
 ## Proofs
 
@@ -255,13 +258,13 @@ nothing.
 
 ## Before a commit
 
-Before any commit holding a spec, here or in `purlin:build`, run, naming the default branch:
+Before any commit holding a spec, here or in `purlin:build`, run:
 
 ```bash
-sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/spec/renumber.py" --all --against origin/main --yes
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/spec/renumber.py" --all --against --yes
 ```
 
-It moves this branch's numbers the default branch also took. Where it exits 1, show its output and
+It moves each number the branch you merge into also took. Where it exits 1, show its output and
 **Stop and ask**.
 
 ## When you are done

@@ -92,6 +92,16 @@ def test_the_ids_part_fetches_quietly_then_asks_for_the_next_numbers():
 def test_every_commit_of_a_spec_repairs_the_branchs_numbers_first():
     part = _part('Before a commit')
     assert any(line.rstrip().endswith(
-        'scripts/spec/renumber.py" --all --against origin/main --yes')
+        'scripts/spec/renumber.py" --all --against --yes')
         for line in part.splitlines()), part
     assert '**Stop and ask**' in part
+
+
+# purlin: skill_spec PROOF-69
+def test_the_intake_part_asks_which_of_two_contradicting_rules_holds():
+    part = flat(_part('Intake'))
+    for sentence in (
+            "Before adding or changing a rule, read the spec's other rules.",
+            'Where it contradicts one, or makes an exception one denies, '
+            'name both and **Stop and ask** which holds.'):
+        assert sentence in part, sentence
