@@ -187,11 +187,13 @@ def summary_paths(output):
 
 
 def tree(root):
-    """Every path under `root` outside `.git/`: a file's bytes, a folder None."""
+    """Every path under `root` outside `.git/` and the git-ignored status
+    cache under `.purlin/runtime/`: a file's bytes, a folder None."""
     found = {}
     for base, dirs, names in os.walk(root):
-        dirs[:] = sorted(d for d in dirs if d != '.git')
         here = os.path.relpath(base, root).replace(os.sep, '/')
+        dirs[:] = sorted(d for d in dirs if d != '.git' and not (
+            d == 'runtime' and here.endswith('.purlin')))
         prefix = '' if here == '.' else here + '/'
         for name in dirs:
             found[prefix + name] = None
@@ -752,10 +754,7 @@ class TestAChildSetUpFromTheRoot:
         git(project.root, 'commit', '-q', '-am', 'alpha')
 
         def kept():
-            # The status cache under `.purlin/runtime/` is git-ignored and
-            # keyed on the settings, so it is set aside.
-            return {rel: body for rel, body in tree(project.root).items()
-                    if '.purlin/runtime' not in rel}
+            return tree(project.root)
         before = kept()
         code, out, err = from_the_root(project, '--project', 'alpha', '--yes')
         assert code == 0, out + err

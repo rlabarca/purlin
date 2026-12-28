@@ -246,7 +246,7 @@ def test_more_than_five_children_fold_those_met_and_signed():
 def test_the_projects_flag_asks_for_every_row(monkeypatch, repo, capsys):
     asked = []
     monkeypatch.setattr(status, 'sync_status',
-                        lambda root, every_project=False:
+                        lambda root, every_project=False, against=None:
                         asked.append(every_project) or '')
     assert purlin_status.main(['--project-root', repo.top, '--projects']) == 0
     assert purlin_status.main(['--project-root', repo.top]) == 0
