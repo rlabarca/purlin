@@ -9,7 +9,7 @@
 > Scope: scripts/mcp/purlin/links.py, scripts/run/purlin_status.py, scripts/mcp/purlin/markers.py, scripts/mcp/purlin/collisions.py
 > Stack: python/stdlib, git (ls-files, show, merge-base)
 > Highest-Rule: 24
-> Highest-Proof: 45
+> Highest-Proof: 47
 
 ## Rules
 
@@ -24,7 +24,7 @@
 - RULE-9: `--links` with `--all-projects` checks each project and ends on one line per project and `Links: <n> problems in <p> projects.`, or `Links: no problems in <p> projects.`
 - RULE-10: `--links` checks the working tree, untracked spec and test files included
 - RULE-11: `--links --against <ref>` names each rule or proof number added on this branch since the merge base with `<ref>` that `<ref>` holds with other text: `<spec> RULE-N: number taken on <ref>. Run purlin:spec <spec>.`
-- RULE-12: A number added on this branch that `<ref>` once held and removed, so that `<ref>`'s `> Highest-` line is at or above it, is named `<spec> RULE-N: number retired on <ref>. Run purlin:spec <spec>.`
+- RULE-12: A number added on this branch that `<ref>` once held and removed is named `<spec> RULE-N: number retired on <ref>. Run purlin:spec <spec>.`; a number `<ref>`'s `> Highest-` line passed over and `<ref>` never held is not named
 - RULE-13: A number both sides added with the same text is no collision and is not named
 - RULE-14: `--against` with a ref this clone does not have prints `<ref>: not found. Run git fetch.`, and with no merge base prints `<ref>: no merge base in this clone. Fetch more history: git fetch --deepen 200.`; each exits 1
 - RULE-15: `--against` prints `<ref> was fetched <age> ago.` first when the ref's last fetch is more than 1 day old
@@ -32,8 +32,7 @@
 - RULE-17: With `--against <ref>`, a problem the merge base with `<ref>` already held is not printed and changes no exit; the run prints `<k> problems were already on <ref>. Run purlin:status --links to see them.` before the summary line, whose count is of this branch's problems alone
 - RULE-18: A problem counts as already held when the merge base's specs and test files give the same line, the path and the spec named and the ids the same, wherever its line number now is
 - RULE-19: A bare `--against`, with no ref after it, compares with the branch the project's work joins, the `base` setting or else the default branch, from `--links` and from the plain status alike
-- RULE-20: In a clone with no remote and no `base` set, a bare `--against` prints only `--against: no branch to compare with. This clone has no remote, so nothing was compared.`, checks nothing and exits 0
-- RULE-21: In a clone with a remote whose default branch it does not hold, and no `base` set, a bare `--against` prints only `--against: default branch not found. Run git fetch, or set base in .purlin/config.json.` and exits 1, so a check on a partial clone never passes unread
+- RULE-20: Where this checkout knows no branch the project's work joins, as with no remote, nothing fetched, or a default branch git did not record and not named `main` or `master`, a bare `--against` prints `--against: no branch to compare with, so nothing was compared. To name one, set base in .purlin/config.json.` first, then what the same command prints without `--against`, and exits as that does
 - RULE-22: `--links --against` with `--all-projects` checks each project against one merge base, that of the project it runs in, read once: it names each problem and each number this branch added in any of them, counts what the merge base held in all of them on one line, `<k> problems were already on <ref>. Run purlin:status --links --all-projects to see them.`, and ends as RULE-9 says
 - RULE-23: Run by a git hook, `--links --against` leaves the commit being made as it was staged, in the main checkout and in a linked worktree, and reads each project of a linked worktree as it does outside the hook
 - RULE-24: `--links --against` reads the merge base only where this checkout has a problem to compare; where the merge base cannot be read, it prints `<ref>: merge base not read. The problems named here may be older than this branch. Run git fsck to see what is missing.` first, names every problem and exits 1
@@ -73,8 +72,8 @@
 - PROOF-31 (RULE-19): In a clone of the `login` project, `origin/main` adds `RULE-9: A` and the branch adds `RULE-9: B`; `--links --against` with no ref prints `login RULE-9: number taken on origin/main. Run purlin:spec login.` and exits 1
 - PROOF-32 (RULE-19): With `"base": "origin/integration"` in the settings, `origin/integration` adding `RULE-9: A` and `origin/main` nothing, `--links --against` and the plain status with `--against` each print `login RULE-9: number taken on origin/integration. Run purlin:spec login.`
 - PROOF-33 (RULE-14): With `"base": "origin/nope"` in the settings, a bare `--against` prints only `origin/nope: not found. Run git fetch.` and exits 1, with `--links` and without
-- PROOF-34 (RULE-20): The `login` project with no remote, holding a marker that names `login PROOF-99`, prints only the no-remote line of RULE-20 and exits 0, for `--links --against`, for `--links --all-projects --against` and for `--against` alone
-- PROOF-35 (RULE-21): The `login` project with a remote `origin` never fetched prints only the line of RULE-21 and exits 1, for `--links --against` and for `--against` alone
+- PROOF-34 (RULE-20): The `login` project with no remote, holding a marker that names `login PROOF-99`: `--links --against` and `--links --all-projects --against` each print the line of RULE-20, then what they print without `--against`, that marker's line included, and exit 1; `--against` alone prints it, then the plain status, and exits 0
+- PROOF-35 (RULE-20): The `login` project, nothing wrong in it, with a remote `origin` never fetched: `--links --against` prints the line of RULE-20, then `Links: no problems in 1 spec and 2 markers.`, and exits 0
 - PROOF-36 (RULE-22): `main` holds one bad marker in the root and one in its child `billing`, and the branch adds one naming `invoice PROOF-98` in `billing`; `--links --all-projects --against main` prints that line, `2 problems were already on main. Run purlin:status --links --all-projects to see them.`, one line for the root, `billing: 1 problem in 1 spec and 4 markers.` and `Links: 1 problem in 2 projects.`, and exits 1
 - PROOF-37 (RULE-22): `main` and the branch each add `invoice RULE-9` with other text in `billing`; from the root, `--links --all-projects --against main` prints `invoice RULE-9: number taken on main. Run purlin:spec invoice.` and exits 1
 - PROOF-38 (RULE-22): Run under a `PATH` whose `git` logs each subcommand, `--links --all-projects --against main` over the root and `billing` whose child holds a bad marker, logs one `merge-base`, one `read-tree`, and no `worktree`, `blame`, `log`, `fetch`, `ls-remote` or `hash-object`
@@ -85,3 +84,5 @@
 - PROOF-43 (RULE-8): With a problem already on `main`, a file touched since the last commit and a second worktree whose folder is away, `--links --against main` leaves every file under the working tree and under `.git` byte for byte as it was, and that worktree works again once its folder is back
 - PROOF-44 (RULE-24): Over a branch with no problem, a `git` that logs each subcommand logs no `read-tree` and no `cat-file` for `--links --against main`
 - PROOF-45 (RULE-24): With the merge base's copy of the marked test file missing from the clone, `--links --against main` over 1 old bad marker prints the merge base not read line of RULE-24 first, then the marker's line and `Links: 1 problem in 1 spec and 3 markers.`, and exits 1
+- PROOF-46 (RULE-12): `main` adds `login RULE-10` with `> Highest-Rule: 10` and never a `RULE-9`, and the branch adds `login RULE-9: B`; `--links --against main` names no number and exits 0
+- PROOF-47 (RULE-12): `main` held `login RULE-9` and removed it, leaving `> Highest-Rule: 9`, before the branch began; `main` then changes the spec again and the branch adds `login RULE-9: B`; the line reads `login RULE-9: number retired on main. Run purlin:spec login.`
