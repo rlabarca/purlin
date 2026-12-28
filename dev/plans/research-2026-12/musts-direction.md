@@ -23,6 +23,14 @@ A record of a discussion, not a plan. Nothing here is built. 0.11.0 is paused fo
 | Getting the right musts over time | The agent says at the end of each ask what it recorded as musts and what it left as plain tests; a bug no must caught may become a must; a must whose behaviour or test is gone is named until retired; a signer reviews the list and its net changes |
 | Where the list shows | A count line in `purlin:status` when something changed, the full list in `purlin:drift`, the softened tests in `purlin:audit`'s default selection, and the list in the `purlin:sign` walk. No new command |
 | A judgment call on what is a must | The agent decides, keeps moving, and says which items it recorded as musts and which it did not, as judgment calls. A person may tell it to ask on each such choice instead |
+| Purlin's own specs | Cut back to musts, and delete the tests that go with the cut rules |
+| The must criteria | One reference file holds them; the spec skill applies them |
+| A bug no must caught | A must only where the harm test passes; otherwise a plain regression test naming the bug. The agent reports which |
+| Message wording | One saved-output test per command. A rule only where a program or a signer depends on the exact text |
+| A count at each release | Musts added and removed since the last release, computed from git |
+| Agent instructions | A full audit of the agent file, the skills and the references for token use, clarity and contradiction. Restructured around musts by editing what exists, with every behaviour a line provides kept; no rewrite from nothing, no word budget |
+| The release | One release holds everything: PR #16's fixes, the features built, stochastic AI proofs, the musts model, the pruning, the instruction audit, the vocabulary and the message |
+| How it runs | One plan first, then phases with a checkpoint after each. Nothing is pushed until the owner says |
 
 ## Open
 
@@ -32,3 +40,5 @@ A record of a discussion, not a plan. Nothing here is built. 0.11.0 is paused fo
 - Token use and maintenance weight of each piece: to be kept as low as it can be.
 - Why Purlin's own rules regrew after the October pruning: under investigation.
 - Held-out checks the builder cannot see: not decided.
+- Which untracked tests an agent keeps, and how their number is held down: under research,
+  from KODA's own tests and published guidance.
