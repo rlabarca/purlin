@@ -9,8 +9,8 @@
 >   package with it and writes the tag `signed/<version>`, `signed/<name>/<version>` in a child project; later ones are added beside it.
 > Scope: scripts/mcp/purlin/signatures.py, scripts/review/sign.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/projects.py
 > Stack: python/stdlib (json, subprocess), git signed commits, SSH keys
-> Highest-Rule: 162
-> Highest-Proof: 340
+> Highest-Rule: 163
+> Highest-Proof: 341
 
 ## Rules
 
@@ -71,6 +71,7 @@
 - RULE-160: In a project below's stop of the walk, `--show` or `--answers` of a project above, and in the output of a project run with `--project`, each command a line names ends ` --project <name>`, unless it names a project already
 - RULE-161: In an answers file, `version` under a project's entry in `projects` is the version that project signs in the walk of the project above
 - RULE-162: A commit after the evidence commit that changes only the project's own `.purlin/config.json`, besides Purlin's records, leaves every result recorded on this version of the code, so the command does not refuse for it; a commit changing any other file still does
+- RULE-163: Where the plugin's version is lower than that of the project, or of a project below it, `purlin:sign` in every form but `--check` prints the line the status opens on there, asks nothing, writes nothing and exits 1
 
 ## Proof
 
@@ -215,3 +216,4 @@
 - PROOF-338 (RULE-159, RULE-160): After a commit changing `beta`'s code, `sign.py --show --project beta` at the root exits 1 and prints one line ending `, then purlin:sign --project beta.`, each command in it ending ` --project beta`; with `beta`'s `VERSION` removed and the results taken again, `--project components/b` prints only `components/b: no version: nothing in this project states one. Write it to components/b/VERSION, or run purlin:sign --project beta --version <version>.`
 - PROOF-339 (RULE-162): The tests of `login` pass and are committed at `<c>`; a commit then changes the `run` command of a suite in `.purlin/config.json`; `purlin:sign --show` prints no line beginning `No sign-off` and exits 0
 - PROOF-340 (RULE-162): The same, the commit changing `src/login.py`, a file in `login`'s scope, besides the setting; `purlin:sign --show` prints only one line beginning `No sign-off: these results are not recorded on this version of the code` and exits 1
+- PROOF-341 (RULE-163): In a project ready to sign whose committed settings hold `"version": "99.0.0"`, the sign-off prints exactly `This project was set up by Purlin 99.0.0, newer than this plugin, <version>, so nothing is recorded. Update the plugin.`, asks nothing, exits 1, and leaves `HEAD`, the tags and every file as they were
