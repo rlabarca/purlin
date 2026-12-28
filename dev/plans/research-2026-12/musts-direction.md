@@ -21,6 +21,8 @@ A record of a discussion, not a plan. Nothing here is built. 0.11.0 is paused fo
 | A record of changes to musts | Nothing is stored. One command computes from git the net difference in musts since the last sign-off or a named commit: each must added, changed or removed, once, with the commit message that caused it |
 | A test softened under an unchanged must | Named in that same list. The audit runs on those on request, and the agent names them when it offers the audit |
 | Getting the right musts over time | The agent says at the end of each ask what it recorded as musts and what it left as plain tests; a bug no must caught may become a must; a must whose behaviour or test is gone is named until retired; a signer reviews the list and its net changes |
+| Where the list shows | A count line in `purlin:status` when something changed, the full list in `purlin:drift`, the softened tests in `purlin:audit`'s default selection, and the list in the `purlin:sign` walk. No new command |
+| A judgment call on what is a must | The agent decides, keeps moving, and says which items it recorded as musts and which it did not, as judgment calls. A person may tell it to ask on each such choice instead |
 
 ## Open
 
