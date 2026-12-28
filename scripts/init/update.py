@@ -43,8 +43,12 @@ this one, each with its own commit, which in a child opens `<name>: `
 (`projects.subject`): one line for each with nothing pending, the whole
 update of each with work pending.
 
+A project a newer Purlin set up is left as it is: this plugin would write its
+own, older version into the settings. The run prints the line the status opens
+with there (`status.older_plugin`) and changes nothing.
+
 Exit codes: 0 nothing pending or the run applied what was, 1 the settings
-file cannot be read, 2 no Purlin project at that root or a flag's value
+file cannot be read or the plugin is older than the project, 2 no Purlin project at that root or a flag's value
 cannot be used.
 """
 
@@ -2444,13 +2448,22 @@ def _restored(name):
     rel, what = RESTORED[name]
     return rel, what % _version() if '%s' in what else what
 
+def _older_plugin(project_root):
+    """The line the status opens with where this plugin is older than the
+    project, else None."""
+    from purlin import status as status_module
+    return status_module.older_plugin(project_root)
+
 def pending(project_root):
     """The migrations a project still needs, in the order they are applied.
 
     A workflow that names a proof file holds no update pending alone: one a
     person kept is theirs, and is asked about again only while another
-    migration is pending.
+    migration is pending. Nothing is pending where the plugin is older than
+    the project.
     """
+    if _older_plugin(project_root):
+        return []
     found = _found(project_root)
     return [] if [item['id'] for item in found] == [WORKFLOWS] else found
 
@@ -2693,6 +2706,8 @@ def _parse(argv):
 PROJECT_AT = '%s: nothing pending, at %s.'
 # The line before the whole output of a project below with work pending.
 PROJECT_PENDING = '%s: %d pending.'
+# A project below that a newer Purlin set up: its name and the status's line.
+PROJECT_NEWER = '%s: %s'
 
 
 def _project_argv(argv, folder):
@@ -2727,6 +2742,11 @@ def _all_projects(root, argv):
     worst = EXIT_OK
     for folder in below:
         name = projects_module.project_label(folder)
+        older = _older_plugin(folder)
+        if older:
+            print(PROJECT_NEWER % (name, older))
+            worst = max(worst, EXIT_UNREADABLE)
+            continue
         try:
             items = pending(folder)
         except (IOError, OSError, ValueError):
@@ -2785,6 +2805,10 @@ def main(argv=None):
     problem = config_engine.config_problem(root)
     if problem:
         print(problem, file=sys.stderr)
+        return EXIT_UNREADABLE
+    older = _older_plugin(root)
+    if older:
+        print(older)
         return EXIT_UNREADABLE
     items = pending(root)
     advice = scope_advice(root)

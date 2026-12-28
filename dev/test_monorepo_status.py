@@ -210,6 +210,18 @@ def test_a_child_behind_the_plugin_names_its_update(repo):
                 if row['name'] == 'a')['stamp_drift'] is False
 
 
+# purlin: summary PROOF-91
+def test_a_child_newer_than_the_plugin_names_no_update(repo):
+    path = repo.path('components/a', '.purlin/config.json')
+    with open(path, encoding='utf-8') as handle:
+        config = json.load(handle)
+    repo.write('components/a', '.purlin/config.json',
+               json.dumps(dict(config, version='99.0.0')))
+    assert 'purlin:init --update' not in _row_line(_lines(repo), 'a')
+    assert next(row for row in repo.payload()['projects']
+                if row['name'] == 'a')['stamp_drift'] is False
+
+
 def _row(name, settled):
     signoff = ({'word': 'signed 1.0.0 at abcdef0', 'version': '1.0.0',
                 'commit': 'abcdef0' + '0' * 33, 'since': 0} if settled

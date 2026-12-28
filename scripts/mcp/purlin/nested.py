@@ -15,7 +15,8 @@ project does:
   child's tests are met, nothing of a blocking kind is left and its code is
   not signed, else its first line of `Left to do`, its command ending
   ` --project <name>`, else None (`next_line`); `stamp_drift` true where
-  the child's settings name another version than the plugin's;
+  the child's settings name another version than the plugin's and not a
+  newer one;
   `descendants` `{count, not_met}` over the child's own descendants, or
   None where it has none.
 - `parent`: `{name, path, report, report_exists, in_checkout}` for the
@@ -288,14 +289,17 @@ def next_line(name, met, left, signoff, no_spec=None):
 
 def stamp_drift(root):
     """True where the project's settings name another version than the
-    plugin's."""
+    plugin's, a newer one apart: this plugin cannot update that project."""
     try:
         path = os.path.join(root, '.purlin', 'config.json')
         with open(path, encoding='utf-8') as handle:
             config = json.load(handle)
     except (IOError, OSError, ValueError):
         return False
-    return isinstance(config, dict) and config.get('version') != PURLIN_VERSION
+    if not isinstance(config, dict) or config.get('version') == PURLIN_VERSION:
+        return False
+    from purlin import status as status_module
+    return status_module.older_plugin(root) is None
 
 
 def descendants(rows):

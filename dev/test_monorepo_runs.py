@@ -819,6 +819,24 @@ def test_update_leaves_a_project_with_nothing_pending(updated):
             rel, '.purlin/runtime/update-backup/update.log'))
 
 
+# purlin: update PROOF-241
+def test_update_all_projects_leaves_a_newer_project_as_it_is(repo):
+    rel = 'components/a'
+    repo.write(rel, '.purlin/config.json',
+               json.dumps(dict(_config(repo, rel), version='99.0.0')))
+    repo.commit('chore: a newer Purlin')
+    head = git(repo.top, 'rev-parse', 'HEAD').strip()
+    done = _update(repo, '', '--yes', '--all-projects')
+    assert ('a: This project was set up by Purlin 99.0.0, newer than this '
+            'plugin, %s, so nothing is recorded. Update the plugin.'
+            % PURLIN_VERSION) in done.stdout.splitlines(), done.stdout
+    assert done.returncode == 1
+    assert git(repo.top, 'diff', '--name-only', head, '--', rel) == ''
+    assert not os.path.exists(repo.path(rel, '.purlin/evidence/README.md'))
+    assert os.path.isfile(repo.path('components/b',
+                                    '.purlin/evidence/README.md'))
+
+
 # purlin: update PROOF-237
 def test_update_keeps_name_and_runs(repo):
     import update

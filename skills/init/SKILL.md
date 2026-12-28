@@ -80,6 +80,7 @@ Each names what is wrong and what fixes it, and writes nothing more:
 
 - `This is not a git repository. Run git init, then purlin:init.`, exit 2.
 - `.purlin/config.json cannot be read: <cause>. Fix the file by hand; nothing ran and nothing was saved.`, exit 1.
+- Under `--update`, a line holding `newer than this plugin`, exit 1: the person updates the plugin.
 - `The files setup wrote are staged and not committed: <git's own message>`, where git refused
   the commit: fix what git named and commit them.
 

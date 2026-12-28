@@ -220,7 +220,7 @@ and a table above its anchors and specs, one row per direct child:
 | `Next` | Where the child has no spec, the command its own status names for its first spec, `purlin:spec-from-code --project <name>` where it holds code, else `purlin:spec <name> --project <name>`; else `purlin:sign --project <name>` where the child's tests are met, nothing of a blocking kind is left and it is not signed at its code; else its first `Left to do` line, its command ending `--project <name>` |
 
 - A child with children of its own appends `· <k> projects, <j> not met` to its row.
-- A child whose `.purlin/config.json` `version` differs from the plugin's shows
+- A child whose `.purlin/config.json` `version` differs from the plugin's and is not newer shows
   `→ purlin:init --update --project <name>` in its row.
 - Rows not both met and signed at their code come first, then the rest, each group by name.
   With more than 5 children, those met and signed at their code

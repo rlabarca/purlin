@@ -2535,6 +2535,24 @@ def test_a_restoring_run_says_nothing_of_0_9_5_and_keeps_no_copy(tmp_path,
         os.path.join(root, '.purlin', 'runtime', 'update-backup'))
 
 
+# purlin: update PROOF-240
+def test_a_plugin_older_than_the_project_updates_nothing(tmp_path, capsys):
+    root = _fresh(tmp_path)
+    _set_config(root, version='99.0.0')
+    _git(root, 'add', '-A')
+    _git(root, 'commit', '-q', '-m', 'chore: a newer Purlin')
+    head, files = _head(root), _walk(root, ('*',))
+    assert _apply(root) == 1
+    output = capsys.readouterr()
+    assert (output.out + output.err).splitlines() == [
+        'This project was set up by Purlin 99.0.0, newer than this plugin, '
+        '%s, so nothing is recorded. Update the plugin.' % VERSION]
+    assert _head(root) == head
+    assert _walk(root, ('*',)) == files
+    assert _git(root, 'status', '--porcelain').stdout == ''
+    assert _ids(root) == []
+
+
 # purlin: update PROOF-224
 def test_a_restoring_run_lists_each_file_and_asks_about_it(tmp_path, capsys):
     root = _fresh(tmp_path)
