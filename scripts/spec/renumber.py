@@ -3,7 +3,8 @@ twice, and move the test comments that name it.
 
     renumber.py (<feature> | --all) [--against [REF]] [--dry-run | --yes]
                 [--project-root DIR]
-    renumber.py <feature> --next [--project-root DIR]
+    renumber.py <feature> --next [--rules N] [--proofs M]
+                [--project-root DIR]
 
 Run as `sh scripts/purlin_python.sh scripts/spec/renumber.py`. It reads this
 checkout only, as drift does: it never fetches, it stages nothing and it
@@ -51,9 +52,15 @@ other text or has retired moves too (`collisions`); a ref this clone lacks,
 or no merge base, is said so and exits 1. With no ref named it compares with
 the branch this checkout's work joins (`drift.base_branch`); a checkout that
 knows none is told so in one line, changes nothing and exits 0, since the
-skills run it before every commit holding a spec. `--next` prints the next free rule
-and proof numbers of one spec, over the working tree and every branch this
-clone holds.
+skills run it before every commit holding a spec.
+
+`--next` prints the next free rule and proof numbers of one spec, over the
+working tree and every branch this clone holds: 1 of each, or as many as
+`--rules` and `--proofs` say, 0 for none. It claims each number it gives in
+`purlin/numbers.json` under the clone's shared git folder, so the next
+`--next` in any worktree of the clone gives numbers above it. A claim ends
+once a branch of the clone holds the number in that spec, or after 14 days.
+Where the claims cannot be kept, it answers without them and says nothing.
 
 Exit codes: 0 planned or done, or nothing to do; 1 the feature is no spec of
 this checkout, or something is left for a person: a conflict left as it is,
@@ -63,10 +70,20 @@ wrong. A dry run exits 0.
 """
 
 import argparse
+import contextlib
+import errno
+import json
 import os
 import re
 import subprocess
 import sys
+import time
+
+try:
+    import fcntl
+except ImportError:             # Windows
+    fcntl = None
+    import msvcrt
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _MCP_DIR = os.path.join(os.path.dirname(_HERE), 'mcp')
@@ -101,7 +118,9 @@ DRY_RUN = 'Nothing is changed: this is a dry run.'
 DONE = 'Renumbered in %s: %s and %s. Nothing is committed.'
 NOTHING = '%s: nothing to renumber.'
 NOTHING_ALL = 'Nothing to renumber in %s.'
-NEXT = '%s: the next rule is RULE-%d and the next proof is PROOF-%d.'
+NEXT = '%s: %s.'
+NEXT_ONE = 'the next %s is %s-%d'
+NEXT_SEVERAL = 'the next %ss are %s-%d to %s-%d'
 ASK = 'Do it? [y/N] '
 NOT_DONE = 'Nothing is changed.'
 NO_BRANCH = ('No branch to compare with: this checkout has no copy of a '
@@ -811,53 +830,189 @@ def run(project_root, feature, dry_run=False, yes=False, out=None,
     return _exit(plans)
 
 
-def next_numbers(project_root, feature):
-    """`(rule, proof)`: one more than the highest number of each kind the
-    spec holds or names in its `> Highest-` line, in the working tree and on
-    every branch this clone holds, local and fetched; None where it is no
-    spec of this checkout. Every branch's copy is read in one git call."""
-    info = specs_module.scan_specs(project_root).get(feature)
-    if info is None:
-        return None
-    copies = [info]
+# ---------------------------------------------------------------------------
+# The next free numbers, and the claims on them
+# ---------------------------------------------------------------------------
+
+# A claim on a number no branch came to hold ends after this many seconds.
+CLAIM_SECONDS = 14 * 24 * 60 * 60
+# How long a run waits for another that is taking numbers.
+_LOCK_SECONDS = 30
+_CLAIMED_RE = re.compile(r'(?:RULE|PROOF)-[0-9]+$')
+_LOCK_HELD = (errno.EACCES, errno.EAGAIN, errno.EDEADLK)
+
+
+def _claims_folder(project_root):
+    """The folder of the clone's claims, under the git folder every worktree
+    of it shares, or None outside a git repository."""
+    common = drift_module._git(project_root, ['rev-parse', '--git-common-dir'])
+    return (os.path.join(project_root, common, 'purlin') if common else None)
+
+
+def _lock(handle):
+    """Take the lock on the open file `handle`, waiting while another run
+    holds it. False where it cannot be had. The system lets go of the lock
+    when a run ends, however it ends."""
+    deadline = time.monotonic() + _LOCK_SECONDS
+    while True:
+        try:
+            if fcntl:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            else:
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            return True
+        except OSError as error:
+            if error.errno not in _LOCK_HELD or time.monotonic() > deadline:
+                return False
+        time.sleep(0.02)
+
+
+def _unlock(handle):
+    if fcntl:
+        fcntl.flock(handle, fcntl.LOCK_UN)
+    else:
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def _read_claims(path):
+    """`{spec's path from the git top folder: {id: when it was given}}`, less
+    each claim 14 days old; `{}` where the file cannot be read as that."""
+    now = time.time()
+    try:
+        with open(path, encoding='utf-8') as handle:
+            return {spec: {item: at for item, at in given.items()
+                           if _CLAIMED_RE.match(item)
+                           and abs(now - at) < CLAIM_SECONDS}
+                    for spec, given in json.load(handle).items()}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {}
+
+
+def _write_claims(path, claims):
+    """Write the claims beside `path`, then put that file in its place, so no
+    run reads half of one. A file that cannot be written is left out."""
+    beside = '%s.%d' % (path, os.getpid())
+    try:
+        with open(beside, 'w', encoding='utf-8') as handle:
+            json.dump({spec: given for spec, given in claims.items() if given},
+                      handle, indent=1, sort_keys=True)
+        os.replace(beside, path)
+    except OSError:
+        with contextlib.suppress(OSError):
+            os.remove(beside)
+
+
+@contextlib.contextmanager
+def _claims(project_root):
+    """The clone's claims, for one run at a time: what the `with` block
+    leaves in them is written at its end. Where they cannot be kept the
+    block gets what can be read and nothing is written."""
+    folder = _claims_folder(project_root)
+    path = os.path.join(folder, 'numbers.json') if folder else None
+    handle = None
+    if folder:
+        with contextlib.suppress(OSError):
+            os.makedirs(folder, exist_ok=True)
+            handle = open(os.path.join(folder, 'numbers.lock'), 'ab')
+    held = handle is not None and _lock(handle)
+    try:
+        claims = _read_claims(path) if path else {}
+        yield claims
+        if held:
+            _write_claims(path, claims)
+    finally:
+        if held:
+            _unlock(handle)
+        if handle is not None:
+            handle.close()
+
+
+def _branch_copies(project_root, feature, info):
+    """The spec `info` as each branch this clone holds has it, local and
+    fetched, parsed. Every copy is read in one git call."""
+    copies = []
     refs = drift_module._git(project_root, [
         'for-each-ref', '--format=%(refname)', _HEADS, _REMOTES])
     names = [ref for ref in refs.splitlines() if not ref.endswith('/HEAD')]
-    if names:
-        prefix = projects_module.git_prefix(project_root)
-        path = prefix + info['spec_path']
-        asked = ''.join('%s:%s\n' % (ref, path) for ref in names)
-        try:
-            done = subprocess.run(['git', 'cat-file', '--batch'],
-                                  input=asked.encode('utf-8'),
-                                  capture_output=True, cwd=project_root,
-                                  timeout=60)
-            data = done.stdout if done.returncode == 0 else b''
-        except (subprocess.SubprocessError, OSError):
-            data = b''
-        while data:
-            head, _, data = data.partition(b'\n')
-            fields = head.split()
-            if len(fields) != 3 or fields[1] != b'blob':
-                continue
-            size = int(fields[2])
-            content, data = data[:size], data[size + 1:]
-            copies.append(specs_module._parse_spec(
-                feature, info['spec_path'],
-                content.decode('utf-8', 'replace')))
-    found = []
-    for ids, highest in (('rules', 'highest_rule'),
-                         ('proofs', 'highest_proof')):
-        numbers = [0]
-        for copy in copies:
-            numbers.append(copy.get(highest) or 0)
-            numbers += [drift_module._rule_number(item)
-                        for item in copy.get(ids) or {}]
-            numbers += [drift_module._rule_number(item)
-                        for item in copy.get('doubled_lines') or {}
-                        if item.startswith(ids[:-1].upper() + '-')]
-        found.append(max(numbers) + 1)
-    return tuple(found)
+    if not names:
+        return copies
+    path = projects_module.git_prefix(project_root) + info['spec_path']
+    asked = ''.join('%s:%s\n' % (ref, path) for ref in names)
+    try:
+        done = subprocess.run(['git', 'cat-file', '--batch'],
+                              input=asked.encode('utf-8'),
+                              capture_output=True, cwd=project_root,
+                              timeout=60)
+        data = done.stdout if done.returncode == 0 else b''
+    except (subprocess.SubprocessError, OSError):
+        data = b''
+    while data:
+        head, _, data = data.partition(b'\n')
+        fields = head.split()
+        if len(fields) != 3 or fields[1] != b'blob':
+            continue
+        size = int(fields[2])
+        content, data = data[:size], data[size + 1:]
+        copies.append(specs_module._parse_spec(
+            feature, info['spec_path'], content.decode('utf-8', 'replace')))
+    return copies
+
+
+def _ids_of(copy):
+    """Every rule and proof id a parsed spec holds, one written twice
+    included."""
+    return (set(copy.get('rules') or {}) | set(copy.get('proofs') or {})
+            | set(copy.get('doubled_lines') or {}))
+
+
+def next_numbers(project_root, feature, rules=1, proofs=1):
+    """`{'RULE': first, 'PROOF': first}`: the first of the `rules` and the
+    `proofs` numbers in a row this run gives, each above the highest number
+    of its kind the spec holds or names in its `> Highest-` line, in the
+    working tree and on every branch this clone holds, local and fetched,
+    and above every number claimed; None where it is no spec of this
+    checkout. Each number given is claimed.
+
+    A claim ends where a branch holds the number, never where a working tree
+    alone does: no other worktree reads that one."""
+    info = specs_module.scan_specs(project_root).get(feature)
+    if info is None:
+        return None
+    spec = projects_module.git_prefix(project_root) + info['spec_path']
+    first = {}
+    # The branches are read while the claims are held: a number a branch came
+    # to hold in between would be neither claimed nor seen.
+    with _claims(project_root) as claims:
+        branches = _branch_copies(project_root, feature, info)
+        held = set().union(*[_ids_of(copy) for copy in branches])
+        mine = {item: at for item, at in (claims.get(spec) or {}).items()
+                if item not in held}
+        known = held | _ids_of(info) | set(mine)
+        for kind, count, highest in (('RULE', rules, 'highest_rule'),
+                                     ('PROOF', proofs, 'highest_proof')):
+            numbers = [copy.get(highest) or 0 for copy in [info] + branches]
+            numbers += [drift_module._rule_number(item) for item in known
+                        if item.startswith(kind + '-')]
+            first[kind] = max(numbers) + 1
+            for number in range(first[kind], first[kind] + count):
+                mine['%s-%d' % (kind, number)] = int(time.time())
+        claims[spec] = mine
+    return first
+
+
+def _next_line(feature, first, rules, proofs):
+    said = []
+    for word, kind, count in (('rule', 'RULE', rules),
+                              ('proof', 'PROOF', proofs)):
+        number = first[kind]
+        if count == 1:
+            said.append(NEXT_ONE % (word, kind, number))
+        elif count:
+            said.append(NEXT_SEVERAL % (word, kind, number, kind,
+                                        number + count - 1))
+    return NEXT % (feature, ' and '.join(said))
 
 
 def main(argv=None):
@@ -876,7 +1031,14 @@ def main(argv=None):
                              'took or retired; with no REF, the branch this '
                              'checkout\'s work joins')
     parser.add_argument('--next', action='store_true', dest='next_free',
-                        help='print the next free rule and proof numbers')
+                        help='print the next free rule and proof numbers and '
+                             'claim them for this clone')
+    parser.add_argument('--rules', type=int, metavar='N',
+                        help='how many rule numbers --next gives, 1 unless '
+                             'said')
+    parser.add_argument('--proofs', type=int, metavar='M',
+                        help='how many proof numbers --next gives, 1 unless '
+                             'said')
     how = parser.add_mutually_exclusive_group()
     how.add_argument('--dry-run', action='store_true',
                      help='print the plan and change nothing')
@@ -889,12 +1051,19 @@ def main(argv=None):
     if args.next_free:
         if args.every or args.against is not None or args.dry_run or args.yes:
             parser.error('--next takes one spec and nothing else')
-        numbers = next_numbers(args.project_root, args.feature)
-        if numbers is None:
+        rules, proofs = [1 if count is None else count
+                         for count in (args.rules, args.proofs)]
+        if min(rules, proofs) < 0 or not rules + proofs:
+            parser.error('--rules and --proofs count the numbers to give: 0 '
+                         'or more, and not 0 of both')
+        first = next_numbers(args.project_root, args.feature, rules, proofs)
+        if first is None:
             print(NOT_A_SPEC % args.feature)
             return EXIT_NOT_A_SPEC
-        print(NEXT % ((args.feature,) + numbers))
+        print(_next_line(args.feature, first, rules, proofs))
         return EXIT_OK
+    if args.rules is not None or args.proofs is not None:
+        parser.error('--rules and --proofs go with --next')
     against = args.against
     if against == '':
         against = drift_module.base_branch(args.project_root)

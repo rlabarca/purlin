@@ -154,7 +154,8 @@ checkout's work joins; with none to compare with, as in a checkout with no remot
 and exits 0. Each number this branch added that the target took or
 retired moves above the highest either side has held, with this branch's committed test
 comments, and nothing on the target moves. `<spec> --next` prints the next free numbers over
-every branch this clone has fetched. The limit: a clone that has not fetched lately can still
+every branch this clone has fetched and claims them for every worktree of the clone, until a
+branch holds them or for 14 days. The limit: a clone that has not fetched lately can still
 take a number a pushed branch took, and the status or a pull request check running `--links
 --against` names it.
 

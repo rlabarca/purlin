@@ -8,8 +8,11 @@ as git stopped it for the helper to resolve.
 
 import json
 import os
+import re
 import subprocess
 import sys
+
+import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, 'scripts', 'spec', 'renumber.py')
@@ -720,6 +723,57 @@ class TestAgainst:
         assert _files(root) == before
 
 
+def _status(root):
+    return _git(['status', '--porcelain', '--ignored'], root).stdout
+
+
+def _next(root, *args):
+    """What `--next` prints, which is one line and exits 0."""
+    code, lines = _renumber(root, '--next', *args)
+    assert code == 0 and len(lines) == 1, (code, lines)
+    return lines[0]
+
+
+def _gives(rule, proof):
+    return ('login: the next rule is RULE-%d and the next proof is PROOF-%d.'
+            % (rule, proof))
+
+
+EIGHT_SPEC = _spec(EIGHT_RULES, EIGHT_PROOFS, 8, 8)
+
+
+def _two_worktrees(tmp_path, files=None):
+    """Two worktrees of one clone, on the branches `one` and `two`, each
+    holding `login` with `RULE-8` and `PROOF-8` as its highest."""
+    main = _repo(str(tmp_path / 'main'), dict(files or {}, **{SPEC: EIGHT_SPEC}))
+    found = []
+    for name in ('one', 'two'):
+        found.append(str(tmp_path / name))
+        _git(['worktree', 'add', '-q', '-b', name, found[-1]], main)
+    return found
+
+
+def _claims_file(root):
+    common = _git(['rev-parse', '--git-common-dir'], root).stdout.strip()
+    return os.path.join(root, common, 'purlin', 'numbers.json')
+
+
+def _aged(root, seconds):
+    """Every claim of the clone, given `seconds` earlier than it was."""
+    path = _claims_file(root)
+    with open(path, encoding='utf-8') as handle:
+        claims = json.load(handle)
+    assert claims == {SPEC: {'RULE-9': claims[SPEC]['RULE-9'],
+                             'PROOF-9': claims[SPEC]['PROOF-9']}}
+    with open(path, 'w', encoding='utf-8') as handle:
+        json.dump({SPEC: {item: at - seconds
+                          for item, at in claims[SPEC].items()}}, handle)
+
+
+HOUR = 60 * 60
+DAYS_14 = 14 * 24 * HOUR
+
+
 class TestNext:
 
     # purlin: renumber PROOF-32
@@ -736,7 +790,9 @@ class TestNext:
         code, lines = _renumber(checkout, '--next')
         assert (code, lines) == (0, [
             'login: the next rule is RULE-10 and the next proof is PROOF-15.'])
+        # No file of the checkout changes, and git lists none.
         assert _files(checkout) == before
+        assert _status(checkout) == ''
 
     # purlin: renumber PROOF-33
     def test_next_with_no_other_branch_reads_the_spec_alone(self, tmp_path):
@@ -744,3 +800,174 @@ class TestNext:
                      {SPEC: _spec(EIGHT_RULES, EIGHT_PROOFS, 8, 8)})
         assert _renumber(root, '--next') == (0, [
             'login: the next rule is RULE-9 and the next proof is PROOF-9.'])
+
+
+class TestNextCounts:
+
+    # purlin: renumber PROOF-37
+    def test_next_gives_as_many_as_asked(self, tmp_path):
+        root = _repo(str(tmp_path / 'repo'), {SPEC: EIGHT_SPEC})
+        assert _next(root, '--rules', '3', '--proofs', '5') == (
+            'login: the next rules are RULE-9 to RULE-11 and the next proofs '
+            'are PROOF-9 to PROOF-13.')
+
+    # purlin: renumber PROOF-38
+    def test_next_leaves_out_a_kind_counted_0(self, tmp_path):
+        root = _repo(str(tmp_path / 'repo'), {SPEC: EIGHT_SPEC})
+        assert _next(root, '--rules', '0', '--proofs', '2') == (
+            'login: the next proofs are PROOF-9 to PROOF-10.')
+        assert _next(root) == _gives(9, 11)
+
+    # purlin: renumber PROOF-39
+    def test_a_count_next_cannot_give_is_refused(self, tmp_path):
+        root = _repo(str(tmp_path / 'repo'), {SPEC: EIGHT_SPEC})
+        for args in (['--rules', '2'],
+                     ['--next', '--rules', '0', '--proofs', '0'],
+                     ['--next', '--rules', '-1']):
+            assert _renumber(root, *args) == (2, []), args
+        assert _next(root) == _gives(9, 9)
+
+
+def _at_the_same_moment(tmp_path):
+    """8 runs of `--next --rules 2 --proofs 3`, 4 in each of two worktrees of
+    one clone, each a process of its own that waits for one file and then
+    asks: `(rule numbers, proof numbers)`, each sorted."""
+    go = str(tmp_path / 'go')
+    wait = ('import os, runpy, sys, time\n'
+            'print("ready", flush=True)\n'
+            'while not os.path.exists(%r):\n'
+            '    time.sleep(0.001)\n'
+            'sys.argv = sys.argv[1:]\n'
+            'runpy.run_path(sys.argv[0], run_name="__main__")\n' % go)
+    started = [subprocess.Popen(
+        [sys.executable, '-c', wait, SCRIPT, 'login', '--project-root', root,
+         '--next', '--rules', '2', '--proofs', '3'],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        for root in _two_worktrees(tmp_path) * 4]
+    for process in started:
+        assert process.stdout.readline() == 'ready\n'
+    with open(go, 'w', encoding='utf-8'):
+        pass
+    rules, proofs = [], []
+    for process in started:
+        out, err = process.communicate(timeout=120)
+        assert (process.returncode, err) == (0, ''), err
+        given = re.fullmatch(
+            r'login: the next rules are RULE-(\d+) to RULE-(\d+) and the next '
+            r'proofs are PROOF-(\d+) to PROOF-(\d+)\.\n', out)
+        assert given, out
+        first, last, first_proof, last_proof = map(int, given.groups())
+        rules += range(first, last + 1)
+        proofs += range(first_proof, last_proof + 1)
+    return sorted(rules), sorted(proofs)
+
+
+class TestClaims:
+
+    # purlin: renumber PROOF-40
+    def test_a_second_worktree_gets_the_numbers_above(self, tmp_path):
+        one, two = _two_worktrees(tmp_path)
+        assert _next(one) == _gives(9, 9)
+        assert _next(two) == _gives(10, 10)
+
+    # purlin: renumber PROOF-41
+    def test_runs_at_the_same_moment_get_different_numbers(self, tmp_path):
+        rules, proofs = _at_the_same_moment(tmp_path)
+        assert rules == list(range(9, 25))
+        assert proofs == list(range(9, 33))
+
+    # purlin: renumber PROOF-42
+    @pytest.mark.skipif(os.name != 'nt', reason='the lock Windows gives')
+    def test_runs_at_the_same_moment_on_windows(self, tmp_path):
+        rules, proofs = _at_the_same_moment(tmp_path)
+        assert rules == list(range(9, 25))
+        assert proofs == list(range(9, 33))
+
+    # purlin: renumber PROOF-43
+    def test_a_claim_ends_once_a_branch_holds_the_number(self, tmp_path):
+        one, two = _two_worktrees(tmp_path)
+        assert _next(one) == _gives(9, 9)
+        _commit(one, {SPEC: _spec(EIGHT_RULES + ['RULE-9: B'], EIGHT_PROOFS,
+                                  9, 8)})
+        assert _next(two, '--rules', '0') == 'login: the next proof is PROOF-10.'
+        _git(['checkout', '-q', '--detach', 'main'], one)
+        _git(['branch', '-q', '-D', 'one'], one)
+        # The branch is gone and the claim ended while it stood.
+        assert _next(two) == _gives(9, 11)
+
+    # purlin: renumber PROOF-44
+    def test_a_number_only_a_working_tree_holds_stays_claimed(self, tmp_path):
+        one, two = _two_worktrees(tmp_path)
+        assert _next(one) == _gives(9, 9)
+        _write(one, SPEC, _spec(EIGHT_RULES + ['RULE-9: B'], EIGHT_PROOFS,
+                                9, 8))
+        assert _next(one, '--rules', '0') == 'login: the next proof is PROOF-10.'
+        assert _next(two) == _gives(10, 11)
+
+    # purlin: renumber PROOF-45
+    def test_a_claim_under_14_days_old_counts(self, tmp_path):
+        root = _repo(str(tmp_path / 'repo'), {SPEC: EIGHT_SPEC})
+        assert _next(root) == _gives(9, 9)
+        _aged(root, DAYS_14 - HOUR)
+        assert _next(root) == _gives(10, 10)
+
+    # purlin: renumber PROOF-46
+    def test_a_claim_over_14_days_old_has_ended(self, tmp_path):
+        root = _repo(str(tmp_path / 'repo'), {SPEC: EIGHT_SPEC})
+        assert _next(root) == _gives(9, 9)
+        _aged(root, DAYS_14 + HOUR)
+        assert _next(root) == _gives(9, 9)
+
+    # purlin: renumber PROOF-47
+    def test_git_lists_nothing_new_in_any_worktree(self, tmp_path):
+        roots = _two_worktrees(tmp_path, {'.gitignore': 'build/\n'})
+        for root in roots:
+            _write(root, 'build/out.txt', 'made here')
+        before = [_status(root) for root in roots]
+        assert before == ['!! build/\n'] * 2
+        assert _next(roots[0]) == _gives(9, 9)
+        assert [_status(root) for root in roots] == before
+
+    # purlin: renumber PROOF-48
+    def test_claims_that_cannot_be_read_are_written_again(self, tmp_path):
+        root = _repo(str(tmp_path / 'repo'), {SPEC: EIGHT_SPEC})
+        assert _next(root) == _gives(9, 9)
+        with open(_claims_file(root), 'w', encoding='utf-8') as handle:
+            handle.write('{"specs')
+        assert _next(root) == _gives(9, 9)
+        assert _next(root) == _gives(10, 10)
+
+    # purlin: renumber PROOF-49
+    def test_next_outside_a_git_repository(self, tmp_path):
+        root = str(tmp_path / 'plain')
+        _write(root, '.purlin/config.json', json.dumps({'tests': TESTS}))
+        _write(root, SPEC, EIGHT_SPEC)
+        before = _files(root)
+        assert _next(root) == _gives(9, 9)
+        assert _next(root) == _gives(9, 9)
+        assert _files(root) == before
+
+    # purlin: renumber PROOF-50
+    def test_next_where_the_claims_cannot_be_kept(self, tmp_path):
+        root = _repo(str(tmp_path / 'repo'), {SPEC: EIGHT_SPEC})
+        with open(os.path.join(root, '.git', 'purlin'), 'w',
+                  encoding='utf-8') as handle:
+            handle.write('in the way')
+        done = subprocess.run(
+            [sys.executable, SCRIPT, 'login', '--next', '--project-root', root],
+            capture_output=True, text=True)
+        assert (done.returncode, done.stdout, done.stderr) == (
+            0, _gives(9, 9) + '\n', '')
+
+    # purlin: renumber PROOF-51
+    def test_two_projects_specs_of_one_name_have_claims_of_their_own(
+            self, tmp_path):
+        top = _repo(str(tmp_path / 'repo'), {
+            path: text for name in ('a', 'b') for path, text in (
+                ('apps/%s/.purlin/config.json' % name,
+                 json.dumps({'tests': TESTS, 'name': name})),
+                ('apps/%s/%s' % (name, SPEC), EIGHT_SPEC))})
+        first, second = [os.path.join(top, 'apps', name) for name in 'ab']
+        assert _next(first) == _gives(9, 9)
+        assert _next(second) == _gives(9, 9)
+        assert _next(first) == _gives(10, 10)
