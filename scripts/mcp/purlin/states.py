@@ -45,9 +45,9 @@ One rule, read top to bottom.
 
 An anchor's rule is listed once, under the anchor.
 
-Every rule of a spec that writes a rule or proof number twice, or holds a
-line left from a merge conflict, reads `failed` with the reasons
-`spec_broken` names; the strong cell waits.
+A rule whose own number, or the number of a proof naming it, is written
+twice, and every rule of a spec holding a line left from a merge conflict,
+reads `failed` with the reasons `spec_broken` names; the strong cell waits.
 
 Each cell carries its reasons, so a surface never has to work out why a word
 reads the way it does.
@@ -220,9 +220,10 @@ def rule_cells(inp):
     `hand_changed`  what was reworded since that sign-off, `'rule'` then
                     `'proof'`, as `signatures.hand_notes` names it; [] where
                     the note is on the wording as it is
-    `spec_broken`   why every rule of the rule's own spec reads `failed`, as
-                    `specs.broken_reasons` gives it: a number written twice,
-                    a line left from a merge conflict; [] for a sound spec
+    `spec_broken`   why the rule's own spec fails it, as
+                    `specs.broken_reasons` gives it for the rule: its number
+                    or a proof's naming it written twice, a line left from a
+                    merge conflict; [] where nothing does
     """
     inp = dict(inp, sections=read_sections(inp.get('sections'),
                                            inp.get('anchor'),
@@ -496,8 +497,8 @@ def _flags(passed, strong, proofs):
 
 
 def _broken(inp):
-    """The cells of a rule whose own spec writes a number twice or holds a
-    line left from a merge conflict.
+    """The cells of a rule its own spec fails: its number or a proof's
+    naming it written twice, or a line left from a merge conflict.
 
     The passed cell reads `failed` with the reasons `spec_broken` gives, the
     strong cell waits as for any failed rule, and the rule is counted

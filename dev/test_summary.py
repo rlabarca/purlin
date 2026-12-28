@@ -370,14 +370,18 @@ class TestTheLines:
     def test_a_broken_spec_reads_one_spec_to_repair_before_one_rule_to_fix(
             self):
         twice = ['PROOF-2 is written twice in the spec']
-        made = payload([feature([rule(passed='failed')] * 3, broken=twice),
+        # Each rule of `login` is named by a copy of `PROOF-2`, so each
+        # reads failed for it.
+        failing = dict(rule(passed='failed'), left='to_repair')
+        made = payload([feature([failing] * 3, broken=twice),
                         feature([rule(passed='failed')], name='export')])
         lines = summary.ending(made).splitlines()
         assert lines[1:] == ['Left to do:',
                              '  1 spec to repair: purlin:spec',
                              '  1 rule to fix: purlin:build'], lines
         # The status of a project: `login`, which writes `PROOF-2` twice,
-        # of three failing rules, beside `export` of one failing rule.
+        # the second copy naming its three failing rules, beside `export`
+        # of one failing rule.
         project = Project(spec=(
             '# Feature: login\n\n> Scope: src/login.py\n\n## Rules\n\n'
             + ''.join('- RULE-%d: Case %d returns %d\n'
@@ -387,7 +391,8 @@ class TestTheLines:
             + ''.join('- PROOF-%d (RULE-%d): Send case %d; verify %d\n'
                       % (number, number, number, 200 + number)
                       for number in (1, 2, 3))
-            + '- PROOF-2 (RULE-2): Send case 2 again; verify 202\n'))
+            + '- PROOF-2 (RULE-1, RULE-2, RULE-3): Send case 2 again; '
+            'verify 202\n'))
         try:
             project.spec(
                 '# Feature: export\n\n> Scope: src/export.py\n\n'

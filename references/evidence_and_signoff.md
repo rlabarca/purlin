@@ -84,7 +84,7 @@ reports the problem. A kind at zero is left out, and the first line is the next 
 
 | Kind | When it applies | The line | Command | Stops the tests being met |
 |------|-----------------|----------|---------|---------------------------|
-| `to_repair` | the rule's spec writes a rule or proof number twice, holds a line left from a merge conflict, or carries an `@ai` or `@graded` tag that names no model, a model's name that cannot be read or a `@graded` with no `@ai` (`references/formats/spec_format.md`, "The AI tags"), so every rule of it reads `failed`; the line counts specs | `<n> specs to repair` | `purlin:spec` | yes |
+| `to_repair` | the rule's own number, or the number of a proof naming it, is written twice, so that rule reads `failed`; or its spec holds a line left from a merge conflict, or carries an `@ai` or `@graded` tag that names no model, a model's name that cannot be read or a `@graded` with no `@ai` (`references/formats/spec_format.md`, "The AI tags"), so every rule of it reads `failed`; the line counts specs, one written twice included whatever its rules read | `<n> specs to repair` | `purlin:spec` | yes |
 | `no_proof` | the rule's tests pass and no proof line names it | `<n> rules to write a proof for` | `purlin:spec` | no |
 | `to_correct` | a comment above a test names nothing a spec has, names a rule that has proofs, or names a proof whose wording changed after the test was last changed; the line counts comments | `<n> test comments to correct` | `purlin:build` | yes |
 | `to_fix` | the passed cell reads `failed` or `partial` | `<n> rules to fix` | `purlin:build` | yes |

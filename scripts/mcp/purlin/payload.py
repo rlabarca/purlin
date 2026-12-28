@@ -175,11 +175,13 @@ A rule carries `rule_hash`, `proof_hash`, `test_hash` and `test_hash_kind`,
 what the audit entry and the evidence package are read against, and
 `machines`, `{os: machine}` over the current sections that speak for it.
 
-A feature carries `broken`, the reasons every rule of its spec reads
-`failed`, as `specs.broken_reasons` gives them: a rule or proof number
-written twice, a line left from a merge conflict; `[]` for a sound spec.
-Each rule of a broken spec has the `left` `to_repair`, and `Left to do`
-counts such specs, not their rules.
+A feature carries `broken`, the reasons its spec is broken, as
+`specs.broken_reasons` gives them: a rule or proof number written twice, a
+line left from a merge conflict; `[]` for a sound spec. A rule carries
+`spec_broken`, the ones that fail it: a number written twice fails only the
+rule it is, or the rules its proof names, and a line left from a merge
+conflict every rule. Each such rule has the `left` `to_repair`, and `Left to
+do` counts broken specs, not their rules.
 
 `information` holds one line per spec whose `> Scope:` names files git does
 not have yet, as `status.not_written_lines` words it. `warnings` holds every
@@ -481,7 +483,8 @@ def _feature_entry(project_root, name, info, evidence, sources,
         noted = (hand_notes or {}).get((name, rule_id)) or {}
         result = _rule_entry(
             project_root, name, info, rule_id, own, sources, marked, here_os,
-            broken, noted.get('notes'), noted.get('changed'))
+            spec_broken(info, rule_id), noted.get('notes'),
+            noted.get('changed'))
         rule_entries.append(result)
         summary = {'bucket': result['bucket'], 'flags': result['flags']}
         rule_results[(name, rule_id)] = summary
@@ -513,9 +516,10 @@ def _feature_entry(project_root, name, info, evidence, sources,
     return entry, rollup
 
 
-def spec_broken(info):
-    """Why every rule of a spec reads `failed`, `specs.broken_reasons`' answer."""
-    return list(specs_module.broken_reasons(info))
+def spec_broken(info, rule_id=None):
+    """Why a spec is broken, or with `rule_id` why that rule of it reads
+    `failed`: `specs.broken_reasons`' answer."""
+    return list(specs_module.broken_reasons(info, rule_id))
 
 
 # ---------------------------------------------------------------------------
@@ -704,7 +708,7 @@ def _rule_entry(project_root, owner, owner_info, rule_id, owner_evidence,
         'hand_notes': list(hand_notes or ()),
         # What was reworded since that note: 'rule', 'proof'.
         'hand_changed': list(hand_changed or ()),
-        # Why the rule's own spec is broken, which fails it.
+        # Why the rule's own spec fails it.
         'spec_broken': list(broken or ()),
     })
 

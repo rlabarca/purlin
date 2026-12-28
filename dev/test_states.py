@@ -2254,14 +2254,41 @@ class TestAnchors:
 PROOF_TWICE_SPEC = SPEC + (
     '- PROOF-2 (RULE-2): POST /login with a bad password; verify 401 and the '
     'body "denied"\n')
+# `login` writing `PROOF-2` twice, both copies naming `RULE-1`, with
+# `PROOF-3` proving `RULE-2`.
+PROOF_TWICE_ONE_RULE_SPEC = SPEC.replace(
+    '- PROOF-2 (RULE-2):', '- PROOF-2 (RULE-1):') + (
+    '- PROOF-2 (RULE-1): POST /login with valid credentials; verify the token '
+    'is not empty\n'
+    '- PROOF-3 (RULE-2): POST /login with a bad password; verify 401\n')
+# `login` holding a line left from a merge conflict.
+CONFLICT_SPEC = SPEC + '<<<<<<< HEAD\n'
 EXPORT_SPEC = SPEC.replace('login', 'export')
 
 
 class TestABrokenSpecFails:
 
     # purlin: states PROOF-248
-    def test_a_proof_written_twice_fails_every_rule_of_its_spec(self):
-        made = Project(spec=PROOF_TWICE_SPEC)
+    def test_a_proof_written_twice_fails_only_the_rule_it_names(self):
+        made = Project(spec=PROOF_TWICE_ONE_RULE_SPEC)
+        try:
+            made.evidence(PASSING[:1] + [
+                {'id': 'PROOF-2', 'rule': 'RULE-1', 'status': 'pass'},
+                {'id': 'PROOF-3', 'rule': 'RULE-2', 'status': 'pass'}])
+            data = made.payload()
+        finally:
+            made.close()
+        one = _listed(data, 'RULE-1')['cells']['passed']
+        assert (one['word'], one['reasons']) == (
+            'failed', ['PROOF-2 is written twice in the spec']), one
+        two = _listed(data, 'RULE-2')['cells']['passed']
+        assert two['word'] == 'passed', two
+        login = next(f for f in data['features'] if f['name'] == 'login')
+        assert login['broken'] == ['PROOF-2 is written twice in the spec']
+
+    # purlin: states PROOF-362
+    def test_a_line_left_from_a_merge_conflict_fails_every_rule(self):
+        made = Project(spec=CONFLICT_SPEC)
         try:
             made.evidence(PASSING)
             data = made.payload()
@@ -2270,7 +2297,8 @@ class TestABrokenSpecFails:
         for rule_id in ('RULE-1', 'RULE-2'):
             cell = _listed(data, rule_id)['cells']['passed']
             assert (cell['word'], cell['reasons']) == (
-                'failed', ['PROOF-2 is written twice in the spec']), (
+                'failed',
+                ['the spec holds a line left from a merge conflict']), (
                     rule_id, cell)
 
     # purlin: states PROOF-250
