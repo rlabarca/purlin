@@ -29,6 +29,7 @@ purlin:test <feature> [...]     Run one feature, or several
 purlin:test --commit            Commit the work and the evidence the run wrote
 purlin:test --all --commit      The hand-off: cover every feature and commit the results
 purlin:test --arm-timeout <seconds>  Give each suite longer than an hour
+purlin:test --from-report <path>  Record a build's reports, starting no test
 ```
 
 ## Step 1: run the tests
@@ -40,7 +41,8 @@ sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scrip
 Each option of `purlin:test` goes on that command line, before `--project-root`: `--all` for
 `purlin:test --all`, `--clean` for `purlin:test --clean`, `--feature <name>` for each feature
 named, `--commit` for
-`purlin:test --commit`, and `--arm-timeout <seconds>` when the person gave it. The hand-off,
+`purlin:test --commit`, `--arm-timeout <seconds>` when the person gave it, and
+`--from-report <path>` for each report path given (`references/purlin_commands.md`). The hand-off,
 `purlin:test --all --commit`, is:
 
 ```bash
