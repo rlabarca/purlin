@@ -51,13 +51,16 @@ kept the specs and markers and stopped running Purlin's tests, with no one notic
 | Purlin and plain tests | The project manages them. Purlin does not run, count, record or show them, and no sign-off checks them. The earlier status line and release figures for plain tests are withdrawn |
 | Windows and Mac | Find which of the remaining rules' tests could run differently on each system, tag those, and run only the tagged tests on GitHub's Windows runner |
 | Specs written from existing code | `purlin:spec-from-code` applies the same must criteria, and ends by showing what it turned into rules and what it left as plain tests, as judgment calls the person may overrule |
+| When results are committed | Local while working, in a folder git ignores. Committed at the hand-off before a sign-off. The status says which it is showing |
+| Touching the project | Purlin is passive and opportunistic about how it gathers what it knows, and changes as little of the project as it can. The owner adds Purlin, has the agent write code, and the right rules and tests are kept alongside the project's own tests |
+| Reaching the agent | A short line when something is wrong is liked. It has to hold through a long session that forgets, and for the sub-agents such a session starts |
 
 ## Open
 
 - What makes a must: the owner asked how to be sure the right ones are recorded; the four
   moments above are the answer so far. Whether Purlin ever refuses a rule is undecided; the
   stated preference is a light touch.
-- How an agent knows when to run `purlin:test` and when the project's own tests, for an
-  engineer who is not paying attention: under research, with the KODA agent asked.
+- The workflow while working: the project's own tests are what an agent runs; how Purlin
+  learns the results without changing the project's test settings is being settled.
 - Token use and maintenance weight of each piece: to be kept as low as it can be.
 - Why Purlin's own rules regrew after the October pruning: under investigation.
