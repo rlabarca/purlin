@@ -43,14 +43,18 @@ nothing.
 4. `> Highest-Rule:` / `> Highest-Proof:` raised to the new number.
 5. Comments on other branches that name the moved id are named, never
    touched: every local branch but the current one, and every branch of a
-   remote but its `HEAD` and the default branch, as last fetched. A comment
-   already in this checkout's history is left to step 2.
+   remote but its `HEAD`, as last fetched, less the branch compared with. One
+   is named only where that branch wrote it for the line that moves: no
+   commit of this checkout's history or of the branch compared with last
+   wrote it, and the branch's copy of the spec does not hold another text
+   under the id.
 6. Every other tracked line of the project that cites the moved id by its
    full name, `login RULE-9`, and each line of the spec itself whose words
    name the id alone, are named, never changed: which of the two lines each
    means is a person's to say. A line of the spec the default branch's copy
-   also holds means that branch's line and is not named. At most 20 are
-   named, then the rest are counted, and none changes the exit code.
+   also holds means that branch's line and is not named. Of steps 5 and 6
+   together at most 20 lines are named, these first, then the rest are
+   counted, and none changes the exit code.
 
 The steps an agent follows live in `skills/spec/SKILL.md`, under
 `Renumbering`.
@@ -179,7 +183,8 @@ EXIT_NOT_A_SPEC = 1
 # is not committed, or an answer that was not yes.
 EXIT_LEFT = 1
 
-# How many of the lines that cite a moved number a run names, over every spec.
+# How many lines that name a moved number and stay a run names, over every spec,
+# those of other branches among them.
 CITED_NAMED = 20
 
 _HEADS = 'refs/heads/'
@@ -807,7 +812,7 @@ def _highest_lines(info, moved):
 
 def _other_refs(project_root, ref):
     """Every local branch but the current one, and every remote branch but a
-    remote's `HEAD` and the default branch, as full ref names."""
+    remote's `HEAD` and the branch compared with, as full ref names."""
     current = drift_module._git(project_root, ['symbolic-ref', '-q', 'HEAD'])
     out = drift_module._git(project_root, [
         'for-each-ref', '--format=%(refname)', _HEADS, _REMOTES])
@@ -815,7 +820,7 @@ def _other_refs(project_root, ref):
     for name in out.splitlines():
         if name == current or name.endswith('/HEAD'):
             continue
-        if ref and name == _REMOTES + ref:
+        if ref and name in (_REMOTES + ref, _HEADS + ref):
             continue
         refs.append(name)
     return refs
@@ -828,31 +833,84 @@ def _short(name):
     return name
 
 
-def _other_branches(project_root, info, moved, ref):
-    """Step 5: one line per comment on another branch naming a moved id."""
-    lines = []
-    name = info['name']
-    for full in _other_refs(project_root, ref) if moved else ():
-        for item in sorted(moved, key=drift_module._rule_number):
-            out = drift_module._git(project_root, [
-                'grep', '-n', '-I', '-z', '-E',
-                r'purlin:[[:space:]]+%s[[:space:]]+%s([^0-9]|$)' % (name, item),
-                full, '--'])
-            for hit in out.split('\n'):
-                parts = hit.split('\0')
-                if len(parts) < 3 or not parts[1].isdigit():
-                    continue
-                path = parts[0][len(full) + 1:]
-                number = int(parts[1])
-                if markers_module.parse_comment(parts[2]) != (name, item):
-                    continue
-                sha = drift_module._blamed_commit(project_root, path, number,
-                                                  rev=full)
-                if sha and _in_history(project_root, sha):
-                    continue
-                lines.append(OTHER_BRANCH % (_short(full), name, item, path,
-                                             number, moved[item][0]))
+def _other_branches(run, info, moved):
+    """Step 5: one line per comment on another branch that names a moved id
+    and that the branch wrote for the line that moves; none, and no git call,
+    where nothing moves. The commits that neither `HEAD` nor `run.ref` holds
+    are asked once, whatever the number of branches, for one that touches
+    such a comment, and only a branch holding one is read."""
+    if not moved:
+        return []
+    root, name = run.root, info['name']
+    pattern = r'purlin:[[:space:]]+%s[[:space:]]+(%s)([^0-9]|$)' % (
+        name, '|'.join(sorted(moved)))
+    commits, paths = [], set()
+    for line in drift_module._git(root, [
+            '-c', 'core.quotepath=false', '-c', 'log.showSignature=false',
+            'log', '--format=%x01%H', '--name-only', '--no-renames',
+            '--relative', '--full-history', '-G' + pattern, '--branches',
+            '--remotes', '^HEAD'] + (['^' + run.ref] if run.ref else [])
+            + ['--', '.'], timeout=60).splitlines():
+        if line.startswith('\x01'):
+            commits.append(line[1:])
+        elif line:
+            paths.add(line)
+    if not commits:
+        return []
+    holding = drift_module._git(root, ['for-each-ref', '--format=%(refname)'] + [
+        '--contains=' + sha for sha in commits] + [_HEADS, _REMOTES])
+    refs = [full for full in _other_refs(root, run.ref)
+            if full in holding.splitlines()]
+    copies = _copies_at(root, info, refs)
+    theirs = drift_module.default_spec(root, run.ref, info) or {}
+    lines, ours = [], {}
+    for full in refs:
+        for hit in drift_module._git(root, [
+                'grep', '-n', '-I', '-z', '-E', pattern, full, '--']
+                + [':(literal)' + path for path in sorted(paths)]).split('\n'):
+            parts = hit.split('\0')
+            if len(parts) < 3 or not parts[1].isdigit():
+                continue
+            path, number = parts[0][len(full) + 1:], int(parts[1])
+            feature, item = markers_module.parse_comment(parts[2]) or (None,
+                                                                       None)
+            if feature != name or item not in moved:
+                continue
+            if item not in ours:
+                ours[item] = _held_here(run, info, item, moved[item][1],
+                                        drift_module.text_of(theirs, item))
+            if not _means_ours(copies.get(full) or {}, item, ours[item]):
+                continue
+            sha = drift_module._blamed_commit(root, path, number, rev=full)
+            if sha and (_in_history(root, sha)
+                        or run.ref and run.on_ref(sha)):
+                continue
+            lines.append(OTHER_BRANCH % (_short(full), name, item, path,
+                                         number, moved[item][0]))
     return lines
+
+
+def _held_here(run, info, item, text, on_ref):
+    """Every text this branch has held under the moved id `item`: `text`, the
+    moving line's, and, compared with a ref, each it read since the merge
+    base, less `on_ref`, the text of the line that keeps the number."""
+    held = {text.strip()}
+    if run.against:
+        held |= collisions_module._texts_since(run.root, run.base, 'HEAD',
+                                               info, item)
+        held -= {(on_ref or '').strip()} - {text.strip()}
+    return held
+
+
+def _means_ours(copy, item, ours):
+    """True where a branch holding the spec as `copy` has the moving line
+    under `item`, one of `ours`, or no line of that id at all, so what its
+    comment names cannot be told."""
+    texts = [line['text'] for line in
+             (copy.get('doubled_lines') or {}).get(item) or ()]
+    if not texts and drift_module.text_of(copy, item) is not None:
+        texts = [drift_module.text_of(copy, item)]
+    return not texts or any(text.strip() in ours for text in texts)
 
 
 def _cited_in_spec(project_root, info, moved, ref, spec_lines, disk, edited,
@@ -958,7 +1016,8 @@ def plan(run, feature):
     resolved, which the edits are made over; `conflicts` counts the conflicts
     resolved, `left` those left as they are, `uncommitted` the test comments
     not committed that name a moved id and stay, `cited` holds a line for
-    each other line that cites one, which the run prints after every spec's
+    each other line that cites one and `elsewhere` one for each comment on
+    another branch, which the run prints after every spec's
     plan, and `taken` is each id a line moves to.
 
     Where `run` compares with a ref, that ref stands for the default branch,
@@ -1009,10 +1068,9 @@ def plan(run, feature):
     comment_lines, comment_edits, comments, uncommitted, read = _comments(
         run, info, moved, shared)
     highest_lines, highest_edits = _highest_lines(info, moved)
-    other = _other_branches(project_root, info, moved, ref)
     return {'info': info,
             'lines': (_conflict_lines(feature, found) + move_lines
-                      + comment_lines + highest_lines + other),
+                      + comment_lines + highest_lines),
             'resolved': resolved,
             'conflicts': len([conflict for conflict in found
                               if conflict['kind'] != 'left']),
@@ -1025,6 +1083,7 @@ def plan(run, feature):
             'cited': _cited(project_root, info, moved, ref, resolved, disk,
                             {number for number, _edit in spec_edits},
                             run.features, read),
+            'elsewhere': _other_branches(run, info, moved),
             'taken': [to for to, _text in moved.values()]}
 
 
@@ -1096,7 +1155,9 @@ def run(project_root, feature, dry_run=False, yes=False, out=None,
     for planned in plans:
         for line in planned['lines']:
             print(line, file=out)
-    cited = [line for planned in plans for line in planned['cited']]
+    # What a person may have to change by hand: this checkout's lines first.
+    cited = [line for key in ('cited', 'elsewhere') for planned in plans
+             for line in planned[key]]
     for line in cited[:CITED_NAMED]:
         print(line, file=out)
     rest = len(cited) - CITED_NAMED
@@ -1343,17 +1404,24 @@ def _run_fetch(project_root, remote):
         fetching.wait()
 
 
-def _branch_copies(project_root, feature, info):
+def _branch_copies(project_root, info):
     """The spec `info` as each branch this clone holds has it, local and
-    fetched, parsed. Every copy is read in one git call."""
-    copies = []
+    fetched, parsed."""
     refs = drift_module._git(project_root, [
         'for-each-ref', '--format=%(refname)', _HEADS, _REMOTES])
-    names = [ref for ref in refs.splitlines() if not ref.endswith('/HEAD')]
-    if not names:
+    return list(_copies_at(project_root, info, [
+        ref for ref in refs.splitlines()
+        if not ref.endswith('/HEAD')]).values())
+
+
+def _copies_at(project_root, info, refs):
+    """`{ref: the spec `info` as it holds it, parsed}`, a ref that holds none
+    left out. Every copy is read in one git call."""
+    copies = {}
+    if not refs:
         return copies
     path = projects_module.git_prefix(project_root) + info['spec_path']
-    asked = ''.join('%s:%s\n' % (ref, path) for ref in names)
+    asked = ''.join('%s:%s\n' % (ref, path) for ref in refs)
     try:
         done = subprocess.run(['git', 'cat-file', '--batch'],
                               input=asked.encode('utf-8'),
@@ -1362,15 +1430,18 @@ def _branch_copies(project_root, feature, info):
         data = done.stdout if done.returncode == 0 else b''
     except (subprocess.SubprocessError, OSError):
         data = b''
-    while data:
+    # One answer for each ref asked, in order, `<name> missing` among them.
+    for ref in refs:
         head, _, data = data.partition(b'\n')
         fields = head.split()
-        if len(fields) != 3 or fields[1] != b'blob':
+        if len(fields) != 3 or not fields[2].isdigit():
             continue
         size = int(fields[2])
         content, data = data[:size], data[size + 1:]
-        copies.append(specs_module._parse_spec(
-            feature, info['spec_path'], content.decode('utf-8', 'replace')))
+        if fields[1] == b'blob':
+            copies[ref] = specs_module._parse_spec(
+                info['name'], info['spec_path'],
+                content.decode('utf-8', 'replace'))
     return copies
 
 
@@ -1402,7 +1473,7 @@ def next_numbers(project_root, feature, rules=1, proofs=1):
     # The branches are read while the claims are held: a number a branch came
     # to hold in between would be neither claimed nor seen.
     with _claims(project_root) as claims:
-        branches = _branch_copies(project_root, feature, info)
+        branches = _branch_copies(project_root, info)
         copies = [info] + branches
         held = set().union(*[_ids_of(copy) for copy in branches])
         claimed = {item: claim for item, claim

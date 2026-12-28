@@ -114,14 +114,16 @@ def _merged_twice(tmp_path):
     """A checkout whose merge left `login` writing `PROOF-4` twice: its own
     `B` on line 13 above `origin/main`'s `A` on line 14. `tests/test_b.py`
     names `PROOF-4` from the branch, `tests/test_a.py` from `origin/main`,
-    and the host's `qa/age-proofs` adds `tests/test_qa.py` naming it too."""
+    and the host's `qa/age-proofs`, cut before `A`, holds `B` too and adds
+    `tests/test_qa.py` naming it."""
     host = _repo(str(tmp_path / 'host'),
                  {SPEC: _spec([RULE], [ONE], 1, 1)})
     checkout = _clone(host, str(tmp_path / 'checkout'))
     _commit(host, {SPEC: _spec([RULE], [ONE, 'PROOF-4 (RULE-1): A'], 1, 4),
                    'tests/test_a.py': _marker('PROOF-4')})
-    _git(['checkout', '-q', '-b', 'qa/age-proofs'], host)
-    _commit(host, {'tests/test_qa.py': _marker('PROOF-4')})
+    _git(['checkout', '-q', '-b', 'qa/age-proofs', 'HEAD~1'], host)
+    _commit(host, {SPEC: _spec([RULE], [ONE, 'PROOF-4 (RULE-1): B'], 1, 4),
+                   'tests/test_qa.py': _marker('PROOF-4')})
     _git(['checkout', '-q', 'main'], host)
     _commit(checkout, {SPEC: _spec([RULE], [ONE, 'PROOF-4 (RULE-1): B'], 1, 4),
                        'tests/test_b.py': _marker('PROOF-4')})
@@ -1074,6 +1076,7 @@ class TestCited:
     # purlin: renumber PROOF-59
     def test_20_lines_are_all_named(self, tmp_path):
         root = _merged_twice(tmp_path)
+        _git(['branch', '-q', '-r', '-D', 'origin/qa/age-proofs'], root)
         _commit(root, {GUIDE: 'See login PROOF-4.\n' * 20})
         assert _cites(root) == [
             CITED % (GUIDE, number, 'login PROOF-4', 'PROOF-5')
@@ -1082,10 +1085,29 @@ class TestCited:
     # purlin: renumber PROOF-60
     def test_past_20_lines_the_rest_are_counted(self, tmp_path):
         root = _merged_twice(tmp_path)
+        _git(['branch', '-q', '-r', '-D', 'origin/qa/age-proofs'], root)
         _commit(root, {GUIDE: 'See login PROOF-4.\n' * 23})
         assert _cites(root) == [
             CITED % (GUIDE, number, 'login PROOF-4', 'PROOF-5')
             for number in range(1, 21)] + [
+            '3 more lines name a number that moves and are not changed. '
+            'Search the project for each number above.']
+
+    # purlin: renumber PROOF-89
+    def test_the_comments_of_other_branches_count_among_the_20(
+            self, tmp_path):
+        root = _branches(tmp_path, A_9, B_9)
+        _commit(root, {GUIDE: 'See login RULE-9.\n' * 18})
+        _on(root, 'stacked', 'feature', {
+            'tests/test_%d.py' % n: _marker('RULE-9') for n in range(5)})
+        lines = [line for line in _run(
+            root, '--all', '--against', 'main', '--dry-run')[1]
+            if 'login RULE-9' in line and 'moves to' not in line
+            or 'more line' in line]
+        assert lines == [
+            CITED % (GUIDE, number, 'login RULE-9', 'RULE-10')
+            for number in range(1, 19)] + [
+            _elsewhere('stacked', 'tests/test_%d.py' % n) for n in (0, 1)] + [
             '3 more lines name a number that moves and are not changed. '
             'Search the project for each number above.']
 
@@ -1234,6 +1256,86 @@ class TestAgainstReadsLittle:
                                          '--yes')
         assert printed == ['Nothing to renumber in 12 specs.']
         assert 'merge-base' in started and 'blame' not in started, started
+
+
+# ---------------------------------------------------------------------------
+# The comments of other branches
+# ---------------------------------------------------------------------------
+
+def _elsewhere(branch, path, item='RULE-9', to='RULE-10'):
+    return ('%s names login %s at %s:1, which this checkout does not change. '
+            'If it means the line that moves, move it to %s on that branch.'
+            % (branch, item, path, to))
+
+
+def _on(root, branch, start, files):
+    """The commit of `files` on the new `branch`, cut from `start`; the
+    branch checked out before is checked out again."""
+    here = _git(['symbolic-ref', '--short', 'HEAD'], root).stdout.strip()
+    _git(['checkout', '-q', '-b', branch, start], root)
+    _commit(root, files)
+    _git(['checkout', '-q', here], root)
+
+
+def _of_branches(root):
+    """The lines of the plan against `main` that name a branch's comment."""
+    code, lines = _run(root, '--all', '--against', 'main', '--dry-run')
+    assert code == 0 and lines[0] == TAKEN_9, lines
+    return [line for line in lines if 'on that branch' in line]
+
+
+TAKEN_9 = ('login: RULE-9 at line 14 becomes RULE-10: "B". main holds RULE-9 '
+           'with other text.')
+
+
+class TestOtherBranches:
+
+    # purlin: renumber PROOF-90
+    def test_a_branch_cut_from_main_is_not_named(self, tmp_path):
+        root = _branches(tmp_path, A_9, B_9, main_marker=True)
+        _git(['branch', 'agent-1', 'main'], root)
+        _on(root, 'agent-2', 'main', {'notes.txt': 'x\n'})
+        _on(root, 'agent-3', 'main', {'tests/test_3.py': _marker('RULE-9')})
+        assert _of_branches(root) == []
+
+    # purlin: renumber PROOF-91
+    def test_a_branch_with_a_rule_of_its_own_there_is_not_named(
+            self, tmp_path):
+        root = _branches(tmp_path, A_9, B_9)
+        _on(root, 'agent-1', 'main~1', {
+            SPEC: _spec(EIGHT_RULES + ['RULE-9: C'], EIGHT_PROOFS, 9, 8),
+            'tests/test_c.py': _marker('RULE-9')})
+        assert _of_branches(root) == []
+
+    # purlin: renumber PROOF-92
+    def test_a_branch_stacked_on_this_one_is_named(self, tmp_path):
+        root = _branches(tmp_path, A_9, B_9, main_marker=True)
+        _on(root, 'stacked', 'feature', {
+            'tests/test_more.py': _marker('RULE-9')})
+        assert _of_branches(root) == [
+            _elsewhere('stacked', 'tests/test_more.py')]
+
+    # purlin: renumber PROOF-93
+    def test_a_rule_reworded_since_the_branch_was_cut_is_named(
+            self, tmp_path):
+        root = _branches(tmp_path, A_9, _spec(
+            EIGHT_RULES + ['RULE-9: First'], EIGHT_PROOFS, 9, 8))
+        _on(root, 'stacked', 'feature', {
+            'tests/test_more.py': _marker('RULE-9')})
+        _commit(root, {SPEC: B_9})
+        assert _of_branches(root) == [
+            _elsewhere('stacked', 'tests/test_more.py')]
+
+    # purlin: renumber PROOF-94
+    def test_30_branches_of_main_start_no_more_git(self, tmp_path):
+        root = _branches(tmp_path, A_9, B_9, main_marker=True)
+        asked = ('--all', '--against', 'main', '--dry-run')
+        printed, started = _git_programs(root, *asked)
+        assert printed[0] == TAKEN_9
+        for number in range(30):
+            _on(root, 'agent-%d' % number, 'main', {'notes.txt': 'x\n'})
+        os.remove(root + '.trace')
+        assert _git_programs(root, *asked) == (printed, started)
 
 
 # ---------------------------------------------------------------------------
