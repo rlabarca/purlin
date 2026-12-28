@@ -39,7 +39,7 @@ read `references/spec_quality_guide.md`. Neither is restated here.
 3. Decide the feature name and the category folder: `specs/<category>/<name>.md`, never
    `specs/<name>.md`. `references/formats/spec_format.md` says what a name may hold.
 4. Write the metadata, `> Scope:` included, then the rules, then one proof for every rule.
-5. Allocate ids as "Ids" below says, never against the working tree alone.
+5. Allocate ids as "Ids" below says.
 6. Print each rule with its proofs under it. **Stop and ask** whether to change any. Change
    what the person asks and print them again.
 7. Save the spec when the person is satisfied, then check it:
@@ -183,12 +183,14 @@ Write `runs=<n>` in a tag only where the person asks for a count of their own.
 
 ## Ids
 
-Take new numbers from every branch: fetch, going on if it fails, then ask:
+Take new numbers from every branch:
 
 ```bash
-GIT_TERMINAL_PROMPT=0 timeout 10 git fetch --quiet origin
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/spec/renumber.py" <name> --next
 ```
+
+Add `--rules <n> --proofs <m>` for the numbers you need, 0 for none; each is claimed for every
+worktree of this clone.
 
 Write the highest number used into `> Highest-Rule:` and `> Highest-Proof:`, so a deleted
 number is never used again.
@@ -196,7 +198,7 @@ number is never used again.
 In a spec that has neither line, both go after the last `>` line of the header:
 `> Highest-Rule:` first, then `> Highest-Proof:`. Where one is there, the other goes beside it.
 
-Ids are never reused. A deleted rule leaves its number vacant and every other rule keeps the
+A deleted rule leaves its number vacant and every other rule keeps the
 number it had. Renumbering by hand would silently repoint every test comment that already names
 the old id, so a number moves only as "Renumbering" below says.
 

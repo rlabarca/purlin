@@ -81,9 +81,12 @@ def _part(heading):
 
 
 # purlin: skill_spec PROOF-67
-def test_the_ids_part_fetches_quietly_then_asks_for_the_next_numbers():
+def test_the_ids_part_asks_for_the_next_numbers_and_claims_them():
     part = _part('Ids')
-    assert 'GIT_TERMINAL_PROMPT=0 timeout 10 git fetch --quiet origin' in part
+    assert 'git fetch' not in part
+    assert ('Add `--rules <n> --proofs <m>` for the numbers you need, 0 for '
+            'none; each is claimed for every worktree of this clone.') \
+        in flat(part)
     assert any(line.rstrip().endswith('scripts/spec/renumber.py" <name> --next')
                for line in part.splitlines()), part
 
