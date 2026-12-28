@@ -15,7 +15,7 @@
 
 ## Rules
 
-- RULE-1: The status prints and returns, as text and as the dashboard's data, exactly what Purlin 0.10.4 printed and returned for the same checkout, where no spec writes a number twice and the `tests` setting has not changed since the evidence was written
+- RULE-1: The status prints and returns, as text and as the dashboard's data, exactly what Purlin 0.10.4 printed and returned for the same checkout, but for the `carried_at` time the dashboard's data adds to a kept result, where no spec writes a number twice and the `tests` setting has not changed since the evidence was written
 - RULE-2: The fingerprint of every feature is the one Purlin 0.10.4 took for the same working tree, files with CRLF on Windows included, but for the `tests` setting line its `tests` part no longer covers (`evidence` RULE-7); read as a section with no `version` is read, it equals 0.10.4's, so a section 0.10.4 wrote stays current after the upgrade
 - RULE-3: A status runs `git ls-files -s` once per project, and `git hash-object` only on files git reports changed or untracked
 - RULE-4: A status with the cache present prints exactly what a status with `PURLIN_NO_CACHE=1` prints, after any sequence of commits, edits, checkouts, rebases, amends and `.gitattributes` changes
