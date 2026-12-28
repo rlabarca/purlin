@@ -39,8 +39,7 @@ script, which prints the same status:
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/run/purlin_status.py" --project-root .
 ```
 
-For `--links` or `--against`, run the script with that flag; `references/purlin_commands.md`
-gives its options.
+For `--links` or `--against`, run the script; `references/purlin_commands.md` gives its options.
 
 Never read `purlin-report.html` as the status: it holds what the last command saw.
 
@@ -188,8 +187,8 @@ specs/auth/login.md: 2 rules
     PROOF-2  not run  0 of 3 on claude-sonnet-5-5  tests/test_login.py::test_proof_2
 ```
 
-A rule passes only where its AI proof passed on every model it names. A pass bar stands beside its
-count: give both with the word.
+A rule passes only where its AI proof passed on every model it names. Give a pass bar with its
+count.
 `references/spec_quality_guide.md`, "When a rule is stuck", has each reason.
 
 The script prints first every line the status has about the spec, its warnings and then its

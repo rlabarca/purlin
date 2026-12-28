@@ -1,0 +1,51 @@
+source	defect	rule before (Y, N, E=rule asked for the faulty behaviour)	MUST
+released	0.10.1 cp1252 commit message stops drift	N	N
+released	0.10.2 update commits when nothing changed	N	Y
+released	0.10.2 update sweeps staged changes into its commit	N	Y
+released	0.10.4 project in a subfolder misreads itself	N	Y
+released	0.10.4 child sign-off names another project's commit	N	Y
+released	0.10.4 update drops a child's name	N	Y
+intake	1 hook corrupts the commit	Y	Y
+intake	2 stale report passes	N	Y
+intake	3 origin/main hard-coded	E	N
+intake	4 markers left behind	E	Y
+intake	5 squash-merged number taken	N	Y
+intake	6 dirty run becomes clean	N	Y
+intake	7 --all slow	N	N
+intake	8 timeout missing on macOS	E	N
+intake	9 worktree prune	Y	Y
+intake	10 truncated report skipped	N	Y
+intake	11 old duplicate moved	Y	Y
+intake	12 valid reports rejected	Y	N
+intake	13 cost and silent fallback	N	N
+status	1 CRLF fingerprint mismatch	Y	Y
+status	2 changed command carried	E	Y
+status	3 trustctime edit missed	Y	Y
+status	4 blame cache wrong	Y	Y
+status	5 GPG verdict cached	Y	Y
+status	6 second ls-files	Y	N
+status	7 cache version guard	N	N
+status	8 fixed temp name	N	N
+followup	B1 copied report still met	Y	Y
+followup	B2 advice ties a test to the wrong rule	N	Y
+followup	B3 honest reports refused	E	N
+followup	B4 small repositories stopped	E	N
+followup	B5 --next fetches the wrong remote	N	N
+followup	B6 bare --against hides link problems	E	Y
+followup	B7 --list misreports a changed command	Y	N
+followup	B8 deleted test file missed	E	N
+followup	B9 claims burn numbers	N	N
+followup	B10 empty list exits 0	N	Y
+upgrade	other-branch lines mostly wrong	E	N
+upgrade	--commit commits a collision unrepaired	N	N
+upgrade	root anchors out of date after upgrade	Y	Y
+upgrade	no remote, no repair, silent	E	N
+fix sample	0928e5f77	E	N
+fix sample	0f224f569	N	N
+fix sample	2bc861b2d	E	Y
+fix sample	9768fee5f	N	N
+fix sample	ace55c7b8	N	N
+fix sample	b985551d2	N	N
+fix sample	c33d573af	E	Y
+fix sample	e0af88d6c	N	N
+fix sample	fdc434b26	Y	N

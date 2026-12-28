@@ -95,8 +95,12 @@ Purlin and 72% in KODA were honest, and of 48 read one was a real weakening.
 | Touching the project | Purlin is passive and opportunistic about how it gathers what it knows, and changes as little of the project as it can. The owner adds Purlin, has the agent write code, and the right rules and tests are kept alongside the project's own tests |
 | Reaching the agent | A short line when something is wrong is liked. It has to hold through a long session that forgets, and for the sub-agents such a session starts |
 | Firmness at the final step | Tell, never block. The note states what is unproven and the agent decides. The verdict command fails only where a project put it in its own gate |
+| From the KODA agent's judgement of the settled design | The final check lists the rules it could not judge because no report existed, apart from the failing ones, so silence never reads as a pass |
 
 ## Open
+
+- A must measured over several runs, such as stopping within a distance over a number of
+  trials: whether the pass bar built for AI proofs should serve it.
 
 - Whether Purlin should go this direction at all: the approach is "maybe" until the migration
   for existing projects is sized, the KODA agent has said whether it fits its process, and an
