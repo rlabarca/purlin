@@ -247,7 +247,7 @@ def _inherited(project_root, os_name):
         lines += found['lines']
         ancestor = found['ancestor']
         ties = _ties(markers_module.scan(ancestor)) if found['due'] else {}
-        for name, _stored in found['due']:
+        for name, _stored, _command in found['due']:
             since = str(found['commits'].get(name) or 'unknown')[:7]
             entries.append(_entry(
                 ancestor, name,

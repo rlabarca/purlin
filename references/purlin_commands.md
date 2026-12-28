@@ -21,8 +21,8 @@ Which tests a run starts:
   `Left out <n> slow proofs`, naming each, and keeps the result a slow proof already has while
   that result still counts.
 - `purlin:test --all` covers every feature: it starts every test, slow ones included, of each
-  feature that changed or does not pass and of every anchor, and carries every other feature's
-  results forward. Where an anchor's rule holds an audit entry, the spot tests then read it
+  feature that changed, does not pass or is run by another command now, and of every anchor, and
+  carries every other feature's results forward. Where an anchor's rule holds an audit entry, the spot tests then read it
   again, with no model asked.
 - `purlin:test --clean` starts every test of every feature, slow ones included, and carries no
   result forward. It reads an audited anchor's rules again as `--all` does.

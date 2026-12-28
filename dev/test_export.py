@@ -843,6 +843,30 @@ class TestTheRuns:
                  for rule in feature['rules'] for result in rule['results']]
         assert found and all(found), found
 
+    # purlin: package PROOF-136
+    def test_results_of_another_command_are_not_the_same_code(self, project):
+        path = os.path.join(project.root, '.purlin', 'evidence', 'local',
+                            'login.json')
+        with open(path, encoding='utf-8') as handle:
+            data = json.load(handle)
+        for held in data['platforms'].values():
+            held['command'] = purlin_fingerprint.command_hash(project.root,
+                                                              'login')
+        write(path, json.dumps(data, indent=2, sort_keys=True))
+        commit_all(project)
+
+        def found(run):
+            project.config(tests=[{'name': 'pytest', 'run': run,
+                                   'report': None, 'format': 'junit',
+                                   'files': ['tests/test_*.py']}])
+            commit_all(project, 'chore: the test command')
+            made = purlin_package.build(project.root, '2.1.0')
+            return [result['same_code'] for feature in made['features']
+                    for rule in feature['rules'] for result in rule['results']]
+        changed = found('pytest -x {files}')
+        assert changed and not any(changed), changed
+        assert all(found('pytest {files}'))
+
     # purlin: package PROOF-78
     def test_results_from_a_commit_head_does_not_hold_are_refused(
             self, project):

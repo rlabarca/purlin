@@ -9,8 +9,8 @@
 >   package with it and writes the tag `signed/<version>`, `signed/<name>/<version>` in a child project; later ones are added beside it.
 > Scope: scripts/mcp/purlin/signatures.py, scripts/review/sign.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/projects.py
 > Stack: python/stdlib (json, subprocess), git signed commits, SSH keys
-> Highest-Rule: 163
-> Highest-Proof: 341
+> Highest-Rule: 164
+> Highest-Proof: 345
 
 ## Rules
 
@@ -70,8 +70,9 @@
 - RULE-159: A project below, in its stop of the walk, `--show` or `--answers` of a project above or run with `--project`, that states no version and is given none is refused with `<path>: no version: nothing in this project states one. Write it to <path>/VERSION, or run purlin:sign --project <name> --version <version>.`, `<path>` its path from the git top folder and `<name>` its name; a version the project above is given is that project's alone; where the tag of the version it states is on a commit whose code has changed since, the refusal reads `No sign-off: <tag> is at <sha7>, and the code has changed since. To sign this code, name a new version: write it to <path>/VERSION, or run purlin:sign --project <name> --version <version>.`
 - RULE-160: In a project below's stop of the walk, `--show` or `--answers` of a project above, and in the output of a project run with `--project`, each command a line names ends ` --project <name>`, unless it names a project already
 - RULE-161: In an answers file, `version` under a project's entry in `projects` is the version that project signs in the walk of the project above
-- RULE-162: A commit after the evidence commit that changes only the project's own `.purlin/config.json`, besides Purlin's records, leaves every result recorded on this version of the code, so the command does not refuse for it; a commit changing any other file still does
+- RULE-162: A commit after the evidence commit that changes only the project's own `.purlin/config.json`, besides Purlin's records, leaves a result recorded on this version of the code while the feature's tests are still run by the same command (`evidence` RULE-50), so the command does not refuse for it; it refuses where that command changed, and for a commit changing any other file
 - RULE-163: Where the plugin's version is lower than that of the project, or of a project below it, `purlin:sign` in every form but `--check` prints the line the status opens on there, asks nothing, writes nothing and exits 1
+- RULE-164: The status keeps a version's sign-off checks for the next status only while each sign-off counts and is signed with an SSH key; a signature of any other kind is verified again by every status of the project, so a sign-off stops counting in the first status after its GPG key is revoked or removed
 
 ## Proof
 
@@ -214,6 +215,10 @@
 - PROOF-336 (RULE-160): After a commit changing `alpha`'s code, `--show` at the root prints after `Sign alpha (components/a) first? yes / no` one line opening `No sign-off: these results are not recorded on this version of the code` and ending `, then purlin:sign --project alpha.`, each command in it ending ` --project alpha`; the walk answered yes and `--answers` with `alpha` answered yes each end on that line, exiting 1
 - PROOF-337 (RULE-161): `alpha`'s `VERSION` is removed, every project's results taken again and committed, and `beta` signed; `--answers` at the root, the file giving `alpha` the `version` `2.0.0`, exits 0 and the tags are `signed/1.0.0`, `signed/alpha/2.0.0`, `signed/beta/1.0.0` and `signed/sub/1.0.0`
 - PROOF-338 (RULE-159, RULE-160): After a commit changing `beta`'s code, `sign.py --show --project beta` at the root exits 1 and prints one line ending `, then purlin:sign --project beta.`, each command in it ending ` --project beta`; with `beta`'s `VERSION` removed and the results taken again, `--project components/b` prints only `components/b: no version: nothing in this project states one. Write it to components/b/VERSION, or run purlin:sign --project beta --version <version>.`
-- PROOF-339 (RULE-162): The tests of `login` pass and are committed at `<c>`; a commit then changes the `run` command of a suite in `.purlin/config.json`; `purlin:sign --show` prints no line beginning `No sign-off` and exits 0
-- PROOF-340 (RULE-162): The same, the commit changing `src/login.py`, a file in `login`'s scope, besides the setting; `purlin:sign --show` prints only one line beginning `No sign-off: these results are not recorded on this version of the code` and exits 1
+- PROOF-339 (RULE-162): The tests of `login` pass and are committed at `<c>`; a commit then gives the suite another `name` in `.purlin/config.json`; `purlin:sign --show` prints no line beginning `No sign-off` and exits 0
+- PROOF-340 (RULE-162): The same, the commit changing `src/login.py`, a file in `login`'s scope, besides the settings file; `purlin:sign --show` prints only one line beginning `No sign-off: these results are not recorded on this version of the code` and exits 1
 - PROOF-341 (RULE-163): In a project ready to sign whose committed settings hold `"version": "99.0.0"`, the sign-off prints exactly `This project was set up by Purlin 99.0.0, newer than this plugin, <version>, so nothing is recorded. Update the plugin.`, asks nothing, exits 1, and leaves `HEAD`, the tags and every file as they were
+- PROOF-342 (RULE-164): A sign-off is committed with a GPG signature the machine's `gpg` verifies, and the status reads `signed 2.1.0`; the `gpg` then answers that the key is revoked, nothing else having changed, and the next status reads `Sign-off: not signed`
+- PROOF-343 (RULE-164): A sign-off is committed with an SSH signature; the first status starts `ssh-keygen` to verify it, and the second, nothing having changed, starts none and reads the same
+- PROOF-344 (RULE-164): Of two sign-offs of `2.1.0`, one is made with an SSH key and one with a GPG key that verifies; once the `gpg` answers that the key is revoked, the next status counts the SSH one alone
+- PROOF-345 (RULE-162): The tests of `login` pass and are committed; a commit then changes the suite's `run` from `pytest {files}` to `pytest -k nothing_matches {files}`; `purlin:sign --show` prints only `No sign-off: these results are not recorded on this version of the code, <sha7>: login on Linux/Unix. Run purlin:test --all --commit, then purlin:sign.` and exits 1

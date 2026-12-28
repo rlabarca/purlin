@@ -17,7 +17,7 @@
 
 ## Rules
 
-- RULE-1: A `--test` run writes `.purlin/evidence/local/<feature>.json` for every feature it covered, carrying `schema` `purlin-evidence/2`, the `feature`, the `source` `local` and the `spec` path, and one section keyed by the operating system the run is on, which carries the full `commit` the working tree was on, `dirty`, the `at` time in ISO 8601 UTC, the `runner` slug of the person's email, the `email` RULE-27 gives, the `machine`, the `fingerprint` taken over the tree the run saw, a `rules` object and a `proofs` array
+- RULE-1: A `--test` run writes `.purlin/evidence/local/<feature>.json` for every feature it covered, carrying `schema` `purlin-evidence/2`, the `feature`, the `source` `local` and the `spec` path, and one section keyed by the operating system the run is on, which carries the full `commit` the working tree was on, `dirty`, the `at` time in ISO 8601 UTC, the `runner` slug of the person's email, the `email` RULE-27 gives, the `machine`, the `fingerprint` taken over the tree the run saw, the `command` that ran its tests (`evidence` RULE-50), a `rules` object and a `proofs` array
 - RULE-27: Every section carries `email`, the `git config user.email` of the checkout the run was made in, or `unknown` where git has none; it is kept and never compared
 - RULE-16: Each section names where its tests ran: `machine` reads the host's name, or `unknown` where the host reports none, under either source
 - RULE-2: `rules` holds one entry per rule the spec writes, and a `ci` section one per rule a proof it lists proves, read from those proofs alone: `failed` where a tied test of a proof that could run here failed; else `no test` where any proof that is not `@manual`, tagged or not, has no test tied to it; else `not run` where a tied test did not run or a proof is tagged `@env` for another operating system; else `passed`
@@ -54,13 +54,13 @@
 
 ## Proof
 
-- PROOF-1 (RULE-1): In a git checkout holding one spec, `feat` at `specs/a/feat.md`, and one marked test that passes, a `--all --test` run writes `.purlin/evidence/local/feat.json` with `schema` `purlin-evidence/2`, `feature` `feat`, `source` `local` and `spec` `specs/a/feat.md`, and one section, keyed by this operating system, holding exactly `commit`, `dirty`, `at`, `runner`, `email`, `machine`, `fingerprint`, `rules` and `proofs`
+- PROOF-1 (RULE-1): In a git checkout holding one spec, `feat` at `specs/a/feat.md`, and one marked test that passes, a `--all --test` run writes `.purlin/evidence/local/feat.json` with `schema` `purlin-evidence/2`, `feature` `feat`, `source` `local` and `spec` `specs/a/feat.md`, and one section, keyed by this operating system, holding exactly `commit`, `dirty`, `at`, `runner`, `email`, `machine`, `fingerprint`, `command`, `rules` and `proofs`
 - PROOF-16 (RULE-1): In a git checkout whose git email is `dev@example.com`, holding one spec and one passing marked test, a `--all --test` run writes a section whose `commit` is the 40-character sha of HEAD, `dirty` false, `at` in the form `YYYY-MM-DDTHH:MM:SSZ`, `runner` `dev`, `fingerprint` the one Purlin takes over the project, and `rules` reading `RULE-1` `passed`
 - PROOF-17 (RULE-1): In a git checkout where a tracked source file has been changed and not committed, a `--all --test` run writes a section whose `dirty` is true
 - PROOF-115 (RULE-1): In a git checkout where `.purlin/config.json` has been changed and not committed, adding `"runs": 5`, a `--all --test` run writes a section whose `dirty` is true
 - PROOF-90 (RULE-27): In a git checkout whose git email is `dana.dev@example.com`, a `--all --test` run writes a section whose `email` reads `dana.dev@example.com`
 - PROOF-41 (RULE-16): A `--all --test` run on this machine writes a section whose `machine` reads this machine's host name
-- PROOF-78 (RULE-16): In a git checkout whose git email is `runner@example.com`, the section a `--all --ci` run writes holds exactly `commit`, `dirty`, `at`, `runner`, `email`, `machine`, `fingerprint`, `rules` and `proofs`, its `machine` this machine's host name and its `email` `runner@example.com`
+- PROOF-78 (RULE-16): In a git checkout whose git email is `runner@example.com`, the section a `--all --ci` run writes holds exactly `commit`, `dirty`, `at`, `runner`, `email`, `machine`, `fingerprint`, `command`, `rules` and `proofs`, its `machine` this machine's host name and its `email` `runner@example.com`
 - PROOF-18 (RULE-2): A run in which a rule has two proofs, one whose test passed and one whose test failed, writes a section reading the rule `failed`
 - PROOF-77 (RULE-2): A run in which a rule has two proofs, PROOF-1 whose test passed and PROOF-2 tied to no test, writes a section reading the rule `no test`
 - PROOF-25 (RULE-2): A run in which a rule's one proof is tied to two tests, one that passed and one that was skipped, writes a section reading the rule `not run`, not `passed`
