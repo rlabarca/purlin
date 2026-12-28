@@ -584,3 +584,302 @@ def test_a_fixed_problem_leaves_the_others_counted(branched):
     assert code == 0, lines
     assert lines[-2] == ('2 problems were already on main. Run purlin:status '
                          '--links to see them.')
+
+
+# ---------------------------------------------------------------------------
+# A bare --against, and --against over every project
+# ---------------------------------------------------------------------------
+
+def set_base(root, ref):
+    config = json.loads(read(root, '.purlin/config.json'))
+    write(root, '.purlin/config.json',
+          json.dumps(dict(config, base=ref), indent=2) + '\n')
+
+
+def plain(root, *more):
+    """`(lines, exit code)` of `purlin_status.py` with no `--links`."""
+    done = subprocess.run(
+        [sys.executable, STATUS_SCRIPT, '--project-root', root] + list(more),
+        capture_output=True, text=True, encoding='utf-8', cwd=root)
+    return done.stdout.splitlines(), done.returncode
+
+
+def _took_nine(login, scratch, branch):
+    """A clone of `login` on `feature`, which added `RULE-9: B`, while
+    `branch` of its origin, fetched, added `RULE-9: A`."""
+    clone = os.path.join(scratch, 'clone')
+    git(scratch, 'clone', '-q', 'file://' + login, clone)
+    git(clone, 'config', 'user.name', 'Quinn')
+    git(clone, 'config', 'user.email', 'quinn.qa@example.com')
+    git(clone, 'config', 'commit.gpgsign', 'false')
+    git(clone, 'checkout', '-q', '-b', 'feature')
+    add_rule(clone, 9, 'B')
+    commit(clone, 'spec(login): feature')
+    if branch != 'main':
+        git(login, 'checkout', '-q', '-b', branch)
+    add_rule(login, 9, 'A')
+    commit(login, 'spec(login): %s' % branch)
+    git(clone, 'fetch', '-q')
+    return clone
+
+
+# purlin: links PROOF-31
+def test_a_bare_against_takes_the_default_branch(login, tmp_path):
+    clone = _took_nine(login, str(tmp_path), 'main')
+    lines, code = links(clone, '--against')
+    assert 'login RULE-9: number taken on origin/main. Run purlin:spec ' \
+        'login.' in lines, lines
+    assert code == 1
+
+
+# purlin: links PROOF-32
+def test_a_bare_against_takes_the_base_the_settings_name(login, tmp_path):
+    clone = _took_nine(login, str(tmp_path), 'integration')
+    named = ('login RULE-9: number taken on origin/integration. Run '
+             'purlin:spec login.')
+    assert named not in links(clone, '--against')[0]
+    set_base(clone, 'origin/integration')
+    lines, code = links(clone, '--against')
+    assert named in lines and code == 1, lines
+    assert named in plain(clone, '--against')[0]
+
+
+# purlin: links PROOF-33
+def test_a_base_this_clone_lacks_is_said_so(login):
+    set_base(login, 'origin/nope')
+    said = (['origin/nope: not found. Run git fetch.'], 1)
+    assert links(login, '--against') == said
+    assert plain(login, '--against') == said
+
+
+# purlin: links PROOF-34
+def test_with_no_remote_a_bare_against_compares_nothing_and_passes(login):
+    write(login, TESTS, read(login, TESTS) + BAD_MARKER)
+    said = (['--against: no branch to compare with. This clone has no '
+             'remote, so nothing was compared.'], 0)
+    assert links(login, '--against') == said
+    assert links(login, '--against', '--all-projects') == said
+    assert plain(login, '--against') == said
+
+
+# purlin: links PROOF-35
+def test_a_remote_whose_default_branch_is_not_here_fails_the_check(login):
+    git(login, 'remote', 'add', 'origin', 'https://example.com/login.git')
+    said = (['--against: default branch not found. Run git fetch, or set '
+             'base in .purlin/config.json.'], 1)
+    assert links(login, '--against') == said
+    assert plain(login, '--against') == said
+
+
+def _logged(root, tmp_path, *more):
+    """`(lines, exit code, git subcommands)` of `links` under a git that
+    logs each command."""
+    fake = str(tmp_path / 'git')
+    with open(fake, 'w', encoding='utf-8', newline='\n') as handle:
+        handle.write(test_status_speed.LOGGING_GIT)
+    os.chmod(fake, 0o755)
+    log = str(tmp_path / 'log')
+    env = dict(os.environ,
+               PATH=str(tmp_path) + os.pathsep + os.environ['PATH'],
+               PURLIN_GIT_LOG=log, REAL_GIT=shutil.which('git'))
+    lines, code = links(root, *more, env=env)
+    with open(log, encoding='utf-8') as handle:
+        return lines, code, [
+            test_status_speed._subcommand(line[4:].split())[0]
+            for line in handle.read().splitlines() if line.startswith('git ')]
+
+
+def _bad_invoice(repo, proof):
+    path = 'tests/test_invoice.py'
+    repo.write('billing', path, read(repo.path('billing'), path)
+               + '\n\n# purlin: invoice %s\ndef test_%s():\n    pass\n'
+               % (proof, proof.lower().replace('-', '_')))
+
+
+# purlin: links PROOF-36
+def test_every_project_is_read_against_one_merge_base(billing):
+    billing.write('', 'tests/test_x.py',
+                  '# purlin: nothing PROOF-1\ndef test_x():\n    pass\n')
+    _bad_invoice(billing, 'PROOF-99')
+    billing.commit('test: two bad')
+    git(billing.top, 'checkout', '-q', '-b', 'feature')
+    _bad_invoice(billing, 'PROOF-98')
+    billing.commit('test: one more')
+    lines, code = links(billing.top, '--all-projects', '--against', 'main')
+    assert len(lines) == 5, lines
+    assert lines[0].startswith('invoice PROOF-98: test comment to correct.')
+    assert lines[1] == ('2 problems were already on main. Run purlin:status '
+                        '--links --all-projects to see them.')
+    assert ': no problems in ' in lines[2], lines
+    assert lines[3:] == ['billing: 1 problem in 1 spec and 4 markers.',
+                         'Links: 1 problem in 2 projects.']
+    assert code == 1
+
+
+# purlin: links PROOF-37
+def test_a_number_taken_in_a_child_is_named_from_the_root(billing):
+    invoice = 'specs/core/invoice.md'
+    git(billing.top, 'checkout', '-q', '-b', 'feature')
+    child = billing.path('billing')
+    _on_main(billing.top, lambda: add_rule(child, 9, 'A', invoice))
+    add_rule(child, 9, 'B', invoice)
+    billing.commit('spec(invoice): feature')
+    lines, code = links(billing.top, '--all-projects', '--against', 'main')
+    assert 'invoice RULE-9: number taken on main. Run purlin:spec invoice.' \
+        in lines, lines
+    assert code == 1
+
+
+# purlin: links PROOF-38
+@pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
+def test_one_merge_base_is_asked_for_and_read_once(billing, tmp_path):
+    _bad_invoice(billing, 'PROOF-99')
+    billing.commit('test: one bad')
+    git(billing.top, 'checkout', '-q', '-b', 'feature')
+    lines, code, words = _logged(billing.top, tmp_path, '--all-projects',
+                                 '--against', 'main')
+    assert code == 0, lines
+    assert words.count('merge-base') == words.count('read-tree') == 1, words
+    assert not {'worktree', 'blame', 'log', 'fetch', 'ls-remote',
+                'hash-object'} & set(words), words
+
+
+# purlin: links PROOF-39
+def test_a_project_this_branch_adds_is_checked_whole(billing):
+    git(billing.top, 'checkout', '-q', '-b', 'feature')
+    billing.add_project('shop', 'shop', 'cart')
+    billing.write('shop', 'tests/test_y.py',
+                  '# purlin: cart PROOF-99\ndef test_y():\n    pass\n')
+    billing.commit('chore: shop')
+    lines, code = links(billing.top, '--all-projects', '--against', 'main')
+    assert lines[0].startswith('cart PROOF-99: test comment to correct.')
+    assert lines[-1] == 'Links: 1 problem in 3 projects.'
+    assert code == 1
+
+
+# ---------------------------------------------------------------------------
+# --against in a git hook, and what it leaves behind
+# ---------------------------------------------------------------------------
+
+def _hook(root, *more):
+    """A `pre-commit` hook running `--links --against main` in `root`, with
+    what it printed kept in `.git/hook.txt`."""
+    path = os.path.join(root, '.git', 'hooks', 'pre-commit')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    words = [sys.executable, STATUS_SCRIPT, '--links', '--against', 'main']
+    with open(path, 'w', encoding='utf-8', newline='\n') as handle:
+        handle.write('#!/bin/sh\n%s\n' % ' '.join(
+            '"%s"' % word.replace('\\', '/') for word in words + list(more)))
+    os.chmod(path, 0o755)
+
+
+def _bad_on_main(root):
+    """`feature`, checked out, whose `main` holds one marker naming nothing,
+    so the merge base is read."""
+    git(root, 'checkout', '-q', 'main')
+    _bad_marker(root, 'PROOF-99')
+    commit(root, 'test(login): bad')
+    git(root, 'checkout', '-q', '-B', 'feature')
+
+
+def _committed(root, *args):
+    """What the commit `git commit <args>` makes says it changed, as
+    `git show --name-status` gives it."""
+    done = subprocess.run(['git', 'commit', '-q'] + list(args), cwd=root,
+                          capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert 'Links: no problems in ' in done.stdout + done.stderr, done
+    return git(root, 'show', '--name-status', '--format=').split()
+
+
+# purlin: links PROOF-40
+def test_a_commit_of_every_change_under_the_hook_holds_those_alone(login):
+    _bad_on_main(login)
+    write(login, 'code.py', 'x = 1\n')
+    commit(login, 'feat: code')
+    _hook(login)
+    write(login, 'src/login.py', 'def login():\n    return 202\n')
+    assert _committed(login, '-a', '-m', 'feat: 202') == ['M', 'src/login.py']
+    assert 'code.py' in git(login, 'ls-files').split()
+    assert git(login, 'status', '--porcelain') == ''
+
+
+# purlin: links PROOF-41
+def test_a_commit_in_a_linked_worktree_holds_what_was_staged(login, tmp_path):
+    _bad_on_main(login)
+    _hook(login)
+    linked = str(tmp_path / 'linked')
+    git(login, 'worktree', 'add', '-q', linked, '-b', 'linked')
+    write(linked, 'new.py', 'x = 1\n')
+    git(linked, 'add', 'new.py')
+    assert _committed(linked, '-m', 'feat: new') == ['A', 'new.py']
+    assert git(linked, 'status', '--porcelain') == ''
+
+
+# purlin: links PROOF-42
+def test_a_child_is_read_in_a_linked_worktrees_hook(billing, tmp_path):
+    invoice = 'specs/core/invoice.md'
+    linked = str(tmp_path / 'linked')
+    git(billing.top, 'worktree', 'add', '-q', linked, '-b', 'linked')
+    add_rule(billing.path('billing'), 9, 'A', invoice)
+    billing.commit('spec(invoice): main')
+    _hook(billing.top, '--all-projects')
+    add_rule(os.path.join(linked, 'billing'), 9, 'B', invoice)
+    git(linked, 'add', '-A')
+    done = subprocess.run(['git', 'commit', '-q', '-m', 'spec(invoice): 9'],
+                          cwd=linked, capture_output=True, text=True)
+    assert done.returncode != 0, done
+    assert 'invoice RULE-9: number taken on main. Run purlin:spec invoice.' \
+        in (done.stdout + done.stderr).splitlines(), done
+
+
+def _bytes_under(root):
+    held = {}
+    for folder, _dirs, files in os.walk(root):
+        for name in files:
+            path = os.path.join(folder, name)
+            with open(path, 'rb') as handle:
+                held[os.path.relpath(path, root)] = handle.read()
+        held[os.path.relpath(folder, root) + os.sep] = None
+    return held
+
+
+# purlin: links PROOF-43
+def test_the_check_against_a_branch_writes_nothing(login, tmp_path):
+    _bad_on_main(login)
+    other, away = str(tmp_path / 'other'), str(tmp_path / 'away')
+    git(login, 'worktree', 'add', '-q', other, '-b', 'other')
+    os.rename(other, away)
+    source = os.path.join(login, 'src', 'login.py')
+    os.utime(source, (time.time() + 60, time.time() + 60))
+    before = _bytes_under(login)
+    lines, code = links(login, '--against', 'main')
+    assert code == 0 and '1 problem was already on main.' in lines[-2], lines
+    assert _bytes_under(login) == before
+    os.rename(away, other)
+    assert git(other, 'rev-parse', '--abbrev-ref', 'HEAD').strip() == 'other'
+
+
+# purlin: links PROOF-44
+@pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
+def test_with_no_problem_the_merge_base_is_not_read(branched, tmp_path):
+    lines, code, words = _logged(branched, tmp_path, '--against', 'main')
+    assert code == 0, lines
+    assert 'merge-base' in words
+    assert not {'read-tree', 'cat-file', 'worktree'} & set(words), words
+
+
+# purlin: links PROOF-45
+def test_a_merge_base_that_cannot_be_read_is_said_so(login):
+    _bad_on_main(login)
+    sha = git(login, 'rev-parse', 'main:' + TESTS).strip()
+    path = os.path.join(login, '.git', 'objects', sha[:2], sha[2:])
+    os.chmod(path, 0o644)
+    os.remove(path)
+    lines, code = links(login, '--against', 'main')
+    assert lines[0] == (
+        'main: merge base not read. The problems named here may be older '
+        'than this branch. Run git fsck to see what is missing.'), lines
+    assert lines[1].startswith('login PROOF-99: test comment to correct.')
+    assert lines[2:] == ['Links: 1 problem in 1 spec and 3 markers.']
+    assert code == 1

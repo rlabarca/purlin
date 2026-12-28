@@ -224,7 +224,7 @@ SKIP_DIRS = ('node_modules', 'bin', 'obj')
 _COMMIT = 'chore(update): migrate to %s (%s)'
 # The settings this release reads, `config_engine.KNOWN_KEYS`: the config
 # step keeps them and removes every other. A file holding `version` and
-# `tests` needs no step; `name` and `runs` are kept where they stand.
+# `tests` needs no step; `name`, `runs` and `base` are kept where they stand.
 SETTINGS = config_engine.KNOWN_KEYS
 REMOVED_KEYS = 'removed from .purlin/config.json: %s'
 EVIDENCE_TEMPLATE = 'templates/evidence-readme.md'
@@ -892,8 +892,8 @@ def _proposal_lines(entries, sources):
 
 
 def _apply_config(root, files, args, out):
-    """`version` and `tests`, `name` and `runs` kept where the file holds
-    them, and every other key removed and named.
+    """`version` and `tests`, `name`, `runs` and `base` kept where the file
+    holds them, and every other key removed and named.
 
     The command proposed for each test tool is shown, and the owner accepts
     it or types the one to use; `--yes` accepts each.
@@ -912,12 +912,14 @@ def _apply_config(root, files, args, out):
             entry['run'] = _answer(COMMAND_QUESTION % entry['name'],
                                    entry['run'])
     config = {'version': _version()}
-    # `name` and `runs`, which this release reads, stay where they stand.
+    # `name`, `runs` and `base`, which this release reads, stay as they are.
     if 'name' in old:
         config['name'] = old['name']
     config['tests'] = tests
     if 'runs' in old:
         config['runs'] = old['runs']
+    if 'base' in old:
+        config['base'] = old['base']
     _write(path, json.dumps(config, indent=2) + '\n')
     out.done('.purlin/config.json')
     names = [entry.get('name') for entry in tests if isinstance(entry, dict)]

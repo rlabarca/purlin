@@ -1075,6 +1075,14 @@ def test_files(project_root, suites, tracked_only=False):
     return out
 
 
+def may_hold_markers(path, suites):
+    """True where `test_files` answers `path`, from the project's folder,
+    for `suites`."""
+    if not suites:
+        return os.path.splitext(path)[1].lower() in _READ_EXTENSIONS
+    return suite_of(path, suites) is not None
+
+
 def scan(project_root, suites=None, tracked_only=False):
     """`{path: FileMarkers}` for every test file that carries a marker.
     Read once for each set of suites while a `projects.snapshot` call runs."""

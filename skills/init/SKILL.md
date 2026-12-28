@@ -66,7 +66,8 @@ agrees. `references/supported_frameworks.md` shows every entry, and
 `purlin_config` tool rather than by hand, so a key the installed Purlin does not read is reported
 instead of kept.
 
-The file may hold one more key, `runs`: how many model runs the test of an AI proof gets on
+The file may hold `base`, the branch the project's work joins where it is not the default one, and
+`runs`: how many model runs the test of an AI proof gets on
 each model, 3 where it is not set. Setup writes no `runs`: where a project wants another count
 than 3, write it with the `purlin_config` tool.
 

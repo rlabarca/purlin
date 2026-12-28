@@ -13,7 +13,10 @@ of the spec does not hold it. Such a number is
 - `retired` where `<ref>`'s copy does not hold it but its `> Highest-` line
   of that kind is at or above it: `<ref>` used the number and removed it.
 
-A number both sides added with the same text is no collision. A spec this
+A number both sides added with the same text is no collision, and neither is
+one rule reworded on one side: where a text `<ref>` has held under the number
+since the merge base is one this branch has held there too, as after a squash
+merge, the two are one (`_same_origin`). A spec this
 branch and `<ref>` both added under one path is compared number by number,
 as any other. A number the working tree writes twice is left to the
 renumbering, which `drift.numbers_twice` plans.
@@ -23,8 +26,10 @@ changed too, are read, so a status in a large project pays a few git calls.
 
 `against(project_root, ref)` resolves the ref and the merge base, or gives
 the one line that says why it cannot: `REF_NOT_FOUND` or `NO_MERGE_BASE`.
-`status_lines` gives the lines the plain status prints against the default
-branch, and `line` words one entry for any caller, `links` included.
+`compared_with` gives the ref a command line's `--against` names, a bare one
+included. `status_lines` gives the lines the plain status prints against the
+branch the project's work joins (`drift.base_branch`), and `line` words one
+entry for any caller, `links` included.
 """
 
 import os
@@ -38,6 +43,12 @@ from purlin import specs as specs_module
 REF_NOT_FOUND = '%s: not found. Run git fetch.'
 NO_MERGE_BASE = ('%s: no merge base in this clone. Fetch more history: '
                  'git fetch --deepen 200.')
+# What a bare `--against` says where no branch is known: a clone with no
+# remote has nothing to compare with, and one with a remote is missing it.
+NO_REMOTE = ('--against: no branch to compare with. This clone has no '
+             'remote, so nothing was compared.')
+NO_DEFAULT = ('--against: default branch not found. Run git fetch, or set '
+              'base in .purlin/config.json.')
 
 # What one collision is, after `<spec> <id>: `: the kind and the ref.
 TAKEN = 'number taken on %s.'
@@ -66,11 +77,30 @@ def against(project_root, ref):
     return base.strip(), None
 
 
+def compared_with(project_root, given):
+    """`(ref, None, 0)` for the `<ref>` of `--against <ref>`, or for a bare
+    `--against`, `given` empty, the branch the project's work joins
+    (`drift.base_branch`). `(None, line, exit code)` where none is known: 0
+    in a clone with no remote, which has no other branch to hold work to,
+    and 1 where there is a remote, so a check never passes unread."""
+    if given:
+        return given, None, 0
+    from purlin import drift as drift_module
+    ref = drift_module.base_branch(project_root)
+    if ref:
+        return ref, None, 0
+    if (_git(project_root, 'remote') or '').strip():
+        return None, NO_DEFAULT, 1
+    return None, NO_REMOTE, 0
+
+
 def _changed_specs(project_root, rev_a, rev_b=None):
     """The spec files, paths from the project folder, that differ between
     `rev_a` and `rev_b`, or between `rev_a` and the working tree where
     `rev_b` is None, untracked spec files included in that case."""
-    args = ['diff', '--name-only', '--relative', '-z', '--no-renames', rev_a]
+    # Without the setting, `git diff` may write the index it was given.
+    args = ['-c', 'diff.autoRefreshIndex=false', 'diff', '--name-only', '--relative',
+            '-z', '--no-renames', rev_a]
     if rev_b:
         args.append(rev_b)
     args += ['--', 'specs']
@@ -111,6 +141,26 @@ def _ids(parsed):
     return rules + proofs
 
 
+def _texts_since(project_root, base, rev, info, item):
+    """Every text the spec `info` has held under the number `item` in the
+    commits of `rev` since `base`, each stripped."""
+    commits = _git(project_root, 'rev-list', '--end-of-options',
+                   '%s..%s' % (base, rev), '--', info['spec_path'])
+    copies = (_copy(project_root, sha, info) or {}
+              for sha in (commits or '').split())
+    return {text.strip() for text in (_text(copy, item) for copy in copies)
+            if text is not None}
+
+
+def _same_origin(project_root, base, ref, info, item):
+    """True where this branch and `ref` have both held one text under the
+    number `item` since the merge base `base`: the rule or proof is one,
+    merged once already or shared by two branches, and reworded since."""
+    ours = _texts_since(project_root, base, 'HEAD', info, item)
+    ours.add((_text(info, item) or '').strip())
+    return bool(ours & _texts_since(project_root, base, ref, info, item))
+
+
 def collisions(project_root, ref, features=None, base=None):
     """`[{feature, id, kind, text, ref_text}]`, one per number this branch
     added since its merge base with `ref` that `ref` holds with other text
@@ -145,7 +195,9 @@ def collisions(project_root, ref, features=None, base=None):
                 continue
             mine, held = _text(info, item), _text(other, item)
             if held is not None:
-                if held.strip() != (mine or '').strip():
+                if held.strip() != (mine or '').strip() \
+                        and not _same_origin(project_root, base, ref, info,
+                                             item):
                     found.append({'feature': name, 'id': item,
                                   'kind': 'taken', 'text': mine,
                                   'ref_text': held})
@@ -174,17 +226,20 @@ def line(entry, ref, do):
 
 
 def status_lines(project_root, features, ref=None):
-    """The lines the plain status prints: each collision against `ref`, the
-    default branch where None, ending `Run purlin:spec <spec>.`; none where
-    this checkout knows no such branch, `HEAD` is on it, or no merge base is
-    found. Nothing is fetched."""
+    """The lines the plain status prints: each collision against `ref`,
+    `drift.base_branch` where None, ending `Run purlin:spec <spec>.`; none
+    where this checkout knows no such branch, `HEAD` is on it, or no merge
+    base is found. A `base` setting naming a ref this clone lacks is the one
+    line `REF_NOT_FOUND`. Nothing is fetched."""
     from purlin import drift as drift_module
-    ref = ref or drift_module.default_branch(project_root)
+    ref = ref or drift_module.base_branch(project_root)
     if not ref:
         return []
     head = _git(project_root, 'rev-parse', '-q', '--verify', 'HEAD')
     tip = _git(project_root, 'rev-parse', '-q', '--verify',
                '--end-of-options', ref + '^{commit}')
+    if head and not tip and drift_module.base_setting(project_root) == ref:
+        return [REF_NOT_FOUND % ref]
     if not head or not tip or head.strip() == tip.strip():
         return []
     base, _why = against(project_root, ref)

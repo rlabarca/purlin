@@ -378,6 +378,34 @@ class TestRuns:
                 None, [RUNS_NOT_READ]), raw
 
 
+# -- The branch the project's work joins ------------------------------------
+
+BASE_NOT_READ = ('.purlin/config.json: setting not read. base is not a branch '
+                 'as git names it, such as origin/main. Correct it in the '
+                 'file.')
+
+
+class TestBase:
+
+    @staticmethod
+    def _read(project, raw):
+        _write_bytes(project, b'{"version": "0.10.0", "tests": []%s}' % raw)
+        config = resolve_config(project)
+        return config_engine.base(config), settings_warnings(config)
+
+    # purlin: config_engine PROOF-57
+    def test_a_branch_is_read_and_none_is_no_branch(self, project):
+        assert self._read(project, b', "base": "origin/integration"') == (
+            'origin/integration', [])
+        assert self._read(project, b'') == (None, [])
+
+    # purlin: config_engine PROOF-58
+    def test_no_other_value_is_a_branch(self, project):
+        for raw in (b'""', b'"  "', b'3', b'true', b'null'):
+            assert self._read(project, b', "base": ' + raw) == (
+                None, [BASE_NOT_READ]), raw
+
+
 # -- Keys the file holds that this version does not read --------------------
 
 class TestKeysThisVersionDoesNotRead:

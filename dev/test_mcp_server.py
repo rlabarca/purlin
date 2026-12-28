@@ -901,6 +901,18 @@ class TestTheConfigurationTool:
         assert on_disk == {'version': _version(), 'tests': [],
                            'runs': 5}, on_disk
 
+    # purlin: server PROOF-202
+    def test_a_write_of_base_sets_it_and_keeps_every_other_key(self, project):
+        _settings(project.root, {'version': _version(), 'tests': []})
+        text = _configure(project, {'action': 'write', 'key': 'base',
+                                    'value': 'origin/integration'})
+        assert text == ('base is now "origin/integration"; saved to '
+                        '.purlin/config.json.'), text
+        with open(_config_file(project.root), encoding='utf-8') as handle:
+            on_disk = json.load(handle)
+        assert on_disk == {'version': _version(), 'tests': [],
+                           'base': 'origin/integration'}, on_disk
+
     # purlin: server PROOF-142
     def test_a_read_of_an_absent_tests_answers_it_as_null(self, project):
         _settings(project.root, {'version': _version()})
@@ -934,7 +946,7 @@ class TestAWriteTheToolRefuses:
     def test_a_write_of_gate_is_refused(self, project):
         assert _refused(project, {'key': 'gate', 'value': 'signed'}) == (
             'gate is not a setting; .purlin/config.json holds version, name, '
-            'tests and runs. Nothing was saved.')
+            'tests, runs and base. Nothing was saved.')
 
     # purlin: server PROOF-199
     def test_runs_that_is_no_whole_number_from_one_up_is_refused(
@@ -945,6 +957,15 @@ class TestAWriteTheToolRefuses:
             '"%s" is not accepted for runs; it takes a whole number from 1 '
             'up. Nothing was saved.' % shown
             for shown in ('0', 'five', 'true')], answers
+
+    # purlin: server PROOF-203
+    def test_a_base_that_is_no_branch_name_is_refused(self, project):
+        answers = [_refused(project, {'key': 'base', 'value': value})
+                   for value in ('', 3)]
+        assert answers == [
+            '"%s" is not accepted for base; it takes a branch as git names '
+            'it, such as origin/main. Nothing was saved.' % shown
+            for shown in ('', '3')], answers
 
 
 # ---------------------------------------------------------------------------

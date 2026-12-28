@@ -30,7 +30,7 @@ _MCP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
-from config_engine import (KNOWN_KEYS, PROJECT_ROOT_SOURCES, name,
+from config_engine import (KNOWN_KEYS, PROJECT_ROOT_SOURCES, base, name,
                            resolve_config, resolve_project_root, runs,
                            update_config)
 from purlin import PURLIN_VERSION
@@ -68,8 +68,9 @@ TOOLS = [
     {
         "name": "purlin_config",
         "description": (
-            "Read .purlin/config.json, or write its name, tests or runs "
-            "setting. The file holds version, name, tests and runs."),
+            "Read .purlin/config.json, or write its name, tests, runs or "
+            "base setting. The file holds version, name, tests, runs and "
+            "base."),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -127,14 +128,16 @@ NOT_ACCEPTED = '"%s" is not accepted for %s; it takes %s. Nothing was saved.'
 VERSION_NOT_WRITTEN = ("version is written by purlin:init from Purlin's own "
                        "version; nothing was saved.")
 NOT_A_SETTING = ('%s is not a setting; .purlin/config.json holds version, '
-                 'name, tests and runs. Nothing was saved.')
+                 'name, tests, runs and base. Nothing was saved.')
 # What each setting a write may name takes, as `NOT_ACCEPTED` says it.
 TAKES = {'tests': 'a list', 'runs': 'a whole number from 1 up',
-         'name': 'letters, digits, ., _ and -, opening on a letter or a digit'}
+         'name': 'letters, digits, ., _ and -, opening on a letter or a digit',
+         'base': 'a branch as git names it, such as origin/main'}
 # Whether a value is one a setting takes.
 _ACCEPTS = {'tests': lambda value: isinstance(value, list),
             'runs': lambda value: runs({'runs': value}) is not None,
-            'name': lambda value: name({'name': value}) is not None}
+            'name': lambda value: name({'name': value}) is not None,
+            'base': lambda value: base({'base': value}) is not None}
 UNKNOWN_ACTION = "Unknown action: %s. Use 'read' or 'write'."
 
 
@@ -158,9 +161,9 @@ def handle_purlin_config(project_root, arguments):
 
     A key that is absent or stored as null reads as `{"<key>": null}`, the
     shape of a found key, so a reader handles one shape. A write sets `tests`,
-    a list, `runs`, a whole number from 1 up, or `name`, the name a project
-    nested in another goes by; every other write is refused and the file
-    left as it was.
+    a list, `runs`, a whole number from 1 up, `name`, the name a project
+    nested in another goes by, or `base`, the branch the project's work
+    joins; every other write is refused and the file left as it was.
     """
     action = arguments.get('action', 'read')
     key = arguments.get('key')

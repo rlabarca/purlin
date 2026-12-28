@@ -816,6 +816,52 @@ class TestNumbersWrittenTwice:
 
 
 # ---------------------------------------------------------------------------
+# RULE-51 and RULE-52: the branch compared with, `base` or else the default
+# ---------------------------------------------------------------------------
+
+def _set_base(root, ref):
+    _write(os.path.join(root, '.purlin', 'config.json'),
+           json.dumps(dict(json.loads(_config()), base=ref)))
+
+
+class TestBaseSetting:
+
+    # purlin: drift PROOF-101
+    def test_the_line_on_the_base_keeps_the_number(self, tmp_path):
+        upstream = _repo(str(tmp_path / 'upstream'),
+                         {'specs/auth/login.md': LOGIN_TWICE})
+        _git(['checkout', '-q', '-b', 'integration'], upstream)
+        _change(upstream, {'specs/auth/login.md': _with_proof(
+            LOGIN_TWICE, 'PROOF-4 (RULE-1): A')})
+        _git(['checkout', '-q', 'main'], upstream)
+        checkout = _clone(upstream, str(tmp_path / 'checkout'))
+        _set_base(checkout, 'origin/integration')
+        _change(checkout, {'specs/auth/login.md': _with_proof(
+            LOGIN_TWICE, 'PROOF-4 (RULE-1): B', 'PROOF-4 (RULE-1): A')})
+        report = _report(checkout)
+        assert ('login PROOF-4: number written twice. The line on '
+                'origin/integration keeps it. Renumber the other to PROOF-5 '
+                'and move its test comments with it. It reads "B".') \
+            in _lines(report), _lines(report)
+
+    # purlin: drift PROOF-103
+    def test_a_base_this_clone_lacks_is_named_and_keeps_nothing(
+            self, tmp_path):
+        upstream = _repo(str(tmp_path / 'upstream'),
+                         {'specs/auth/login.md': LOGIN_TWICE})
+        checkout = _clone(upstream, str(tmp_path / 'checkout'))
+        _set_base(checkout, 'origin/nope')
+        _change(checkout, {'specs/auth/login.md': _with_proof(
+            LOGIN_TWICE, 'PROOF-4 (RULE-1): A', 'PROOF-4 (RULE-1): B')})
+        report = _report(checkout)
+        assert _lines(report)[-2:] == [
+            'login PROOF-4: number written twice. No default branch here says '
+            'which line keeps it. Renumber the one not yet merged to PROOF-5 '
+            'and move its test comments with it.',
+            'origin/nope: not found. Run git fetch.'], _lines(report)
+
+
+# ---------------------------------------------------------------------------
 # RULE-33 and RULE-35: a test comment whose proof's wording changed
 # ---------------------------------------------------------------------------
 

@@ -19,11 +19,15 @@ tests, so the check counts them on one line and the exit does not change.
 With `--against <ref>` it also names each number this branch added that
 `<ref>` took or retired (`collisions`), and it leaves out each problem the
 merge base with `<ref>` already held, counting them on one line: an old
-backlog never blocks a push. The merge base is read from a temporary
-worktree of it, which is removed again.
+backlog never blocks a push. The merge base is read, only where there is a
+problem to compare, from git's objects into a temporary folder outside the
+repository (`_held_at`): a git hook may run the check while a commit is being
+made, and nothing here writes the index, the tree or the git folder.
 """
 
+import contextlib
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -44,10 +48,12 @@ LINK_KINDS = frozenset(('same_name', 'to_repair', 'proof_unread',
 
 NO_TEST_ONE = '1 proof has no test yet. Run purlin:status to see it.'
 NO_TEST_MANY = '%d proofs have no test yet. Run purlin:status to see them.'
-ALREADY_ONE = ('1 problem was already on %s. Run purlin:status --links to '
-               'see it.')
-ALREADY_MANY = ('%d problems were already on %s. Run purlin:status --links '
-                'to see them.')
+ALREADY_ONE = '1 problem was already on %s. Run %s to see it.'
+ALREADY_MANY = '%d problems were already on %s. Run %s to see them.'
+CHECK_ONE = 'purlin:status --links'
+CHECK_ALL = 'purlin:status --links --all-projects'
+BASE_UNREAD = ('%s: merge base not read. The problems named here may be older '
+               'than this branch. Run git fsck to see what is missing.')
 FETCHED = '%s was fetched %s ago.'
 # How long since a ref's last fetch before the run says so.
 STALE_SECONDS = 24 * 60 * 60
@@ -106,40 +112,144 @@ def held_key(line):
     return _LINE_NUMBER.sub(':#', str(line))
 
 
-def _git(cwd, *args, env=None):
+def _git(cwd, *args):
     try:
         done = subprocess.run(['git'] + list(args), capture_output=True,
-                              text=True, encoding='utf-8', errors='replace',
-                              cwd=cwd, timeout=60, env=env)
+                              text=True, encoding='utf-8',
+                              errors='surrogateescape', cwd=cwd, timeout=60)
     except (subprocess.SubprocessError, OSError):
         return None
     return done.stdout if done.returncode == 0 else None
 
 
-def _at_base(project_root, base):
-    """`check` of the project as the commit `base` holds it, read from a
-    temporary worktree, or None where one cannot be made. The checkout runs
-    no hook and fetches no Git LFS file, so it stays local."""
-    top = projects_module.toplevel(project_root)
-    if not top:
-        return None
-    prefix = projects_module.git_prefix(project_root)
-    scratch = tempfile.mkdtemp(prefix='purlin-links-')
-    tree = os.path.join(scratch, 'base')
+@contextlib.contextmanager
+def _environment(**values):
+    """Each of `values` set in this process's environment, or taken out
+    where None, until the block ends."""
+    kept = {name: os.environ.get(name) for name in values}
+
+    def put(named):
+        for name, value in named.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+    put(values)
     try:
-        quiet = dict(os.environ, GIT_LFS_SKIP_SMUDGE='1')
-        if _git(top, '-c', 'core.hooksPath=' + scratch, 'worktree', 'add',
-                '-q', '--detach', tree, base, env=quiet) is None:
-            return None
-        folder = os.path.join(tree, *prefix.rstrip('/').split('/')) \
-            if prefix else tree
-        if not os.path.isdir(folder):
-            return {'problems': []}
-        return check(folder)
+        yield
     finally:
-        _git(top, 'worktree', 'remove', '--force', tree)
+        put(kept)
+
+
+def _as_discovered(project_root):
+    """The block with no `GIT_DIR` where git finds the same git folder by
+    itself. A hook of a linked worktree is given one, under which git takes
+    the folder it runs in for the top of the checkout, so a project below
+    the top would be read as if it stood there."""
+    given = os.environ.get('GIT_DIR')
+    if not given or os.environ.get('GIT_WORK_TREE'):
+        return _environment()
+    named = _git(project_root, 'rev-parse', '--absolute-git-dir')
+    with _environment(GIT_DIR=None):
+        found = _git(project_root, 'rev-parse', '--absolute-git-dir')
+    return _environment(GIT_DIR=None if found and found == named else given)
+
+
+def _write_files(tree, base, paths):
+    """Write each of `paths` under `tree` as the commit `base` holds it, a
+    link as the file it leads to; False where one could not be read."""
+    paths = [path for path in paths if '\n' not in path]
+    if not paths:
+        return True
+    asked = ''.join('%s:%s\n' % (base, path) for path in paths)
+    try:
+        done = subprocess.run(
+            ['git', 'cat-file', '--batch', '--follow-symlinks'], cwd=tree,
+            input=os.fsencode(asked), capture_output=True, timeout=60)
+        if done.returncode:
+            return False
+        out, at = done.stdout, 0
+        for path in paths:
+            end = out.index(b'\n', at)
+            words = out[at:end].split()
+            at = end + 1
+            if words[-1] in (b'missing', b'ambiguous'):
+                return False
+            size = int(words[-1])
+            content, at = out[at:at + size], at + size + 1
+            if words[1] != b'blob':     # a link that leads to no file
+                continue
+            full = os.path.join(tree, *path.split('/'))
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            pathlib.Path(full).write_bytes(content)
+    except (subprocess.SubprocessError, OSError, ValueError, IndexError):
+        return False
+    return True
+
+
+def _is_setting_or_spec(path):
+    return ('/' + path).endswith('/' + projects_module.CONFIG) \
+        or (path.endswith('.md') and 'specs' in path.split('/')[:-1])
+
+
+def _write_base(tree, base, folders):
+    """Write what `check` reads of each of `folders`, project folders under
+    `tree`, as `base` holds it: every settings file and spec, then the files
+    each project's suites match. False where one could not be read."""
+    # No hook of the project runs, and the index is one file, there alone.
+    if _git(tree, '-c', 'core.hooksPath=' + os.path.join(tree, 'hooks'),
+            '-c', 'core.splitIndex=false', 'read-tree', base) is None:
+        return False
+    listed = _git(tree, 'ls-files', '-z')
+    if listed is None:
+        return False
+    every = [path for path in listed.split('\0') if path]
+    if not _write_files(tree, base, filter(_is_setting_or_spec, every)):
+        return False
+    tests = set()
+    for folder in folders:
+        prefix = os.path.relpath(folder, tree).replace(os.sep, '/') + '/'
+        prefix = '' if prefix == './' else prefix
+        if not os.path.isdir(folder):
+            continue
+        suites = markers_module.read_suites(folder)[0]
+        own = projects_module.keep_own(
+            [path[len(prefix):] for path in every if path.startswith(prefix)],
+            projects_module.prune_dirs(folder))
+        tests.update(prefix + path for path in own
+                     if markers_module.may_hold_markers(path, suites))
+    return _write_files(tree, base, sorted(tests))
+
+
+def _held_at(base, folders):
+    """`{folder: the problems it held}` at the commit `base`, for each of
+    `folders`, or None where `base` could not be read.
+
+    The files are read from git's objects into a temporary folder, with an
+    index of its own there. Every git call made for them is given that
+    index and that folder by name, whatever the caller's environment says,
+    so none can reach the index of a commit being made, and none fetches."""
+    git_dir = _git(folders[0], 'rev-parse', '--absolute-git-dir')
+    if not git_dir:
+        return None
+    prefixes = [projects_module.git_prefix(folder).rstrip('/')
+                for folder in folders]
+    scratch = os.path.realpath(tempfile.mkdtemp(prefix='purlin-links-'))
+    tree = os.path.join(scratch, 'base')
+    os.mkdir(tree)
+    copies = [os.path.join(tree, *prefix.split('/')) if prefix else tree
+              for prefix in prefixes]
+    try:
+        with _environment(GIT_DIR=git_dir.strip(), GIT_WORK_TREE=tree,
+                          GIT_INDEX_FILE=os.path.join(scratch, 'index'),
+                          GIT_PREFIX=None, GIT_NO_LAZY_FETCH='1'):
+            if not _write_base(tree, base, copies):
+                return None
+            return {folder: check(copy)['problems']
+                    if os.path.isdir(copy) else []
+                    for folder, copy in zip(folders, copies)}
+    finally:
         shutil.rmtree(scratch, ignore_errors=True)
-        _git(top, 'worktree', 'prune')
 
 
 def _fetched_line(project_root, ref):
@@ -171,13 +281,10 @@ def _fetched_line(project_root, ref):
     return FETCHED % (ref, counted(int(age // STALE_SECONDS), 'day'))
 
 
-def _branch_only(project_root, ref, base, problems):
-    """`(this branch's problems, how many the merge base already held)`."""
-    held = _at_base(project_root, base)
-    if held is None:
-        return problems, 0
+def _branch_only(problems, held):
+    """`(this branch's problems, how many are among those `held`)`."""
     left = {}
-    for line in held['problems']:
+    for line in held:
         left[held_key(line)] = left.get(held_key(line), 0) + 1
     mine = []
     already = 0
@@ -191,62 +298,87 @@ def _branch_only(project_root, ref, base, problems):
     return mine, already
 
 
-def _collision_lines(project_root, ref, base, features):
+def _collision_lines(project_root, ref, base):
+    features = specs_module.scan_specs(project_root)
     return [collisions_module.line(entry, ref, notices.run(
         'purlin:spec %s' % entry['feature']))
         for entry in collisions_module.collisions(project_root, ref,
                                                   features, base)]
 
 
+def _report(folders, against, command, ending):
+    """`(lines, exit code)` for the project at the first of `folders` and
+    those below it given with it: every problem, the proofs with no test and
+    the problems `against`'s merge base held, each counted over all of them,
+    then the lines `ending` gives for what was found. `command` shows the
+    problems counted."""
+    with _as_discovered(folders[0]):
+        head = []
+        base = None
+        if against:
+            base, why = collisions_module.against(folders[0], against)
+            if base is None:
+                return [why], 1
+            fetched = _fetched_line(folders[0], against)
+            head = [fetched] if fetched else []
+        found = [dict(check(folder), folder=folder) for folder in folders]
+        already = 0
+        if base:
+            already, unread = _leave_out_held(found, against, base)
+            head += unread
+            for one in found:
+                one['problems'] = _collision_lines(
+                    one['folder'], against, base) + one['problems']
+        problems = [line for one in found for line in one['problems']]
+        lines = head + problems + _without_line(sum(one['without_test']
+                                                    for one in found))
+        if already:
+            lines.append(ALREADY_ONE % (against, command) if already == 1
+                         else ALREADY_MANY % (already, against, command))
+        return lines + ending(found, len(problems)), 1 if problems else 0
+
+
+def _leave_out_held(found, against, base):
+    """`(count, lines)`: take out of each of `found` the problems the merge
+    base `base` held, and count them; `lines` says so where `base` could not
+    be read, and then nothing is taken out."""
+    asked = [one for one in found if one['problems']]
+    if not asked:
+        return 0, []
+    held = _held_at(base, [one['folder'] for one in asked])
+    if held is None:
+        return 0, [BASE_UNREAD % against]
+    count = 0
+    for one in asked:
+        one['problems'], already = _branch_only(one['problems'],
+                                                held[one['folder']])
+        count += already
+    return count, []
+
+
+def _counts(one):
+    return (problems_phrase(len(one['problems'])),
+            counted(one['specs'], 'spec'), counted(one['markers'], 'marker'))
+
+
 def report(project_root, against=None):
     """`(lines, exit code)` of `--links` for one project, against the branch
     `against` names where it names one."""
-    head = []
-    already = 0
-    found = check(project_root)
-    problems = list(found['problems'])
-    if against:
-        base, why = collisions_module.against(project_root, against)
-        if base is None:
-            return [why], 1
-        fetched = _fetched_line(project_root, against)
-        head = [fetched] if fetched else []
-        problems, already = _branch_only(project_root, against, base,
-                                         problems)
-        problems = _collision_lines(project_root, against, base,
-                                    specs_module.scan_specs(project_root)) \
-            + problems
-    lines = head + problems + _without_line(found['without_test'])
-    if already:
-        lines.append(ALREADY_ONE % against if already == 1
-                     else ALREADY_MANY % (already, against))
-    lines.append(SUMMARY % (problems_phrase(len(problems)),
-                            counted(found['specs'], 'spec'),
-                            counted(found['markers'], 'marker')))
-    return lines, 1 if problems else 0
+    return _report([project_root], against, CHECK_ONE,
+                   lambda found, _total: [SUMMARY % _counts(found[0])])
 
 
-def report_all(project_root):
+def report_all(project_root, against=None):
     """`(lines, exit code)` of `--links --all-projects`: each project's
-    problems, the proofs with no test counted over all of them, then one
-    line per project and the total."""
+    problems, the counts over all of them, then one line per project and the
+    total. With `against`, every project is read against the one merge base
+    and one checkout of it."""
     folders = [project_root] + sorted(projects_module.descendants(
         project_root))
-    lines = []
-    per_project = []
-    total = without = 0
-    for folder in folders:
-        found = check(folder)
-        lines.extend(found['problems'])
-        total += len(found['problems'])
-        without += found['without_test']
-        per_project.append(PROJECT_LINE % (
-            nested_module.display_name(folder),
-            problems_phrase(len(found['problems'])),
-            counted(found['specs'], 'spec'),
-            counted(found['markers'], 'marker')))
-    lines.extend(_without_line(without))
-    lines.extend(per_project)
-    lines.append(SUMMARY_PROJECTS % (problems_phrase(total),
-                                     counted(len(folders), 'project')))
-    return lines, 1 if total else 0
+
+    def ending(found, total):
+        return [PROJECT_LINE % ((nested_module.display_name(one['folder']),)
+                                + _counts(one)) for one in found] \
+            + [SUMMARY_PROJECTS % (problems_phrase(total),
+                                   counted(len(found), 'project'))]
+    return _report(folders, against, CHECK_ALL, ending)

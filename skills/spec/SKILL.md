@@ -39,7 +39,7 @@ read `references/spec_quality_guide.md`. Neither is restated here.
 3. Decide the feature name and the category folder: `specs/<category>/<name>.md`, never
    `specs/<name>.md`. `references/formats/spec_format.md` says what a name may hold.
 4. Write the metadata, `> Scope:` included, then the rules, then one proof for every rule.
-5. Allocate ids as "Ids" below says, never against the working tree alone.
+5. Allocate ids as "Ids" below says.
 6. Print each rule with its proofs under it. **Stop and ask** whether to change any. Change
    what the person asks and print them again.
 7. Save the spec when the person is satisfied, then check it:
@@ -62,8 +62,11 @@ read `references/spec_quality_guide.md`. Neither is restated here.
 | A screenshot | Read the image. Write rules about what a person would see on the screen |
 | An existing spec plus a change | Edit in place. Never renumber |
 
-Ask at most one round of questions, and only where a claim no test could settle as written.
-"Fast" and "secure" always need a number; most other gaps can wait for the build.
+Ask at most one round of questions, and only where no test could settle a claim or two rules
+contradict. "Fast" and "secure" always need a number; most other gaps can wait for the build.
+
+Before adding or changing a rule, read the spec's other rules. Where it contradicts one, or makes
+an exception one denies, name both and **Stop and ask** which holds.
 
 One sentence in, at least three rules out:
 
@@ -121,7 +124,7 @@ One claim per line, in the present tense, saying what the software does rather t
 rule line carries the claim and nothing else.
 
 A rule about what the software must never do is an ordinary rule with a proof that asserts
-absence. There is no separate syntax for it.
+absence.
 
 ## Proofs
 
@@ -180,12 +183,14 @@ Write `runs=<n>` in a tag only where the person asks for a count of their own.
 
 ## Ids
 
-Take new numbers from every branch: fetch, going on if it fails, then ask:
+Take new numbers from every branch:
 
 ```bash
-GIT_TERMINAL_PROMPT=0 timeout 10 git fetch --quiet origin
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/spec/renumber.py" <name> --next
 ```
+
+Add `--rules <n> --proofs <m>` for the numbers you need, 0 for none; each is claimed for every
+worktree of this clone.
 
 Write the highest number used into `> Highest-Rule:` and `> Highest-Proof:`, so a deleted
 number is never used again.
@@ -193,7 +198,7 @@ number is never used again.
 In a spec that has neither line, both go after the last `>` line of the header:
 `> Highest-Rule:` first, then `> Highest-Proof:`. Where one is there, the other goes beside it.
 
-Ids are never reused. A deleted rule leaves its number vacant and every other rule keeps the
+A deleted rule leaves its number vacant and every other rule keeps the
 number it had. Renumbering by hand would silently repoint every test comment that already names
 the old id, so a number moves only as "Renumbering" below says.
 
@@ -255,13 +260,13 @@ nothing.
 
 ## Before a commit
 
-Before any commit holding a spec, here or in `purlin:build`, run, naming the default branch:
+Before any commit holding a spec, here or in `purlin:build`, run:
 
 ```bash
-sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/spec/renumber.py" --all --against origin/main --yes
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/spec/renumber.py" --all --against --yes
 ```
 
-It moves this branch's numbers the default branch also took. Where it exits 1, show its output and
+It moves each number the branch you merge into also took. Where it exits 1, show its output and
 **Stop and ask**.
 
 ## When you are done

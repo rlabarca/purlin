@@ -41,8 +41,9 @@ _MCP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
-from config_engine import config_problem
-from purlin import (markers as markers_module, notices,
+from config_engine import base, config_problem
+from purlin import (collisions as collisions_module,
+                    markers as markers_module, notices,
                     projects as projects_module, specs as specs_module,
                     wording as wording_module)
 
@@ -722,11 +723,28 @@ def default_branch(project_root):
     return None
 
 
+def base_setting(project_root):
+    """The `base` setting of the project, else that of the nearest project
+    above it that sets one, or None where none does. This clone may not
+    hold the ref it names."""
+    for folder in [project_root] + projects_module.ancestors(project_root):
+        found = base({'base': projects_module._config_value(folder, 'base')})
+        if found:
+            return found
+    return None
+
+
 def base_branch(project_root):
-    """The branch this checkout's work joins, as `origin/main`, or None: the
-    one `--against` compares with where no ref is given. The default branch
-    until the `base` setting is read here."""
-    return default_branch(project_root)
+    """The branch this checkout's work joins, as `origin/main`, or None:
+    `base_setting`, else `default_branch`. The one place it is asked: the
+    status, drift and a bare `--against` compare with it."""
+    return base_setting(project_root) or default_branch(project_root)
+
+
+def _names(project_root, ref):
+    """True where this clone holds `ref`."""
+    return bool(_git(project_root, ['rev-parse', '--verify', '-q',
+                                    '--end-of-options', ref]))
 
 
 def fetched_age(project_root, ref):
@@ -1064,7 +1082,10 @@ def compute_drift(project_root, since=None, network=True):
         lines += [entry['line'] for entry in view[PROJECTS_KEY]]
         keys += (PROJECTS_KEY,)
 
-    ref = default_branch(project_root)
+    ref = named = base_branch(project_root)
+    if base_setting(project_root) and not _names(project_root,
+                                                 ref + '^{commit}'):
+        ref = None      # a `base` this clone does not hold
     branch = ({'ref': ref, 'age_seconds': fetched_age(project_root, ref)}
               if ref else None)
     twice = numbers_twice(project_root, features, ref)
@@ -1075,8 +1096,11 @@ def compute_drift(project_root, since=None, network=True):
                                      entry['to'])
                   for follow in entry.get('follows') or ()]
     lines += [entry['text'] for entry in comments]
-    if twice and ref:
+    # A `base` that is a branch of this clone's own was never fetched.
+    if twice and ref and _names(project_root, _REMOTES + ref):
         lines.append(_age_line(ref, branch['age_seconds']))
+    elif twice and named and not ref:
+        lines.append(collisions_module.REF_NOT_FOUND % named)
 
     anchors = pin_report(project_root, features, network=network)
     lines += [pin_line(row) for row in anchors]

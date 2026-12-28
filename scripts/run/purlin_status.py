@@ -3,7 +3,7 @@
 
     purlin_status.py [--project-root DIR] [--project NAME]
                      [--spec NAME | --rules NAME | --projects
-                      | --links [--all-projects]] [--against REF]
+                      | --links [--all-projects]] [--against [REF]]
     purlin_status.py --help | -h
 
 With no `--spec` it prints `status.sync_status` for the folder, the text the
@@ -80,7 +80,10 @@ walks no history and writes nothing. With `--all-projects` it checks this
 project and each below it and ends on one line per project and the total.
 `--against REF` compares the numbers this branch added with REF's, in the
 status and in `--links`, where `--links` also leaves out each problem the
-merge base with REF already held, counted on one line.
+merge base with REF already held, counted on one line. With no REF it takes
+the branch the project's work joins, the `base` setting or else the default
+branch (`collisions.compared_with`); a clone with no remote and no `base`
+prints one line saying so and exits 0.
 
 A wrong command line prints one `purlin:` line and the usage to stderr and
 exits 2.
@@ -109,7 +112,7 @@ from purlin import status as status_module                     # noqa: E402
 
 USAGE = ('Usage: purlin_status.py [--project-root DIR] [--project NAME] '
          '[--spec NAME | --rules NAME | --projects | --links [--all-projects]] '
-         '[--against REF]')
+         '[--against [REF]]')
 
 OLDER_SETUP = ('This project was set up by an older Purlin and not upgraded, '
                'so nothing was checked. Run purlin:init --update.')
@@ -121,10 +124,15 @@ def _count(number, word):
     return '%d %s' % (number, word if number == 1 else word + 's')
 
 
+# A flag that may stand with no value after it.
+BARE = 'bare'
+
+
 def parse_args(argv, flags):
     """`({flag: value}, error)` for a command line of `--flag VALUE` pairs.
 
-    `flags` maps each flag to True where it takes a value. `--help` and `-h`
+    `flags` maps each flag to True where it takes a value, and to `BARE`
+    where it may: with none after it, its value is `''`. `--help` and `-h`
     answer `{'--help': True}` alone.
     """
     found = {}
@@ -137,6 +145,9 @@ def parse_args(argv, flags):
             return found, 'unknown argument %s' % token
         if not flags[token]:
             found[token] = True
+        elif flags[token] == BARE and (index + 1 >= len(argv)
+                                       or argv[index + 1].startswith('-')):
+            found[token] = ''
         else:
             index += 1
             if index >= len(argv) or not argv[index].strip():
@@ -332,7 +343,7 @@ def main(argv=None):
                               {'--project-root': True, '--spec': True,
                                '--rules': True, '--project': True,
                                '--projects': False, '--links': False,
-                               '--all-projects': False, '--against': True})
+                               '--all-projects': False, '--against': BARE})
     if found.get('--help'):
         print(USAGE)
         return 0
@@ -367,8 +378,14 @@ def _links(project_root, every_project, against=None):
     if project_module.set_up_by_095(project_root):
         print(OLDER_SETUP)
         return 1
-    lines, code = (links_module.report_all(project_root) if every_project
-                   else links_module.report(project_root, against))
+    if against is not None:
+        against, why, code = collisions_module.compared_with(project_root,
+                                                             against)
+        if why:
+            print(why)
+            return code
+    report = links_module.report_all if every_project else links_module.report
+    lines, code = report(project_root, against)
     print('\n'.join(lines))
     return code
 
@@ -380,9 +397,6 @@ def _report(project_root, found):
         print(refused)
         return 1
     if '--links' in found:
-        if '--all-projects' in found and '--against' in found:
-            return wrong_command_line('--against checks one project; leave '
-                                      'out --all-projects', USAGE)
         return _links(project_root, '--all-projects' in found,
                       found.get('--against'))
     if '--rules' in found:
@@ -403,14 +417,19 @@ def _report(project_root, found):
         lines, code = spec_lines(folder, name)
         print('\n'.join(([routed] if routed else []) + lines))
         return code
-    if '--against' in found:
-        _base, why = collisions_module.against(project_root, found['--against'])
+    against = found.get('--against')
+    if against is not None:
+        against, why, code = collisions_module.compared_with(project_root,
+                                                             against)
+        if not why:
+            _base, why = collisions_module.against(project_root, against)
+            code = 1
         if why:
             print(why)
-            return 1
+            return code
     print(status_module.sync_status(project_root,
                                     every_project='--projects' in found,
-                                    against=found.get('--against')))
+                                    against=against))
     return 0
 
 
