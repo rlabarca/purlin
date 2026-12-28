@@ -165,6 +165,8 @@ run before a commit holding a spec. Each number this branch added that the targe
 retired moves above the highest either side has held, with this branch's test comments,
 committed or not, and nothing on the target moves. Where a number moves, the plan names each other
 tracked line that cites it, such as `login RULE-9` in a guide, and leaves that line to you.
+A proof line the target also holds stays with its number, so a rule that would move from under it
+stops the run: it names the proof, changes nothing and exits 1.
 `<spec> --next` fetches, prints the next free numbers over
 every branch this clone holds and claims them for every worktree of the clone, until a
 branch holds them or for 14 days. The limit: a clone that could not fetch can still

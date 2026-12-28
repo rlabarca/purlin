@@ -61,9 +61,12 @@ it, and stays; any other is this branch's and moves, committed or not. Step 3
 is not taken, and only the specs this branch changed since the merge base are
 read, so a run with nothing to move costs a few git calls. A ref this clone lacks,
 or no merge base, is said so and exits 1. With no ref named it compares with
-the branch this checkout's work joins (`drift.base_branch`); a checkout that
-knows none is told so in one line, changes nothing and exits 0, since the
-skills run it before every commit holding a spec.
+the branch this checkout's work joins, as the status does
+(`collisions.compared_with`): with none known it says so in one line and
+changes nothing, exiting 0 in a clone with no remote, since the skills run it
+before every commit holding a spec, and 1 where there is a remote. A plan
+that would leave a proof naming a moved rule, with no line of that number
+left, is refused: one line for each such proof, nothing changed, exit 1.
 
 `--next` prints the next free rule and proof numbers of one spec, over the
 working tree and every branch this clone holds: 1 of each, or as many as
@@ -141,8 +144,9 @@ NEXT_ONE = 'the next %s is %s-%d'
 NEXT_SEVERAL = 'the next %ss are %s-%d to %s-%d'
 ASK = 'Do it? [y/N] '
 NOT_DONE = 'Nothing is changed.'
-NO_BRANCH = ('No branch to compare with: this checkout has no copy of a '
-             'default branch. Nothing is changed.')
+STRANDED = ('%s %s (%s): proof left without its rule. %s moves to %s and %s '
+            'holds the same proof line, so nothing is changed. Give the proof '
+            'a new number, then run purlin:spec %s.')
 KEEPS_BOTH = ('%s: the conflict at line %d keeps both sides: %s from %s and '
               '%s from %s.')
 TAKES_HIGHER = ('%s: the conflict at line %d takes > Highest-%s: %d, the '
@@ -619,6 +623,25 @@ class _Run(object):
         return self._on_ref[sha]
 
 
+def _stranded(info, ref, moved, spec_lines, edits):
+    """A line for each proof the plan would leave naming a moved rule no line
+    of the spec holds any more: `ref` holds that proof line too, so it did
+    not follow the rule. A proof whose rule was missing before is not one."""
+    lines = list(spec_lines)
+    for number, edit in edits:
+        lines[number - 1] = edit(lines[number - 1])
+    left = {_line_id(line) for line in lines}
+    found = []
+    for line in lines:
+        proof = specs_module._PROOF_LINE_RE.match(line.strip())
+        found += [STRANDED % (info['name'], proof.group(1), rule, rule,
+                              moved[rule][0], ref, info['name'])
+                  for rule in (specs_module._split_list(proof.group(2))
+                               if proof else ())
+                  if rule in moved and rule not in left]
+    return found
+
+
 def _comments(run, info, moved):
     """Steps 2 and 3: `(lines, file edits, the number of comments changed,
     the number left, the comments read)`. A file edit is `(path, line
@@ -838,14 +861,16 @@ def plan(run, feature):
     """The plan for `feature`, one of `run.features`.
 
     `{'lines', 'resolved', 'conflicts', 'spec_edits', 'highest_edits',
-    'comment_edits', 'spec_lines', 'comments', 'cited', 'taken'}`: `lines`
+    'comment_edits', 'spec_lines', 'comments', 'cited', 'taken',
+    'stranded'}`: `lines`
     are the plan's lines in order, the conflicts' first, without the closing
     line; `resolved` is the spec's text, line by line, once its conflicts are
     resolved, which the edits are made over; `conflicts` counts the conflicts
     resolved, `left` those left as they are, `uncommitted` the test comments
     not committed that name a moved id and stay, `cited` holds a line for
     each other line that cites one, which the run prints after every spec's
-    plan, and `taken` is each id a line moves to.
+    plan, `taken` is each id a line moves to, and `stranded` holds a line
+    for each proof the plan would leave without its rule, which stops the run.
 
     Where `run` compares with a ref, that ref stands for the default branch,
     every number moves above the highest that ref's copy holds, each number
@@ -909,7 +934,8 @@ def plan(run, feature):
             'cited': _cited(project_root, info, moved, ref, resolved, disk,
                             {number for number, _edit in spec_edits},
                             run.features, read),
-            'taken': [to for to, _text in moved.values()]}
+            'taken': [to for to, _text in moved.values()],
+            'stranded': _stranded(info, ref, moved, resolved, spec_edits)}
 
 
 def apply(project_root, planned):
@@ -977,6 +1003,10 @@ def run(project_root, feature, dry_run=False, yes=False, out=None,
     shared = _Run(project_root, names, features, against, base)
     plans = [plan(shared, name) for name in names if shared.ours is None
              or features[name]['spec_path'] in shared.ours]
+    stranded = [line for planned in plans for line in planned['stranded']]
+    if stranded:
+        print('\n'.join(stranded), file=out)
+        return EXIT_LEFT
     for planned in plans:
         for line in planned['lines']:
             print(line, file=out)
@@ -1309,10 +1339,11 @@ def main(argv=None):
         parser.error('--rules, --proofs and --no-fetch go with --next')
     against = args.against
     if against == '':
-        against = drift_module.base_branch(args.project_root)
-        if not against:
-            print(NO_BRANCH)
-            return EXIT_OK
+        against, why, code = collisions_module.compared_with(
+            args.project_root, against)
+        if why:
+            print(why)
+            return code
     return run(args.project_root, args.feature, dry_run=args.dry_run,
                yes=args.yes, against=against, every=args.every)
 

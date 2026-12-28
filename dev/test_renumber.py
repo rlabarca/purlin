@@ -20,8 +20,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, 'scripts', 'spec', 'renumber.py')
 
 DRY_RUN = 'Nothing is changed: this is a dry run.'
-NO_BRANCH = ('No branch to compare with: this checkout has no copy of a '
-             'default branch. Nothing is changed.')
+NO_REMOTE = ('--against: no branch to compare with. This clone has no '
+             'remote, so nothing was compared.')
 TESTS = [{'name': 'pytest', 'run': 'pytest {files}', 'report': None,
           'format': 'junit', 'files': ['tests/test_*.py']}]
 
@@ -713,7 +713,7 @@ class TestAgainst:
                      {SPEC: _spec([RULE], [ONE], 1, 1)})
         before = _files(root)
         code, lines = _run(root, '--all', '--against', '--yes')
-        assert (code, lines) == (0, [NO_BRANCH])
+        assert (code, lines) == (0, [NO_REMOTE])
         assert _files(root) == before
 
     # purlin: renumber PROOF-36
@@ -721,7 +721,7 @@ class TestAgainst:
         root = _doubled_two(tmp_path)
         before = _files(root)
         code, lines = _renumber(root, '--against')
-        assert (code, lines) == (0, [NO_BRANCH])
+        assert (code, lines) == (0, [NO_REMOTE])
         assert _files(root) == before
 
 
@@ -1318,3 +1318,43 @@ class TestMovesAndClaims:
         _code, lines = _run(one, '--all', '--against', 'main', '--dry-run')
         assert lines[-1] == DRY_RUN and 'becomes RULE-10' in lines[0], lines
         assert _next(two) == _gives(10, 9)
+
+
+class TestAgainstRefuses:
+
+    # purlin: renumber PROOF-76
+    def test_a_remote_never_fetched_is_said_so_and_exits_1(self, tmp_path):
+        root = _repo(str(tmp_path / 'repo'),
+                     {SPEC: _spec([RULE], [ONE], 1, 1)})
+        _git(['remote', 'add', 'origin', str(tmp_path / 'host')], root)
+        before = _files(root)
+        assert _run(root, '--all', '--against', '--yes') == (1, [
+            '--against: default branch not found. Run git fetch, or set base '
+            'in .purlin/config.json.'])
+        assert _files(root) == before
+
+    # purlin: renumber PROOF-77
+    def test_a_proof_left_without_its_rule_stops_the_run(self, tmp_path):
+        same = EIGHT_PROOFS + ['PROOF-9 (RULE-9): Same']
+        root = _branches(
+            tmp_path, _spec(EIGHT_RULES + ['RULE-9: A'], same, 9, 9),
+            _spec(EIGHT_RULES + ['RULE-9: B'], same, 9, 9))
+        before = _files(root)
+        assert _run(root, '--all', '--against', 'main', '--yes') == (1, [
+            'login PROOF-9 (RULE-9): proof left without its rule. RULE-9 '
+            'moves to RULE-10 and main holds the same proof line, so nothing '
+            'is changed. Give the proof a new number, then run purlin:spec '
+            'login.'])
+        assert _files(root) == before
+
+    # purlin: renumber PROOF-78
+    def test_a_rule_the_spec_already_lacked_stops_nothing(self, tmp_path):
+        rules = [rule for rule in EIGHT_RULES if 'RULE-5' not in rule]
+        assert len(rules) == 5 and 'PROOF-5 (RULE-5): Proof 5' in EIGHT_PROOFS
+        root = _branches(
+            tmp_path, _spec(rules + ['RULE-9: A'], EIGHT_PROOFS, 9, 8),
+            _spec(rules + ['RULE-9: B'], EIGHT_PROOFS, 9, 8),
+            base=_spec(rules, EIGHT_PROOFS, 8, 8))
+        code, lines = _run(root, '--all', '--against', 'main', '--yes')
+        assert code == 0, lines
+        assert '- RULE-10: B' in _lines_of(root), lines

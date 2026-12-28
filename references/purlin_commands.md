@@ -294,7 +294,7 @@ agent runs.
 | `scripts/init/update.py` | nothing pending, or applied | the settings file cannot be read | no project, a name after `--apply` that is no migration, or a `--test-command` not written `<tool>=<command>` |
 | `scripts/mcp/purlin/markers.py --near-misses` | always | never | a bad command line |
 | `scripts/anchor/upstream.py` | `add`: the anchor was written; `sync`: every pin is current, or was advanced | `sync --check` alone: a pin is behind | any error, such as a source that is refused or cannot be read, a name already taken or no `--path`; no project root; a bad command line |
-| `scripts/spec/renumber.py` | planned or done, a dry run, nothing to do, `--next` printed, or `--against` with no ref named and no branch to compare with | the feature is no spec of this checkout; something is left for a person: a conflict left as it is, with no `--against`, a test comment not committed naming a moved number; an answer that was not yes; with `--against`, a ref this clone lacks or no merge base | a bad command line |
+| `scripts/spec/renumber.py` | planned or done, a dry run, nothing to do, `--next` printed, or `--against` with no ref named in a clone with no remote | the feature is no spec of this checkout; something is left for a person: a conflict left as it is, with no `--against`, a test comment not committed naming a moved number; an answer that was not yes, or a proof the move would leave naming no rule; with `--against`, a ref this clone lacks, no merge base, or no ref named and a default branch this clone does not hold | a bad command line |
 
 A run that stops before running anything writes nothing and names the command that fixes it:
 
