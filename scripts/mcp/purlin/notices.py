@@ -58,6 +58,8 @@ KINDS = (
     ('source_not_spec', 'anchor source not a spec'),
     ('spec_uncommitted', 'spec change not committed'),
     ('tree_dirty', 'changes not committed'),
+    # The settings name an older Purlin than a commit before them did.
+    ('version_back', 'version put back'),
     # What a test run adds: each rule of the features it ran that is left to
     # do, under the name `Left to do` counts it by; each piece of evidence
     # it could not take; and the proofs tagged for another system.

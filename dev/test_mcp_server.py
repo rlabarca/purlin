@@ -1163,6 +1163,49 @@ class TestAPluginOlderThanTheProject:
             assert not [line for line in lines if NEWER in line], stamped
 
 
+def _stamped(project, version):
+    """Commit the settings holding `version`, as the update writes them."""
+    with open(_config_file(project.root), 'w', encoding='utf-8') as handle:
+        handle.write(json.dumps({'version': version, 'tests': []}, indent=2)
+                     + '\n')
+    _git(project.root, 'commit', '-q', '-a', '-m', 'chore: ' + version)
+
+
+class TestAVersionPutBack:
+
+    # purlin: states PROOF-381
+    def test_the_commit_that_lowered_it_is_named(self, project, monkeypatch):
+        for version in ('0.10.3', '0.11.0', '0.10.4'):
+            _stamped(project, version)
+        sha = _git(project.root, 'rev-parse', '--short=7', 'HEAD')
+        monkeypatch.setattr(purlin_status.payload_module, 'PURLIN_VERSION',
+                            '0.11.0')
+        lines = purlin_status.sync_status(project.root).splitlines()
+        assert ('.purlin/config.json: version put back. %s changed it from '
+                '0.11.0 to 0.10.4, as an older plugin does. Run purlin:init '
+                '--update.' % sha.stdout.strip()) in lines, lines
+        assert '→ Run: purlin:init --update' in lines, lines
+
+    # purlin: states PROOF-382
+    def test_a_version_never_lowered_says_nothing(self, project, monkeypatch):
+        monkeypatch.setattr(purlin_status.payload_module, 'PURLIN_VERSION',
+                            '0.11.0')
+        asked = []
+        real = purlin_status.drift_module._git
+        monkeypatch.setattr(
+            purlin_status.drift_module, '_git',
+            lambda root, args, *more: asked.append(args) or real(
+                root, args, *more))
+        _stamped(project, '0.10.3')
+        for version in ('0.10.4', '0.11.0'):
+            _stamped(project, version)
+            del asked[:]
+            assert 'version put back' not in purlin_status.sync_status(
+                project.root), version
+        assert not [args for args in asked
+                    if '.purlin/config.json' in args], asked
+
+
 # ---------------------------------------------------------------------------
 # The markers Purlin 0.9.5 wrote that are still in a test
 # ---------------------------------------------------------------------------

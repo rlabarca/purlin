@@ -285,6 +285,11 @@ def build_payload(project_root, generated_by='sync_status', config=None,
     taken = collisions_module.status_lines(
         project_root, features, against) if tag_warnings else []
     warnings.extend(taken)
+    # Read from the history this clone holds, so left out as the tags are.
+    put_back = status_module.version_put_back(project_root) \
+        if tag_warnings else None
+    if put_back:
+        warnings.append(put_back)
 
     (feature_entries, own_results, incomplete, tied, corrections, here_os,
      evidence) = _entries(project_root, config, features, warnings)
