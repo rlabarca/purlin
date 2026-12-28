@@ -102,7 +102,9 @@ of the checkout for a number written twice, compared with the spec on the defaul
 
 **The default branch** is the one git recorded as `refs/remotes/origin/HEAD`, else the first of
 `origin/main` and `origin/master` that exists, else none. In a clone that holds none of these and
-whose one remote has another name, that remote stands for `origin`. **Its age** is now less
+whose one remote has another name, that remote stands for `origin`. Where no remote names one, as
+in a repository with no remote, it is your clone's own `main`, or its `master` where it has no
+`main`, unless you are on that branch: there, there is nothing to compare with. **Its age** is now less
 the time of the newest entry of that ref's own log,
 `git reflog show -1 --date=unix refs/remotes/<ref>`, else less the time `FETCH_HEAD` was
 written, else unknown. It reads
@@ -137,7 +139,8 @@ line after the entry's own: `login: PROOF-3 will name RULE-3.`
 A number this branch and another both added is written twice only once they merge, so drift does
 not see it before. The status does, comparing this branch with a target, the default branch
 above unless `--against <ref>` names another. Like drift it reads only this checkout and never
-fetches.
+fetches. `Left to do` counts the numbers it names, `1 number to move: purlin:spec`
+(`references/evidence_and_signoff.md`).
 
 A number counts as added on this branch where the merge base of `HEAD` and the target does not
 hold it. Only the specs both sides changed since the merge base are read. Such a number is a
@@ -162,7 +165,10 @@ A bare `--against`, with no ref after it, takes the target the plain status take
 The plain status prints the first two among its warnings, and the third for a `base`.
 `purlin:status --links --against` prints them too, and exits 1 on any. The repair is
 `scripts/spec/renumber.py --all --against --yes`, which `purlin:spec` and `purlin:build`
-run before a commit holding a spec. Each number this branch added that the target took or
+run before a commit holding a spec, and `purlin:test --commit` and `purlin:audit --commit` make
+before they start a test, in the features they run. With no ref named it first fetches the
+target's remote, for 10 seconds at most and at most every 5 minutes, unless this branch changed no
+spec. Each number this branch added that the target took or
 retired moves above the highest either side has held, with this branch's test comments,
 committed or not, and nothing on the target moves. Where a number moves, the plan names each other
 tracked line that cites it, such as `login RULE-9` in a guide, and leaves that line to you.

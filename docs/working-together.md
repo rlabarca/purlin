@@ -97,8 +97,8 @@ flowchart LR
   number, or after 14 days.
 - **A number another branch took moves before your commit.** Your status names it:
   `login RULE-9: number taken on origin/main. Run purlin:spec login.` The next commit of a spec
-  by `purlin:spec` or `purlin:build` moves your branch's number, with your branch's test
-  comments. The other branch has nothing to resolve. Where both branches wrote the same proof line
+  by `purlin:spec`, `purlin:build` or `purlin:test --commit` moves your branch's number, with your
+  branch's test comments. The other branch has nothing to resolve. Where both branches wrote the same proof line
   for that rule, yours takes a number of its own, so each rule keeps a proof and a test.
 - **Any other line that cites the number is yours to change.** The move names up to 20 of them:
   `docs/guide.md:3 names login PROOF-4, which is not changed. If it means the line that moves, change it to PROOF-5.`
@@ -114,7 +114,8 @@ While a number is written twice, the rule it touches reads `failed`, and `Left t
 spec.
 
 **Say where your work joins, if it is not the default branch.** Purlin compares your numbers with
-the default branch of `origin`. Where your work joins another, name it in `.purlin/config.json`:
+the default branch of `origin`, or with your own `main` in a repository with no remote. Where your
+work joins another, name it in `.purlin/config.json`:
 
 ```json
 "base": "origin/integration"

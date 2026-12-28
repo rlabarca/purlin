@@ -282,9 +282,9 @@ def build_payload(project_root, generated_by='sync_status', config=None,
     for line in specs_module.spec_mistakes(project_root, features):
         warnings.append(line)
     # A number this branch added that the default branch took too.
-    if tag_warnings:
-        warnings.extend(collisions_module.status_lines(project_root, features,
-                                                       against))
+    taken = collisions_module.status_lines(
+        project_root, features, against) if tag_warnings else []
+    warnings.extend(taken)
 
     (feature_entries, own_results, incomplete, tied, corrections, here_os,
      evidence) = _entries(project_root, config, features, warnings)
@@ -308,7 +308,9 @@ def build_payload(project_root, generated_by='sync_status', config=None,
                    if any(found and not found.get('committed')
                           for found in (entry['evidence'] or {}).values())]
     left = summary_module.left(feature_entries, here_os, corrections,
-                               uncommitted)
+                               uncommitted,
+                               sum(1 for line in taken
+                                   if collisions_module.is_collision(line)))
     signoff = facts_module.signoff_fact(project_root)
     passed_over = signoff.pop('warnings', None) or ()
     if tag_warnings:

@@ -237,7 +237,7 @@ test comment whose proof's old wording now stands under another id, run the dry 
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/spec/renumber.py" <name> --dry-run
 ```
 
-It reads this checkout alone, fetches nothing and changes nothing. Show every line it prints: the
+It reads this checkout alone and changes nothing. Show every line it prints: the
 spec line that moves to the next free number, the side not already on the default branch; each
 proof line that follows a moved rule; each test comment in this checkout that moves; the raised
 `> Highest-` line; and each comment on another branch that names the moved id. Where it prints

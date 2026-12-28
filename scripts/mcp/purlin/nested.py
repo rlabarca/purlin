@@ -274,13 +274,13 @@ def next_line(name, met, left, signoff, no_spec=None):
     """A child's `next`: `no_spec`, the command that writes its first spec,
     ending ` --project <name>`, where it has no spec; else
     `summary.SIGN_NEXT` where its tests are met, no line of `left` is of a
-    blocking kind and its sign-off is not at its code; else its first line
+    kind in `summary.BEFORE_SIGNOFF` and its sign-off is not at its code; else its first line
     of `left`, its command ending ` --project <name>`; else None."""
     from purlin import facts
     from purlin import summary as summary_module
     if no_spec:
         return summary_module.PROJECT_COMMAND % (no_spec, name)
-    blocking = any(item.get('kind') in summary_module.BLOCKING
+    blocking = any(item.get('kind') in summary_module.BEFORE_SIGNOFF
                    for item in left or ())
     if met and not blocking and not facts.is_signed_here(signoff):
         return summary_module.SIGN_NEXT % name

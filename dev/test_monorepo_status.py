@@ -450,6 +450,18 @@ def test_a_child_met_and_not_signed_at_its_code_is_next_to_sign():
         '2 rules to test: purlin:test --project a'
 
 
+# purlin: summary PROOF-99
+def test_a_number_to_move_is_a_childs_next_step_before_a_sign_off():
+    unsigned = {'word': 'not signed', 'version': None, 'commit': None,
+                'since': None}
+    move = [{'kind': 'to_move', 'count': 1, 'text': '1 number to move',
+             'command': 'purlin:spec'}]
+    assert nested.next_line('a', True, move, unsigned) == \
+        '1 number to move: purlin:spec --project a'
+    assert nested.next_line('a', True, [], unsigned) == \
+        'purlin:sign --project a'
+
+
 # purlin: states PROOF-361
 def test_a_child_with_no_spec_is_next_to_write_one(repo):
     from monorepo_project import config

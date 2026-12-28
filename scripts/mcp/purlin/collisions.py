@@ -229,6 +229,12 @@ def line(entry, ref, do):
     return made
 
 
+def is_collision(said):
+    """True for a line of `status_lines` that names a collision, not a ref
+    this clone lacks."""
+    return str(getattr(said, 'kind', '')).startswith('number_')
+
+
 def status_lines(project_root, features, ref=None):
     """The lines the plain status prints: each collision against `ref`,
     `drift.base_branch` where None, ending `Run purlin:spec <spec>.`; none

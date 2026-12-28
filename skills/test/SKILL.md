@@ -136,8 +136,8 @@ The run also keeps each report file it read under `.purlin/runtime/kept/`, which
 It prints `Evidence written to .purlin/evidence/local/<feature>.json.`, or the folder and a count
 for several features. It does not commit the evidence.
 
-With `--commit` it makes two commits under your own git identity: the work, then the evidence
-that names it. Where it then prints `<n> files are still not committed:`, show the person the
+With `--commit` it first moves each number another branch took, then makes two commits under your
+own git identity: the work, then the evidence that names it. Where it then prints `<n> files are still not committed:`, show the person the
 files, and once they are committed run `purlin:test --all --commit` again: a sign-off refuses
 results taken with anything uncommitted. It never pushes. `references/commit_conventions.md`, "The two commits of a run",
 says what each commit holds. `references/formats/evidence_format.md` is the contract for the file

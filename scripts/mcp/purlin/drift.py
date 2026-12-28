@@ -750,9 +750,25 @@ def base_setting(project_root):
 
 def base_branch(project_root):
     """The branch this checkout's work joins, as `origin/main`, or None:
-    `base_setting`, else `default_branch`. The one place it is asked: the
-    status, drift and a bare `--against` compare with it."""
-    return base_setting(project_root) or default_branch(project_root)
+    `base_setting`, else `default_branch`, else `local_default`. The one
+    place it is asked: the status, drift and a bare `--against` compare with
+    it."""
+    return (base_setting(project_root) or default_branch(project_root)
+            or local_default(project_root))
+
+
+def local_default(project_root):
+    """This clone's own `main`, or its `master` where it has no `main`: the
+    branch the work joins where no remote says which. None where it has
+    neither, and where that branch is the one checked out, which has nothing
+    to compare with. One git call."""
+    held = dict(line.partition(' ')[::2] for line in _git(project_root, [
+        'for-each-ref', '--format=%(refname) %(HEAD)',
+        'refs/heads/main', 'refs/heads/master']).splitlines())
+    for name in ('main', 'master'):
+        if 'refs/heads/' + name in held:
+            return None if held['refs/heads/' + name] == '*' else name
+    return None
 
 
 def _names(project_root, ref):

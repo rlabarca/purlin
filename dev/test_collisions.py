@@ -85,6 +85,18 @@ def test_a_clone_with_no_remote_names_nothing(tmp_path):
     assert 'number taken' not in text and 'number retired' not in text
 
 
+# purlin: specs PROOF-57
+def test_a_worktree_of_a_clone_with_no_remote_names_mains_number(tmp_path):
+    root = _host(tmp_path)
+    checkout = str(tmp_path / 'feature')
+    _git(root, 'worktree', 'add', '-q', '-b', 'feature', checkout)
+    _with_rule(checkout, 'B')
+    _with_rule(root, 'A')
+    assert ('login RULE-3: number taken on main. Run purlin:spec login.'
+            in _status(checkout).splitlines())
+    assert 'number taken' not in _status(root)
+
+
 LOGGING_GIT = '''#!/bin/sh
 printf '%s\\n' "$*" >> "$PURLIN_GIT_LOG"
 exec "$REAL_GIT" "$@"

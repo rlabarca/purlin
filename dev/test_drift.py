@@ -880,6 +880,36 @@ class TestBaseSetting:
         _git(['remote', 'set-head', 'origin', '-d'], checkout)
         assert purlin_drift.default_branch(checkout) is None
 
+    # purlin: drift PROOF-106
+    def test_a_repository_with_no_remote_joins_its_own_main(self, tmp_path):
+        root = _repo(str(tmp_path / 'repo'),
+                     {'specs/auth/login.md': LOGIN_TWICE})
+        assert purlin_drift.base_branch(root) is None
+        _git(['checkout', '-q', '-b', 'feature'], root)
+        assert purlin_drift.base_branch(root) == 'main'
+        _git(['checkout', '-q', '--detach'], root)
+        assert purlin_drift.base_branch(root) == 'main'
+        _git(['branch', '-q', '-m', 'main', 'master'], root)
+        _git(['checkout', '-q', 'feature'], root)
+        assert purlin_drift.base_branch(root) == 'master'
+        _git(['checkout', '-q', 'master'], root)
+        assert purlin_drift.base_branch(root) is None
+
+    # purlin: drift PROOF-107
+    def test_the_line_on_the_local_main_keeps_the_number(self, tmp_path):
+        root = _repo(str(tmp_path / 'repo'),
+                     {'specs/auth/login.md': LOGIN_TWICE})
+        _git(['checkout', '-q', '-b', 'feature'], root)
+        _git(['checkout', '-q', 'main'], root)
+        _change(root, {'specs/auth/login.md': _with_proof(
+            LOGIN_TWICE, 'PROOF-4 (RULE-1): A')})
+        _git(['checkout', '-q', 'feature'], root)
+        _change(root, {'specs/auth/login.md': _with_proof(
+            LOGIN_TWICE, 'PROOF-4 (RULE-1): B', 'PROOF-4 (RULE-1): A')})
+        assert ('login PROOF-4: number written twice. The line on main keeps '
+                'it. Renumber the other to PROOF-5 and move its test comments '
+                'with it. It reads "B".') in _lines(_report(root))
+
 
 # ---------------------------------------------------------------------------
 # RULE-33 and RULE-35: a test comment whose proof's wording changed

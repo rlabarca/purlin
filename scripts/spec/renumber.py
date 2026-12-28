@@ -7,10 +7,10 @@ twice, and move the test comments that name it.
                 [--project-root DIR]
 
 Run as `sh scripts/purlin_python.sh scripts/spec/renumber.py`. It reads this
-checkout only, as drift does, and only `--next` fetches: it stages nothing and
-commits nothing. It plans these edits in the feature's spec and in the test
-files of this checkout, prints the plan, and asks `Do it? [y/N] ` on its
-input. `y`, `yes` or `--yes` makes them; any other answer, an empty one or
+checkout only, as drift does, and only `--next` and a bare `--against` fetch:
+it stages nothing and commits nothing. It plans these edits in the feature's
+spec and in the test files of this checkout, prints the plan, and asks
+`Do it? [y/N] ` on its input. `y`, `yes` or `--yes` makes them; any other answer, an empty one or
 the end of input changes nothing. `--dry-run` prints the plan and asks
 nothing.
 
@@ -73,14 +73,16 @@ or no merge base, is said so and exits 1. With no ref named it compares with
 the branch this checkout's work joins, as the status does
 (`collisions.compared_with`): with none known it changes nothing and exits 0,
 saying so in one line, or nothing at all with `--yes`, since the skills run
-that before every commit holding a spec.
+that before every commit holding a spec, and so does `purlin:test --commit`
+(`before_commit`). Where this branch changed a spec it first fetches as
+`--next` does, under the same 5 minutes (`joins`).
 
 `--next` prints the next free rule and proof numbers of one spec, over the
 working tree and every branch this clone holds: 1 of each, or as many as
 `--rules` and `--proofs` say, 0 for none. It fetches the remote of the branch
-this checkout's work joins first, for 10 seconds at most and saying nothing
-where that fails, unless that branch was updated, or a fetch tried, in the
-last 5 minutes (`purlin/fetches.json`). It claims each number it gives, as a
+this checkout's work joins first, for 10 seconds at most, saying so in one
+line where it is stopped then and nothing where it fails sooner, unless that
+branch was updated, or a fetch tried, in the last 5 minutes (`purlin/fetches.json`). It claims each number it gives, as a
 run claims each number a line moved to, in `purlin/numbers.json` under the
 clone's shared git folder, so `--next` in any other worktree of the clone
 gives none of them. Asked again, it first gives the numbers its worktree
@@ -99,6 +101,7 @@ wrong. A dry run exits 0.
 import argparse
 import contextlib
 import errno
+import io
 import json
 import os
 import re
@@ -151,7 +154,7 @@ CITED = ('%s:%d names %s, which is not changed. If it means the line that '
 CITED_REST = ('%s a number that moves and %s not changed. Search the project '
               'for each number above.')
 DRY_RUN = 'Nothing is changed: this is a dry run.'
-DONE = 'Renumbered in %s: %s and %s. Nothing is committed.'
+DONE = 'Renumbered in %s: %s and %s.'
 NOTHING = '%s: nothing to renumber.'
 NOTHING_ALL = 'Nothing to renumber in %s.'
 NEXT = '%s: %s.'
@@ -173,7 +176,11 @@ LEFT_OTHER_LINE = ('it holds a line that is not a rule, a proof or a '
                    '> Highest- line')
 LEFT_NO_BASE = 'git holds no version both sides started from'
 RESOLVED = 'Resolved %s in %s.'
-RESOLVED_ALONE = 'Resolved %s in %s. Nothing is committed.'
+# What ends a run on its own, which a run about to commit leaves out.
+NOT_COMMITTED = ' Nothing is committed.'
+# A fetch stopped after `_FETCH_SECONDS`: the remote.
+NOT_REACHED = ('%s was not reached, so numbers come from what this clone '
+               'already holds.')
 NOT_A_SPEC = ('%s: no spec of this checkout has that name. Run purlin:status to '
               'see its specs.')
 
@@ -1133,10 +1140,13 @@ def _exit(plans, yes_given=True):
 
 
 def run(project_root, feature, dry_run=False, yes=False, out=None,
-        source=None, against=None, every=False):
+        source=None, against=None, every=False, only=(), committing=False):
     """Print the plan; make it on `yes` or a yes read from `source`, never
     on `dry_run`; return the exit code. `every` plans every spec of the
-    project in one plan; `against` names the ref to compare with."""
+    project in one plan, or those `only` names where it names any; `against`
+    names the ref to compare with. `committing` is for a caller about to
+    commit: with nothing to do nothing is printed, and no line says that
+    nothing is committed."""
     out = out or sys.stdout
     base = None
     if against:
@@ -1148,7 +1158,9 @@ def run(project_root, feature, dry_run=False, yes=False, out=None,
     if not every and feature not in features:
         print(NOT_A_SPEC % feature, file=out)
         return EXIT_NOT_A_SPEC
-    names = sorted(features) if every else [feature]
+    names = (sorted(set(only) & set(features) if only else features) if every
+             else [feature])
+    ending = '' if committing else NOT_COMMITTED
     shared = _Run(project_root, names, features, against, base)
     plans = [plan(shared, name) for name in names if shared.ours is None
              or features[name]['spec_path'] in shared.ours]
@@ -1168,7 +1180,9 @@ def run(project_root, feature, dry_run=False, yes=False, out=None,
              if planned['spec_edits'] or planned['comment_edits']
              or planned['conflicts']]
     if not doing:
-        if every:
+        if committing:
+            pass
+        elif every:
             print(NOTHING_ALL % _plural(len(names), 'spec'), file=out)
         else:
             print(NOTHING % feature, file=out)
@@ -1188,9 +1202,9 @@ def run(project_root, feature, dry_run=False, yes=False, out=None,
     where = (_plural(len(renumbered), 'spec') if every
              else feature)
     if not renumbered:
-        print(RESOLVED_ALONE % (_plural(resolved, 'conflict'),
-                                _plural(len(doing), 'spec') if every
-                                else feature), file=out)
+        print(RESOLVED % (_plural(resolved, 'conflict'),
+                          _plural(len(doing), 'spec') if every
+                          else feature) + ending, file=out)
         return _exit(plans)
     if resolved:
         print(RESOLVED % (_plural(resolved, 'conflict'),
@@ -1200,8 +1214,38 @@ def run(project_root, feature, dry_run=False, yes=False, out=None,
                   _plural(sum(p['spec_lines'] for p in renumbered),
                           'spec line'),
                   _plural(sum(p['comments'] for p in renumbered),
-                          'test comment')), file=out)
+                          'test comment')) + ending, file=out)
     return _exit(plans)
+
+
+def joins(project_root, out=None):
+    """`(ref, None)`, the branch this checkout's work joins, or `(None, why)`
+    where none is known (`collisions.compared_with`), for a repair about to
+    compare with it. Its remote is fetched first as `--next` fetches it
+    (`_fetch`), so a branch that moved since is seen, unless this branch
+    changed no spec and so has no number to move."""
+    ref, _why = collisions_module.compared_with(project_root, '')
+    base = collisions_module.against(project_root, ref)[0] if ref else None
+    if base is None or collisions_module._changed_specs(project_root, base):
+        _fetch(project_root, out)
+        ref, _why = collisions_module.compared_with(project_root, '')
+    return ref, _why
+
+
+def before_commit(project_root, names=()):
+    """The repair `--all --against --yes` makes, as `purlin:test --commit`
+    asks for it before anything runs, over the specs `names` where it names
+    any. `(what it printed, True where something is left for a person)`:
+    `('', False)` where nothing moves, and where there is no branch to
+    compare with or this clone cannot compare with it, which the status
+    says."""
+    out = io.StringIO()
+    ref, _why = joins(project_root, out)
+    if ref is None or collisions_module.against(project_root, ref)[0] is None:
+        return out.getvalue(), False
+    code = run(project_root, None, yes=True, out=out, against=ref, every=True,
+               only=names, committing=True)
+    return out.getvalue(), code == EXIT_LEFT
 
 
 # ---------------------------------------------------------------------------
@@ -1327,7 +1371,7 @@ def _claim(project_root, plans):
                                                        claim))
 
 
-# How long `--next` waits for a fetch, and how long one it tried, or an update
+# How long a run waits for a fetch, and how long one it tried, or an update
 # of the branch, saves the next.
 _FETCH_SECONDS = 10
 _FETCHED_SECONDS = 5 * 60
@@ -1348,7 +1392,7 @@ def _to_fetch(project_root):
 
 
 def _read_fetches(path):
-    """`{remote: when --next last tried to fetch it}`, or `{}`."""
+    """`{remote: when a run last tried to fetch it}`, or `{}`."""
     try:
         with open(path, encoding='utf-8') as handle:
             return {remote: at for remote, at in json.load(handle).items()
@@ -1357,12 +1401,13 @@ def _read_fetches(path):
         return {}
 
 
-def _fetch(project_root):
+def _fetch(project_root, out=None):
     """Fetch the remote `_to_fetch` names, unless its branch was updated or a
     fetch of it tried, whether it worked or not, in the last
     `_FETCHED_SECONDS`: a machine with no network waits once, not each time.
     It asks for no credential, it is stopped with every program it started
-    after `_FETCH_SECONDS`, and it says nothing, however it ends."""
+    after `_FETCH_SECONDS`, printing `NOT_REACHED`, and it says nothing
+    however else it ends."""
     remote, branch = _to_fetch(project_root)
     if remote is None:
         return
@@ -1374,14 +1419,16 @@ def _fetch(project_root):
     if 0 <= time.time() - _read_fetches(path).get(remote, 0) \
             < _FETCHED_SECONDS:
         return
-    _run_fetch(project_root, remote)
+    if not _run_fetch(project_root, remote):
+        print(NOT_REACHED % remote, file=out or sys.stdout)
     with contextlib.suppress(OSError):
         os.makedirs(folder, exist_ok=True)
     _write_beside(path, dict(_read_fetches(path), **{remote: time.time()}))
 
 
 def _run_fetch(project_root, remote):
-    """`git fetch <remote>`, for `_FETCH_SECONDS` at most."""
+    """`git fetch <remote>`, for `_FETCH_SECONDS` at most: False where it was
+    stopped then."""
     # A session of its own has no terminal to ask at, and is stopped whole.
     apart = hasattr(os, 'killpg')
     try:
@@ -1392,9 +1439,10 @@ def _run_fetch(project_root, remote):
             env=dict(os.environ, GIT_TERMINAL_PROMPT='0'),
             start_new_session=apart)
     except OSError:
-        return
+        return True
     try:
         fetching.wait(timeout=_FETCH_SECONDS)
+        return True
     except subprocess.TimeoutExpired:
         with contextlib.suppress(OSError):
             if apart:
@@ -1402,6 +1450,7 @@ def _run_fetch(project_root, remote):
             else:
                 fetching.kill()
         fetching.wait()
+        return False
 
 
 def _branch_copies(project_root, info):
@@ -1587,8 +1636,7 @@ def main(argv=None):
         parser.error('--rules and --proofs go with --next')
     against = args.against
     if against == '':
-        against, why = collisions_module.compared_with(args.project_root,
-                                                       against)
+        against, why = joins(args.project_root)
         if why:
             if not args.yes:
                 print(why)

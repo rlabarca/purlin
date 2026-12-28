@@ -2010,6 +2010,25 @@ def commit_the_setting(project_root):
     return sha
 
 
+# What a `--commit` run stops on where the repair leaves something for a
+# person, after the repair's own lines: `test` or `audit`.
+NUMBERS_LEFT = ('Nothing was run and nothing was committed. Do what the lines '
+                'above say, then run purlin:%s --commit again.')
+
+
+def repair_numbers(project_root, names):
+    """What `scripts/spec/renumber.py --all --against --yes` does, before a
+    `--commit` run starts any test: the specs it then runs, and commits, are
+    the ones its results describe. `names` are the features named, every spec
+    where none is. `(its output, True where the run stops)`, `('', False)`
+    where no number moves (`renumber.before_commit`)."""
+    folder = os.path.join(os.path.dirname(_HERE), 'spec')
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    import renumber
+    return renumber.before_commit(project_root, names)
+
+
 def changed_paths(project_root, paths):
     """Those of `paths` git sees a change in, sorted; none outside git."""
     if not paths:
@@ -2170,6 +2189,16 @@ def main(argv=None):
         for line in status_module.no_spec_lines(project_root):
             print(line)
         return 1
+    if args.commit and args.action != 'ci' \
+            and not unknown_specs(args, features):
+        said, stopped = repair_numbers(project_root, args.features)
+        if said:
+            print(said, end='')
+        if stopped:
+            print(NUMBERS_LEFT % args.action)
+            return 1
+        if said:
+            features = specs_module.scan_specs(project_root)
     suites, suite_problems = markers_module.read_suites(project_root, config)
     for problem in suite_problems:
         print(SUITE_PROBLEM % problem)
