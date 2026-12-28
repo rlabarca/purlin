@@ -8,12 +8,13 @@
 >   this checkout alone, names comments on other branches without touching them, and commits
 >   nothing. With `--all` it plans every spec of the project in one run. With `--against <ref>`
 >   the lines this branch added since the merge base with the ref move, whichever side of the
->   file they are on, to numbers above the highest either side has held. With `--next` it gives
+>   file they are on, to numbers above the highest either side has held; with no ref named it
+>   compares with the branch this checkout's work joins. With `--next` it gives
 >   the next free numbers of one spec over every branch this clone holds.
 > Scope: scripts/spec/renumber.py, scripts/mcp/purlin/collisions.py
 > Stack: python/stdlib (argparse, re, subprocess), git
-> Highest-Rule: 21
-> Highest-Proof: 33
+> Highest-Rule: 23
+> Highest-Proof: 36
 
 ## Rules
 
@@ -37,6 +38,8 @@
 - RULE-19: `--against` with a ref this clone does not have prints `<ref>: not found. Run git fetch.`, and with no merge base prints `<ref>: no merge base in this clone. Fetch more history: git fetch --deepen 200.`; each changes nothing and exits 1
 - RULE-20: `--yes` with `--against <ref>` moves, without asking, only lines this branch added since the merge base, and still leaves a conflict where both sides changed one line, exiting 1 as RULE-18 says
 - RULE-21: `renumber.py <spec> --next` prints `<spec>: the next rule is RULE-<n> and the next proof is PROOF-<m>.`, each one more than the highest number of its kind the spec holds or names in its `> Highest-` line in the working tree and on every branch this clone holds, local and fetched, and changes nothing
+- RULE-22: `--against` with no ref named compares with the branch this checkout's work joins, the one the status compares with
+- RULE-23: `--against` with no ref named, in a checkout that knows no branch its work joins, prints `No branch to compare with: this checkout has no copy of a default branch. Nothing is changed.`, asks nothing, changes nothing and exits 0
 
 ## Proof
 
@@ -71,3 +74,6 @@
 - PROOF-31 (RULE-20): A conflict in which both sides reworded `RULE-2` is left with `--all --against main --yes`, and the run exits 1
 - PROOF-32 (RULE-21): `login`'s highest rule and proof are `RULE-8` and `PROOF-8`, as both `> Highest-` lines say; a fetched branch `origin/feature` adds `RULE-9` and `PROOF-14`; `renumber.py login --next` prints `login: the next rule is RULE-10 and the next proof is PROOF-15.` and changes no file
 - PROOF-33 (RULE-21): In a clone with no remote and no other branch, the same spec gives `login: the next rule is RULE-9 and the next proof is PROOF-9.`
+- PROOF-34 (RULE-22): In a clone, `origin/main` holds `RULE-9: A` and the branch, made before that, holds `RULE-9: B`; `renumber.py --all --against --yes`, naming no ref, prints `login: RULE-9 at line 14 becomes RULE-10: "B". origin/main holds RULE-9 with other text.` and exits 0
+- PROOF-35 (RULE-23): In a checkout with no remote, `renumber.py --all --against --yes` prints `No branch to compare with: this checkout has no copy of a default branch. Nothing is changed.` alone, exits 0, and every file reads as before
+- PROOF-36 (RULE-23): In a checkout with no remote whose `login` writes `PROOF-2` twice, `renumber.py login --against`, with neither `--yes` nor anything to answer from, prints that one line, asks nothing, exits 0 and leaves the spec as it was
