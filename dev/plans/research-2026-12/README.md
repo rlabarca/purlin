@@ -15,6 +15,7 @@ checked a second time.
 | `rule-regrowth.md` | What the October pruning of Purlin's own rules cut, what it lost, and why the count grew back |
 | `purlin-rules-classified.tsv`, `purlin-rules-rubric.md` | Each of Purlin's 1,025 rules labelled must, mechanism, case, wording or process by one pass of a smaller model, and the rubric it used |
 | `plain-tests.md` | Which tests outside the specs a large project needs, measured on KODA's 12,000 tests, with published guidance for agents |
+| `which-tests-agents-run.md` | What agents ran when left alone, counted from 2,534 KODA sessions, and a trial of Purlin reading KODA's own test reports |
 | `musts-direction.md` | The decisions and open points of the discussion on what a spec is for |
 | `followup-review.md` | The independent review of the follow-up branch |
 
