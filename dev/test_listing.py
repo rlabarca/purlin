@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -131,6 +132,14 @@ def data_of(root, *args):
     return json.loads(done.stdout)
 
 
+def section(root, feature):
+    """The feature's results of this system on this machine."""
+    path = os.path.join(root, '.purlin', 'evidence', 'local',
+                        '%s.json' % feature)
+    with open(path, encoding='utf-8') as handle:
+        return json.load(handle)['platforms'][purlin_evidence.host_os()]
+
+
 @pytest.fixture
 def two(tmp_path):
     """`export` and `login`, never run."""
@@ -190,6 +199,49 @@ def test_the_listing_of_all_is_what_the_same_run_then_runs(tmp_path):
     assert listed(root, '--all') == ['house', 'login']
     printed = ran(root, '--all')
     assert 'Ran pytest on 2 features and carried 1 forward.' in printed, printed
+
+
+def command(root, rename=None, more=None, add=''):
+    """The pytest suite of the settings, its command, name or company
+    changed."""
+    path = os.path.join(root, '.purlin', 'config.json')
+    with open(path, encoding='utf-8') as handle:
+        config = json.load(handle)
+    config['tests'][0]['run'] += add
+    config['tests'][0]['name'] = rename or config['tests'][0]['name']
+    config['tests'] += [more] if more else []
+    write(root, '.purlin/config.json', json.dumps(config))
+
+
+# purlin: listing PROOF-34
+def test_all_names_a_command_that_changed(current):
+    sha = section(current, 'login')['commit'][:7]
+    command(current, add=' -v')
+    found = lines_of(current, '--all')
+    assert ('login: test command changed since %s. PROOF-1, PROOF-2 in '
+            'tests/test_login.py.' % sha) in found, found
+    assert not [line for line in found if 'not all passes' in line], found
+
+
+# purlin: listing PROOF-35
+def test_all_names_results_a_report_gave(current):
+    write(current, '.gitignore', suites.ignored() + 'out/\n')
+    commit(current)
+    subprocess.run([sys.executable, '-m', 'pytest', '-q', '-p',
+                    'no:cacheprovider', 'tests/test_login.py',
+                    '--junitxml=out/login.xml'], cwd=current,
+                   capture_output=True, check=True)
+    report = os.path.join(current, 'out', 'login.xml')
+    with open(report, encoding='utf-8') as handle:
+        text = re.sub(r' timestamp="[^"]*"', '', handle.read())
+    write(current, 'out/login.xml', text)
+    ran(current, '--from-report', 'out/login.xml', '--commit')
+    found = lines_of(current, '--all')
+    assert [line.split('. ')[0] for line in found[:-1]] == [
+        'login: its results are from a report with no time of its own'], found
+    printed = ran(current, '--all')
+    assert 'Ran pytest on 1 feature and carried 1 forward.' in printed, printed
+    assert 'reports' not in section(current, 'login')
 
 
 # purlin: listing PROOF-3
@@ -497,17 +549,89 @@ def test_with_no_ref_the_default_branch_is_the_one_compared_with(two,
 
 
 # purlin: listing PROOF-25
-def test_with_no_branch_to_compare_with_one_line_says_so(two):
-    line = ('No branch to compare with: this checkout knows no default '
-            'branch. Nothing was listed. Run purlin:test --list --against '
-            '<ref>.')
-    assert lines_of(two, '--against') == [line]
+def test_with_no_branch_to_compare_with_it_says_so_and_fails(two):
+    (line,) = lines_of(two, '--against', code=1)
+    assert 'o branch to compare with' in line
     done = run(two, '--list', '--json', '--against')
-    assert done.returncode == 0
+    assert done.returncode == 1
     assert done.stderr.strip() == line
-    assert json.loads(done.stdout) == {
-        'against': {'ref': None, 'merge_base': None}, 'features': [],
-        'files': []}
+    assert done.stdout == ''
+
+
+# purlin: listing PROOF-36
+def test_a_command_the_branch_changed_lists_what_it_runs(branch):
+    base = git(branch, 'rev-parse', '--short=7', 'main')
+    command(branch, rename='unit', more={
+        'name': 'shell', 'run': 'bash {files}', 'report': None,
+        'format': 'exit', 'files': ['**/*.test.sh']})
+    commit(branch)
+    assert lines_of(branch, '--against', 'main')[0] == NONE_CHANGED
+    command(branch, add=' -v')
+    commit(branch)
+    found = lines_of(branch, '--against', 'main')
+    assert [line.split('. ')[0] for line in found[:-1]] == [
+        '%s: test command changed since %s' % (name, base)
+        for name in ('export', 'login')], found
+
+
+# purlin: listing PROOF-37
+def test_a_test_file_the_branch_removed_lists_its_feature(branch):
+    base = git(branch, 'rev-parse', '--short=7', 'main')
+    git(branch, 'mv', 'tests/test_login.py', 'tests/test_signin.py')
+    commit(branch)
+    line = lines_of(branch, '--against', 'main')[0]
+    assert line == (
+        'login: tests changed since %s; a test file was removed since %s. '
+        'PROOF-1, PROOF-2 in tests/test_signin.py.' % (base, base))
+    git(branch, 'rm', '-q', 'tests/test_signin.py')
+    commit(branch)
+    found = lines_of(branch, '--against', 'main')
+    assert found[0] == ('login: a test file was removed since %s. It has no '
+                        'marked test.' % base)
+    assert found[1].startswith('Listed 1 of 2 features: ')
+
+
+# purlin: listing PROOF-38
+def test_a_comment_the_branch_took_out_lists_its_feature(two):
+    shared = marked('export', 1) + '# purlin: login PROOF-2\n'
+    write(two, 'tests/test_shared.py', shared + 'def test_both():\n    pass\n')
+    commit(two)
+    git(two, 'checkout', '-q', '-b', 'feature')
+    write(two, 'tests/test_shared.py',
+          marked('export', 1) + 'def test_both():\n    pass\n')
+    commit(two)
+    base = git(two, 'rev-parse', '--short=7', 'main')
+    found = lines_of(two, '--against', 'main')
+    assert [line.split('. ')[0] for line in found[:-1]] == [
+        '%s: tests changed since %s' % (name, base)
+        for name in ('export', 'login')], found
+
+
+# purlin: listing PROOF-39
+def test_a_helper_no_scope_names_is_not_seen(branch):
+    write(branch, 'tests/conftest.py', 'raise RuntimeError\n')
+    commit(branch)
+    assert lines_of(branch, '--against', 'main')[0] == NONE_CHANGED
+
+
+# purlin: listing PROOF-40
+def test_the_last_line_s_command_can_be_pasted(tmp_path, mono):
+    names = ['a%d' % number for number in range(5)]
+    root = project(tmp_path / 'project', names=names)
+    git(root, 'checkout', '-q', '-b', 'feature')
+    for name in names:
+        write(root, 'src/%s.py' % name, 'VALUE = 2\n')
+    last = lines_of(root, '--against', 'main')[-1]
+    assert last.endswith(' Run purlin:test a0 a1 a2 a3 a4 to run them.'), last
+    given = [word for name in names for word in ('--feature', name)]
+    assert 'Ran pytest on 5 features.' in ran(root, *given)
+    git(mono.top, 'checkout', '-q', '-b', 'feature')
+    for folder, name in (('a', 'alpha'), ('b', 'beta')):
+        mono.write('components/%s' % folder, 'src/%s.py' % name,
+                   'def one():\n    return 1\n')
+    mono.commit()
+    last = lines_of(mono.top, '--all-projects', '--against', 'main')[-1]
+    assert ' purlin:test a:alpha and purlin:test b:beta and ' in last, last
 
 
 # purlin: listing PROOF-26

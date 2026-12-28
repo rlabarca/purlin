@@ -360,6 +360,50 @@ def entry_result(entry, asked=None):
     return entry.get('result')
 
 
+# What the evidence names of the environment a report's result was taken in,
+# in the words that say one is missing (`report_gaps`).
+REPORT_TIME = 'time of its own'
+REPORT_FILE = 'path and sha256'
+REPORT_COMMIT = 'commit'
+REPORT_MACHINE = 'machine'
+REPORT_PERSON = 'git email'
+REPORT_TREE = 'word on uncommitted changes'
+
+
+def report_gaps(section, ids=None):
+    """What a section does not name, in order, of the environment of the
+    results a report gave it: none where it names all of it, or holds no
+    such result. An entry holding `from_report` is one. It names the time
+    the report itself holds and the report file and its sha256, and it or
+    its section the commit, the machine and the person that recorded it;
+    the section says whether files were changed and not committed. A
+    sign-off counts such a result, whichever folder holds it, only with all
+    of them, and `purlin:test --all` carries no section with a gap. `ids`
+    are the proofs to read, every one where None."""
+    section = section or {}
+    missing = set()
+    for entry in section.get('proofs') or ():
+        if not isinstance(entry, dict) \
+                or not isinstance(entry.get('from_report'), dict) \
+                or ids is not None and entry.get('id') not in ids:
+            continue
+        report = (entry.get('reported') or {}).get('report') or {}
+        taken = entry['carried'] if isinstance(entry.get('carried'), dict) \
+            else section
+        for word, named in (
+                (REPORT_TIME, entry['from_report'].get('at')),
+                (REPORT_FILE, report.get('file') and report.get('sha256')),
+                (REPORT_COMMIT, taken.get('commit')),
+                (REPORT_MACHINE, taken.get('machine')),
+                (REPORT_PERSON, taken.get('email')),
+                (REPORT_TREE, isinstance(section.get('dirty'), bool))):
+            if not named or named == 'unknown':
+                missing.add(word)
+    return [word for word in (REPORT_TIME, REPORT_FILE, REPORT_COMMIT,
+                              REPORT_MACHINE, REPORT_PERSON, REPORT_TREE)
+            if word in missing]
+
+
 def proof_results(section, asked=None):
     """`{proof_id: {'result': ..., 'reason': ...}}` for one section.
 

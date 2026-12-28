@@ -771,7 +771,8 @@ class TestTheRefusals:
             tags = git(made.root, 'tag').stdout
             assert run_main(made, capsys) == (1, [
                 'This project was set up by Purlin 99.0.0, newer than this '
-                'plugin, %s, so nothing is recorded. Update the plugin.'
+                'plugin, %s. Run claude plugin update purlin@purlin --scope '
+                'project. Nothing was recorded.'
                 % PURLIN_VERSION])
             assert git(made.root, 'tag').stdout == tags
             assert status(made.root) == ''

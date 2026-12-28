@@ -1143,7 +1143,8 @@ class TestAPluginOlderThanTheProject:
         lines = _status_of(project, monkeypatch, '0.11.0', '0.11.1')
         assert lines[0] == (
             'This project was set up by Purlin 0.11.1, newer than this '
-            'plugin, 0.11.0, so nothing is recorded. Update the plugin.')
+            'plugin, 0.11.0. Run claude plugin update purlin@purlin --scope '
+            'project.')
         assert lines[1].startswith('Purlin status: '), lines
         assert not [line for line in lines if 'purlin:init --update' in line]
 
@@ -1151,7 +1152,7 @@ class TestAPluginOlderThanTheProject:
     def test_versions_compare_as_release_numbers(self, project, monkeypatch):
         lines = _status_of(project, monkeypatch, '0.9.5', '0.10.0')
         assert lines[0].startswith('This project was set up by Purlin 0.10.0, '
-                                   'newer than this plugin, 0.9.5, ')
+                                   'newer than this plugin, 0.9.5. ')
 
     # purlin: states PROOF-366
     def test_an_equal_a_lower_and_no_version_say_nothing(self, project,

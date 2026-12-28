@@ -166,6 +166,7 @@ Each `proofs` entry:
 | `reported` | object | optional: what the suite's report holds for the test, `{cases, report}`. See "What the report held" |
 | `carried` | object | optional: present only on an entry whose result the run that wrote the section's `commit` did not take. It names the run that took the result: `commit`, the full sha, `at`, `machine` and `email`, as that run's section held them. An entry with no `carried` was taken by the run the section names. See "Carried forward" |
 | `models` | array | present only on an entry of an AI proof, one tagged `@ai`, whose test a run has started: one entry per model the tag names, in the tag's order. See "The models of an AI proof" |
+| `from_report` | object | optional: present only on an entry whose result a recording from reports took. `at` is when the report was taken, in UTC, the earliest where its tests were read from several, and `""` where one holds no time of its own. A run that keeps or carries the entry keeps it, in a section with no `reports` too |
 | `fingerprint` | object | optional: present only on a `carried` entry a recording from reports kept from a section taken over another fingerprint than the section's own. It is that fingerprint, and the entry's result is read against it apart from the section. See "Recorded from reports" |
 
 A test is tied to its proof by the marker comment above it, as
@@ -469,8 +470,9 @@ carried feature's results again on the run's own commit and runs none of its
 tests. This section gives the test a section must meet and what is written.
 
 A section is carried forward where its stored fingerprint equals the one
-taken now, its `dirty` is false and its `command`, where it holds one,
-equals the one taken now. The run writes the section again:
+taken now, its `dirty` is false, its `command`, where it holds one, equals
+the one taken now, and no entry from a report lacks a part of its
+environment ("Recorded from reports"). The run writes the section again:
 
 - `commit` is the run's own, as it would write for a section it took.
 - Every `proofs` entry holds `carried`, the `commit`, `at`, `machine` and
@@ -489,17 +491,18 @@ The same holds for every section of the feature's two files: the section
 another operating system wrote, and one under `ci/`, are carried forward by
 the same test, from whichever machine took them, whether or not the feature
 itself runs on this machine. A section taken over another fingerprint, by
-another command or with `dirty` true, is left as it was, and a run on its own system takes it
+another command, from such a report or with `dirty` true, is left as it was, and a run on its own system takes it
 again.
 
 This system's `local` section is carried only where the feature does not
 run. A feature runs, and its section is replaced, where that section is
 missing, was taken over another fingerprint, by another command or with
-`dirty` true, or holds a result other than `pass` for a proof this system can run; where an untracked
-file sits under its scope or beside its tests; where its spec names no
-files; and where it is an anchor. An AI proof's result is read there against
-the model runs asked for now, so a feature runs again once the `runs` setting
-asks for more than a model holds.
+`dirty` true, or holds a result from a report that names no time or one other
+than `pass` for a proof this system can run; where an untracked file sits
+under its scope or beside its tests; where its spec names no files; and where
+it is an anchor. An AI proof's result is read there against the model runs
+asked for now, so a feature runs again once the `runs` setting asks for more
+than a model holds.
 
 ## Recorded from reports
 
@@ -526,7 +529,11 @@ four differences:
   files given as well as Purlin's records.
 
 Each entry the reports updated holds `reported`, whose `report.file` names
-the report file the cases were read from, as a run's does.
+the report file the cases were read from, as a run's does, and
+`from_report`, when that report was taken. An entry holding `from_report`
+is carried forward and counts for a sign-off only where the evidence names
+the whole environment it was taken in, its `at` among it:
+`references/evidence_and_signoff.md`, "Which evidence counts", lists it.
 
 A reader reads an entry holding its own `fingerprint` apart from its
 section: where that fingerprint is not one taken now, as "The fingerprint"

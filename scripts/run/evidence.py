@@ -316,10 +316,15 @@ def _with_carried(listed, entry):
 
 def _with_reported(listed, entry):
     """`listed` holding `reported` where the run handed the entry what the
-    suite's report holds for its test."""
+    suite's report holds for its test, and `from_report` where a recording
+    from reports took its result, now (`intake`) or in the section it is
+    kept from."""
     reported = entry.get('reported')
     if isinstance(reported, dict) and reported.get('cases'):
         listed['reported'] = json.loads(json.dumps(reported))
+        if isinstance(entry.get('from_report'), dict):
+            listed['from_report'] = {
+                'at': entry['from_report'].get('at') or ''}
     return listed
 
 
@@ -362,6 +367,28 @@ def carry_section(section, commit):
             entry['models'] = carried_models(entry['models'], taken)
     carried['commit'] = commit or ''
     return carried
+
+
+def carried_plan(project_root, plan, os_name):
+    """`fingerprint.carry_plan`'s rows less each section holding a report's
+    result whose environment it does not name in full (`report_gaps`), a
+    report with no time of its own among them: it is not carried, and where
+    it is this machine's own the feature runs."""
+    out = []
+    for row in plan:
+        dropped = set()
+        if row['carry']:
+            files = reader.load(project_root, row['feature'])['files']
+            dropped = {
+                (source, system) for source, system in row['carry']
+                if reader.report_gaps((
+                    (files.get(source) or {}).get('platforms')
+                    or {}).get(system))}
+        out.append(dict(
+            row, run=row['run'] or ('local', os_name) in dropped,
+            carry=[item for item in row['carry'] if item not in dropped])
+            if dropped else row)
+    return out
 
 
 def can_carry(section, now):

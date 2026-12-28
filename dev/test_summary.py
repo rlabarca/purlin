@@ -672,9 +672,9 @@ def _commit_all(made, subject):
     _git(made.root, 'commit', '-q', '-m', subject)
 
 
-def _local_section(made):
-    """`(path, data, section)` of login's local evidence file."""
-    path = os.path.join(made.root, '.purlin', 'evidence', 'local',
+def _local_section(made, source='local'):
+    """`(path, data, section)` of login's evidence file under `source`."""
+    path = os.path.join(made.root, '.purlin', 'evidence', source,
                         'login.json')
     with open(path, encoding='utf-8') as handle:
         data = json.load(handle)
@@ -777,6 +777,57 @@ class TestTheLastLineAgreesWithTheSignOff:
         assert lines[1] == 'Tests: met', lines
         assert lines[-1] == RUN_CLEAN, lines
         assert refused.startswith(TAKEN_DIRTY), refused
+
+    # purlin: summary PROOF-92
+    def test_a_test_command_that_changed_is_named_as_such(self):
+        made = Project(spec=SPEC)
+        try:
+            made.evidence(PASSING, commit_it=False)
+            path, data, section = _local_section(made)
+            section['command'] = '0' * 64
+            _write(path, json.dumps(data, indent=2, sort_keys=True))
+            _commit_all(made, 'purlin: evidence at abc1234')
+            lines = _status(made)
+            _write(os.path.join(made.root, 'notes.txt'), 'a note\n')
+            _commit_all(made, 'docs: a note')
+            later = _status(made)
+        finally:
+            made.close()
+        assert lines[1] == 'Tests: met', lines
+        assert lines[-1] == (
+            OPENS + 'Before a sign-off, run purlin:test --all --commit: the '
+            'test command changed since these results were taken.'), lines
+        assert later[-1] == RUN_FIRST % 'purlin:test --all --commit', later
+
+    # purlin: summary PROOF-93
+    def test_results_a_report_gave_name_the_run_first(self):
+        time_held = {'at': '2026-09-12T12:00:00Z'}
+        here = purlin_evidence.os_word(purlin_evidence.host_os())
+        run_first = (OPENS + 'Before a sign-off, run %s: a sign-off counts no '
+                     'result from a report whose time, machine or person is '
+                     'not recorded.')
+        for ci, given, last in (
+                (False, time_held, SIGN_OPTIONAL),
+                (True, time_held, SIGN_OPTIONAL),
+                (False, {'at': ''}, run_first % 'purlin:test --all --commit'),
+                (True, {'at': ''}, run_first % 'purlin:test on %s' % here)):
+            made = Project(spec=SPEC)
+            try:
+                made.evidence(PASSING, ci=ci, commit_it=False)
+                path, data, section = _local_section(
+                    made, 'ci' if ci else 'local')
+                section['email'] = 'dev@example.com'
+                for entry in section['proofs']:
+                    entry['from_report'] = given
+                    entry['reported'] = {'cases': [], 'report': {
+                        'file': 'out/core.xml', 'sha256': 'a' * 64}}
+                _write(path, json.dumps(data, indent=2, sort_keys=True))
+                _commit_all(made, 'purlin: evidence at abc1234')
+                lines = _status(made)
+            finally:
+                made.close()
+            assert lines[1] == 'Tests: met', lines
+            assert lines[-1] == last, lines
 
     # purlin: summary PROOF-70
     def test_a_test_with_a_095_marker_names_the_rewrite_before_a_sign_off(

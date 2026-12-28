@@ -2546,7 +2546,8 @@ def test_a_plugin_older_than_the_project_updates_nothing(tmp_path, capsys):
     output = capsys.readouterr()
     assert (output.out + output.err).splitlines() == [
         'This project was set up by Purlin 99.0.0, newer than this plugin, '
-        '%s, so nothing is recorded. Update the plugin.' % VERSION]
+        '%s. Run claude plugin update purlin@purlin --scope '
+        'project.' % VERSION]
     assert _head(root) == head
     assert _walk(root, ('*',)) == files
     assert _git(root, 'status', '--porcelain').stdout == ''

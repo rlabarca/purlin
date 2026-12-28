@@ -20,12 +20,13 @@ that has a report's extension (`REPORT_EXTENSIONS`) and cannot be parsed:
 one passed over in silence could hold a failure. A file there that parses
 and is no report, such as a `coverage.xml`, is passed over.
 
-**The age.** Each report says when it was taken (`taken_at`). One taken
-before the newest commit of code is not recorded (`code_commit`), and one
-taken before a tracked, uncommitted file of a feature was last changed is
-not recorded for that feature (`older_than_files`). Either way the run says
-so and exits 1. Times are compared in whole seconds. This stops a stale
-report. Nothing in a report proves who wrote it, or from which checkout.
+**The age.** Each report says when it was taken (`taken_at`). For each
+feature, one taken before the newest commit that changed a file of the
+feature's fingerprint is not recorded (`older_than_commits`), and neither is
+one taken before such a file, tracked and not committed, was last changed
+(`older_than_files`). Either way the run says so and exits 1. Times are
+compared in whole seconds. This stops a stale report. Nothing in a report
+proves who wrote it, or from which checkout.
 
 **The tie.** Each case is tied to a marked test with the tie a run uses
 (`reports.tie`), once per suite of the `tests` setting, over the marked
@@ -48,7 +49,11 @@ parts by `purlin:test --all`.
 
 The section names `HEAD` as its commit, this host as its machine and the
 checkout's git email, and carries `reports`: each report file read, its
-path from the project folder and its sha256. A change no commit holds,
+path from the project folder and its sha256. Each entry a report updated
+holds `from_report`, when the report says it was taken. A sign-off counts
+the result only where the evidence names its whole environment, and the
+package and the sign-off walk say it came from a report
+(`purlin.evidence.report_gaps`). A change no commit holds,
 outside Purlin's records and the report files given, records the section
 with `dirty` true (`DIRTY_ONE`, `DIRTY_MANY`).
 
@@ -89,18 +94,26 @@ CUT_LINE = 'Its last line is cut short.'
 # The extensions a report has: in a folder given, each such file that cannot
 # be parsed is named.
 REPORT_EXTENSIONS = ('.xml', '.trx', '.json', '.jsonl')
-# A report taken before the newest commit of code: its path, when it was
-# taken, the commit and its time; or the first of several and how many more.
+# A report taken before a commit of the files it speaks for: its path, the
+# features, when it was taken, `ZONELESS` or nothing, the commit, its time and
+# `ITS` or `THEIR`; or the first of several and how many more.
 DO_AGAIN = ('Run the tests again and record the report they write, or run '
             'purlin:test.')
-OLD_ONE = ('%s: not recorded. It was taken at %s, before commit %s of %s. '
-           + DO_AGAIN)
-OLD_MANY = ('%s and %d more: not recorded. They were taken before commit %s '
-            'of %s. ' + DO_AGAIN)
+OLD_ONE = ('%s: not recorded for %s. It was taken at %s, before commit %s of '
+           '%s changed %s files. ')
+OLD_MANY = ('%s and %d more: not recorded for %s. The first was taken at %s, '
+            'before commit %s of %s changed %s files. ')
 # One taken before a file of a feature was last changed: its path, or the
 # first of several, the feature, when it was taken and the file.
 OLD_FOR = ('%s: not recorded for %s. It was taken at %s, before %s was last '
-           'changed. ' + DO_AGAIN)
+           'changed. ')
+# What such a line adds for a report whose time names no zone.
+ZONELESS = ('Its time names no zone, so it was read as the earlier of local '
+            'time and UTC. ')
+# A report recorded that holds no time: its path.
+UNTIMED = ('%s: recorded, but a sign-off does not count its results: it holds '
+           'no time of its own. references/supported_frameworks.md says which '
+           'tools write one.')
 AND_MORE = '%s and %d more'
 # A report none of whose cases ties to a marked test: its path from the
 # project folder and how many cases it holds.
@@ -114,9 +127,11 @@ ANCHOR_IN_PARTS = ('%s: not recorded. An anchor of a project with children '
                    'is proven in parts. Run purlin:test --all.')
 # A change no commit holds, outside the records and the reports given.
 DIRTY_ONE = ('1 file is not committed, first %s. A sign-off does not take '
-             'these results. Commit them and run this again.')
+             'these results. Commit it, run the tests again, then record the '
+             'new report.')
 DIRTY_MANY = ('%d files are not committed, first %s. A sign-off does not '
-              'take these results. Commit them and run this again.')
+              'take these results. Commit them, run the tests again, then '
+              'record the new report.')
 # A case two projects both tie: the case and the two projects.
 TIED_TWICE = '%s: tied in %s and %s. Neither records it.'
 # The line before the status.
@@ -133,16 +148,20 @@ def _plural(count, one, many):
 
 class Report(object):
     """One report file: its full path, its format, its bytes' sha256 and
-    extension, its cases, and `taken`, the second it was taken in."""
+    extension, its cases, and `taken`, the second it was taken in: the one
+    it holds, with `zoned` false where that names no zone, or where it holds
+    none, and `timed` is false, the one the file was last modified in, the
+    latest it can be."""
 
-    def __init__(self, full, fmt, data, cases, taken):
+    def __init__(self, full, fmt, data, cases, time_held, written):
         self.full = full
         self.fmt = fmt
         self.data = data
         self.sha = hashlib.sha256(data).hexdigest()
         self.extension = os.path.splitext(full)[1].lower()
         self.cases = cases
-        self.taken = taken
+        self.timed = time_held is not None
+        self.taken, self.zoned = time_held or (written, True)
 
     def rel(self, project_root):
         """The file's path from `project_root`, `/` separated."""
@@ -212,56 +231,53 @@ _TIME = re.compile(r'(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d):(\d\d)'
 _FIRST_YEAR = 1980
 
 
-def _seconds(text, written):
-    """A time a report carries as whole seconds since 1970, or None where it
-    is no time. One with no zone is read as this machine's and as UTC, since
-    tools write both: the later of the two that is not after `written`, the
-    second the file was last modified in, is the one; the earlier where both
-    are after it."""
+def _seconds(text):
+    """A time a report carries as `(whole seconds since 1970, whether it
+    names its zone)`, or None where it is no time. Tools write one with no
+    zone in local time and in UTC alike, so it is read as the earlier of the
+    two: a report may be refused wrongly by this machine's distance from
+    UTC, and is never taken to be newer than it is."""
     found = _TIME.match(str(text or '').strip())
     if not found or int(found.group(1)) < _FIRST_YEAR:
         return None
     fields = tuple(int(part) for part in found.groups()[:6])
+    zone = found.group(7)
     try:
         utc = calendar.timegm(fields + (0, 0, 0))
-        zone = found.group(7)
         if zone is None:
-            both = sorted((utc, int(time.mktime(fields + (0, 0, -1)))))
-            return both[1] if both[1] <= written else both[0]
+            return min(utc, int(time.mktime(fields + (0, 0, -1)))), False
     except (ValueError, OverflowError):
         return None
     if zone in 'Zz':
-        return utc
+        return utc, True
     digits = zone[1:].replace(':', '')
     offset = int(digits[:2]) * 3600 + int(digits[2:]) * 60
-    return utc - offset if zone[0] == '+' else utc + offset
+    return (utc - offset if zone[0] == '+' else utc + offset), True
 
 
-def taken_at(fmt, text, written):
-    """The second a report was taken in: the earliest `timestamp` of a JUnit
-    file's suites, the earlier of `start` and `creation` in a TRX file's
-    `Times`, the first `Time` of a `go test -json` stream. Each is when the
-    tests began, so a file changed while they ran is newer than the report.
-    `written`, the second the file was last modified in, where it carries
-    none."""
+def taken_at(fmt, text):
+    """`_seconds`' answer for when a report was taken: the earliest
+    `timestamp` of a JUnit file's suites, the earlier of `start` and
+    `creation` in a TRX file's `Times`, the first `Time` of a `go test
+    -json` stream. Each is when the tests began, so a file changed while
+    they ran is newer than the report. None where it carries none."""
     if fmt == 'gotest':
         for line in text.splitlines():
             try:
                 event = json.loads(line)
             except ValueError:
                 continue
-            found = _seconds(event.get('Time'), written) \
+            found = _seconds(event.get('Time')) \
                 if isinstance(event, dict) else None
             if found is not None:
                 return found
-        return written
+        return None
     names = (('start', 'creation') if fmt == 'trx' else ('timestamp',))
     wanted = ('Times',) if fmt == 'trx' else ('testsuites', 'testsuite')
-    found = [_seconds(node.get(name), written)
+    found = [_seconds(node.get(name))
              for node in ElementTree.fromstring(text).iter()
              if node.tag.rsplit('}', 1)[-1] in wanted for name in names]
-    found = [seconds for seconds in found if seconds is not None]
-    return min(found) if found else written
+    return min((held for held in found if held is not None), default=None)
 
 
 def _iso(seconds):
@@ -284,7 +300,7 @@ def _read_one(full):
         cases = reports_module.READERS[fmt](text)
     except (ElementTree.ParseError, ValueError):
         return None, NOT_A_REPORT
-    return Report(full, fmt, data, cases, taken_at(fmt, text, written)), None
+    return Report(full, fmt, data, cases, taken_at(fmt, text), written), None
 
 
 def _another_kind(full, why):
@@ -456,43 +472,139 @@ def none_tied_lines(project_root, reports, tied_keys):
 # A report older than the code
 # ---------------------------------------------------------------------------
 
-def code_commit(project_root):
-    """`(sha, second)` of the newest commit from `HEAD` back that changes a
-    file outside Purlin's records, by its committer time; None with no
-    commit. A commit of evidence is stepped over: it changes no code, and a
-    build that records its reports in several steps makes one at each."""
+def commits_after(project_root, second):
+    """`[(sha, second, [paths from the git top folder])]`, newest first: each
+    commit of this branch made after `second`, by its committer time, and
+    what it changed. The branch is walked by first parents, so a merge is
+    one commit that changed what it brought in. Where git does not answer,
+    `HEAD` alone, its paths None: it may have changed any file."""
     top = projects_module.toplevel(project_root) or project_root
-    at = 'HEAD'
-    while True:
-        said = projects_module._git(top, 'log', '-1', '--no-show-signature',
-                                    '--format=%H %ct %P', at)
-        if not (said or '').strip():
+    said = projects_module._git(
+        top, '-c', 'core.quotepath=false', '-c', 'log.showRoot=true', 'log',
+        '-m', '--first-parent', '--no-show-signature', '--no-renames',
+        '--name-only', '-z', '--format=%x01%H %ct',
+        '--since=%d +0000' % max(second, 100000000), 'HEAD')
+    if said is None:
+        head = projects_module._git(top, 'log', '-1', '--no-show-signature',
+                                    '--format=%H %ct', 'HEAD')
+        sha, made = (head or ' 0').split(' ')
+        return [(sha, int(made), None)] if int(made) > second else []
+    out = []
+    for block in (said or '').split('\x01')[1:]:
+        head, _, rest = block.replace('\n', '\0').partition('\0')
+        sha, made = head.split()
+        if int(made) > second:
+            out.append((sha, int(made),
+                        [path for path in rest.split('\0') if path]))
+    return out
+
+
+class _History(object):
+    """What this checkout held at a time: its reflog, read once, and what
+    differs between a commit it was at and `HEAD`."""
+
+    def __init__(self, project_root):
+        self._top = projects_module.toplevel(project_root) or project_root
+        self._moves = None
+        self._differ = {}
+
+    def changed_since(self, second):
+        """The paths that differ between the commit this checkout was at in
+        the second given and `HEAD`, or None where its reflog does not say:
+        a build server's clone, or a report older than the reflog."""
+        if self._moves is None:
+            said = projects_module._git(
+                self._top, 'log', '-g', '--no-show-signature', '--date=unix',
+                '--format=%H %gd', 'HEAD')
+            self._moves = [
+                (int(found.group(2)), found.group(1)) for found in re.finditer(
+                    r'^([0-9a-f]+) .*@\{(\d+)\}$', said or '', re.M)]
+        at = next((sha for made, sha in self._moves if made <= second), None)
+        if at is None:
             return None
-        sha, second, *parents = said.split()
-        if len(parents) != 1:
-            return sha, int(second)
-        changed = projects_module._git(
-            top, '-c', 'core.quotepath=false', 'diff-tree', '-r', '-z',
-            '--no-commit-id', '--name-only', sha)
-        if changed is None or not all(
-                projects_module.is_record(path)
-                for path in changed.split('\0') if path):
-            return sha, int(second)
-        at = parents[0]
+        if at not in self._differ:
+            said = projects_module._git(self._top, 'diff', '--name-only', '-z',
+                                        '--no-renames', at, 'HEAD')
+            self._differ[at] = None if said is None else [
+                path for path in said.split('\0') if path]
+        return self._differ[at]
 
 
-def old_lines(project_root, reports, old, commit):
-    """The line, none where `old` is empty, for the numbers `old` of the
-    reports taken before `commit`, `code_commit`'s answer."""
-    if not old:
-        return []
-    first = reports[old[0]]
-    sha, second = commit
-    if len(old) == 1:
-        return [OLD_ONE % (first.rel(project_root), _iso(first.taken),
-                           sha[:7], _iso(second))]
-    return [OLD_MANY % (first.rel(project_root), len(old) - 1, sha[:7],
-                        _iso(second))]
+def tied_features(project_root, features, scan, tied):
+    """`{report number: {feature}}`: the features each report's cases speak
+    for, an anchor of a project with children, which no report records, left
+    out."""
+    whole = not projects_module.children(project_root)
+    held = {}
+    for path, read in scan.items():
+        for test in read.tests:
+            held[(path, test.line)] = {
+                marker.feature for marker in test.markers
+                if marker.feature in features and (
+                    whole or not features[marker.feature].get('is_anchor'))}
+    names = {}
+    for (number, _index), places in tied.cases.items():
+        for _suite, key in places:
+            if held.get(key):
+                names.setdefault(number, set()).update(held[key])
+    return names
+
+
+def older_than_commits(project_root, features, scan, names, reports, commits,
+                       history):
+    """`{feature: {report number: (sha, second)}}`: the reports taken before
+    the newest of `commits` that changed a file of the feature's
+    fingerprint. `names` is `tied_features`' answer and `commits`
+    `commits_after`'s. A report is not older where `history` shows those
+    files as they are now in the second it was taken: the commit since,
+    such as an `--amend` of a message, changed none of them."""
+    import listing
+    reads = {}
+
+    def reached(key, paths, name):
+        if paths is None:
+            return True
+        if key not in reads:
+            reads[key] = listing.Reach(project_root, paths, scan)
+        return reads[key].of(name, features.get(name) or {})
+    found = {}
+    for number in sorted(names):
+        taken = reports[number].taken
+        for name in sorted(names[number]):
+            newest = next(((sha, made) for sha, made, paths in commits
+                           if made > taken and reached(sha, paths, name)),
+                          None)
+            if newest is None:
+                continue
+            since = history.changed_since(taken)
+            if since is not None and not reached(tuple(since), since, name):
+                continue
+            found.setdefault(name, {})[number] = newest
+    return found
+
+
+def old_lines(project_root, reports, older):
+    """One line per commit of `older_than_commits`' answer, naming the
+    reports it refuses and the features they are refused for."""
+    by_commit = {}
+    for name in sorted(older):
+        for number, commit in older[name].items():
+            names, numbers = by_commit.setdefault(commit, ([], set()))
+            numbers.add(number)
+            if name not in names:
+                names.append(name)
+    lines = []
+    for (sha, second), (names, numbers) in by_commit.items():
+        first = reports[min(numbers)]
+        ending = (_iso(first.taken), sha[:7], _iso(second),
+                  'its' if len(names) == 1 else 'their')
+        who = ', '.join(names)
+        said = (OLD_ONE % ((first.rel(project_root), who) + ending)
+                if len(numbers) == 1 else
+                OLD_MANY % ((first.rel(project_root), len(numbers) - 1, who)
+                            + ending))
+        lines.append(said + ('' if first.zoned else ZONELESS) + DO_AGAIN)
+    return lines
 
 
 def changed_files(project_root):
@@ -509,21 +621,12 @@ def changed_files(project_root):
     return out
 
 
-def older_than_files(project_root, features, scan, tied, reports, changed):
+def older_than_files(project_root, features, scan, names, reports, changed):
     """`{feature: ([report number, ...], path)}`: the reports taken before a
     file of the feature's fingerprint, `path`, was last changed. `changed`
     is `changed_files`' answer: a file as `HEAD` holds it says nothing by
     its time, which a checkout sets."""
     import listing
-    held = {}
-    for path, read in scan.items():
-        for test in read.tests:
-            held[(path, test.line)] = {marker.key()[0]
-                                       for marker in test.markers}
-    names = {}
-    for (number, _index), places in tied.cases.items():
-        for _suite, key in places:
-            names.setdefault(number, set()).update(held.get(key) or ())
     found, reached = {}, {}
     for number in sorted(names):
         newer = tuple(sorted(path for path, second in changed.items()
@@ -531,9 +634,9 @@ def older_than_files(project_root, features, scan, tied, reports, changed):
         for name in sorted(names[number]) if newer else ():
             if (newer, name) not in reached:
                 reached[(newer, name)] = next(
-                    (path for path in newer if listing.reaches(
-                        project_root, path, name, features.get(name) or {},
-                        scan)), None)
+                    (path for path in newer if listing.Reach(
+                        project_root, [path], scan).of(
+                            name, features.get(name) or {})), None)
             path = reached[(newer, name)]
             if path is not None:
                 numbers, _path = found.setdefault(name, ([], path))
@@ -552,7 +655,8 @@ def old_for_lines(project_root, reports, older):
             said = AND_MORE % (said, len(numbers) - 1)
         inside = projects_module.to_project_paths(project_root, [path])
         lines.append(OLD_FOR % (said, name, _iso(first.taken),
-                                inside[0] if inside else path))
+                                inside[0] if inside else path)
+                     + ('' if first.zoned else ZONELESS) + DO_AGAIN)
     return lines
 
 
@@ -602,13 +706,36 @@ def dirty_line(paths):
     return DIRTY_MANY % (len(paths), paths[0])
 
 
+def _taken_words(reports):
+    """When the earliest of the reports was taken, as an entry's
+    `from_report` holds it, empty where one of them holds no time."""
+    reports = list(reports)
+    if not reports or not all(report.timed for report in reports):
+        return ''
+    return _iso(min(report.taken for report in reports))
+
+
+def tied_ids(scan, tied):
+    """`{(feature, id): {report number}}`: the reports holding a case of a
+    test the marker is tied to."""
+    held = {(path, test.line): [marker.key() for marker in test.markers]
+            for path, read in scan.items() for test in read.tests}
+    found = {}
+    for (number, _index), places in tied.cases.items():
+        for _suite, key in places:
+            for marker in held.get(key) or ():
+                found.setdefault(marker, set()).add(number)
+    return found
+
+
 def record(project_root, features, indexes, reports, os_name, source, commit,
-           dirty, older=None):
+           dirty, older=None, given=None):
     """`(sections, lines, updated, failed)` for one project.
 
     `indexes(numbers)` is `purlin_run.marker_results`' answer over the tied
-    runs, the reports `numbers` left out; `older` is `older_than_files`',
-    the reports each feature leaves out. `reports` is `{number: Report}`.
+    runs, the reports `numbers` left out; `older` is `{feature: numbers}`,
+    the reports each feature leaves out. `reports` is `{number: Report}` and
+    `given` `{(feature, id): numbers}`, the reports holding its tests.
     `sections` is `{feature: section}` for each feature a report holds a
     test of; `lines` what to print of them; `updated` the number of proofs
     the reports updated; `failed` true where a recorded test failed.
@@ -620,7 +747,7 @@ def record(project_root, features, indexes, reports, os_name, source, commit,
     for name in [None] + sorted(older):
         # Every feature but those `older` names, then each of those.
         for (feature, marker_id), entries in indexes(
-                older[name][0] if name else ()).items():
+                older[name] if name else ()).items():
             if feature not in features or (
                     (feature != name) if name else (feature in older)):
                 continue
@@ -644,7 +771,7 @@ def record(project_root, features, indexes, reports, os_name, source, commit,
         ids = sorted(info.get('proofs') or {}) + [
             rule_id for rule_id in info.get('rule_order') or ()
             if not by_rule.get(rule_id)]
-        left_out = older[name][0] if name in older else ()
+        left_out = older.get(name) or ()
         index = indexes(left_out)
         listed = [{'path': report.rel(project_root), 'sha256': report.sha}
                   for number, report in sorted(reports.items())
@@ -666,6 +793,14 @@ def record(project_root, features, indexes, reports, os_name, source, commit,
         kept = {}
         for marker_id, found in entries.items():
             if marker_id in in_reports[name]:
+                at = _taken_words(
+                    reports[number] for number in
+                    (given or {}).get((name, marker_id)) or ()
+                    if number in reports and number not in left_out)
+                entries[marker_id] = [
+                    entry if entry.get('reported') is None
+                    else dict(entry, from_report={'at': at})
+                    for entry in found]
                 continue
             for entry in found:
                 carried = entry.get('carried')
@@ -755,38 +890,62 @@ def run(project_root, args, working, projects=None):
         print(TIED_TWICE % (_case_name(case), names[0], names[1]))
     for folder in tied:
         drop_cases(tied[folder], set(twice))
+        tied[folder].cases = {key: places for key, places
+                              in tied[folder].cases.items()
+                              if key not in twice}
     all_keys = set(owners) - set(twice)
     for line in none_tied_lines(project_root, reports, all_keys):
         print(line)
 
-    # A report taken before the newest commit of code is recorded nowhere.
-    made = code_commit(project_root)
-    old = sorted({number for number, _index in all_keys
-                  if made and reports[number].taken < made[1]})
-    for line in old_lines(project_root, reports, old, made):
-        print(line)
-    for folder in tied:
-        drop_cases(tied[folder], {key for key in all_keys if key[0] in old})
-        tied[folder].cases = {key: places for key, places
-                              in tied[folder].cases.items()
-                              if key[0] not in old and key not in twice}
+    # What each feature leaves out: a report older than its files.
+    speaks = {folder: tied_features(folder, found[folder][0],
+                                    found[folder][2], one)
+              for folder, one in tied.items()}
+    spoken = {number for names in speaks.values() for number in names}
+    commits = commits_after(
+        project_root, min(reports[number].taken for number in spoken)
+        ) if spoken else []
+    changed = changed_files(project_root) if spoken else {}
+    history = _History(project_root)
+    left_out = {}
+    for folder in folders:
+        if folder not in found:
+            continue
+        features, _suites, scan = found[folder]
+        old = older_than_commits(folder, features, scan, speaks[folder],
+                                 reports, commits, history) if commits else {}
+        for line in old_lines(folder, reports, old):
+            print(line)
+        rest = {}
+        for number, names in speaks[folder].items():
+            names = {name for name in names if number not in old.get(name, ())}
+            if names:
+                rest[number] = names
+        edited = older_than_files(folder, features, scan, rest, reports,
+                                  changed) if changed else {}
+        for line in old_for_lines(folder, reports, edited):
+            print(line)
+        left_out[folder] = {
+            name: set(old.get(name, ())) | set(edited.get(name, ([],))[0])
+            for name in set(old) | set(edited)}
+    # A report no feature takes is recorded nowhere.
     taken = {number: report for number, report in enumerate(reports)
-             if number not in old}
-    changed = changed_files(project_root)
+             if number not in spoken or any(
+                 number not in left_out[folder].get(name, ())
+                 for folder, names in speaks.items()
+                 for name in names.get(number, ()))}
 
     os_name = purlin_run.host_os()
     source = 'ci' if args.action == 'ci' else 'local'
+    for number in sorted(spoken & set(taken)):
+        if not reports[number].timed:
+            print(UNTIMED % reports[number].rel(project_root))
     total, recorded, failed = 0, 0, False
-    refused = bool(old)
+    refused = any(left_out.values())
     for folder in folders:
         if folder not in found:
             continue
         features, suites, scan = found[folder]
-        older = older_than_files(folder, features, scan, tied[folder],
-                                 reports, changed) if changed else {}
-        for line in old_for_lines(folder, reports, older):
-            print(line)
-        refused = refused or bool(older)
         kept = {}
 
         def indexes(numbers, scan=scan, suites=suites, one=tied[folder],
@@ -801,7 +960,7 @@ def run(project_root, args, working, projects=None):
         dirty = dirty_paths(folder, reports)
         sections, lines, updated, broke = record(
             folder, features, indexes, taken, os_name, source, commit,
-            bool(dirty), older)
+            bool(dirty), left_out[folder], tied_ids(scan, tied[folder]))
         for line in lines:
             print(line)
         if not sections:
