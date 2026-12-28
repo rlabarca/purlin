@@ -1,7 +1,7 @@
 """Resolve the conflict a merge left in a spec, renumber a number written
 twice, and move the test comments that name it.
 
-    renumber.py (<feature> | --all) [--against REF] [--dry-run | --yes]
+    renumber.py (<feature> | --all) [--against [REF]] [--dry-run | --yes]
                 [--project-root DIR]
     renumber.py <feature> --next [--project-root DIR]
 
@@ -48,7 +48,10 @@ The steps an agent follows live in `skills/spec/SKILL.md`, under
 every number moves above the highest `<ref>`'s copy holds, and each number
 this branch added since its merge base with `<ref>` that `<ref>` holds with
 other text or has retired moves too (`collisions`); a ref this clone lacks,
-or no merge base, is said so and exits 1. `--next` prints the next free rule
+or no merge base, is said so and exits 1. With no ref named it compares with
+the branch this checkout's work joins (`drift.base_branch`); a checkout that
+knows none is told so in one line, changes nothing and exits 0, since the
+skills run it before every commit holding a spec. `--next` prints the next free rule
 and proof numbers of one spec, over the working tree and every branch this
 clone holds.
 
@@ -101,6 +104,8 @@ NOTHING_ALL = 'Nothing to renumber in %s.'
 NEXT = '%s: the next rule is RULE-%d and the next proof is PROOF-%d.'
 ASK = 'Do it? [y/N] '
 NOT_DONE = 'Nothing is changed.'
+NO_BRANCH = ('No branch to compare with: this checkout has no copy of a '
+             'default branch. Nothing is changed.')
 KEEPS_BOTH = ('%s: the conflict at line %d keeps both sides: %s from %s and '
               '%s from %s.')
 TAKES_HIGHER = ('%s: the conflict at line %d takes > Highest-%s: %d, the '
@@ -866,9 +871,10 @@ def main(argv=None):
     parser.add_argument('feature', nargs='?')
     parser.add_argument('--all', action='store_true', dest='every',
                         help='plan every spec of the project')
-    parser.add_argument('--against', metavar='REF',
+    parser.add_argument('--against', metavar='REF', nargs='?', const='',
                         help='move the numbers this branch added that REF '
-                             'took or retired')
+                             'took or retired; with no REF, the branch this '
+                             'checkout\'s work joins')
     parser.add_argument('--next', action='store_true', dest='next_free',
                         help='print the next free rule and proof numbers')
     how = parser.add_mutually_exclusive_group()
@@ -881,7 +887,7 @@ def main(argv=None):
     if args.every == bool(args.feature):
         parser.error('name one spec or pass --all')
     if args.next_free:
-        if args.every or args.against or args.dry_run or args.yes:
+        if args.every or args.against is not None or args.dry_run or args.yes:
             parser.error('--next takes one spec and nothing else')
         numbers = next_numbers(args.project_root, args.feature)
         if numbers is None:
@@ -889,8 +895,14 @@ def main(argv=None):
             return EXIT_NOT_A_SPEC
         print(NEXT % ((args.feature,) + numbers))
         return EXIT_OK
+    against = args.against
+    if against == '':
+        against = drift_module.base_branch(args.project_root)
+        if not against:
+            print(NO_BRANCH)
+            return EXIT_OK
     return run(args.project_root, args.feature, dry_run=args.dry_run,
-               yes=args.yes, against=args.against, every=args.every)
+               yes=args.yes, against=against, every=args.every)
 
 
 if __name__ == '__main__':

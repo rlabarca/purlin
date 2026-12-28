@@ -148,8 +148,10 @@ branch, the plain status names nothing.
 
 The plain status prints the first two among its warnings. `purlin:status --links --against <ref>`
 prints them too, and exits 1 on any. The repair is
-`scripts/spec/renumber.py --all --against <ref> --yes`, which `purlin:spec` and `purlin:build`
-run before a commit holding a spec: each number this branch added that the target took or
+`scripts/spec/renumber.py --all --against --yes`, which `purlin:spec` and `purlin:build`
+run before a commit holding a spec. With no ref named it compares with the branch this
+checkout's work joins; with none to compare with, as in a checkout with no remote, it says so
+and exits 0. Each number this branch added that the target took or
 retired moves above the highest either side has held, with this branch's committed test
 comments, and nothing on the target moves. `<spec> --next` prints the next free numbers over
 every branch this clone has fetched. The limit: a clone that has not fetched lately can still

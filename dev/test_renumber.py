@@ -15,6 +15,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, 'scripts', 'spec', 'renumber.py')
 
 DRY_RUN = 'Nothing is changed: this is a dry run.'
+NO_BRANCH = ('No branch to compare with: this checkout has no copy of a '
+             'default branch. Nothing is changed.')
 TESTS = [{'name': 'pytest', 'run': 'pytest {files}', 'report': None,
           'format': 'junit', 'files': ['tests/test_*.py']}]
 
@@ -681,6 +683,41 @@ class TestAgainst:
         assert code == 1, lines
         assert any('is left: both sides changed RULE-2' in line
                    for line in lines), lines
+
+
+    # purlin: renumber PROOF-34
+    def test_no_ref_named_compares_with_origin_main(self, tmp_path):
+        host = _repo(str(tmp_path / 'host'),
+                     {SPEC: _spec(EIGHT_RULES, EIGHT_PROOFS, 8, 8)})
+        checkout = _clone(host, str(tmp_path / 'checkout'))
+        _git(['checkout', '-q', '-b', 'feature'], checkout)
+        _commit(checkout, {SPEC: _spec(EIGHT_RULES + ['RULE-9: B'],
+                                       EIGHT_PROOFS, 9, 8)})
+        _commit(host, {SPEC: _spec(EIGHT_RULES + ['RULE-9: A'],
+                                   EIGHT_PROOFS, 9, 8)})
+        _git(['fetch', '-q'], checkout)
+        code, lines = _run(checkout, '--all', '--against', '--yes')
+        assert code == 0, lines
+        assert lines[0] == ('login: RULE-9 at line 14 becomes RULE-10: "B". '
+                            'origin/main holds RULE-9 with other text.'), lines
+        assert '- RULE-10: B' in _lines_of(checkout)
+
+    # purlin: renumber PROOF-35
+    def test_no_ref_named_and_no_remote_says_so_and_exits_0(self, tmp_path):
+        root = _repo(str(tmp_path / 'repo'),
+                     {SPEC: _spec([RULE], [ONE], 1, 1)})
+        before = _files(root)
+        code, lines = _run(root, '--all', '--against', '--yes')
+        assert (code, lines) == (0, [NO_BRANCH])
+        assert _files(root) == before
+
+    # purlin: renumber PROOF-36
+    def test_no_ref_named_and_no_remote_asks_nothing(self, tmp_path):
+        root = _doubled_two(tmp_path)
+        before = _files(root)
+        code, lines = _renumber(root, '--against')
+        assert (code, lines) == (0, [NO_BRANCH])
+        assert _files(root) == before
 
 
 class TestNext:
