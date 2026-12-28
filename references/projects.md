@@ -264,6 +264,11 @@ A parent reuses a child's summary while its key matches, and rebuilds only the c
 key changed. Delete the file to have it rebuilt; with `PURLIN_NO_CACHE=1` a parent reads no
 summary and builds every child.
 
+Each status also keeps, under `.purlin/runtime/cache/`, the `git blame` of each marked test file
+and each version's sign-off checks, for the next status. Only the status reads them: the evidence
+package and `purlin:sign` never do. Deleting the folder changes no output, and `PURLIN_NO_CACHE=1`
+turns it off too.
+
 ## Running every project
 
 `--all-projects` is taken by `purlin:test`, `purlin:audit` and `purlin:init --update`. It runs
@@ -292,6 +297,25 @@ itself: its part is its status, and it exits 0. Under `--all` a project below pr
 this project's own run proves every part. A run on another system takes it too:
 `scripts/run/purlin_run.py --ci --commit --all-projects` runs each project's `@env` proofs and
 commits each project's `ci/` evidence.
+
+**Reports across projects.** `purlin:test --from-report <path> --all-projects` reads the reports
+once and records them in each project below, deepest first, then here. Each project ties only the
+cases of its own test files, and a path named from the folder the run started in is also read
+from each project's own folder, so one report the root's build wrote records each child's cases
+in that child. A case two projects both tie is recorded by neither and named. An anchor of a
+project with children is not recorded from reports: `purlin:test --all` proves its parts.
+
+**Links across projects.** `purlin:status --links --all-projects` checks this project and each
+below it, prints every problem, then one line per project and the total:
+
+```
+purlin: no problems in 45 specs and 1886 markers.
+dashboard: no problems in 2 specs and 166 markers.
+Links: no problems in 2 projects.
+```
+
+A marker in a parent naming a spec of a project below is a problem there, as in the status.
+`--against <ref>` checks one project, so it is refused beside `--all-projects`.
 
 `purlin:init --update --all-projects` prints `<name>: nothing pending, at <version>.` for a
 project below with nothing pending, and `<name>: <n> pending.` then that project's whole update
@@ -473,6 +497,9 @@ Each line Purlin prints about projects, and what to do.
 | `<spec>: scope reaches into another project. <entry> is in the project at <path>; its files are that project's. Run purlin:spec <spec>.` | Take the entry out of the scope, or write the rule in the owning project. A shared path, `/...`, owned by a sibling or a descendant reads the same |
 | `<feature> <ID>: test comment to correct. <anchor> is an anchor of the project at <path>; its tests belong there. Run purlin:build.` | Move the test to the project that owns the anchor, or take the marker off |
 | `<spec> <ID>: test comment to correct. <spec> is a spec of the project at <path>; its tests belong there. Run purlin:build.` | Move the test into the project below that owns the spec, or name a spec of this project |
+| `<case>: tied in <a> and <b>. Neither records it.` | `--from-report --all-projects` found a case both projects' test files could hold. Write the report with each case's file, as `references/supported_frameworks.md`, "Reports your build writes", says |
+| `<anchor>: not recorded. An anchor of a project with children is proven in parts. Run purlin:test --all.` | Run `purlin:test --all` here: a report cannot prove an anchor's parts |
+| `<name>: no problems in <n> specs and <m> markers.` | Nothing: one line per project of `purlin:status --links --all-projects` |
 | `<spec>: spec name in several projects. <path> and <path> each have one. Name it as <name>:<spec> or <name>:<spec>.` | Run the command again with one of the forms named |
 | `<name>: no project below this one has that name or path. Run purlin:status to see the projects.` | Name the project as its `name` or its path |
 | `<value>: no folder to set up. No project below this one has that name, and setup creates a folder only at a relative path inside this project, with no .., ., .purlin or .git part. Run purlin:init --project with a path below this project.` | Give a relative path inside the root, or run setup from the project that holds the folder |

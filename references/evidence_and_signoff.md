@@ -146,14 +146,20 @@ every file of the project but Purlin's own records under `.purlin/evidence/`, so
 to the project makes its results out of date. In a project with children an anchor's code is
 taken part by part, one part per child's folder: a commit in one child makes the cell read
 `out of date in <name>`, and that child's `purlin:test --all` proves its part again
-(`references/projects.md`, "Anchors across projects"). Changing a test command in `.purlin/config.json`
-ends the results, as changing the code does. Changing `version` alone leaves the cell current; for
-a sign-off it ends the results all the same.
+(`references/projects.md`, "Anchors across projects").
+
+**A settings edit ends no result.** A change to `.purlin/config.json`, a test command in its
+`tests` setting included, leaves every result current, for the status and for a sign-off: a result
+goes out of date only when its spec, its code or its tests change. The limit: a command change
+that changes what the same test means, such as `DB=postgres pytest` for `DB=sqlite pytest`, keeps
+the old pass. Run `purlin:test --clean` after one. A section written by Purlin 0.10.4 is compared
+as 0.10.4 compared it, so the upgrade puts no result out of date.
 
 **For a sign-off**, a result counts only when it is recorded on this exact version of the code:
 its section is current, the run saw no uncommitted change, and every commit from the section's
-commit to `HEAD` changes only Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`.
-A change to any key of `.purlin/config.json` ends them, as a change to the code does.
+commit to `HEAD` changes only Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`,
+or `.purlin/config.json`, which ends no result. A change to `.purlin/config.json` still puts a
+sign-off itself out of date, as "The two facts" says.
 A result from a run on another system counts on the same terms. Where one does not,
 `purlin:sign` refuses and names the run that records it: `purlin:test --all --commit` for this
 machine's results, and `purlin:test on <System>` for another system's, the same instruction as
@@ -170,6 +176,19 @@ package, the status, the dashboard and the sign-off walk say which commit it was
 `purlin:test --clean` runs every test and carries nothing. A plain `purlin:test` that leaves a
 slow proof's test out carries its result the same way while nothing its spec covers changed.
 `references/formats/evidence_format.md`, "Carried forward", gives the test a section must meet.
+
+**A result recorded from a report counts like one Purlin ran.** `purlin:test --from-report <path>`
+and `scripts/run/purlin_run.py --ci --from-report <path>` read the reports the project's own build
+already wrote, JUnit XML, TRX or `go test -json`, and start no test. They run in the checkout the
+build ran in, after it: the section names `HEAD` as its commit and this host as its machine, and
+lists each report read, with its sha256, under `reports`. `--from-report` writes this machine's
+section of `local/`, and `--ci --from-report` the section of `ci/`. A proof whose tests the
+reports hold takes their result. Every other proof keeps the result the section held, marked
+`carried`, while that result is current, and reads `not run` once it is not. An AI proof is never
+taken from a report. A change no commit holds, outside the report files given, records the
+section with `dirty` true, and a sign-off refuses it as it refuses any such result. There is no
+way to record a report against another commit: a result counts only for the code it ran on.
+`references/formats/evidence_format.md`, "Recorded from reports", holds the fields.
 
 The developer's hand-off is therefore run and commit: `purlin:test --all --commit` here, the
 project's own run for any other system whose results changed, then the commit of the results
@@ -217,6 +236,12 @@ usually by the agent on request. Whatever the git host, it does five things:
 
 How a run starts is the project's choice: by hand from a desk, on a push, on a schedule. The
 results come back with `git pull`, and count on the same terms as any other result (above).
+
+Where the project's build on that system already runs the marked tests, step 3 can record the
+reports it wrote instead of running the tests again:
+`python3 <purlin>/scripts/run/purlin_run.py --ci --from-report <report folder> --commit`, after
+the tests. Its section then lists every proof whose tests the reports hold, not only the proofs
+tagged for that system.
 
 ## When a sign-off counts
 
