@@ -1,0 +1,1025 @@
+run_script	RULE-98	MUST	refusal exit codes and command line contract
+run_script	RULE-103	MUST	writes nothing on unreadable or un-upgraded project
+run_script	RULE-102	MUST	writes nothing without consent +wording
+run_script	RULE-107	MUST	writes and commits config only on yes
+run_script	RULE-119	MUST	commits only config; results name that commit
+run_script	RULE-120	MECHANISM	how settle starts slow tests
+run_script	RULE-121	MUST	anchor audit entry must not stay stale +wording
+run_script	RULE-122	CASE	anchor reread limits, variant of anchor reading
+run_script	RULE-63	MECHANISM	suggestion order and commands; user confirms
+run_script	RULE-88	CASE	one more pytest detection case
+run_script	RULE-83	MECHANISM	argument ordering in jest suggestion
+run_script	RULE-3	MUST	evidence location; never writes specs
+run_script	RULE-4	CASE	sql file as one exit-suite test
+run_script	RULE-5	MUST	failing test exits 1, reads fail
+run_script	RULE-7	CASE	unmarked tests variant of missing evidence
+run_script	RULE-8	MUST	unrun test exits 1, never reads passed +wording
+run_script	RULE-108	WORDING	special message for title mismatch
+run_script	RULE-10	CASE	other-OS proofs variant; mostly message text
+run_script	RULE-79	CASE	timeout as one more missing evidence case
+run_script	RULE-69	MECHANISM	warn and carry on; message behaviour
+run_script	RULE-87	MUST	exit code a script reads for broken specs
+run_script	RULE-67	WORDING	per-rule summary lines before status
+run_script	RULE-96	WORDING	line for changed proof wording
+run_script	RULE-11	MUST	exit codes of test command
+run_script	RULE-48	MUST	audit exit code contract
+run_script	RULE-99	MECHANISM	output tail and run log
+run_script	RULE-39	MECHANISM	UTF-8 reconfigure technique
+run_script	RULE-20	MUST	stale results must read out of date
+run_script	RULE-55	MUST	changed work must be rerun; selection otherwise mechanism
+run_script	RULE-101	WORDING	selection announcement lines
+run_script	RULE-100	MUST	exit 1 on standing failures +wording
+run_script	RULE-58	MECHANISM	file list passing and length limit
+run_script	RULE-113	WORDING	count of unmarked test files
+run_script	RULE-109	WORDING	running line per suite
+run_script	RULE-110	MECHANISM	selection nuance for settings change
+run_script	RULE-111	WORDING	uncommitted files list; behaviour is informational
+run_script	RULE-112	MECHANISM	warning printed once
+run_script	RULE-104	MECHANISM	slow test selection policy, evidence reads not run
+run_script	RULE-105	MECHANISM	per-tool deselect options
+run_script	RULE-106	MUST	carried result only over same work, marked
+run_script	RULE-59	CASE	flag variants of selection
+run_script	RULE-114	MUST	all must rerun anything stale or not counting
+run_script	RULE-115	MUST	carried results keep true provenance in evidence
+run_script	RULE-116	MUST	carries only sections matching current work
+run_script	RULE-117	WORDING	Ran line suffix
+run_script	RULE-118	CASE	clean flag combinations
+run_script	RULE-95	MUST	evidence commit field names the code described
+run_script	RULE-17	MUST	local runs never produce ci results
+run_script	RULE-12	MUST	ci writes only its section; exit code
+run_script	RULE-75	MUST	ci calls no model, writes no audit
+run_script	RULE-123	MECHANISM	kept report files and cleanup
+run_script	RULE-124	WORDING	collapsing repeated lines
+run_script	RULE-125	MECHANISM	internal helper proof_result
+run_script	RULE-126	CASE	AI proof left out like slow
+run_script	RULE-127	MUST	env variables and folder contract for AI tests
+run_script	RULE-128	MUST	any failing AI run fails the rule
+run_script	RULE-129	MUST	unreached model reads not run, never passed
+run_script	RULE-130	MUST	keeps AI entry only over same work, marked
+run_script	RULE-131	MECHANISM	reuse of passed models to save runs
+run_script	RULE-132	MUST	suite pass must not count as AI result
+run_script	RULE-133	MUST	grade fields in evidence format
+run_script	RULE-134	MUST	tests setting cwd contract
+run_script	RULE-135	MUST	project placeholder is settings contract
+run_script	RULE-136	CASE	invalid cwd refusal
+run_script	RULE-137	MECHANISM	first-run cwd suggestion heuristic
+run_script	RULE-138	MUST	project flag command line contract
+run_script	RULE-139	MUST	all-projects runs each; exit code contract
+run_script	RULE-140	WORDING	all-projects output layout
+run_script	RULE-141	MECHANISM	how child proves anchor part
+run_script	RULE-142	CASE	anchor out of date beyond child
+run_script	RULE-143	MECHANISM	avoids duplicate anchor runs
+run_script	RULE-144	CASE	sibling change isolation for selection
+run_script	RULE-145	MECHANISM	anchor parts staleness mechanics
+run_script	RULE-146	WORDING	command suffixes in output
+run_script	RULE-147	CASE	empty root project case
+run_script	RULE-148	MUST	ambiguous names refused, nothing written
+run_script	RULE-149	CASE	command suffix variant of RULE-146
+run_script	RULE-150	MUST	older plugin records nothing, exits 1
+run_script	RULE-151	MUST	dirty results never carried as clean
+run_script	RULE-152	MUST	uncounted report results never carried
+ai_helper	RULE-1	MUST	command line a consumer's test calls
+ai_helper	RULE-2	CASE	extra argument case of usage refusal
+ai_helper	RULE-3	CASE	missing path refusal variant
+ai_helper	RULE-4	MECHANISM	exact claude invocation flags
+ai_helper	RULE-5	MECHANISM	prompt via stdin
+ai_helper	RULE-6	MUST	output folder layout other parts read
+ai_helper	RULE-7	MUST	stdout path and exit 0 tests read
+ai_helper	RULE-8	MUST	purlin.json record format
+ai_helper	RULE-9	MECHANISM	session invocation flags
+ai_helper	RULE-10	MECHANISM	temporary plugin construction
+ai_helper	RULE-11	MUST	sample left unchanged by session
+ai_helper	RULE-12	MUST	reply and transcript file contract
+ai_helper	RULE-13	MUST	files folder contract tests grade against
+ai_helper	RULE-14	CASE	exclusions from files folder
+ai_helper	RULE-15	MECHANISM	environment scrubbing before session
+ai_helper	RULE-16	MECHANISM	timeout value
+ai_helper	RULE-17	MUST	unreached reads reached false, exit 2
+ai_helper	RULE-18	CASE	more no-answer cases of RULE-17
+ai_helper	RULE-19	CASE	timeout case of no answer
+ai_helper	RULE-20	WORDING	why text carries program's cause
+ai_helper	RULE-21	MUST	never overwrites an existing output
+ai_helper	RULE-22	MUST	replay starts no model, writes nothing
+ai_helper	RULE-23	MECHANISM	default output location
+ai_helper	RULE-24	CASE	missing model refusal
+ai_helper	RULE-25	MUST	record command copies output, consumer called
+ai_helper	RULE-26	MUST	record's purlin.json marks project made
+ai_helper	RULE-27	CASE	missing reply refusal
+ai_helper	RULE-28	MECHANISM	grader invocation
+ai_helper	RULE-29	MECHANISM	grader request layout
+ai_helper	RULE-30	MUST	grade exit codes and record fields
+ai_helper	RULE-31	MUST	grading cannot change output fingerprint
+ai_helper	RULE-32	MUST	no grader answer never reads accepted
+ai_helper	RULE-33	CASE	replay variant for grade
+ai_helper	RULE-34	CASE	grade refusal cases
+ai_helper	RULE-35	MECHANISM	truncation limits for grader
+ai_helper	RULE-36	MUST	person's own tool servers never loaded
+ai_helper	RULE-37	MUST	kept input is evidence of what was asked
+ai_helper	RULE-38	CASE	instructions files kept in input
+ai_helper	RULE-39	CASE	project sample kept in input
+ai_helper	RULE-40	CASE	no input when unanswered
+ai_helper	RULE-41	MUST	fingerprint covers input too
+ai_helper	RULE-42	MUST	grader guards against prompt injection +wording
+evidence_writer	RULE-1	MUST	evidence file format fields
+evidence_writer	RULE-27	CASE	one more section field
+evidence_writer	RULE-16	CASE	machine field, one more section field
+evidence_writer	RULE-2	MUST	rule result precedence; never reads better
+evidence_writer	RULE-30	MUST	manual never hides a failed test
+evidence_writer	RULE-15	MUST	unproved rules answered by id-marked tests
+evidence_writer	RULE-3	MUST	proofs entry format and result values
+evidence_writer	RULE-29	MUST	nothing-to-check passes only in anchors
+evidence_writer	RULE-4	MUST	other systems' sections and audit preserved
+evidence_writer	RULE-5	MECHANISM	prunes removed rules' entries
+evidence_writer	RULE-6	MECHANISM	deletes orphan evidence files with notice
+evidence_writer	RULE-31	MECHANISM	avoids rewriting unchanged sections
+evidence_writer	RULE-17	CASE	machine-only difference
+evidence_writer	RULE-23	CASE	rewrite after resolved merge
+evidence_writer	RULE-26	MUST	merge conflict keeps only current audit entries
+evidence_writer	RULE-9	MUST	writes and commits nothing without commit
+evidence_writer	RULE-19	MUST	what commit includes, under user identity
+evidence_writer	RULE-32	MUST	commit contents; never pushes
+evidence_writer	RULE-13	MUST	evidence must not be gitignored
+evidence_writer	RULE-12	MUST	audit entry format fields
+evidence_writer	RULE-14	MECHANISM	keeps identical audit entry
+evidence_writer	RULE-33	MUST	ci commit contents; never pushes
+evidence_writer	RULE-34	MUST	reported field in evidence format
+evidence_writer	RULE-35	CASE	unchanged-section variant of RULE-31
+evidence_writer	RULE-36	MUST	AI models field in evidence format
+evidence_writer	RULE-37	MUST	carried models keep true provenance
+evidence_writer	RULE-38	CASE	unchanged-section variant for models
+evidence_writer	RULE-39	MECHANISM	commit subject prefix in child projects
+evidence_writer	RULE-40	MUST	anchor parts field in evidence format
+evidence_writer	RULE-41	MUST	reports field in evidence format
+evidence_writer	RULE-42	CASE	ci recording variant listing all proofs
+evidence_writer	RULE-43	MUST	fingerprint version field in format
+evidence_writer	RULE-44	MUST	kept entries flagged with old fingerprint
+server	RULE-1	MUST	MCP handshake contract
+server	RULE-2	MUST	tool names and schema clients depend on
+server	RULE-5	MUST	stdout protocol only
+server	RULE-6	MECHANISM	path resolution detail
+server	RULE-7	MUST	writes nothing outside a project
+server	RULE-8	MECHANISM	error wrapping
+server	RULE-9	MUST	config read/write contract
+server	RULE-22	MECHANISM	manifest launch wiring
+server	RULE-31	MECHANISM	interpreter resolver exit behaviour
+server	RULE-35	MUST	JSON-RPC protocol contract
+server	RULE-36	MUST	refused writes leave config untouched
+server	RULE-37	MUST	never acts on unnamed folder
+server	RULE-38	MECHANISM	guards plugin folder reporting
+server	RULE-39	MUST	status script command line and exit codes
+server	RULE-40	MUST	drift script command line consumers call
+server	RULE-41	MUST	status --spec exit codes and refusal
+server	RULE-42	WORDING	spec view line layout
+server	RULE-43	WORDING	reason lines layout
+server	RULE-44	WORDING	proof lines layout
+server	RULE-45	WORDING	kept-from lines
+server	RULE-46	WORDING	failed-with line
+server	RULE-47	WORDING	AI proof lines layout
+server	RULE-48	CASE	writing runs key
+server	RULE-49	CASE	writing name key
+server	RULE-50	CASE	writing base key
+schema_spec_format	RULE-1	MUST	spec format two sections
+schema_spec_format	RULE-3	MUST	proof line grammar
+schema_spec_format	RULE-6	MUST	scope field grammar
+schema_spec_format	RULE-7	MUST	spec naming grammar; bad names still read
+schema_spec_format	RULE-9	MUST	proof tag grammar
+schema_spec_format	RULE-10	MUST	unknown env never counts as owned
+schema_spec_format	RULE-40	MUST	tag reading grammar
+schema_spec_format	RULE-13	CASE	duplicate names warning case
+schema_spec_format	RULE-15	CASE	extra heading tolerated
+schema_spec_format	RULE-19	MUST	fingerprint code part covers scoped files
+schema_spec_format	RULE-32	MUST	anchor covers whole project; scope ignored
+schema_spec_format	RULE-38	WORDING	warning lines for readable mistakes
+schema_spec_format	RULE-39	MUST	duplicate numbers and conflicts must be warned
+schema_spec_format	RULE-43	WORDING	quoting unreadable proof lines
+schema_spec_format	RULE-41	MUST	numbers never reused; format fields
+schema_spec_format	RULE-42	MUST	metadata lines do not change fingerprint
+schema_spec_format	RULE-44	MUST	AI tag grammar
+schema_spec_format	RULE-45	MUST	bad AI tags make rules fail
+schema_spec_format	RULE-46	CASE	conflicting tags case
+schema_spec_format	RULE-47	CASE	bad runs value case
+schema_spec_format	RULE-27	MUST	format version line consumers read
+listing	RULE-1	MUST	list matches what run would start
+listing	RULE-2	WORDING	listed line layout
+listing	RULE-3	WORDING	summary line text
+listing	RULE-4	MUST	list starts nothing
+listing	RULE-5	MUST	list writes nothing
+listing	RULE-6	CASE	left-out slow proofs in listing
+listing	RULE-7	MUST	JSON output contract
+listing	RULE-8	MUST	against selection contract CI relies on
+listing	RULE-9	CASE	anchor case of against
+listing	RULE-10	MUST	fetches nothing, no network +also git technique
+listing	RULE-11	CASE	no branch to compare case
+listing	RULE-12	CASE	missing ref case
+listing	RULE-13	CASE	all-projects variant of list
+listing	RULE-14	MUST	exit codes of list
+listing	RULE-15	CASE	flag combination refusals
+listing	RULE-16	WORDING	reason texts
+listing	RULE-17	CASE	test command change under against
+listing	RULE-18	CASE	removed test file under against
+specs	RULE-22	MUST	older 0.9.5 spec format still read
+specs	RULE-9	MUST	source field grammar
+specs	RULE-10	CASE	path line variant of source
+specs	RULE-11	MUST	anchor identification and pin fields
+specs	RULE-17	MUST	reflow keeps audit hashes; format hashing
+specs	RULE-20	MECHANISM	skips unreadable spec file
+specs	RULE-23	MUST	scope never reaches into another project
+specs	RULE-24	MUST	nested project specs not read as parent's
+specs	RULE-25	WORDING	number-taken status lines
+specs	RULE-26	MUST	fetches nothing, no network
+specs	RULE-27	CASE	missing base ref case
+specs	RULE-28	CASE	reworded text not counted as taken
+security_no_dangerous_patterns	RULE-1	MUST	no string execution security
+security_no_dangerous_patterns	RULE-2	CASE	shell opt-in variant of RULE-1/5
+security_no_dangerous_patterns	RULE-3	CASE	os.system variant of RULE-1
+security_no_dangerous_patterns	RULE-4	MUST	no committed credentials
+security_no_dangerous_patterns	RULE-5	MUST	argument vectors prevent injection
+security_no_dangerous_patterns	RULE-6	MUST	option injection into git
+security_no_dangerous_patterns	RULE-7	MUST	path option injection
+security_no_dangerous_patterns	RULE-8	MUST	hostile source transports refused
+security_no_dangerous_patterns	RULE-9	MECHANISM	utf-8 decoding of subprocess output
+skill_status	RULE-16	PROCESS	skill file must name commands and paths
+skill_status	RULE-17	PROCESS	skill text content
+skill_status	RULE-18	PROCESS	skill text content
+skill_status	RULE-19	PROCESS	skill example matches output
+skill_status	RULE-20	PROCESS	skill example matches output
+skill_status	RULE-21	PROCESS	skill text content
+skill_status	RULE-22	PROCESS	skill text content
+skill_status	RULE-23	PROCESS	skill text content
+open_page	RULE-1	MECHANISM	opens dashboard in browser
+open_page	RULE-2	CASE	no browser or CI fallback
+open_page	RULE-3	WORDING	no page message
+open_page	RULE-4	MECHANISM	file URL encoding
+purlin_output	RULE-1	PROCESS	no emoji style rule
+purlin_output	RULE-2	MUST	supported Python 3.9 for consumers
+purlin_output	RULE-4	PROCESS	no emoji in skills
+skill_spec_from_code	RULE-53	PROCESS	skill file must name commands
+skill_spec_from_code	RULE-54	PROCESS	skill text content
+states	RULE-1	MUST	unproven rule must not read passed
+states	RULE-3	MUST	pass only when current; core truth
+states	RULE-4	CASE	results count wherever run; cells variant of RULE-3
+states	RULE-42	MECHANISM	mismatched-source file ignored; variant of evidence RULE-35 reading
+states	RULE-43	MECHANISM	per-platform breakdown in cell
+states	RULE-117	MUST	mixed platforms must not read met
+states	RULE-45	MECHANISM	which old section is ignored
+states	RULE-6	MUST	platform proof unproven elsewhere must not read passed
+states	RULE-7	MUST	stale results must not read current; +wording
+states	RULE-8	MUST	untested proof must not read passed
+states	RULE-9	MUST	failures must read failed; +wording
+states	RULE-14	MECHANISM	audit verdict mapping; unknown verdict decides nothing
+states	RULE-118	WORDING	choice of waiting/no proof/not audited words; none weak
+states	RULE-126	MUST	stale audit must not read strong; +wording
+states	RULE-16	MECHANISM	manual strong cell display
+states	RULE-109	MUST	manual rule passes only with counting sign-off note
+states	RULE-127	WORDING	wording-changed note text
+states	RULE-116	WORDING	note reason lines
+states	RULE-107	MECHANISM	weak audit does not unpass
+states	RULE-23	MECHANISM	bucket mapping
+states	RULE-119	MECHANISM	anchor counting once
+states	RULE-48	MECHANISM	payload proof counts
+states	RULE-27	MUST	payload schema version and keys contract
+states	RULE-81	MECHANISM	summary payload fields; dashboard-only consumer
+states	RULE-28	MECHANISM	feature entry fields
+states	RULE-120	MECHANISM	page holds latest results
+states	RULE-34	MECHANISM	evidence map section results
+states	RULE-35	MUST	test hash stable across checkouts; audit currency
+states	RULE-90	MECHANISM	hash unaffected when nothing current
+states	RULE-110	MUST	test hash coverage governs stale audits
+states	RULE-121	MECHANISM	table layout and counts
+states	RULE-128	MECHANISM	anchor Strong cell words
+states	RULE-137	CASE	anchor out-of-date count in Tests cell
+states	RULE-49	MECHANISM	table and dashboard match
+states	RULE-122	WORDING	problem lines with fixes
+states	RULE-59	MUST	sign-off only when counting tag or files
+states	RULE-61	MECHANISM	audit fields in payload
+states	RULE-65	CASE	rule-id marker read like proof marker
+states	RULE-71	MECHANISM	per-proof result words in payload
+states	RULE-85	MECHANISM	machines field
+states	RULE-138	MECHANISM	carried field
+states	RULE-96	CASE	status without config file
+states	RULE-102	MUST	duplicate ids or conflict markers read failed
+states	RULE-112	MECHANISM	changed-wording test comment warning
+states	RULE-113	MECHANISM	project name lookup order
+states	RULE-115	MUST	skipped anchor proof reads passed only with stated prefix
+states	RULE-124	MECHANISM	slow proof reading
+states	RULE-125	CASE	slow tag not a wording change
+states	RULE-123	WORDING	unwritten scope files reported as information
+states	RULE-129	WORDING	three-line pending upgrade status
+states	RULE-130	MECHANISM	settings change does not stale evidence
+states	RULE-131	WORDING	old marker warning text
+states	RULE-132	CASE	where old marker text is ignored
+states	RULE-133	CASE	per-test warning line format
+states	RULE-134	CASE	truncation over 20
+states	RULE-135	WORDING	dashboard one-line warning
+states	RULE-136	MUST	status writes nothing while upgrade pending
+states	RULE-139	MECHANISM	failure text in payload
+states	RULE-140	MUST	AI proof pass needs all runs and models
+states	RULE-141	MECHANISM	payload AI fields
+states	RULE-142	WORDING	model-not-passed reason text
+states	RULE-143	MECHANISM	graded word and counting
+states	RULE-144	CASE	AI tag change not wording change
+states	RULE-145	WORDING	model not reached warning
+states	RULE-146	WORDING	dashboard line in status
+states	RULE-147	MECHANISM	projects payload and next command
+states	RULE-148	MECHANISM	parent payload
+states	RULE-149	MECHANISM	inherited anchors display only
+states	RULE-150	MECHANISM	write child pages first
+states	RULE-151	MUST	carried out-of-date result must not read passed
+states	RULE-152	WORDING	newer-project notice; withholds downgrade command
+states	RULE-153	CASE	no notice when not newer
+update	RULE-2	MECHANISM	lists exactly needed migrations
+update	RULE-5	MUST	yes applies all; second run changes nothing
+update	RULE-6	MUST	no write without consent
+update	RULE-7	MUST	backups before rewrite
+update	RULE-9	MUST	other tools' hooks left alone
+update	RULE-18	MECHANISM	one commit per run
+update	RULE-19	MECHANISM	directive printed while pending
+update	RULE-21	MECHANISM	tests setting derived from old config
+update	RULE-29	MUST	marker rewrite preserves other lines
+update	RULE-35	MUST	conftest edits and deletion of user files
+update	RULE-50	MUST	config keys kept and removed; settings contract
+update	RULE-51	MUST	refusals exit codes and change nothing
+update	RULE-52	MUST	spec lines rewritten, rest untouched
+update	RULE-53	MUST	deletes only listed files
+update	RULE-54	MUST	project's own README kept
+update	RULE-55	MUST	workflows never removed without yes
+update	RULE-56	MUST	anchor source and pin preserved
+update	RULE-57	MUST	renumbering lettered proofs keeps test ties
+update	RULE-58	MECHANISM	tag-to-comment JavaScript rewrite; must preserve titles
+update	RULE-59	WORDING	unreadable title message
+update	RULE-60	MECHANISM	proposes test commands from project
+update	RULE-61	MECHANISM	totals versus log output
+update	RULE-62	MUST	documented flags --apply, exit 2 command line
+update	RULE-63	MECHANISM	leftover file listing and gitignore cleanup
+update	RULE-64	WORDING	earlier record message
+update	RULE-65	MUST	tag rewrite must not drop manual, slow, ai
+update	RULE-66	WORDING	closing lines when nothing applied
+update	RULE-67	WORDING	closing lines after migration
+update	RULE-68	MECHANISM	listing order and agent-file note
+update	RULE-69	MECHANISM	docstring tag removal edge handling
+update	RULE-70	MECHANISM	which command is cited
+update	RULE-71	WORDING	first line when told to apply
+update	RULE-72	MECHANISM	line removal rules in agent files
+update	RULE-73	MUST	backup before removing lines from CLAUDE.md
+update	RULE-74	MECHANISM	restore missing setup files
+update	RULE-75	WORDING	closing lines after restore
+update	RULE-76	MECHANISM	detecting a 0.9.5 project
+update	RULE-77	MUST	commits only own changes
+update	RULE-78	CASE	--project targets one child
+update	RULE-79	CASE	--all-projects runs each project
+update	RULE-80	CASE	child commit subject prefix
+update	RULE-81	CASE	settings step keeps optional keys
+update	RULE-82	MUST	older plugin changes nothing, exit 1
+evidence	RULE-1	MUST	fingerprint format contract
+evidence	RULE-2	MUST	rule edits stale evidence; format semantics
+evidence	RULE-34	MUST	code changes must stale evidence
+evidence	RULE-5	MECHANISM	unmatched scope listed
+evidence	RULE-6	MECHANISM	no-scope fingerprint value
+evidence	RULE-7	MUST	test edits stale evidence
+evidence	RULE-8	MECHANISM	untracked files excluded and listed
+evidence	RULE-30	MUST	anchor stale on any code edit
+evidence	RULE-31	CASE	records excluded from anchor code
+evidence	RULE-32	CASE	Windows CRLF variant; documented cross-platform hash
+evidence	RULE-11	MECHANISM	reader file locations
+evidence	RULE-35	CASE	bad evidence ignored with warning
+evidence	RULE-14	MECHANISM	section ordering
+evidence	RULE-15	MUST	current only when all hashes equal
+evidence	RULE-16	MUST	audit entry current only when hashes match
+evidence	RULE-17	MECHANISM	newest section selection
+evidence	RULE-18	MUST	reading writes nothing
+evidence	RULE-20	MUST	worst result wins; partial not passed
+evidence	RULE-27	MECHANISM	machine naming
+evidence	RULE-36	MUST	AI tag changes stale evidence
+evidence	RULE-37	CASE	runs setting not in fingerprint
+evidence	RULE-38	MUST	missing runs read not run
+evidence	RULE-39	MUST	stored result never overrides model runs
+evidence	RULE-40	MECHANISM	descendants excluded from feature code
+evidence	RULE-41	MECHANISM	top-folder scope entries
+evidence	RULE-42	CASE	untracked child files
+evidence	RULE-43	MUST	anchor parts evidence format with children
+evidence	RULE-44	MECHANISM	child part tree hashing
+evidence	RULE-45	MECHANISM	dirty child hashed by file
+evidence	RULE-46	WORDING	out of date in child naming
+evidence	RULE-47	MECHANISM	reader keeps reports list
+evidence	RULE-48	MUST	0.10.4 evidence compatibility
+evidence	RULE-49	MUST	carried entry staleness read separately
+evidence	RULE-50	MUST	command field format; changed command detection
+evidence	RULE-51	MUST	changed command not carried forward
+evidence	RULE-52	CASE	left-out slow test after command change
+evidence	RULE-53	CASE	reports sections and command field
+drift	RULE-1	MUST	rejects unsafe since before subprocess
+drift	RULE-2	MECHANISM	range from git log
+drift	RULE-3	CASE	fallback range
+drift	RULE-4	CASE	since override
+drift	RULE-6	MECHANISM	rule change lines
+drift	RULE-10	MECHANISM	anchor states reported
+drift	RULE-11	MUST	refuses hostile source; security
+drift	RULE-20	CASE	non-repository source error
+drift	RULE-31	MECHANISM	duplicate number reporting
+drift	RULE-32	WORDING	last fetch age
+drift	RULE-33	MECHANISM	changed wording comments
+drift	RULE-35	MECHANISM	definition of last changed
+drift	RULE-40	WORDING	unreadable project message
+drift	RULE-41	MUST	writes nothing, fetches nothing
+drift	RULE-42	MUST	report keys consumed by programs
+drift	RULE-43	MECHANISM	proof change lines
+drift	RULE-44	WORDING	merge in progress line
+drift	RULE-45	CASE	proofs follow moved rule
+drift	RULE-46	CASE	UTF-8 on any platform
+drift	RULE-47	MECHANISM	monorepo drift scoping
+drift	RULE-48	WORDING	inherited anchor line
+drift	RULE-49	WORDING	child changed line
+drift	RULE-50	CASE	--project drift; exit 2
+drift	RULE-51	MECHANISM	which base branch compared
+drift	RULE-52	CASE	missing base ref message
+drift	RULE-53	MECHANISM	default branch resolution
+scaffold	RULE-8	MUST	writes nothing into test suite
+scaffold	RULE-18	MECHANISM	summary names written paths
+scaffold	RULE-20	MUST	rerun never overwrites user settings
+scaffold	RULE-21	MECHANISM	same result from marketplace install
+scaffold	RULE-24	MUST	no hooks; others untouched
+scaffold	RULE-33	MECHANISM	delegates update flags to script
+scaffold	RULE-36	MECHANISM	end-to-end walkthrough
+scaffold	RULE-37	CASE	each language same setup
+scaffold	RULE-47	MECHANISM	evidence README created
+scaffold	RULE-67	MECHANISM	gitignore entries
+scaffold	RULE-68	MUST	commits only on consent
+scaffold	RULE-70	MUST	staged user files stay out of commit
+scaffold	RULE-82	MUST	refusals exit codes, write nothing
+scaffold	RULE-83	MECHANISM	one question and settings shape
+scaffold	RULE-84	MUST	flags; unknown flag exit 2 writes nothing
+scaffold	RULE-85	MECHANISM	nested project name and message
+scaffold	RULE-86	CASE	duplicate name fallback
+scaffold	RULE-87	CASE	child commit subject
+scaffold	RULE-88	MUST	--project path containment, no escape
+scaffold	RULE-89	WORDING	refusal message for bad --project
+scaffold	RULE-90	WORDING	next-step commands carry --project
+report_intake	RULE-1	MUST	runs nothing, reports untouched
+report_intake	RULE-2	MECHANISM	report formats and reading
+report_intake	RULE-3	MUST	bad report writes nothing, exit 1
+report_intake	RULE-4	MECHANISM	case-to-test tie
+report_intake	RULE-5	MUST	kept results go out of date
+report_intake	RULE-6	WORDING	updated and kept line
+report_intake	RULE-7	MUST	failed and skipped never pass
+report_intake	RULE-8	MUST	AI proof never recorded from report
+report_intake	RULE-9	CASE	anchor with children not recorded
+report_intake	RULE-10	MUST	evidence section fields contract
+report_intake	RULE-11	MUST	dirty results flagged for sign-off
+report_intake	RULE-12	WORDING	zero cases tied message
+report_intake	RULE-13	CASE	ambiguous case across projects
+report_intake	RULE-14	MUST	commits evidence only, never pushes
+report_intake	RULE-15	MUST	exit code contract
+report_intake	RULE-16	MUST	stale report not recorded
+report_intake	RULE-17	MUST	report time never read later than real
+report_intake	RULE-18	MUST	modified files after report refused
+report_intake	RULE-19	MUST	dirty result never becomes clean
+report_intake	RULE-20	MUST	from_report field; sign-off counting
+config_engine	RULE-4	MECHANISM	one config file read
+config_engine	RULE-8	MUST	write keeps other keys
+config_engine	RULE-10	MUST	atomic write
+config_engine	RULE-14	MUST	unreadable config never overwritten; +wording
+config_engine	RULE-19	MECHANISM	project name lookup
+config_engine	RULE-20	WORDING	unknown key warning
+config_engine	RULE-22	MECHANISM	runs setting parsing
+config_engine	RULE-21	MECHANISM	project root discovery
+config_engine	RULE-23	MECHANISM	name validation
+config_engine	RULE-24	WORDING	bad cwd warning
+config_engine	RULE-25	MECHANISM	base setting parsing
+plain_checks	RULE-1	MECHANISM	spot test: no assertion
+plain_checks	RULE-2	CASE	another spot check kind
+plain_checks	RULE-3	CASE	another spot check kind
+plain_checks	RULE-4	CASE	another spot check kind
+plain_checks	RULE-5	CASE	another spot check kind
+plain_checks	RULE-6	MECHANISM	value-never-checked heuristic
+plain_checks	RULE-7	WORDING	unread check line
+plain_checks	RULE-9	MUST	spot tests start no claude
+plain_checks	RULE-10	WORDING	source not found line
+plain_checks	RULE-11	CASE	graded check variant
+skill_audit	RULE-29	PROCESS	skill must name commands and paths
+skill_audit	RULE-30	PROCESS	skill doc content
+skill_audit	RULE-31	PROCESS	skill doc content
+skill_audit	RULE-32	PROCESS	skill doc content
+skill_audit	RULE-33	PROCESS	skill doc content
+skill_audit	RULE-34	MECHANISM	agent session behaviour of audit skill
+skill_spec	RULE-32	PROCESS	skill must name files
+skill_spec	RULE-33	PROCESS	skill doc content
+skill_spec	RULE-34	PROCESS	skill doc content
+skill_spec	RULE-35	PROCESS	skill doc content
+skill_spec	RULE-36	PROCESS	skill doc content
+skill_spec	RULE-37	MECHANISM	agent asks about contradicting rules
+windows_run	RULE-1	PROCESS	repository's own CI script
+windows_run	RULE-2	PROCESS	repository's own CI script
+windows_run	RULE-3	PROCESS	repository's own workflow
+skill_anchor	RULE-18	PROCESS	skill must name commands
+ai_audit	RULE-1	MECHANISM	which rules the audit selects to read
+ai_audit	RULE-2	MECHANISM	request composition; scope-only files sent
+ai_audit	RULE-3	MECHANISM	exact claude invocation; isolation flags; torn with security
+ai_audit	RULE-4	MECHANISM	one call per rule batching
+ai_audit	RULE-6	MUST	entry model name and criteria hash are evidence fields
+ai_audit	RULE-11	MECHANISM	how test source is extracted
+ai_audit	RULE-12	MUST	reading and printing write nothing under .purlin
+ai_audit	RULE-33	MUST	verdict must not read stronger than truth
+ai_audit	RULE-35	WORDING	summary line wording and share arithmetic; torn with MUST
+ai_audit	RULE-36	MECHANISM	reuse of bug results when unchanged
+ai_audit	RULE-37	MECHANISM	which proofs get no bug; recorded reason
+ai_audit	RULE-38	MUST	audit entry field explanation and verdict independence
+ai_audit	RULE-39	WORDING	unreachable model reason strings
+ai_audit	RULE-40	MUST	never show another test's source for this one
+ai_audit	RULE-41	MUST	exit codes and refusals write nothing; +wording
+ai_audit	RULE-42	MUST	read-only command, starts no model; +wording
+ai_audit	RULE-43	MUST	unreachable model must not yield strong; +wording
+ai_audit	RULE-44	MECHANISM	reply parsing and partial failure
+ai_audit	RULE-46	MECHANISM	prompt instructions to the model
+ai_audit	RULE-47	MECHANISM	reply shape requested
+ai_audit	RULE-48	MUST	evidence bug entry fields aim and case
+ai_audit	RULE-49	WORDING	finding sentences for survived bug
+ai_audit	RULE-50	CASE	converse of survived-bug finding
+ai_audit	RULE-52	MUST	command line refusals and exit codes; +wording
+ai_audit	RULE-53	MECHANISM	settle reads only named rules
+ai_audit	RULE-54	MECHANISM	settle replanting; +wording; torn with MUST
+ai_audit	RULE-55	MECHANISM	replace dropped bug with new one
+ai_audit	RULE-56	MECHANISM	two-strikes policy and reason text
+ai_audit	RULE-57	MECHANISM	dropped bug not retained
+ai_audit	RULE-58	CASE	drop with no new bug
+ai_audit	RULE-59	CASE	settle variant: test not run
+ai_audit	RULE-60	CASE	settle variant: change no longer applies
+ai_audit	RULE-61	CASE	settle keeps unchanged non-survivor entry
+ai_audit	RULE-62	WORDING	nothing-to-settle message
+ai_audit	RULE-63	MUST	failing tests are not settled; exit code
+ai_audit	RULE-64	CASE	non-settle audit, changed test
+ai_audit	RULE-65	MUST	stale results never kept or counted after test change
+ai_audit	RULE-66	MUST	settle still marks weak on spot findings
+ai_audit	RULE-67	MECHANISM	entry fields when no model asked
+ai_audit	RULE-68	MUST	unchanged test cannot settle a surviving bug; +wording
+ai_audit	RULE-69	MUST	evidence records test_unchanged judgement; field contract
+ai_audit	RULE-70	MUST	refusal exit codes of --sound; +wording
+ai_audit	RULE-71	MUST	evidence field test_key format
+ai_audit	RULE-72	CASE	sound on changed tests
+ai_audit	RULE-73	MECHANISM	replant kept survivor after code change
+ai_audit	RULE-74	CASE	replant variant: still survives
+ai_audit	RULE-75	CASE	replant variant: now caught
+ai_audit	RULE-76	CASE	replant variant: change no longer applies
+ai_audit	RULE-77	CASE	settle of rules with spot findings
+ai_audit	RULE-78	WORDING	spot tests now find nothing line
+ai_audit	RULE-79	MECHANISM	internal caller model and prompt arguments
+ai_audit	RULE-80	MECHANISM	internal answer object for failures
+ai_audit	RULE-81	CASE	graded read as passed
+ai_audit	RULE-82	MECHANISM	request contents for AI proofs
+ai_audit	RULE-83	MECHANISM	which output gets planted; entry field output
+ai_audit	RULE-84	MUST	surviving wrong output must read weak
+ai_audit	RULE-85	CASE	graded proof variant of wrong output
+ai_audit	RULE-86	MECHANISM	no kept output handling; +wording
+ai_audit	RULE-87	WORDING	wrong output wording replaces bug
+ai_audit	RULE-88	CASE	settle for wrong outputs
+ai_audit	RULE-89	WORDING	output listing lines
+ai_audit	RULE-90	PROCESS	tests must not reach real model
+ai_audit	RULE-91	CASE	input files shown and never altered
+ai_audit	RULE-92	MUST	bug entry field model
+ai_audit	RULE-93	MUST	kept bug must keep its true model attribution
+package	RULE-1	MECHANISM	path and no leftover checkout; torn with MUST
+package	RULE-2	MUST	sign command line flag consumers call
+package	RULE-3	MUST	package schema keys and commit meaning
+package	RULE-4	MUST	package must match status, never better
+package	RULE-5	MUST	met must not overstate
+package	RULE-6	MUST	package fields carry exact rule words
+package	RULE-8	MUST	byte reproducibility is package contract
+package	RULE-9	MUST	fingerprint detects tampering
+package	RULE-11	MUST	manual rules never read passed
+package	RULE-12	MUST	package field: audit model and criteria fingerprint
+package	RULE-14	MUST	package format: two statuses
+package	RULE-17	MUST	UTC time format contract
+package	RULE-22	MUST	check exit code; +wording
+package	RULE-23	MUST	failed write makes no commit or tag
+package	RULE-25	MUST	no compliance claim in package
+package	RULE-26	MUST	package feature entry fields
+package	RULE-29	MUST	package audit counts and hand_checks fields
+package	RULE-32	MUST	package runs field contract
+package	RULE-33	MUST	same_code must not overstate currency
+package	RULE-38	MUST	carried results identified in package
+package	RULE-34	MUST	package project field
+package	RULE-35	MUST	version source order consumers depend on
+package	RULE-36	MUST	package field nothing_to_check
+package	RULE-37	MUST	package authors field
+package	RULE-39	MUST	package co_authors fields
+package	RULE-40	MUST	package tests field
+package	RULE-41	MUST	package outputs field and layout
+package	RULE-42	MUST	check exit code on mismatched report; +wording
+package	RULE-43	MECHANISM	output folder naming; torn: documented layout
+package	RULE-44	MUST	folder sha256 definition is a verifiable format
+package	RULE-45	MECHANISM	reading of record file
+package	RULE-46	MECHANISM	lookup of kept folder
+package	RULE-47	MUST	pruning must keep folders evidence names
+package	RULE-48	MUST	runs setting and default consumers rely on
+package	RULE-49	MUST	package ai proof fields
+package	RULE-50	MUST	package test entry models field
+package	RULE-51	MUST	package steps field
+package	RULE-52	MUST	package outputs field for AI outputs
+package	RULE-53	MUST	check exit code on mismatched AI output; +wording
+package	RULE-54	MUST	package projects field
+package	RULE-55	MUST	backward compatibility with package/4
+package	RULE-56	MUST	refuse sign-off over unsigned child; +wording
+package	RULE-57	MUST	changes must make sign-off stale
+package	RULE-58	MUST	commit named must be this project's; package field
+package	RULE-59	MUST	shared path changes make sign-off stale
+package	RULE-60	MUST	package from_report provenance fields
+renumber	RULE-1	MUST	dry run changes nothing
+renumber	RULE-2	MUST	merged numbers keep meaning; wrong one must not move
+renumber	RULE-3	MECHANISM	tie-break for which line moves
+renumber	RULE-4	MUST	test comments must follow their own wording
+renumber	RULE-5	MUST	uncommitted comment left alone, named
+renumber	RULE-6	MUST	comments retied to the wording they proved
+renumber	RULE-7	MUST	Highest line raised so numbers never reused
+renumber	RULE-8	MUST	other branches not changed
+renumber	RULE-9	MUST	moves proofs along, commits nothing
+renumber	RULE-11	MUST	nothing changes without yes
+renumber	RULE-12	MUST	conflict resolution keeps both sides' lines
+renumber	RULE-13	MUST	unsafe conflicts left untouched
+renumber	RULE-14	CASE	all-specs variant; +wording
+renumber	RULE-15	MUST	merged line keeps number on against
+renumber	RULE-16	MECHANISM	choice of next number
+renumber	RULE-17	CASE	retired number variant
+renumber	RULE-18	MUST	exit codes a script reads
+renumber	RULE-19	MUST	exit 1, nothing changed; +wording
+renumber	RULE-20	MUST	yes moves only this branch's lines
+renumber	RULE-21	MUST	next changes no checkout file; number unused
+renumber	RULE-22	CASE	against default ref
+renumber	RULE-23	MUST	asks and changes nothing, exit 0
+renumber	RULE-24	CASE	counted variant of next
+renumber	RULE-25	MECHANISM	cross-worktree number claims
+renumber	RULE-26	MECHANISM	claim expiry
+renumber	RULE-27	MECHANISM	claims storage in git folder
+renumber	RULE-28	MECHANISM	claim failure fallback
+renumber	RULE-29	CASE	claims per project
+renumber	RULE-30	MECHANISM	citation listing advisory
+renumber	RULE-31	CASE	more citation lines listed
+renumber	RULE-32	MECHANISM	listing cap
+renumber	RULE-33	CASE	listing has no effect on edits
+renumber	RULE-34	MUST	comments must stay tied to right rule
+renumber	RULE-35	MECHANISM	performance: compare only changed specs
+renumber	RULE-36	MECHANISM	fetch timing and throttling
+renumber	RULE-37	CASE	claimed numbers variant
+renumber	RULE-39	MUST	duplicated proof line keeps test ties correct
+renumber	RULE-40	MECHANISM	claim give-back
+renumber	RULE-41	MECHANISM	which base branch compared
+projects	RULE-1	MECHANISM	git prefix helper
+projects	RULE-2	MECHANISM	git rev path form
+projects	RULE-3	MECHANISM	path conversion helper
+projects	RULE-4	MUST	project boundary definition consumers depend on
+projects	RULE-5	MUST	parent and path ownership definition
+projects	RULE-6	MECHANISM	label fallback order
+projects	RULE-7	PROCESS	regression parity with 0.10.3 output
+projects	RULE-8	CASE	same output in subdirectory
+projects	RULE-9	MUST	fingerprint independent of location; evidence contract
+projects	RULE-10	MUST	uncommitted own changes must be detected
+projects	RULE-11	CASE	test with commit in subdirectory
+projects	RULE-12	CASE	sign in subdirectory
+projects	RULE-13	CASE	drift in subdirectory
+projects	RULE-14	CASE	update removes old hook from subfolder
+projects	RULE-15	CASE	records folders mark no project
+projects	RULE-16	MECHANISM	detection on next read
+projects	RULE-17	MUST	never read or rewrite descendants' files
+projects	RULE-18	MECHANISM	duplicate name warning
+projects	RULE-19	MUST	ambiguous spec name refused, not guessed; +wording
+projects	RULE-20	MUST	nothing read or written outside project; +wording
+projects	RULE-21	MUST	owner command output and exit codes
+projects	RULE-22	MUST	tree command output format
+projects	RULE-23	MECHANISM	child summary cache
+projects	RULE-24	MUST	cached child status must never be stale
+projects	RULE-25	MUST	project flag command line consumers call
+projects	RULE-26	MUST	rules command output and exit code
+projects	RULE-27	MUST	exit 2, writes nothing; +wording
+summary	RULE-20	MUST	status must not overstate met or signed; +wording
+summary	RULE-22	WORDING	summary sentence wording
+summary	RULE-26	WORDING	share excludes anchors; wording of sentence
+summary	RULE-23	WORDING	left-to-do lines and order
+summary	RULE-8	MECHANISM	precedence of one kind per rule
+summary	RULE-19	MUST	blocking kinds define met
+summary	RULE-21	MUST	uncommitted results block met
+summary	RULE-24	MUST	unrun slow proofs block met
+summary	RULE-18	WORDING	optional sign line
+summary	RULE-27	MUST	must not invite sign-off on stale results; +wording
+summary	RULE-28	CASE	uncommitted-results variant of RULE-27
+summary	RULE-29	MUST	dashboard data field last_line
+summary	RULE-25	MUST	met definition for hand-checked rules
+summary	RULE-30	CASE	old marker variant of last line
+summary	RULE-31	MUST	untested models block met; left field model
+summary	RULE-32	WORDING	projects opening line
+summary	RULE-33	WORDING	part-of opening line
+summary	RULE-34	MECHANISM	project table layout; +wording; shows child status
+summary	RULE-35	MECHANISM	folding met and signed rows
+summary	RULE-36	MUST	inherited anchors excluded from child's facts; torn
+summary	RULE-37	CASE	project without specs
+summary	RULE-38	WORDING	last line for project without rules
+summary	RULE-39	CASE	test command changed variant
+summary	RULE-40	CASE	unnamed report environment variant
+split	RULE-1	MUST	dry run changes nothing
+split	RULE-2	MUST	one commit, clean tree
+split	RULE-3	CASE	child set up as init does
+split	RULE-4	MUST	moved specs otherwise unchanged
+split	RULE-5	MUST	specs spanning outside not moved without include
+split	RULE-6	MUST	spec reaching another project never moved
+split	RULE-7	MUST	other specs unchanged byte for byte
+split	RULE-8	MECHANISM	tests stay in place; naming them
+split	RULE-9	MUST	test files unchanged, moved only on request
+split	RULE-10	MECHANISM	how child tests setting is built
+split	RULE-11	MUST	no evidence moves; +wording
+split	RULE-12	MUST	refusals change nothing
+split	RULE-13	MUST	never overwrite files
+split	RULE-14	MUST	name flag, refusal changes nothing
+split	RULE-15	CASE	child-of-child commit prefix
+purlin_agent	RULE-18	PROCESS	agent definition must name commands
+purlin_agent	RULE-19	PROCESS	agent definition text on worktrees
+purlin_agent	RULE-20	PROCESS	referenced paths exist in repo
+purlin_agent	RULE-21	PROCESS	skill flags match scripts
+purlin_agent	RULE-22	PROCESS	sign skill example file is valid
+purlin_agent	RULE-23	PROCESS	no dev paths in shipped text
+purlin_agent	RULE-24	PROCESS	skills name tool correctly
+purlin_agent	RULE-25	PROCESS	references name settle command
+purlin_agent	RULE-26	PROCESS	agent definition text on AI proofs
+purlin_agent	RULE-27	PROCESS	helper command line documented once
+purlin_agent	RULE-28	PROCESS	skill file growth limit
+purlin_agent	RULE-29	PROCESS	agent definition text; guides cross-project edits
+purlin_agent	RULE-30	PROCESS	wording of project folder across instructions
+purlin_docs	RULE-12	PROCESS	docs links resolve
+purlin_docs	RULE-15	PROCESS	audit research page citations
+purlin_docs	RULE-16	PROCESS	docs paragraph on checkouts
+purlin_docs	RULE-17	PROCESS	audit page section
+purlin_docs	RULE-18	PROCESS	docs example tag version
+purlin_docs	RULE-19	PROCESS	docs index
+purlin_docs	RULE-20	PROCESS	docs cross links
+purlin_docs	RULE-21	PROCESS	docs diagrams
+purlin_docs	RULE-22	PROCESS	docs counts match reference
+purlin_docs	RULE-23	PROCESS	monorepo docs links and messages
+notices	RULE-1	WORDING	warning line shape
+notices	RULE-2	WORDING	kind words
+notices	RULE-3	WORDING	proof naming in lines
+notices	RULE-4	WORDING	reworded proof line
+notices	RULE-5	WORDING	word diff truncation
+notices	RULE-6	MUST	dashboard data notices fields contract
+notices	RULE-7	MECHANISM	collapsing repeated lines
+notices	RULE-8	MECHANISM	truncating quoted tool message
+skill_test	RULE-23	PROCESS	skill names commands and paths
+skill_test	RULE-24	PROCESS	skill hand-off line
+skill_test	RULE-25	PROCESS	skill shows AI proof lines
+skill_test	RULE-26	PROCESS	skill instructs background full run
+skill_test	RULE-27	PROCESS	skill usage mentions list
+skill_sign	RULE-35	PROCESS	skill names commands and files
+skill_sign	RULE-36	PROCESS	skill shows printed lines
+skill_sign	RULE-37	PROCESS	skill carries projects line
+skill_drift	RULE-15	PROCESS	skill names commands and files
+signatures	RULE-17	MUST	no sign-off without key, no key overwrite +wording
+signatures	RULE-20	MUST	unsigned sign-off must not count +wording
+signatures	RULE-50	MUST	sign-off identity fields are format contract
+signatures	RULE-60	MUST	recorded key fingerprint is signature format field
+signatures	RULE-89	MUST	version tag must be signed
+signatures	RULE-97	CASE	RULE-20 already requires a verifying signature
+signatures	RULE-102	MUST	refuses stale or unproven work +wording
+signatures	RULE-106	MUST	sign-off file fields
+signatures	RULE-108	MUST	tampered package must not count
+signatures	RULE-109	MUST	abort writes nothing
+signatures	RULE-110	MUST	show writes nothing +wording
+signatures	RULE-111	MUST	answers command line; signs only with email
+signatures	RULE-114	MUST	every hand check gets a person's stop
+signatures	RULE-115	WORDING	list question and count words
+signatures	RULE-118	WORDING	closing push line
+signatures	RULE-120	MUST	commit and tag shape contract +wording
+signatures	RULE-121	MUST	never fetches or pushes
+signatures	RULE-122	MUST	check exit codes and tamper detection +wording
+signatures	RULE-124	MUST	refuses diverged or changed code +wording
+signatures	RULE-125	MUST	refusals write nothing, exit 1 +wording
+signatures	RULE-126	WORDING	hand check screen content; no program parses
+signatures	RULE-127	WORDING	walk opening and overview lines
+signatures	RULE-128	MUST	untested rule blocks sign-off +wording
+signatures	RULE-129	WORDING	last note display under hand check
+signatures	RULE-130	MUST	signed status never better than truth
+signatures	RULE-131	MUST	recovery without duplicate sign-off +wording
+signatures	RULE-135	MUST	foreign tag must not pass as sign-off
+signatures	RULE-132	MUST	rules without counting results block sign-off
+signatures	RULE-133	MUST	uncommitted sign-off never counts
+signatures	RULE-134	MUST	second signer never overwrites the first
+signatures	RULE-136	MUST	wrong signing key commit is taken back
+signatures	RULE-137	MUST	legacy markers block sign-off +wording
+signatures	RULE-138	CASE	ordering and flag variants of RULE-137
+signatures	RULE-139	MUST	signer told of proofs settled unchanged +wording
+signatures	RULE-140	MUST	audit_list_opened and package fields
+signatures	RULE-141	WORDING	carried forward opening line
+signatures	RULE-142	WORDING	carried forward suffix on result line
+signatures	RULE-143	MUST	shown.overview.co_authors field +wording
+signatures	RULE-144	MUST	committed reports byte for byte
+signatures	RULE-145	MUST	shown.overview.reports field +wording
+signatures	RULE-146	WORDING	model lines in walk
+signatures	RULE-147	WORDING	grader lines in overview
+signatures	RULE-148	WORDING	graded proof list lines
+signatures	RULE-149	MUST	missing AI model result blocks sign-off +wording
+signatures	RULE-150	MUST	committed AI outputs byte for byte
+signatures	RULE-151	WORDING	AI outputs kept line
+signatures	RULE-152	MUST	sign-off file fields for AI proofs
+signatures	RULE-153	MUST	tag naming contract for nested projects
+signatures	RULE-154	MUST	never reads another project's sign-off
+signatures	RULE-155	WORDING	child commit subject prefix
+signatures	RULE-156	MUST	children signed first; answers file contract +wording
+signatures	RULE-157	MUST	check folder exit code
+signatures	RULE-158	MUST	moved child must not lose sign-off
+signatures	RULE-159	WORDING	no-version refusal texts for child projects
+signatures	RULE-160	WORDING	commands end with project flag
+signatures	RULE-161	MUST	answers file version key
+signatures	RULE-162	CASE	currency rule already in evidence RULE-50
+signatures	RULE-163	MUST	older plugin records nothing +wording
+signatures	RULE-164	MUST	revoked GPG key stops counting
+signatures	RULE-165	MUST	incomplete report results cannot be signed +wording
+signatures	RULE-166	WORDING	report-sourced opening line
+purlin_report	RULE-2	PROCESS	this repository's page build
+purlin_report	RULE-3	PROCESS	design system compliance of shipped page
+purlin_report	RULE-5	MUST	page fetches nothing external
+purlin_report	RULE-7	MUST	tests and sign-off facts must be truthful +wording
+purlin_report	RULE-8	MUST	counts and tones must not overstate +wording
+purlin_report	RULE-9	MECHANISM	column presence and cell layout
+purlin_report	RULE-10	MECHANISM	row expand and back navigation
+purlin_report	RULE-12	MECHANISM	theme toggle and persistence
+purlin_report	RULE-15	MUST	failed, out of date and reasons shown truthfully
+purlin_report	RULE-17	MUST	per-platform pass or fail truthful
+purlin_report	RULE-20	MUST	unknown schema never misread
+purlin_report	RULE-22	MUST	uncommitted and warning notices shown +wording
+purlin_report	RULE-36	MECHANISM	category bands layout
+purlin_report	RULE-37	MECHANISM	hovers via title attribute
+purlin_report	RULE-39	WORDING	audit panel sentences
+purlin_report	RULE-41	MUST	only commands write; no page without project
+purlin_report	RULE-44	WORDING	vocabulary hidden when unaudited
+purlin_report	RULE-46	MECHANISM	proof line layout
+purlin_report	RULE-47	MECHANISM	rule addressing and row listing
+purlin_report	RULE-55	MECHANISM	row badges
+purlin_report	RULE-63	MECHANISM	anchors section placement
+purlin_report	RULE-68	CASE	one more reason on rule screen, RULE-15
+purlin_report	RULE-71	WORDING	manual proof and note wording
+purlin_report	RULE-74	MUST	unexercised rule must not look exercised
+purlin_report	RULE-75	MECHANISM	responsive layout and contrast
+purlin_report	RULE-76	MECHANISM	page regenerated from plugin copy
+purlin_report	RULE-77	MECHANISM	top bar timestamp format
+purlin_report	RULE-78	WORDING	audit explanation and missed bug layout
+purlin_report	RULE-79	MECHANISM	theme button position
+purlin_report	RULE-81	MECHANISM	warning grouping
+purlin_report	RULE-82	WORDING	grouped notice kind words
+purlin_report	RULE-83	MECHANISM	Failing box
+purlin_report	RULE-84	MECHANISM	sort order of failing specs
+purlin_report	RULE-85	MUST	board omits no status warning +wording
+purlin_report	RULE-80	MECHANISM	anchor Strong cell wording and precedence
+purlin_report	RULE-86	MECHANISM	carried from row display
+purlin_report	RULE-87	MECHANISM	failure text panel
+purlin_report	RULE-88	MECHANISM	notice typography
+purlin_report	RULE-89	MECHANISM	notice name links
+purlin_report	RULE-90	MUST	graded never reads as passed +wording
+purlin_report	RULE-91	WORDING	graded count line
+purlin_report	RULE-92	MECHANISM	AI proof model rows layout
+purlin_report	RULE-93	WORDING	row labels
+purlin_report	RULE-94	CASE	self-contained variant of RULE-5
+purlin_report	RULE-95	MUST	script injection and data integrity
+purlin_report	RULE-96	MECHANISM	cleanup of legacy data file
+purlin_report	RULE-97	MECHANISM	project name in top bar
+purlin_report	RULE-98	CASE	schema number case of RULE-20
+purlin_report	RULE-99	MECHANISM	Projects section placement
+purlin_report	RULE-100	MECHANISM	project row layout
+purlin_report	RULE-101	MECHANISM	project row links
+purlin_report	RULE-102	MECHANISM	row suffixes
+purlin_report	RULE-103	MECHANISM	parent link in top bar
+purlin_report	RULE-104	MECHANISM	inherited anchors section
+purlin_report	RULE-105	MECHANISM	unchanged layout without nesting data
+planted_bug	RULE-1	MUST	audit never writes the real project
+planted_bug	RULE-2	MUST	surviving bug recorded as survived +wording
+planted_bug	RULE-3	MUST	skips and errors never count as caught
+planted_bug	RULE-5	MUST	no writes outside the copy
+planted_bug	RULE-6	MUST	concurrent change stops audit, no entry +wording
+planted_bug	RULE-7	MECHANISM	temporary copy cleanup
+planted_bug	RULE-8	PROCESS	this feature's own tests avoid real model
+planted_bug	RULE-10	MUST	other tests must not inflate verdict
+planted_bug	RULE-12	MUST	bug confined to covered code, never tests
+planted_bug	RULE-13	MUST	already failing test must not read caught
+planted_bug	RULE-14	MECHANISM	timestamp bump to defeat compiled cache
+planted_bug	RULE-15	MECHANISM	recording aim line
+planted_bug	RULE-16	MECHANISM	trimming case line
+planted_bug	RULE-17	CASE	one more not made reason, RULE-12
+planted_bug	RULE-18	MECHANISM	comment-only change filter
+planted_bug	RULE-19	CASE	end-of-line variant of RULE-18
+planted_bug	RULE-20	MECHANISM	parsing no bug answers
+planted_bug	RULE-21	MECHANISM	parsing blank lines
+planted_bug	RULE-22	CASE	CRLF variant
+planted_bug	RULE-23	MUST	terminal escape injection
+planted_bug	RULE-24	CASE	letter case variant
+planted_bug	RULE-25	MECHANISM	which line the finding names
+planted_bug	RULE-26	MECHANISM	leaving out other tests when running
+planted_bug	RULE-27	WORDING	not made sentence by reason source
+planted_bug	RULE-28	CASE	wrapped case line variant
+planted_bug	RULE-29	CASE	case line position variant
+planted_bug	RULE-30	CASE	exceptions to RULE-18 comment check
+planted_bug	RULE-31	MUST	kept outputs and project never written
+planted_bug	RULE-32	MUST	replay environment variables consumer tests read +wording
+planted_bug	RULE-33	CASE	output variant of RULE-13
+planted_bug	RULE-34	CASE	output variant of RULE-5 and RULE-12
+planted_bug	RULE-35	MUST	grader verdict mapping must not overstate
+planted_bug	RULE-36	MUST	planted bug processes must not outlive audit
+reports	RULE-1	MUST	marker format contract
+reports	RULE-38	MUST	strings must not tie tests
+reports	RULE-3	MUST	documented files glob semantics
+reports	RULE-4	MUST	marker to test tie rule
+reports	RULE-6	MUST	supported test declarations contract
+reports	RULE-40	CASE	title escaping variants
+reports	RULE-41	MUST	unreadable title never ties elsewhere +wording
+reports	RULE-33	MUST	never guess ties; exit 1
+reports	RULE-35	WORDING	bad tests setting line
+reports	RULE-37	MUST	suite command and report path contract
+reports	RULE-16	MUST	placeholders and quoting
+reports	RULE-17	MUST	stale report never read
+reports	RULE-34	MUST	missing evidence exits 1 +wording
+reports	RULE-7	MUST	junit result meaning
+reports	RULE-8	MUST	trx outcome meaning
+reports	RULE-39	CASE	error variant of failure reading
+reports	RULE-9	MUST	gotest result meaning
+reports	RULE-15	MUST	exit format contract
+reports	RULE-10	MUST	wrong case matching misattributes results
+reports	RULE-12	CASE	nested title variant
+reports	RULE-11	MUST	one failing parameter fails the test
+reports	RULE-14	MUST	skipped or absent never reads pass
+reports	RULE-32	MECHANISM	skip reason extraction
+reports	RULE-36	MECHANISM	near-miss helper used by skills
+reports	RULE-42	MECHANISM	duration capture
+reports	RULE-43	MECHANISM	failure text assembly
+reports	RULE-44	MUST	evidence reported field format
+reports	RULE-45	WORDING	ancestor anchor comment reason
+links	RULE-1	MUST	exit codes a hook reads +wording
+links	RULE-2	MUST	untested proofs keep exit 0 +wording
+links	RULE-3	WORDING	same line as test run
+links	RULE-4	WORDING	child spec marker sentence
+links	RULE-5	MUST	hook must catch duplicates and merge conflicts
+links	RULE-6	CASE	one more problem kind
+links	RULE-7	MUST	no network call or evidence read
+links	RULE-8	MUST	writes nothing
+links	RULE-9	CASE	all-projects variant
+links	RULE-10	MUST	untracked files must be checked
+links	RULE-11	MUST	number collision detection with exit +wording
+links	RULE-12	CASE	retired number variant of RULE-11
+links	RULE-13	CASE	same text variant
+links	RULE-14	MUST	uncompared ref exits 1, never passes +wording
+links	RULE-15	WORDING	fetch age line
+links	RULE-16	CASE	added spec variant
+links	RULE-17	MUST	exit counts only this branch's problems +wording
+links	RULE-18	MECHANISM	how already-held problems are matched
+links	RULE-19	MUST	bare against command line and base setting
+links	RULE-20	WORDING	no base branch message
+links	RULE-22	CASE	all-projects variant of RULE-17
+links	RULE-23	MUST	hook must not alter staged commit
+links	RULE-24	MUST	unreadable merge base fails closed +wording
+upstream	RULE-1	MUST	anchor body unchanged and format fields
+upstream	RULE-2	MUST	pin is always a commit
+upstream	RULE-3	MECHANISM	default anchor name
+upstream	RULE-4	MUST	single Source and Pinned fields
+upstream	RULE-39	MUST	bad source writes nothing
+upstream	RULE-6	MUST	command injection refused
+upstream	RULE-22	MUST	writes stay under project root
+upstream	RULE-8	MUST	check writes nothing
+upstream	RULE-37	MUST	exit codes
+upstream	RULE-38	WORDING	human status lines
+upstream	RULE-10	MUST	json contract
+upstream	RULE-11	MUST	sync advances pin and reports delta
+upstream	RULE-23	MUST	consumer notes preserved
+upstream	RULE-35	MUST	sync never commits
+upstream	RULE-25	MUST	no process, no write, exit 2 +wording
+upstream	RULE-36	MUST	status and drift pull nothing
+upstream	RULE-40	MUST	add never overwrites an anchor
+upstream	RULE-41	MUST	no reads outside fetched source
+status_speed	RULE-1	PROCESS	release parity with 0.10.4
+status_speed	RULE-2	MUST	fingerprint compatibility keeps results current correctly
+status_speed	RULE-3	MECHANISM	git command counts
+status_speed	RULE-4	MUST	cache never changes results
+status_speed	RULE-5	MECHANISM	cache location
+status_speed	RULE-6	MUST	sign-off never trusts cache
+status_speed	RULE-7	MECHANISM	incremental blame
+status_speed	RULE-8	MECHANISM	skips git calls
+status_speed	RULE-9	CASE	bad cache variant of RULE-4
+status_speed	RULE-10	MECHANISM	child summary bypass
+status_speed	RULE-11	MUST	uncommitted edit never reads current
+status_speed	RULE-12	MECHANISM	atomic cache write
+status_speed	RULE-13	MECHANISM	git query scope
+purlin_version	RULE-1	PROCESS	repository version file
+purlin_version	RULE-2	PROCESS	no version literal in package
+purlin_version	RULE-3	MUST	project version stamp drives upgrade checks
+purlin_version	RULE-5	PROCESS	version propagation
+purlin_version	RULE-6	PROCESS	own config stamp
+purlin_version	RULE-12	PROCESS	bump script
+purlin_version	RULE-14	PROCESS	bump check
+purlin_version	RULE-16	MUST	marketplace manifest install depends on
+purlin_version	RULE-17	PROCESS	dashboard version follows
+skill_build	RULE-21	PROCESS	names skill must mention
+skill_build	RULE-22	PROCESS	skill text on settling
+skill_build	RULE-23	PROCESS	skill text on AI tests
+skill_build	RULE-24	MUST	session fixes test, leaves spec unchanged
+skill_build	RULE-25	MUST	vague proof must not be gamed
+skill_build	RULE-26	PROCESS	skill section pointer
+install	RULE-1	PROCESS	docs consistency
+install	RULE-2	MUST	documented install works
+install	RULE-3	CASE	installed skills detail of RULE-2
+install	RULE-4	CASE	installed skills offered, RULE-2
+install	RULE-5	MUST	install leaves personal settings untouched
+skill_init	RULE-87	PROCESS	what skill must name
+skill_init	RULE-88	PROCESS	skill text on upgrade prompts
+skill_init	RULE-89	PROCESS	skill text on restore prompts
+skill_init	RULE-90	PROCESS	skill text on tags
+collaboration	RULE-1	PROCESS	end-to-end release scenario; other rules guard behaviour
