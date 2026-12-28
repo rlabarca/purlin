@@ -29,8 +29,9 @@ A row is read from the child's summary, `.purlin/runtime/summary.json`:
 the row's fields and `key`. The key is the folder's git tree at HEAD
 (`HEAD:./`), its uncommitted changes, each with its content's hash,
 Purlin's runtime records left out, the hash of its `.purlin/config.json`,
-its own `signed/<name>/*` tags with what each points at, and the plugin's
-version. While the key a child's summary holds is the key taken now, the
+its own `signed/<name>/*` tags with what each points at, the plugin's
+version, and `schema`, the number of the cache's shape (`cache.SCHEMA`), so a
+summary another build of the same version wrote is never read. While the key a child's summary holds is the key taken now, the
 row is that summary and no payload is built for the child; otherwise the
 child's payload is built, its summary written, and the payload kept in
 `BUILT` for the dashboard's refresh to write the child's page from. A
@@ -222,12 +223,14 @@ def cache_key(root):
     """The key a project's summary is kept under, or None where git cannot
     give one part of it. A project whose specs name a shared path also
     keys the files those paths reach, under `shared_sha`."""
+    from purlin import cache
     tree = _git(root, 'rev-parse', projects_module.show_spec('HEAD', ''))
     key = {'tree': tree.decode('ascii', 'replace').strip() if tree else None,
            'porcelain_sha': _changes(root),
            'config_sha': _config_hash(root),
            'tags_sha': _own_tags(root),
-           'plugin': PURLIN_VERSION}
+           'plugin': PURLIN_VERSION,
+           'schema': cache.SCHEMA}
     if shares_files(root):
         key['shared_sha'] = shared_hash(root)
     if any(value is None for value in key.values()):
@@ -329,15 +332,9 @@ def write_summary(root, payload, key=None):
     if key is None:
         return summary
     summary['key'] = key
-    path = os.path.join(root, SUMMARY)
-    try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path + '.tmp', 'w', encoding='utf-8') as handle:
-            json.dump(summary, handle, indent=2, sort_keys=True)
-            handle.write('\n')
-        os.replace(path + '.tmp', path)
-    except (IOError, OSError):
-        pass
+    from purlin import cache
+    cache.write_whole(os.path.join(root, SUMMARY),
+                      json.dumps(summary, indent=2, sort_keys=True) + '\n')
     return summary
 
 

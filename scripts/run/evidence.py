@@ -205,6 +205,11 @@ def build_section(info, entries_by_proof, host_os, commit, dirty, runner,
     `write_section`. `reports`, for a section recorded from reports a build
     wrote (`intake`), is `[{path, sha256}]`, each report file read; a
     section a run wrote carries none.
+
+    `fingerprint` is `fingerprint.fingerprint`'s answer; the `command` it
+    carries, how the feature's tests are run, is written beside it, but for
+    a section recorded from reports: no command of the `tests` setting took
+    its results.
     """
     proofs = info.get('proofs') or {}
     by_rule = info.get('proofs_by_rule') or {}
@@ -283,6 +288,8 @@ def build_section(info, entries_by_proof, host_os, commit, dirty, runner,
         'rules': rules,
         'proofs': listed,
     }
+    if reports is None and getattr(fingerprint, 'command', None):
+        section['command'] = fingerprint.command
     if reports is not None:
         section['reports'] = [{'path': item['path'],
                                'sha256': item['sha256']}
@@ -359,10 +366,13 @@ def carry_section(section, commit):
 
 def can_carry(section, now):
     """True for a section a run may carry forward: taken over the
-    fingerprint `now`, with nothing uncommitted."""
+    fingerprint `now`, by the command it carries, with nothing
+    uncommitted."""
     from purlin import fingerprint as fingerprint_module
     return (isinstance(section, dict)
             and fingerprint_module.same(section.get('fingerprint'), now)
+            and fingerprint_module.same_command(
+                section, getattr(now, 'command', None))
             and section.get('dirty') is not True)
 
 

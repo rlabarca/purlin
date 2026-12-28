@@ -11,8 +11,8 @@
 >   system it runs on. The reader never writes.
 > Scope: scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/evidence.py
 > Stack: python/stdlib, hashlib, json, subprocess (list-only)
-> Highest-Rule: 49
-> Highest-Proof: 116
+> Highest-Rule: 53
+> Highest-Proof: 129
 
 ## Rules
 
@@ -49,6 +49,10 @@
 - RULE-47: The reader keeps a section's `reports` list and returns it with the section
 - RULE-48: A fingerprint taken now holds `version` 2; a stored fingerprint with no `version`, one Purlin 0.10.4 or earlier wrote, is compared with a `tests` part that also covers the `tests` setting as 0.10.4 hashed it, so a section 0.10.4 wrote reads as it read before the upgrade
 - RULE-49: A proof entry holding a `fingerprint` of its own, one kept from a section taken over another fingerprint, is read against the fingerprint taken now apart from its section: where they differ the entry's result is out of date and its section's other entries are read as before
+- RULE-50: A section a run writes holds `command` beside its fingerprint, the sha256 of how the feature's tests were run: the `run`, `cwd`, `report` and `format` of each suite of the `tests` setting that runs one of the feature's marked test files; a suite's `name` and `files`, the order of its keys, the layout of the settings file, how many spaces part the words of a `run` that quotes nothing, and a suite that runs none of those files are in no part of it
+- RULE-51: `--all` carries forward no result whose section's `command` differs from the one taken now, on any system: this system's feature is run again with the command as it is now; a section that holds no `command`, as one Purlin 0.10.4 wrote, is carried as its fingerprint says
+- RULE-52: A run that leaves out a slow or an AI proof's test keeps no result for it from a section whose `command` differs from the one taken now, so the proof reads `not run`
+- RULE-53: A section recorded from reports holds no `command`, but for one that keeps a result of the section it replaces, which holds that section's
 
 
 ## Proof
@@ -122,3 +126,16 @@
 - PROOF-114 (RULE-48): Purlin's own tree at the commit 0.10.4 was signed at, its evidence written by 0.10.4 with no `version`, gives the status and the dashboard data 0.10.4's golden capture holds, but for the `carried_at` time of each kept result, 516 rules passing
 - PROOF-115 (RULE-48): A `local` section of `login` written by 0.10.4, with no `version`; the `run` command of the `tests` setting is changed; the section reads out of date on `tests` until a run writes a section with `version` 2, after which a second change to `run` leaves it current
 - PROOF-116 (RULE-49): A current `local` section of `login` lists `PROOF-1` passed and `PROOF-2` passed holding a `fingerprint` whose `code` differs from the one taken now; checked, `PROOF-1` reads from a current section and `PROOF-2` from one out of date on `code` alone
+- PROOF-117 (RULE-50): After `--test` a section holds `command`, 64 lowercase hex characters, beside its `fingerprint`, which holds `code`, `spec`, `tests` and `version` alone; a second run leaves the evidence file byte for byte as it was
+- PROOF-118 (RULE-51): In a checkout of `login` and `export` whose evidence `--all --test --commit` committed, the suite's `run` gains `-k nothing_matches` and is committed; `--all --test --commit` carries neither forward, starts the suite over both test files, and no rule passes its tests
+- PROOF-119 (RULE-51): In that checkout a second suite runs `export`'s test file, and that suite's `report` alone is changed and committed; `--all --test` starts that suite alone and carries `login` forward
+- PROOF-120 (RULE-50, RULE-51): In that checkout the suite's keys are written in another order over other lines and committed; `--all --test --commit` starts no suite and carries both features forward
+- PROOF-121 (RULE-50, RULE-51): In that checkout the suite is given another `name` and committed; `--all --test --commit` starts no suite and carries both features forward
+- PROOF-122 (RULE-50, RULE-51): In that checkout a suite that runs none of the marked test files is added and committed; `--all --test --commit` starts no suite and carries both features forward
+- PROOF-123 (RULE-50, RULE-51): In that checkout the suite's `files` gain a pattern no marked test file matches, and the change is committed; `--all --test --commit` starts no suite and carries both features forward
+- PROOF-124 (RULE-51): In that checkout both sections hold no `command`, and the suite's `run` gains ` -v` and is committed; `--all --test --commit` starts no suite and carries both features forward
+- PROOF-125 (RULE-51): A `ci` section of another system holds a `command` other than the one taken now, its fingerprint the one taken now; `--all --test --commit` leaves its file byte for byte as it was and prints no line beginning `Carried the`
+- PROOF-126 (RULE-52): `feat`'s slow `PROOF-2` passed under `--all`; the suite's `run` gains ` -v`, and `--feature feat --test`, which leaves the slow test out, writes `PROOF-2` as `not run`
+- PROOF-127 (RULE-53): `feat`'s 3 proofs passed under `--test`; a report holding the tests of all three writes a section with no `command`, and after another `--test` a report holding two of them writes a section whose `command` is the one that run wrote
+- PROOF-128 (RULE-50): The `command` of `feat`, taken with its suite's `run`, `cwd`, `report` or `format` changed one at a time, differs each time from the one taken before
+- PROOF-129 (RULE-50): The `command` of `feat` is the same for the `run` ` pytest   {files} ` as for `pytest {files}`, and differs between `pytest -k "a  b" {files}` and `pytest -k "a b" {files}`

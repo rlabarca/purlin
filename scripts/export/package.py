@@ -46,8 +46,9 @@ that field set to the empty string.
 every commit from the one its section names to the package's `commit`
 changes nothing but Purlin's records, the files under `.purlin/evidence/`
 and `.purlin/runtime/` at any depth, read by `only_records_between`:
-`same_code`. A change to `.purlin/config.json`, any key of it, is a change
-to the code. A result a run carried forward is recorded in a section that
+`same_code`. A commit to the project's own `.purlin/config.json` is passed
+over too, while the feature's tests are still run by the command that took
+the result. A result a run carried forward is recorded in a section that
 names the run's own commit, so it counts there, and its `carried` names the
 run that took it.
 
@@ -565,6 +566,8 @@ def _features(tree, payload, features, commit, seen):
             sha = entry['section'].get('commit') or ''
             if sha not in same:
                 same[sha] = same_code(tree, sha, commit)
+            entry['command'] = fingerprint_module.same_command(
+                entry['section'], now.command)
         own = [rule for rule in feature.get('rules') or ()
                if rule.get('feature') == name]
         own.sort(key=lambda rule: _rule_number(rule.get('id')))
@@ -725,7 +728,8 @@ def _results(rule_id, proofs, sections, same):
 
     A rule whose every proof is `@manual` reads `checked at sign-off`,
     whatever word the section holds: no test ran for it. `same_code` is false
-    for a section that names other code. `carried` names each proof whose
+    for a section that names other code, or whose tests another command of
+    the `tests` setting ran (`fingerprint.same_command`). `carried` names each proof whose
     result the section's own run did not take, and the run that took it."""
     ids = {proof.get('id') for proof in proofs} or {rule_id}
     by_hand = bool(proofs) and all(proof.get('manual') for proof in proofs)
@@ -743,7 +747,8 @@ def _results(rule_id, proofs, sections, same):
                     'machine': section.get('machine'),
                     'current': bool(entry['current']),
                     'out_of_date': sorted(entry['out_of_date']),
-                    'same_code': bool(same.get(section.get('commit') or '')),
+                    'same_code': bool(same.get(section.get('commit') or '')
+                                      and entry['command']),
                     'carried': _carried(section, ids),
                     'nothing_to_check': _nothing_to_check(section, ids),
                     'tests': _result_tests(section, ids)})

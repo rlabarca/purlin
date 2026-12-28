@@ -1,24 +1,30 @@
 """What one status keeps for the next: `git blame` results and the sign-off checks.
 
 The cache lives under `.purlin/runtime/cache/`, which git ignores, one JSON
-file per kind, each holding the plugin version that wrote it. It is read only
+file per kind, each holding the plugin version that wrote it and `SCHEMA`,
+the number of the cache's shape. It is read only
 while `using` runs, which `status.sync_status` and the status script's spec
 view do; nothing else opens it, so the evidence package and `purlin:sign`
 never read it. `PURLIN_NO_CACHE=1` turns it off, and with it a root's reuse of
 its children's summaries (`nested.child_summary`).
 
-A file that cannot be read, or that another version wrote, is ignored and
-written again; deleting the folder changes no output.
+A file that cannot be read, or that another version or another `SCHEMA`
+wrote, is ignored and written again; deleting the folder changes no output.
+Each is written whole beside its place and moved onto it, under a name of its
+own, so two statuses at once never write into one file.
 
 - `blame.json`: for each marked test file whose working tree equals its index
   entry, the blob id and the blame read for it, under the `HEAD` it was read
   at and the hash of the files that change how git reads a file
-  (`.gitattributes`, `.git/info/attributes`, `.mailmap`). After `HEAD` moves
-  forward, the files the move touched are blamed again and the others kept;
-  after any other move (a checkout, a rebase, an amend) every file is.
+  (`.gitattributes`, `.git/info/attributes`, `.mailmap`) or its history (the
+  commits a shallow clone ends at, the replace refs). After `HEAD` moves
+  forward over commits with one parent each, the files any of them touched
+  are blamed again and the others kept; after any other move (a merge, a
+  checkout, a rebase, an amend) every file is.
 - `signoffs.json`: each version's sign-offs as `signatures.load_signoffs`
   reads them, with how far `HEAD` is from each and the wording each package
-  signed, under `HEAD`, the tags and the index entries of the sign-off files.
+  signed, under `HEAD`, the tags, the history read (as above) and the index
+  entries of the sign-off files.
 """
 
 import functools
@@ -27,11 +33,17 @@ import json
 import os
 import pathlib
 import subprocess
+import tempfile
 
 from purlin import PURLIN_VERSION
+from purlin import fingerprint as fingerprint_module
 from purlin import projects as projects_module
 
 FOLDER = os.path.join('.purlin', 'runtime', 'cache')
+# Raised with each change to what a cache file or a child's summary holds or
+# what it is kept under: one a checkout of another build wrote, its VERSION
+# the same, is then never read. Purlin 0.10.4 wrote none.
+SCHEMA = 2
 _ACTIVE = {'depth': 0}
 
 
@@ -65,13 +77,15 @@ def _path(project_root, name):
 
 def load(project_root, name):
     """The data `save` wrote under `name`, or `{}` where the file is missing,
-    cannot be read or was written by another version."""
+    cannot be read or was written by another version or `SCHEMA`."""
     try:
         with open(_path(project_root, name), encoding='utf-8') as handle:
             found = json.load(handle)
     except (IOError, OSError, ValueError):
         return {}
-    if not isinstance(found, dict) or found.get('version') != PURLIN_VERSION:
+    if not isinstance(found, dict) \
+            or found.get('version') != PURLIN_VERSION \
+            or found.get('schema') != SCHEMA:
         return {}
     data = found.get('data')
     return data if isinstance(data, dict) else {}
@@ -79,15 +93,30 @@ def load(project_root, name):
 
 def save(project_root, name, data):
     """Write `data` under `name`; a write that fails changes nothing."""
-    path = _path(project_root, name)
+    write_whole(_path(project_root, name), json.dumps(
+        {'version': PURLIN_VERSION, 'schema': SCHEMA, 'data': data},
+        separators=(',', ':'), sort_keys=True))
+
+
+def write_whole(path, text):
+    """Write `text` to a file of its own name beside `path` and move it onto
+    `path`. A write or a move that fails leaves `path` as it was and nothing
+    beside it."""
+    made = None
     try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path + '.tmp', 'w', encoding='utf-8') as handle:
-            json.dump({'version': PURLIN_VERSION, 'data': data}, handle,
-                      separators=(',', ':'), sort_keys=True)
-        os.replace(path + '.tmp', path)
+        folder = os.path.dirname(path)
+        os.makedirs(folder, exist_ok=True)
+        handle, made = tempfile.mkstemp(
+            prefix=os.path.basename(path) + '.', suffix='.tmp', dir=folder)
+        with os.fdopen(handle, 'w', encoding='utf-8') as out:
+            out.write(text)
+        os.replace(made, path)
     except (IOError, OSError):
-        pass
+        if made is not None:
+            try:
+                os.remove(made)
+            except OSError:
+                pass
 
 
 def _git(root, *args):
@@ -111,6 +140,41 @@ def head(project_root):
     return (found or '').strip() or None
 
 
+def _history(project_root):
+    """`(common folder, hash)`: git's own folder, and the hash of what
+    changes which commits a walk back from `HEAD` meets while `HEAD` stays
+    where it is: the commits a shallow clone ends at, the grafts and the
+    replace refs. The hash is None where git cannot say."""
+    def read():
+        top = projects_module.toplevel(project_root)
+        if not top:
+            return None, None
+        common, replaced = fingerprint_module.side_by_side(
+            lambda: _git(top, 'rev-parse', '--git-common-dir'),
+            lambda: _git(top, 'for-each-ref',
+                         '--format=%(refname) %(objectname)', 'refs/replace'))
+        if common is None or replaced is None:
+            return None, None
+        folder = os.path.join(top, common.strip())
+        return folder, _sha('\n'.join([replaced] + _hashed(
+            [os.path.join(folder, 'shallow'),
+             os.path.join(folder, 'info', 'grafts')])))
+    return projects_module.kept_now('history', project_root, read)
+
+
+def _hashed(paths):
+    """`<path> <sha256>` for each file as it is on the disk, `<path> -` for
+    one that cannot be read."""
+    lines = []
+    for path in paths:
+        try:
+            lines.append('%s %s' % (path, hashlib.sha256(
+                pathlib.Path(path).read_bytes()).hexdigest()))
+        except (IOError, OSError):
+            lines.append('%s -' % path)
+    return lines
+
+
 # ---------------------------------------------------------------------------
 # Blame
 # ---------------------------------------------------------------------------
@@ -118,38 +182,31 @@ def head(project_root):
 def _reading_files(project_root):
     """The hash of what changes how git reads a file's lines and who wrote
     them: every `.gitattributes` the index holds, `.git/info/attributes`,
-    `.mailmap`, the `blame.*` and `mailmap.*` git settings, and the files
-    those settings name, each as it is on the disk."""
+    `.mailmap`, the `blame.*` and `mailmap.*` git settings, the files those
+    settings name, each as it is on the disk, and the history (`_history`)."""
     top = projects_module.toplevel(project_root)
-    if not top:
+    common, history = _history(project_root)
+    if not top or not history:
         return None
-    listed = _git(top, 'ls-files', '-z', '--', ':(glob)**/.gitattributes',
-                  '.mailmap')
-    common = _git(top, 'rev-parse', '--git-common-dir')
+    listed, settings = fingerprint_module.side_by_side(
+        lambda: _git(top, 'ls-files', '-z', '--',
+                     ':(glob)**/.gitattributes', '.mailmap'),
+        lambda: _git(top, 'config', '--get-regexp', r'^(blame|mailmap)\.'))
     names = sorted(part for part in (listed or '').split('\0') if part)
     paths = [os.path.join(top, *name.split('/')) for name in names]
-    if common:
-        paths.append(os.path.join(top, common.strip(), 'info', 'attributes'))
-    settings = _git(top, 'config', '--get-regexp', r'^(blame|mailmap)\.') or ''
+    paths.append(os.path.join(common, 'info', 'attributes'))
+    settings = settings or ''
     for line in settings.splitlines():
         name, _, value = line.partition(' ')
         if name.endswith(('ignorerevsfile', '.file')) and value:
             paths.append(os.path.join(top, os.path.expanduser(value)))
-    lines = [settings]
-    for path in paths:
-        try:
-            lines.append('%s %s' % (path, hashlib.sha256(
-                pathlib.Path(path).read_bytes()).hexdigest()))
-        except (IOError, OSError):
-            lines.append('%s -' % path)
-    return _sha('\n'.join(lines))
+    return _sha('\n'.join([settings, history] + _hashed(paths)))
 
 
 class Blames(object):
     """The blame of each clean marked test file, kept between statuses."""
 
     def __init__(self, project_root):
-        from purlin import fingerprint as fingerprint_module
         self.root = project_root
         self.head = head(project_root)
         self.reading = _reading_files(project_root)
@@ -181,9 +238,18 @@ class Blames(object):
         return done.returncode == 0
 
     def _touched(self, before):
-        listed = _git(self.root, 'diff', '--name-only', '--no-renames', '-z',
-                      '--relative', before, self.head, '--')
-        if listed is None:
+        """The paths any commit from `before` to `HEAD` changed, one a later
+        commit put back included, or None where one of them is a merge: a
+        merge can change which commit a line is blamed on in a file it
+        leaves as it was."""
+        span = '%s..%s' % (before, self.head)
+        merges, listed = fingerprint_module.side_by_side(
+            lambda: _git(self.root, 'rev-list', '--min-parents=2',
+                         '--max-count=1', span, '--'),
+            lambda: _git(self.root, '-c', 'log.showSignature=false', 'log',
+                         '--format=', '--name-only', '--no-renames', '-z',
+                         '--relative', span, '--'))
+        if merges is None or merges.strip() or listed is None:
             return None
         return set(part for part in listed.split('\0') if part)
 
@@ -244,16 +310,21 @@ def _unpacked(entry):
 # ---------------------------------------------------------------------------
 
 def _signoff_key(project_root):
-    """`HEAD`, every tag with what it points at, and the index entries under
-    `.purlin/evidence/package`: what the sign-off checks read."""
+    """`HEAD`, every tag with what it points at, the history (`_history`)
+    and the index entries under `.purlin/evidence/package`, off the one read
+    of the index: what the sign-off checks read."""
     tags = _git(project_root, 'for-each-ref', '--format=%(refname) '
                 '%(objectname)', 'refs/tags')
-    index = _git(project_root, 'ls-files', '-s', '-z', '--',
-                 '.purlin/evidence/package')
+    index = fingerprint_module._index(project_root)
+    _common, history = _history(project_root)
     at = head(project_root)
-    if tags is None or index is None or not at:
+    if tags is None or index is None or not history or not at:
         return None
-    return {'head': at, 'tags': _sha(tags), 'index': _sha(index)}
+    folder = projects_module.git_prefix(project_root) \
+        + '.purlin/evidence/package/'
+    return {'head': at, 'tags': _sha(tags), 'history': history,
+            'index': _sha('\0'.join(' '.join(entry) for entry in index[0]
+                                    if entry[0].startswith(folder)))}
 
 
 class Signoffs(object):

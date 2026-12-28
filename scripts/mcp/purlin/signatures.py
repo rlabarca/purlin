@@ -193,16 +193,23 @@ def load_signoffs(project_root, version):
     """
     return copy.deepcopy(projects_module.kept_now(
         ('signoffs', version), project_root,
-        lambda: _kept(project_root, 'versions', version,
-                      lambda: _load_signoffs(project_root, version),
-                      keep=_all_count)))
+        lambda: _kept_signoffs(project_root, version)))
 
 
-def _all_count(found):
-    """A sign-off that does not count may count later with nothing in the
-    cache key changed, as when the key that signed it is imported, so a
-    version's sign-offs are kept only while each counts."""
-    return all(signoff.get('counts') for signoff in found)
+def _kept_signoffs(project_root, version):
+    """`_load_signoffs`, kept between statuses only while every sign-off
+    counts and every one is signed with an SSH key. One that does not count
+    may count later with nothing in the cache key changed, as when the key
+    that signed it is imported. A signature of another kind is checked
+    against the keys the machine holds, which change without git's
+    knowledge: one that verified may not once its key is revoked or
+    removed. An SSH signature carries the key it is checked with."""
+    kinds = []
+    return _kept(
+        project_root, 'versions', version,
+        lambda: _load_signoffs(project_root, version, kinds),
+        keep=lambda found: all(item.get('counts') for item in found)
+        and all(kinds))
 
 
 def _kept(project_root, kind, name, ask, keep=None):
@@ -212,7 +219,9 @@ def _kept(project_root, kind, name, ask, keep=None):
     return ask() if kept is None else kept.answer(kind, name, ask, keep)
 
 
-def _load_signoffs(project_root, version):
+def _load_signoffs(project_root, version, kinds):
+    """`load_signoffs`, read now. `kinds` gains one value per sign-off read:
+    True where its commit is signed with an SSH key."""
     rel_dir = signoffs_dir(version)
     names = [name for name in _names_at_head(project_root, rel_dir)
              if name.endswith('.json')]
@@ -231,7 +240,8 @@ def _load_signoffs(project_root, version):
             continue
         data = dict(data)
         data['path'] = rel
-        ok, reason = counts(project_root, data)
+        ok, reason, ssh = _counted(project_root, data)
+        kinds.append(ssh)
         if ok and (not fingerprint or data.get('package_hash') != fingerprint):
             ok, reason = False, OTHER_PACKAGE
         data['counts'], data['count_reason'] = ok, reason
@@ -333,17 +343,23 @@ def counts(project_root, signature):
     the commit. Nothing about the key or the author is read.
     `load_signoffs` adds the package's hash.
     """
+    return _counted(project_root, signature)[:2]
+
+
+def _counted(project_root, signature):
+    """`counts`' answer, and True where the commit is signed with an SSH
+    key: `(counts, reason, ssh)`."""
     path = (signature or {}).get('path')
     if not path or not _tracked(project_root, path):
-        return False, NOT_SIGNED
+        return False, NOT_SIGNED, False
     sha = _last_commit(project_root, path)
     split = _split_signed(project_root, sha) if sha else None
     if split is None:
-        return False, NOT_SIGNED
+        return False, NOT_SIGNED, False
     payload, block = split
     if not _verifies(project_root, sha, payload, block):
-        return False, NOT_VERIFIED
-    return True, ''
+        return False, NOT_VERIFIED, _is_ssh(block)
+    return True, '', _is_ssh(block)
 
 
 def signed_with(project_root, sha):

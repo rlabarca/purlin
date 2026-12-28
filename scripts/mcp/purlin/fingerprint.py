@@ -16,7 +16,10 @@ A fingerprint taken now also holds `version`, `VERSION`. One stored with no
 `version` was written by Purlin 0.10.4 or earlier, whose `tests` part also
 covered the `tests` setting of `.purlin/config.json`: it is compared with
 that part as 0.10.4 took it (`legacy_tests`), so the upgrade outdates
-nothing. A settings edit changes no part of a fingerprint taken now.
+nothing. A settings edit changes no part of a fingerprint taken now. How the
+feature's tests are run is kept beside the fingerprint, as the section's
+`command` (`command_hash`): `carry_plan` and a sign-off read it, and no cell
+does.
 
 Every file is read from the working tree through `git hash-object`, so an edit
 counts before it is committed. A file git does not track is left out of every
@@ -57,10 +60,14 @@ VERSION = 2
 
 
 class Fingerprint(dict):
-    """A fingerprint taken now: a dict, and `legacy_tests`, the `tests` part
-    as Purlin 0.10.4 took it, which a stored fingerprint with no `version`
-    is compared with. `dict(found)` drops it, so it is never written."""
+    """A fingerprint taken now: a dict, and two values `dict(found)` drops.
+    `legacy_tests` is the `tests` part as Purlin 0.10.4 took it, which a
+    stored fingerprint with no `version` is compared with; it is never
+    written. `command` is `command_hash`'s answer, which a run writes in the
+    section beside the fingerprint."""
     legacy_tests = None
+    command = None
+
 
 _GLOB_CHARS = ('*', '?', '[')
 
@@ -76,6 +83,13 @@ RECORDS = (':(exclude).purlin/evidence', ':(exclude).purlin/config.json')
 
 def _git_lines(project_root, args, stdin=None):
     """NUL-separated output of one git command, or `None` when git failed."""
+    text = _git_text(project_root, args, stdin)
+    return None if text is None else [
+        part for part in text.split('\0') if part]
+
+
+def _git_text(project_root, args, stdin=None):
+    """What one git command prints, or `None` when git failed."""
     try:
         result = subprocess.run(
             ['git'] + list(args), capture_output=True, cwd=project_root,
@@ -85,8 +99,7 @@ def _git_lines(project_root, args, stdin=None):
         return None
     if result.returncode != 0:
         return None
-    text = result.stdout.decode('utf-8', 'replace')
-    return [part for part in text.split('\0') if part]
+    return result.stdout.decode('utf-8', 'replace')
 
 
 def blob_ids(project_root, paths):
@@ -106,10 +119,9 @@ def blob_ids(project_root, paths):
     prefix = projects_module.git_prefix(project_root)
     named = [posixpath.normpath(prefix + path) if prefix else path
              for path in present]
-    clean = _clean_index(project_root)
+    clean = _index_ids(project_root)
     if clean:
-        # A regular file git reads as unchanged hashes to the blob id its
-        # index holds: that is what `hash-object` would answer.
+        # The index holds what `hash-object` would answer for these.
         rest = []
         for path, name in zip(present, named):
             if name in clean:
@@ -154,8 +166,9 @@ def _index(project_root):
 
 
 def _read_index(top):
-    staged = _git_lines(top, ['ls-files', '-s', '-v', '-z'])
-    changed = _git_lines(top, ['ls-files', '-m', '-z'])
+    staged, changed = side_by_side(
+        lambda: _git_lines(top, ['ls-files', '-s', '-v', '-z']),
+        lambda: _git_lines(top, ['ls-files', '-m', '-z']))
     if staged is None or changed is None:
         return None
     entries = []
@@ -167,23 +180,166 @@ def _read_index(top):
     return entries, set(changed)
 
 
+def side_by_side(*calls):
+    """What each of `calls` returns, in their order, run at the same time."""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=len(calls)) as pool:
+        return [found.result() for found in
+                [pool.submit(call) for call in calls]]
+
+
 def _clean_index(project_root):
     """`{path from the git top folder: blob id}` for each regular file the
     index holds at stage 0, marked neither assume-unchanged nor
-    skip-worktree, that `git ls-files -m` does not name: the files whose
-    working-tree blob id is the index's. `{}` outside a `projects.snapshot`
-    call."""
+    skip-worktree, that `git ls-files -m` does not name: the files git reads
+    as unchanged. `{}` outside a `projects.snapshot` call, and where
+    `core.trustctime` is false or `core.checkStat` is `minimal`: git then
+    reads an edit that keeps a file's size and time as no change."""
     read = _index(project_root)
     if read is None:
         return {}
     top = projects_module.toplevel(project_root)
 
     def clean():
+        settings = _git_settings(top)
+        if _is_off(settings.get('core.trustctime')) or (settings.get(
+                'core.checkstat') or '').lower() == 'minimal':
+            return {}
         entries, changed = read
         return {path: blob for path, tag, mode, blob, stage in entries
                 if tag == 'H' and mode in ('100644', '100755')
                 and stage == '0' and path not in changed}
     return projects_module.kept_now('clean_index', top, clean)
+
+
+def _git_settings(top):
+    """The git settings that decide whether git sees an edit and what it
+    writes for a file, `{name in lower case: value}`, the last value of
+    each, read once while a `projects.snapshot` call runs."""
+    def read():
+        found = {}
+        for line in _git_lines(top, [
+                'config', '-z', '--get-regexp',
+                r'^(core\.(trustctime|checkstat|autocrlf)'
+                r'|filter\..*\.(clean|process))$']) or ():
+            name, _, value = line.partition('\n')
+            found[name] = value
+        return found
+    return projects_module.kept_now('git_settings', top, read)
+
+
+def _is_off(value):
+    """True for a git setting that is given and reads false."""
+    return value is not None and value.lower() in ('false', 'no', 'off', '0')
+
+
+# The attributes under which git writes a file otherwise than it holds it.
+_CONVERTING = ('text', 'eol', 'crlf', 'filter', 'ident',
+               'working-tree-encoding')
+_NOT_SET = ('unspecified', 'unset')
+
+
+def _index_ids(project_root):
+    """`_clean_index`, less each file whose blob id is not the one
+    `git hash-object` gives for what the disk holds, so a status and a run,
+    which hashes every file, take the same fingerprint.
+
+    git reads a file as unchanged from its size and time, though the
+    line-ending settings, the attributes and the filters of today would
+    write another blob for it. Left out, and so hashed:
+
+    - a file a filter that runs here, `ident` or `working-tree-encoding`
+      converts;
+    - a file whose line endings git converts and whose blob holds a carriage
+      return, as one committed with CRLF before `* text=auto` was written;
+    - any other file whose size is not its blob's, as one checked out with
+      CRLF under a setting since taken out.
+
+    Every file is, while a `.gitattributes` is deleted and not committed.
+    """
+    clean = _clean_index(project_root)
+    if not clean:
+        return {}
+    top = projects_module.toplevel(project_root)
+    return projects_module.kept_now('index_ids', top,
+                                    lambda: _unconverted(top, clean))
+
+
+def _unconverted(top, clean):
+    if any(path.rsplit('/', 1)[-1] == '.gitattributes'
+           and not os.path.exists(os.path.join(top, path))
+           for path in _index(top)[1]):
+        return {}
+    paths = sorted(clean)
+    blobs = sorted(set(clean.values()))
+    said, sizes = side_by_side(
+        lambda: _git_text(top, ['check-attr', '-z', '--stdin']
+                          + list(_CONVERTING), '\0'.join(paths) + '\0'),
+        lambda: _git_text(top, ['cat-file', '--batch-check=%(objectsize)'],
+                          '\n'.join(blobs) + '\n'))
+    if said is None or sizes is None:
+        return {}
+    sizes = dict(zip(blobs, sizes.split('\n')))
+    said = said.split('\0')
+    given = {}
+    for at in range(0, len(said) - 2, 3):
+        if said[at + 2] not in _NOT_SET or said[at + 2] == 'unset' \
+                and said[at + 1] in ('text', 'crlf'):
+            given.setdefault(said[at], {})[said[at + 1]] = said[at + 2]
+    settings = _git_settings(top)
+    line_ends = settings.get('core.autocrlf') is not None \
+        and not _is_off(settings['core.autocrlf'])
+    kept, converted = {}, {}
+    for path in paths:
+        attributes = given.get(path) or {}
+        name = attributes.get('filter')
+        if 'ident' in attributes or 'working-tree-encoding' in attributes \
+                or name and any('filter.%s.%s' % (name, kind) in settings
+                                for kind in ('clean', 'process')):
+            continue
+        if _converts_line_ends(attributes, line_ends):
+            converted[path] = clean[path]
+            continue
+        try:
+            size = os.stat(os.path.join(top, path)).st_size
+        except (OSError, ValueError):
+            continue
+        if sizes.get(clean[path]) == str(size):
+            kept[path] = clean[path]
+    if converted:
+        holding = _holding_a_return(top)
+        if holding is not None:
+            kept.update((path, blob) for path, blob in converted.items()
+                        if path not in holding)
+    return kept
+
+
+def _converts_line_ends(attributes, line_ends):
+    """True where git writes a file with these attributes with LF line ends;
+    `line_ends` is whether `core.autocrlf` is on."""
+    if attributes.get('text') == 'unset':
+        return False
+    if 'text' in attributes or 'eol' in attributes:
+        return True
+    if 'crlf' in attributes:
+        return attributes['crlf'] != 'unset'
+    return line_ends
+
+
+def _holding_a_return(top):
+    """The paths whose blob in the index holds a carriage return, or None
+    where git cannot say."""
+    try:
+        result = subprocess.run(
+            ['git', '-c', 'grep.fullName=true', 'grep', '--cached', '-l',
+             '-z', '--no-color', '--no-recurse-submodules', '--no-textconv',
+             '-F', '-e', '\r'], capture_output=True, cwd=top, timeout=60)
+    except (subprocess.SubprocessError, OSError):
+        return None
+    # 1 is `git grep` finding nothing.
+    if result.returncode not in (0, 1):
+        return None
+    return set(result.stdout.decode('utf-8', 'replace').split('\0'))
 
 
 def _one_blob_id(project_root, path):
@@ -645,6 +801,54 @@ def _tests_hashes(project_root, feature, index=None):
     return tests, _hash_lines(lines + [setting])
 
 
+def command_hash(project_root, feature, index=None, cache=None):
+    """The sha256 of how the feature's tests are run: the `run`, `cwd`,
+    `report` and `format` of each suite of the `tests` setting that runs a
+    test file carrying a marker for it, or None where no suite does.
+
+    A suite's `name` and `files`, the order of its keys and a suite that
+    runs none of the feature's tests are not read. `run` is read as the
+    suite's command stands, its white space runs read as one space where it
+    holds no quote and no backslash; `cwd` is a path from the git top
+    folder, `''` where the entry names none. `cache` is a dict a caller
+    passes to read the setting once for many features.
+    """
+    cache = {} if cache is None else cache
+    if 'suites' not in cache:
+        cache['suites'] = markers_module.read_suites(project_root)[0]
+    ran = {}
+    for path in marker_files(project_root, feature, index):
+        suite = markers_module.suite_of(path, cache['suites'])
+        if suite is not None:
+            ran[suite.name] = suite
+    if not ran:
+        return None
+    return _hash_lines(_suite_line(project_root, suite)
+                       for suite in ran.values())
+
+
+def _suite_line(project_root, suite):
+    """What `command_hash` reads of one suite, as JSON with sorted keys."""
+    run = suite.run
+    if not any(char in run for char in '\'"\\'):
+        run = _normalise(run)
+    cwd = ''
+    if suite.cwd is not None:
+        cwd = os.path.relpath(suite.cwd, projects_module.toplevel(
+            project_root) or project_root).replace(os.sep, '/')
+    return json.dumps({'run': run, 'cwd': cwd, 'format': suite.format,
+                       'report': (suite.report or '').strip()},
+                      sort_keys=True)
+
+
+def same_command(section, command):
+    """True where a section's results were taken by the command `command`,
+    `command_hash`'s answer now. A section that holds no `command`, as one
+    Purlin 0.10.4 wrote or one recorded from reports, reads true."""
+    stored = section.get('command')
+    return stored is None or stored == command
+
+
 # ---------------------------------------------------------------------------
 # The fingerprint
 # ---------------------------------------------------------------------------
@@ -653,7 +857,7 @@ def fingerprint(project_root, feature, features=None, index=None, cache=None):
     """`{spec, code, tests, version}` for one feature, taken from the
     working tree now, and `parts` beside them for an anchor of a project
     with children (`anchor_parts`). A `Fingerprint`, carrying
-    `legacy_tests`.
+    `legacy_tests` and `command`.
 
     `features` is `specs.scan_specs`'s answer, `index` is `marker_index`'s
     and `cache` is `code_part`'s; a caller taking many fingerprints passes
@@ -672,6 +876,7 @@ def fingerprint(project_root, feature, features=None, index=None, cache=None):
         version=VERSION,
     )
     found.legacy_tests = legacy
+    found.command = command_hash(project_root, feature, index, cache)
     if info.get('is_anchor') and cache.get('parts') is not None:
         # An anchor of a project with children: its code, part by part.
         found['parts'] = dict(cache['parts'])
@@ -864,7 +1069,8 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
     `run` is true for a feature this machine runs: an anchor, always; a
     feature whose own evidence, the `local` file, holds no section for this
     operating system; one whose section there was taken over another spec,
-    code or tests, or while files were changed and not committed; one whose
+    code or tests, by another command (`same_command`), or while files were
+    changed and not committed; one whose
     section holds, for a proof this system can run, a result that is not a
     pass, an AI proof's result being read against the runs asked for now
     (`evidence.proof_results`); one with an untracked, non-ignored file
@@ -872,7 +1078,8 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
     names no files.
 
     `carry` lists `(source, os)` for each section of the feature's evidence
-    that was taken over the fingerprint taken now, with nothing uncommitted,
+    that was taken over the fingerprint taken now, by the command the
+    `tests` setting gives now (`same_command`), with nothing uncommitted,
     in the order `evidence.sections` reads them. The `local` section for
     this operating system is left out where the feature runs, since the run
     replaces it.
@@ -895,6 +1102,7 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
             evidence_module.load(project_root, name))
         current = [entry for entry in found
                    if same(entry['section'].get('fingerprint'), now)
+                   and same_command(entry['section'], now.command)
                    and entry['section'].get('dirty') is not True]
         here = next((entry['section'] for entry in current
                      if entry['source'] == 'local'
