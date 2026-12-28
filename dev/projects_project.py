@@ -205,12 +205,14 @@ def fingerprints(root, *features):
 
 def _volatile(root):
     """`[(text, placeholder)]` for the values that change between builds,
-    longest first."""
+    longest first. The commits are those the checkout descends from: the
+    first characters of a commit of another branch, made since the capture,
+    may be found inside a hash the capture holds."""
     pairs = []
     for folder in {root, os.path.realpath(root)}:
         pairs.append((folder, '<root>'))
         pairs.append((json.dumps(folder)[1:-1], '<root>'))
-    shas = git(root, 'rev-list', '--all').split()
+    shas = git(root, 'rev-list', 'HEAD').split()
     for sha in shas:
         pairs.append((sha, '<sha>'))
     for sha in shas:
