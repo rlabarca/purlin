@@ -39,7 +39,8 @@ branch changed instead, whatever the results say, slow tests and AI proofs inclu
 where it knows no branch to compare with.
 
 The listing is not a guarantee. It reads file names, not what a test calls, so a `conftest.py` or a
-helper that no `> Scope:` names is not seen. Name it in the scope, or run `purlin:test --all`.
+helper that no `> Scope:` names is not seen. `purlin:test --all`
+does not see it either. Name it in the scope, or run `purlin:test --clean` after you change it.
 
 **The first run sets your test command.** It finds the test tools the project uses, runs
 nothing, and suggests an entry for each:

@@ -877,7 +877,7 @@ flowchart LR
 
 An anchor covers the whole project, so any changed file outside Purlin's own records lists
 every anchor. The listing is not a guarantee: a `conftest.py` or a helper that no `> Scope:` names is
-not seen, so run `purlin:test --all` before a sign-off. Where the checkout knows no branch to compare
+not seen. Name it in the scope, or run `purlin:test --clean` after a change to it. Where the checkout knows no branch to compare
 with, `--list --against` exits 1 and prints no object.
 [purlin_commands.md](../references/purlin_commands.md#what-a-run-would-start) holds each field.
 

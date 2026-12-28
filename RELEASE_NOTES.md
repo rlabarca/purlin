@@ -52,7 +52,8 @@ time, with a link check fast enough for a push hook.
 
 - **A safe number when the rule is written.** `scripts/spec/renumber.py <spec> --next`, which
   `purlin:spec` runs, fetches the remote the work joins, for 10 seconds at most and at most once in
-  5 minutes, goes on where it cannot, and gives the number above every one the spec holds on any branch this clone knows:
+  5 minutes, goes on where it cannot, and gives the number above every one the spec holds on any
+  branch this clone knows:
   `login: the next rule is RULE-10 and the next proof is PROOF-2.` `--rules <n> --proofs <m>` asks
   for several.
 - **A number given is claimed** for the worktree that asked, until a branch holds it or for 14 days,
