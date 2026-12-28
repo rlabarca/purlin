@@ -120,8 +120,10 @@ def _changed(before, after):
 # --- RULE-1 -----------------------------------------------------------------
 
 def _three_parts(found):
-    assert sorted(found) == ['code', 'spec', 'tests']
-    for value in found.values():
+    assert sorted(found) == ['code', 'spec', 'tests', 'version']
+    assert found['version'] == 2
+    for part in ('code', 'spec', 'tests'):
+        value = found[part]
         assert len(value) == 64 and all(c in '0123456789abcdef' for c in value)
 
 
@@ -351,13 +353,14 @@ def test_a_changed_version_leaves_an_anchor_as_it_was(anchored):
 
 
 # purlin: evidence PROOF-91
-def test_a_changed_test_command_changes_an_anchors_tests_alone(anchored):
+def test_a_changed_test_command_leaves_an_anchor_as_it_was(anchored):
     held = _settings(anchored, version='0.10.0')
     anchored.commit()
     first = anchored.fp('security')
     tests = [dict(held['tests'][0], run='pytest -x {files}')] + held['tests'][1:]
     _settings(anchored, tests=tests)
-    assert _changed(first, anchored.fp('security')) == ['tests']
+    assert _changed(first, anchored.fp('security')) == []
+    assert anchored.fp('security') == first
 
 
 def _record_leaves_the_anchor(project, rel, text):
@@ -465,21 +468,16 @@ def test_a_changed_runs_setting_changes_no_part(project):
 
 
 # purlin: evidence PROOF-97
-def test_a_changed_runs_setting_is_no_change_to_the_tests_setting(project):
+def test_a_changed_runs_setting_leaves_the_section_current(project):
     from purlin import evidence
     _settings(project, runs=3)
     project.commit()
-    os_name = evidence.host_os()
-    project.write('.purlin/evidence/local/login.json', json.dumps({
-        'schema': evidence.SCHEMA, 'feature': 'login', 'source': 'local',
-        'spec': 'specs/auth/login.md', 'platforms': {os_name: {
-            'commit': project.git('rev-parse', 'HEAD').strip(),
-            'at': '2026-09-01T00:00:00Z',
-            'fingerprint': project.fp('login'), 'rules': {}, 'proofs': []}}}))
+    taken = project.fp('login')
+    sections = {'now': dict(taken), 'old': fingerprint.unversioned(taken)}
+    assert 'version' not in sections['old']
+    assert sections['old']['tests'] != sections['now']['tests']
     _settings(project, runs=5)
-    assert fingerprint.setting_changed(project.root, os_name=os_name) is False
-    # The same section does show a change to the `tests` setting itself.
-    held = _settings(project)
-    _settings(project, tests=[dict(held['tests'][0], run='pytest -x {files}')]
-              + held['tests'][1:])
-    assert fingerprint.setting_changed(project.root, os_name=os_name) is True
+    now = project.fp('login')
+    for name, stored in sections.items():
+        checked = evidence.check({'fingerprint': stored}, now)
+        assert checked == {'current': True, 'out_of_date': []}, name

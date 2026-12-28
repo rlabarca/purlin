@@ -24,9 +24,10 @@ ignored; a report none of whose cases ties is named (`NONE_TIED`).
 
 **What is recorded.** A proof whose tests have a case in the reports takes
 the result those cases give, as a run reads them. Every other proof of the
-feature keeps the result this system's section holds, marked `carried`,
-while that section was taken over the fingerprint taken now, and otherwise
-reads `not run` (`purlin_run.keep_slow_results`). An AI proof is never
+feature keeps the result this system's section holds, marked `carried`
+(`purlin_run.keep_slow_results`); where that section was taken over another
+fingerprint than the one taken now, the entry keeps that fingerprint as its
+own `fingerprint`, so its result reads `out of date`. An AI proof is never
 taken from a report: its entry is kept the same way. A feature none of
 whose tests is in the reports is left as it was. In a project with
 children an anchor is not recorded (`ANCHOR_IN_PARTS`): it is proven in
@@ -371,7 +372,8 @@ def record(project_root, features, index, reports, os_name, source, commit,
         fingerprint = fingerprint_module.fingerprint(project_root, name,
                                                      features, markers)
         entries = purlin_run.keep_slow_results(project_root, name, os_name,
-                                               fingerprint, entries, source)
+                                               fingerprint, entries, source,
+                                               keep_stale=True)
         kept = {}
         for marker_id, found in entries.items():
             if marker_id in in_reports[name]:

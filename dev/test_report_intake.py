@@ -328,14 +328,26 @@ class TestWhatIsRecorded:
         assert 'carried' not in _entry(root, 'login', 'PROOF-1')
 
     # purlin: report_intake PROOF-7
-    def test_a_changed_feature_keeps_nothing(self, tmp_path):
-        root, _taken = _recorded(tmp_path)
+    def test_a_kept_proof_reads_out_of_date_once_its_code_changes(
+            self, tmp_path):
+        from purlin import payload as payload_module
+        root, taken = _recorded(tmp_path)
         _write(root, 'src/login.py', 'VALUE = 2\n')
         _commit(root, 'feat: login answers 2')
         code, out = self._two_of_three(root)
         assert code == 1, out
         assert _results(root, 'login') == {
-            'PROOF-1': 'pass', 'PROOF-2': 'fail', 'PROOF-3': 'not run'}
+            'PROOF-1': 'pass', 'PROOF-2': 'fail', 'PROOF-3': 'pass'}
+        assert _entry(root, 'login', 'PROOF-3')['carried']['commit'] == taken
+        data = payload_module.build_payload(str(root))
+        (login,) = [feature for feature in data['features']
+                    if feature['name'] == 'login']
+        cells = {rule['id']: rule['cells']['passed'] for rule in login['rules']}
+        assert (cells['RULE-1']['word'], cells['RULE-2']['word']) == (
+            'passed', 'failed'), cells
+        assert cells['RULE-3']['word'] == 'out of date', cells
+        assert cells['RULE-3']['reasons'] == [
+            'code changed since %s' % taken[:7]], cells
 
     # purlin: report_intake PROOF-8
     def test_the_kept_line_and_a_feature_left_alone(self, tmp_path):

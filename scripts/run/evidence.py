@@ -295,11 +295,15 @@ CARRIED_KEYS = ('commit', 'at', 'machine', 'email')
 
 
 def _with_carried(listed, entry):
-    """`listed` holding `carried` where the run handed the entry one."""
+    """`listed` holding `carried` where the run handed the entry one, and
+    `fingerprint` where the entry was kept from a section taken over
+    another fingerprint than the one taken now."""
     carried = entry.get('carried')
     if isinstance(carried, dict):
         listed['carried'] = {key: carried.get(key) or ''
                              for key in CARRIED_KEYS}
+        if isinstance(entry.get('fingerprint'), dict):
+            listed['fingerprint'] = dict(entry['fingerprint'])
     return listed
 
 
@@ -356,8 +360,9 @@ def carry_section(section, commit):
 def can_carry(section, now):
     """True for a section a run may carry forward: taken over the
     fingerprint `now`, with nothing uncommitted."""
+    from purlin import fingerprint as fingerprint_module
     return (isinstance(section, dict)
-            and section.get('fingerprint') == dict(now)
+            and fingerprint_module.same(section.get('fingerprint'), now)
             and section.get('dirty') is not True)
 
 

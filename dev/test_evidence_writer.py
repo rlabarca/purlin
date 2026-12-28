@@ -318,6 +318,51 @@ def test_a_ci_section_from_reports_lists_every_proof(tmp_path):
         ('PROOF-3', None, 'pass')]
 
 
+# purlin: evidence_writer PROOF-118
+def test_a_section_written_holds_version_2_and_a_carried_one_keeps_its_own(
+        tmp_path):
+    root = _project(tmp_path)
+    _spec(root)
+    _test_file(root)
+    _repo(root)
+    code, out = _run(root, '--feature', 'feat', '--test')
+    assert code == 0, out
+    written = _evidence(root)['platforms'][HERE]['fingerprint']
+    assert written['version'] == 2
+    assert sorted(written) == ['code', 'spec', 'tests', 'version']
+    # A section 0.10.4 wrote over the tree as it stands is carried with its
+    # fingerprint as it holds it.
+    now = fingerprint_module.fingerprint(str(root), 'feat')
+    old = dict(_section(), fingerprint=fingerprint_module.unversioned(now))
+    assert writer.can_carry(old, now)
+    carried = writer.carry_section(old, 'b' * 40)
+    assert carried['fingerprint'] == old['fingerprint']
+    assert 'version' not in carried['fingerprint']
+
+
+# purlin: evidence_writer PROOF-119
+def test_an_entry_kept_over_another_fingerprint_holds_it(tmp_path):
+    root = _three(tmp_path)
+    code, out = _run(root, '--all', '--test', '--commit')
+    assert code == 0, out
+    earlier = _evidence(root)['platforms'][HERE]
+    taken = earlier['commit']
+    (root / 'src' / 'feat.py').write_text('VALUE = 3\n', encoding='utf-8')
+    _git(root, 'commit', '-q', '-am', 'feat: answers 3')
+    subprocess.run([sys.executable, '-m', 'pytest', '-q', '-p',
+                    'no:cacheprovider', 'tests/test_feat.py', '-k',
+                    'test_1 or test_2', '--junitxml=out/core.xml'],
+                   cwd=str(root), capture_output=True)
+    code, out = _run(root, '--test', '--from-report', 'out/core.xml')
+    assert code == 0, out
+    entries = {entry['id']: entry
+               for entry in _evidence(root)['platforms'][HERE]['proofs']}
+    assert entries['PROOF-3']['carried']['commit'] == taken
+    assert entries['PROOF-3']['fingerprint'] == earlier['fingerprint']
+    assert 'fingerprint' not in entries['PROOF-1']
+    assert 'fingerprint' not in entries['PROOF-2']
+
+
 # purlin: evidence_writer PROOF-41
 def test_a_run_names_the_machine_its_tests_ran_on(tmp_path):
     root = _project(tmp_path)

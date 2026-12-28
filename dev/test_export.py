@@ -831,18 +831,17 @@ class TestTheRuns:
         assert project.head() == before
 
     # purlin: package PROOF-77
-    def test_a_changed_test_command_after_the_run_is_refused(self, project):
+    def test_a_changed_test_command_after_the_run_is_the_same_code(
+            self, project):
         project.config(tests=[{'name': 'pytest', 'run': 'pytest -x {files}',
                                'report': None, 'format': 'junit',
                                'files': ['tests/test_*.py']}])
         commit_all(project, 'chore: the test command')
         assert changed_in_head(project.root) == ['.purlin/config.json']
-        before = project.head()
-        code, lines = sign(project)
-        assert len(lines) == 1, lines
-        assert lines[0].startswith('No sign-off: these results are not '
-                                   'recorded on this version of the code'), lines
-        assert (code, project.head()) == (1, before)
+        package = signed_package(project)
+        found = [result['same_code'] for feature in package['features']
+                 for rule in feature['rules'] for result in rule['results']]
+        assert found and all(found), found
 
     # purlin: package PROOF-78
     def test_results_from_a_commit_head_does_not_hold_are_refused(

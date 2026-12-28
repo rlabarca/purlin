@@ -60,10 +60,27 @@ def test_the_status_text_and_payload_equal_the_0_10_4_captures(captured,
 # purlin: status_speed PROOF-2
 @pytest.mark.parametrize('case', golden_project.CASES)
 def test_every_fingerprint_equals_the_0_10_4_capture(captured, case):
+    # The capture reads each fingerprint as a section with no `version` is
+    # compared with it (`golden_project._fingerprints`).
     found, kept = captured[case]
     assert sorted(found) == sorted(kept)
     for key in found:
         assert found[key]['fingerprints'] == kept[key]['fingerprints'], key
+        for name, then in kept[key]['fingerprints'].items():
+            assert 'version' not in then, (key, name)
+
+
+# purlin: evidence PROOF-114
+def test_the_0_10_4_evidence_of_purlin_reads_as_0_10_4_read_it(captured):
+    # Purlin's tree at the commit 0.10.4 was signed at holds the evidence
+    # 0.10.4 wrote, no section of it with a `version`; read by this code,
+    # the status and the dashboard data are the ones 0.10.4 gave.
+    found, kept = captured['purlin']
+    assert sorted(found) == sorted(kept)
+    for key in found:
+        assert found[key]['status'] == kept[key]['status'], key
+        assert _payload_matches(found[key], kept[key]), key
+    assert '516 pass their tests' in kept['root']['status']
 
 
 # ---------------------------------------------------------------------------
@@ -260,6 +277,8 @@ def test_purlins_own_status_reads_as_0_10_4s_code_reads_it():
         _git(ROOT, 'worktree', 'add', '-q', '--detach', checkout,
              golden_project.PURLIN_REF)
         names = golden_project._volatile(checkout, scratch)
+        # `_taken` leaves out the version and the payload's `carried_at`,
+        # which this code adds.
         then = _taken(old, checkout, names)
         now = _taken(ROOT, checkout, names)
         assert then['root'][0].startswith('Purlin status: ')

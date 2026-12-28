@@ -173,10 +173,11 @@ def distance(project_root, commit):
     return ONE_COMMIT_SINCE if count == 1 else COMMITS_SINCE % count
 
 
-def records_only_since(project_root, commit):
+def records_only_since(project_root, commit, settings=False):
     """True where `commit` is HEAD, or every commit since changes only Purlin's
     records under `.purlin/evidence/` and `.purlin/runtime/`; a change to
-    `.purlin/config.json` is a change to the code."""
+    `.purlin/config.json` is a change to the code, except with `settings`,
+    for a result, which a settings edit does not outdate."""
     head = git_line(project_root, 'rev-parse', 'HEAD')
     if not commit or not head:
         return False
@@ -185,7 +186,8 @@ def records_only_since(project_root, commit):
     if _EXPORT_DIR not in sys.path:
         sys.path.insert(0, _EXPORT_DIR)
     import package
-    return bool(package.only_records_between(project_root, commit, head))
+    return bool(package.only_records_between(project_root, commit, head,
+                                             settings))
 
 
 def _speaks(section, rule_id, ids):
@@ -204,7 +206,8 @@ def results_to_retake(project_root, features):
     `why` is `code` where a section that holds a result for a rule names
     another version of the code than HEAD's, one from which a commit since
     changes a path other than Purlin's records under `.purlin/evidence/` and
-    `.purlin/runtime/`, `.purlin/config.json` among them; else `dirty`
+    `.purlin/runtime/` and the project's own `.purlin/config.json`; else
+    `dirty`
     where such a section was taken while files were changed and not
     committed. A result a run carried forward is recorded in a section that
     names the run's own commit, and counts there. `features` is the payload's
@@ -232,7 +235,8 @@ def results_to_retake(project_root, features):
             key = (entry['source'], entry['os'])
             commit = section.get('commit') or ''
             if commit not in same:
-                same[commit] = records_only_since(project_root, commit)
+                same[commit] = records_only_since(project_root, commit,
+                                                  settings=True)
             if not same[commit] and key not in off:
                 off.append(key)
             if section.get('dirty') is True and key not in dirty:

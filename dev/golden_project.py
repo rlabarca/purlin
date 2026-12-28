@@ -20,8 +20,10 @@ Every value that differs from one build to the next is written as a
 placeholder by `projects_project.normalise`, with the paths of the Python
 that ran and of the folders the checkout was built in. The fingerprints are
 taken with those paths written as placeholders in the `tests` setting of
-each project too, since the settings are part of the `tests` and anchor
-`code` parts. Where a project's
+each project too, and kept as a section 0.10.4 wrote is compared with them
+(`fingerprint.unversioned`): no `version`, and the `tests` part covering
+the `tests` setting, as 0.10.4's did. Each settings file below a project is
+part of its anchors' `code` part. Where a project's
 dashboard data is larger than `INLINE`, or the case is in `HASHED`, its
 capture keeps the data's sha256 and size instead of the data itself, so the
 folder stays small.
@@ -114,10 +116,11 @@ def capture(top, scratch):
 def _fingerprints(folder, names):
     """`{feature: fingerprint}` for the project at `folder`, taken with the
     `tests` setting of it and of each project below it written with
-    placeholders for its paths: the setting names the Python that built
-    the checkout, and its hash is part of each `tests` part, as each
-    settings file below is part of an anchor's `code` part. The settings
-    files are put back as they were."""
+    placeholders for its paths, and read as a section with no `version` is
+    compared with it (`fingerprint.unversioned`): the setting names the
+    Python that built the checkout, and its hash is part of that `tests`
+    part, as each settings file below is part of an anchor's `code` part.
+    The settings files are put back as they were."""
     configs = [os.path.join(project, '.purlin', 'config.json')
                for project in [folder] + sorted(
                    purlin_projects.descendants(folder))]
@@ -129,7 +132,8 @@ def _fingerprints(folder, names):
         for config, text in kept.items():
             _write(config, projects_project.normalise(text, names))
         features = purlin_specs.scan_specs(folder)
-        return {name: purlin_fingerprint.fingerprint(folder, name)
+        return {name: purlin_fingerprint.unversioned(
+                    purlin_fingerprint.fingerprint(folder, name))
                 for name in sorted(features)}
     finally:
         for config, text in kept.items():

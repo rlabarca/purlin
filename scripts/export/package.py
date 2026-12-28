@@ -224,13 +224,16 @@ def code_pathspecs(project_root):
     return projects_module.shared_pathspecs(project_root, entries)
 
 
-def only_records_between(project_root, older, newer):
+def only_records_between(project_root, older, newer, settings=False):
     """True when `older` is `newer`, or an ancestor of it from which every commit up
     to `newer` changes only Purlin's records, the paths under `.purlin/evidence/`
     and `.purlin/runtime/` at any depth (`projects.is_record`). A commit changing
-    `.purlin/config.json`, any key of it, changes the code. A commit changing a
-    file a shared scope entry of the project reaches (`code_pathspecs`) changes
-    the code too, though the file lies outside the project's folder."""
+    `.purlin/config.json`, any key of it, changes the code, but where
+    `settings` is true, as it is for a result: an edit to the project's own
+    settings file outdates no result (`fingerprint`), so it counts as a
+    record. A commit changing a file a shared scope entry of the project
+    reaches (`code_pathspecs`) changes the code too, though the file lies
+    outside the project's folder."""
     older = _commit_of(project_root, older)
     newer = _commit_of(project_root, newer)
     if older is None or newer is None:
@@ -249,14 +252,22 @@ def only_records_between(project_root, older, newer):
         return False
     paths = {line.strip() for line in listed.stdout.splitlines()
              if line.strip()}
+    if settings:
+        # `git log` names a path from the top folder unless `--relative`.
+        paths.discard(('' if reach is None
+                       else projects_module.git_prefix(project_root))
+                      + '.purlin/config.json')
     return all(projects_module.is_record(path) for path in paths)
 
 
 def same_code(project_root, section_commit, head=None):
-    """only_records_between(section_commit, head or HEAD); False for an empty commit."""
+    """only_records_between(section_commit, head or HEAD) for a result, the
+    project's own settings file counting as a record; False for an empty
+    commit."""
     if not section_commit:
         return False
-    return only_records_between(project_root, section_commit, head or 'HEAD')
+    return only_records_between(project_root, section_commit, head or 'HEAD',
+                                settings=True)
 
 
 def uncommitted_evidence(project_root):

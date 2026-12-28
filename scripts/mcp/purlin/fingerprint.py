@@ -10,8 +10,13 @@ A fingerprint has three parts, each a sha256 hex string:
            anchor's code is split in parts, one per child's folder and one
            for the project's own files (`anchor_parts`), which its
            fingerprint holds as `parts`
-    tests  the test files that carry a marker for it, and the `tests`
-           setting of `.purlin/config.json`
+    tests  the test files that carry a marker for it
+
+A fingerprint taken now also holds `version`, `VERSION`. One stored with no
+`version` was written by Purlin 0.10.4 or earlier, whose `tests` part also
+covered the `tests` setting of `.purlin/config.json`: it is compared with
+that part as 0.10.4 took it (`legacy_tests`), so the upgrade outdates
+nothing. A settings edit changes no part of a fingerprint taken now.
 
 Every file is read from the working tree through `git hash-object`, so an edit
 counts before it is committed. A file git does not track is left out of every
@@ -46,12 +51,22 @@ from purlin import specs as specs_module                      # noqa: E402
 # The three parts, in the order a message names them.
 PARTS = ('spec', 'code', 'tests')
 
+# The `version` of a fingerprint taken now: its `tests` part covers the
+# marked test files alone. A stored fingerprint with no `version` is 0.10.4's.
+VERSION = 2
+
+
+class Fingerprint(dict):
+    """A fingerprint taken now: a dict, and `legacy_tests`, the `tests` part
+    as Purlin 0.10.4 took it, which a stored fingerprint with no `version`
+    is compared with. `dict(found)` drops it, so it is never written."""
+    legacy_tests = None
+
 _GLOB_CHARS = ('*', '?', '[')
 
 # What no anchor's code part reads: the records Purlin itself writes, the
 # results of every run, the evidence package and its sign-offs; and the
-# settings file, whose `tests` setting the `tests` part covers for an anchor
-# as for a feature, so a changed `version` alone ends no result.
+# settings file, so a settings edit alone ends no result.
 RECORDS = (':(exclude).purlin/evidence', ':(exclude).purlin/config.json')
 
 
@@ -593,7 +608,8 @@ def marker_files(project_root, feature, index=None):
 def tests_setting_line(project_root):
     """`tests-setting <sha256>` for the `tests` setting of
     `.purlin/config.json`, read from the working tree, or None where the
-    file holds no `tests`.
+    file holds no `tests`: the line 0.10.4's `tests` part ended on, read
+    now only to compare a fingerprint stored with no `version`.
 
     The sha256 is taken over the setting as JSON with sorted keys, so the
     file's layout, and every other key of it, `version` included, change
@@ -610,85 +626,23 @@ def _setting_line(config):
         text.encode('utf-8')).hexdigest()
 
 
-def _setting_line_at(project_root, commit):
-    """`tests_setting_line` for the settings file as `commit` holds it, or
-    None where that commit holds none, or none that can be read."""
-    try:
-        shown = subprocess.run(
-            ['git', 'show', '--end-of-options',
-             projects_module.show_spec(commit, '.purlin/config.json')],
-            capture_output=True, cwd=project_root, timeout=60)
-        if shown.returncode != 0:
-            return None
-        return _setting_line(json.loads(shown.stdout.decode('utf-8')))
-    except (subprocess.SubprocessError, OSError, ValueError):
-        return None
-
-
-def setting_changed(project_root, features=None, os_name=None, index=None):
-    """True where the `tests` setting changed since the evidence was taken.
-
-    Shown, never guessed: for some feature, the newest section for this
-    operating system names a commit whose settings file holds another
-    `tests` setting than the one on disk, and the feature's marker files as
-    they are now, hashed with that earlier setting, give the `tests` part
-    the section stored. So the setting is the one thing that moved. A
-    section taken over a setting no commit held shows nothing.
-    """
-    if features is None and os_name is None and index is None:
-        return projects_module.kept_now(
-            'setting_changed', project_root,
-            lambda: _setting_changed(project_root, None, None, None))
-    return _setting_changed(project_root, features, os_name, index)
-
-
-def _setting_changed(project_root, features, os_name, index):
-    from purlin import evidence as evidence_module
-
-    now = tests_setting_line(project_root)
-    if now is None:
-        return False
-    features = _features(project_root, features)
-    os_name = os_name or evidence_module.host_os()
-    earlier = {}
-    for name in sorted(features):
-        mine = [entry['section'] for entry
-                in evidence_module.sections(
-                    evidence_module.load(project_root, name))
-                if entry['os'] == os_name]
-        if not mine:
-            continue
-        newest = max(mine, key=lambda section: _text(section.get('at')))
-        commit = _text(newest.get('commit'))
-        if not commit:
-            continue
-        if commit not in earlier:
-            earlier[commit] = _setting_line_at(project_root, commit)
-        was = earlier[commit]
-        if was is None or was == now:
-            continue
-        if index is None:
-            index = marker_index(project_root)
-        ids = blob_ids(project_root,
-                       sorted(set(marker_files(project_root, name, index))))
-        lines = ['%s %s' % (path, ids[path]) for path in ids] + [was]
-        stored = newest.get('fingerprint')
-        if isinstance(stored, dict) and stored.get('tests') \
-                == _hash_lines(lines):
-            return True
-    return False
-
-
 def tests_hash(project_root, feature, index=None):
-    """The `tests` part: sha256 over `<path> <blob>` for each marker file
-    and, where the settings file holds `tests`, `tests_setting_line`."""
+    """The `tests` part: sha256 over `<path> <blob>` for each marker file."""
+    return _tests_hashes(project_root, feature, index)[0]
+
+
+def _tests_hashes(project_root, feature, index=None):
+    """`(tests, legacy)`: the `tests` part, and the same with
+    `tests_setting_line` added where the settings file holds `tests`, the
+    part as 0.10.4 took it."""
     ids = blob_ids(project_root,
                    sorted(set(marker_files(project_root, feature, index))))
     lines = ['%s %s' % (path, ids[path]) for path in ids]
     setting = tests_setting_line(project_root)
-    if setting is not None:
-        lines.append(setting)
-    return _hash_lines(lines)
+    tests = _hash_lines(lines)
+    if setting is None:
+        return tests, tests
+    return tests, _hash_lines(lines + [setting])
 
 
 # ---------------------------------------------------------------------------
@@ -696,9 +650,10 @@ def tests_hash(project_root, feature, index=None):
 # ---------------------------------------------------------------------------
 
 def fingerprint(project_root, feature, features=None, index=None, cache=None):
-    """`{spec, code, tests}` for one feature, taken from the working tree now,
-    and `parts` beside them for an anchor of a project with children
-    (`anchor_parts`).
+    """`{spec, code, tests, version}` for one feature, taken from the
+    working tree now, and `parts` beside them for an anchor of a project
+    with children (`anchor_parts`). A `Fingerprint`, carrying
+    `legacy_tests`.
 
     `features` is `specs.scan_specs`'s answer, `index` is `marker_index`'s
     and `cache` is `code_part`'s; a caller taking many fingerprints passes
@@ -709,11 +664,14 @@ def fingerprint(project_root, feature, features=None, index=None, cache=None):
     info = _info(feature, features)
     if cache is None:
         cache = {}
-    found = {
-        'spec': spec_hash(feature, features),
-        'code': code_part(project_root, info, cache),
-        'tests': tests_hash(project_root, feature, index),
-    }
+    tests, legacy = _tests_hashes(project_root, feature, index)
+    found = Fingerprint(
+        spec=spec_hash(feature, features),
+        code=code_part(project_root, info, cache),
+        tests=tests,
+        version=VERSION,
+    )
+    found.legacy_tests = legacy
     if info.get('is_anchor') and cache.get('parts') is not None:
         # An anchor of a project with children: its code, part by part.
         found['parts'] = dict(cache['parts'])
@@ -724,11 +682,36 @@ def differing_parts(stored, now):
     """The parts, in `PARTS` order, on which two fingerprints differ.
 
     A stored fingerprint that is missing or is not an object differs on all
-    three. An empty answer means the evidence is current.
+    three. One with no `version` is 0.10.4's: its `tests` is compared with
+    `now`'s `legacy_tests` where `now` carries one. An empty answer means
+    the evidence is current.
     """
     if not isinstance(stored, dict):
         return list(PARTS)
-    return [part for part in PARTS if stored.get(part) != (now or {}).get(part)]
+    now = now or {}
+    seen = dict(now)
+    if stored.get('version') is None \
+            and getattr(now, 'legacy_tests', None) is not None:
+        seen['tests'] = now.legacy_tests
+    return [part for part in PARTS if stored.get(part) != seen.get(part)]
+
+
+def same(stored, now):
+    """True where a stored fingerprint was taken over the one taken now:
+    no part differs (`differing_parts`) and `parts`, an anchor's code part
+    by part, is the same."""
+    return isinstance(stored, dict) and not differing_parts(stored, now) \
+        and stored.get('parts') == (now or {}).get('parts')
+
+
+def unversioned(now):
+    """`now` as a section 0.10.4 wrote would store it: no `version`, and its
+    `tests` part covering the `tests` setting too."""
+    out = {key: value for key, value in dict(now).items()
+           if key != 'version'}
+    if getattr(now, 'legacy_tests', None) is not None:
+        out['tests'] = now.legacy_tests
+    return out
 
 
 def untracked(project_root, feature, features=None, index=None):
@@ -911,14 +894,14 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
         found = evidence_module.sections(
             evidence_module.load(project_root, name))
         current = [entry for entry in found
-                   if entry['section'].get('fingerprint') == now
+                   if same(entry['section'].get('fingerprint'), now)
                    and entry['section'].get('dirty') is not True]
         here = next((entry['section'] for entry in current
                      if entry['source'] == 'local'
                      and entry['os'] == os_name), None)
         run = bool(info.get('is_anchor')) or here is None \
             or not _all_pass(here, os_name,
-                             outputs_module.asked_runs(info, setting)) \
+                             outputs_module.asked_runs(info, setting), now) \
             or bool(incomplete_reason(project_root, name, features))
         if not run and look_for_untracked:
             loose = untracked_parts(project_root, name, features, index)
@@ -931,16 +914,21 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
     return out
 
 
-def _all_pass(section, os_name, asked=None):
+def _all_pass(section, os_name, asked=None, now=None):
     """True where every result the section holds for a proof this system
     can run, one that is not `@manual` and not tagged for another system,
     is a pass. `asked` is `{proof id: runs}` for the feature's AI proofs:
     an entry holding `models` is a pass where every model passed that many
-    runs (`evidence.entry_result`)."""
+    runs (`evidence.entry_result`). With `now`, an entry holding a
+    `fingerprint` of its own that `now` is not (`same`) is no pass: its
+    result is out of date."""
     from purlin import evidence as evidence_module
     for entry in section.get('proofs') or ():
         if not isinstance(entry, dict) or entry.get('manual'):
             continue
+        if now is not None and isinstance(entry.get('fingerprint'), dict) \
+                and not same(entry['fingerprint'], now):
+            return False
         if entry.get('env') and entry.get('env') != os_name:
             continue
         if evidence_module.entry_result(entry, asked) != 'pass':

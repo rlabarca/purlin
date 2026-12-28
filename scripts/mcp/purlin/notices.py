@@ -51,7 +51,6 @@ KINDS = (
     ('tag_no_signoff', 'tag with no sign-off'),
     ('tag_not_here', 'tag not in this checkout'),
     ('old_marker', 'marker from Purlin 0.9.5'),
-    ('setting_changed', 'tests setting changed'),
     ('pin_behind', 'anchor pin behind'),
     ('pin_missing', 'anchor with no pin'),
     ('source_unread', 'anchor source not read'),

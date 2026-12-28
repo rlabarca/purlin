@@ -758,6 +758,43 @@ class TestTheRefusals:
         finally:
             made.close()
 
+    @staticmethod
+    def _setting_changed_after(made, also=None):
+        """A commit changing a suite's `run`, and the file `also` with it."""
+        made.config(tests=[{'name': 'pytest', 'run': 'pytest -x {files}',
+                            'report': None, 'format': 'junit',
+                            'files': ['tests/test_*.py']}])
+        if also:
+            write(os.path.join(made.root, *also.split('/')), 'CHANGED = 1\n')
+        commit_all(made, 'chore: the test command')
+
+    # purlin: signatures PROOF-339
+    def test_a_changed_test_command_after_the_evidence_is_signable(
+            self, capsys):
+        made = ready()
+        try:
+            self._setting_changed_after(made)
+            code, lines = run_main(made, capsys, ['--show'])
+            assert code == 0, lines
+            assert not [line for line in lines
+                        if line.startswith('No sign-off')], lines
+        finally:
+            made.close()
+
+    # purlin: signatures PROOF-340
+    def test_a_scoped_file_changed_with_it_is_refused(self, capsys):
+        made = ready()
+        try:
+            self._setting_changed_after(made, also='src/login.py')
+            code, lines = run_main(made, capsys, ['--show'])
+            assert code == 1, lines
+            assert len(lines) == 1, lines
+            assert lines[0].startswith(
+                'No sign-off: these results are not recorded on this '
+                'version of the code'), lines
+        finally:
+            made.close()
+
     # purlin: signatures PROOF-207
     def test_a_host_copy_ahead_is_refused(self, signed, tmp_path, capsys):
         host = str(tmp_path / 'host.git')

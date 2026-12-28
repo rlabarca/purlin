@@ -1128,23 +1128,48 @@ def slow_lines(plan, selected, given, started=()):
     return lines
 
 
-def kept_results(project_root, name, os_name, fingerprint, source='local'):
+def kept_results(project_root, name, os_name, fingerprint, source='local',
+                 keep_stale=False):
     """`({(id, test): entry}, taken)` for the feature's section for this
     system in `source`, where it was taken over `fingerprint`: each proof
     entry it lists, and the `commit`, `at`, `machine` and `email` of the
-    run that wrote it. `({}, {})` where there is no such section."""
+    run that wrote it. `({}, {})` where there is no such section.
+
+    With `keep_stale`, as a recording from reports asks (`intake`), a
+    section taken over another fingerprint is read too, and each entry it
+    lists holds that fingerprint as its own `fingerprint`, so its result
+    reads out of date. An entry that already holds one keeps it where it is
+    not the fingerprint taken now; without `keep_stale` it is left out."""
     data = evidence_writer.read_file(project_root, source, name) or {}
     kept = (data.get('platforms') or {}).get(os_name)
-    if not isinstance(kept, dict) \
-            or kept.get('fingerprint') != dict(fingerprint):
+    if not isinstance(kept, dict) or not (
+            keep_stale or fingerprint_module.same(kept.get('fingerprint'),
+                                                  fingerprint)):
         return {}, {}
-    return ({(listed.get('id'), listed.get('test')): listed
-             for listed in kept.get('proofs') or ()
-             if isinstance(listed, dict)}, evidence_writer.taken_by(kept))
+    over = kept.get('fingerprint')
+    stale = not fingerprint_module.same(over, fingerprint)
+    found = {}
+    for listed in kept.get('proofs') or ():
+        if not isinstance(listed, dict):
+            continue
+        own = listed.get('fingerprint')
+        if isinstance(own, dict):
+            # Kept already from a section over another fingerprint.
+            if not fingerprint_module.same(own, fingerprint):
+                if not keep_stale:
+                    continue
+                listed = dict(listed, fingerprint=dict(own))
+            else:
+                listed = {key: value for key, value in listed.items()
+                          if key != 'fingerprint'}
+        elif stale and isinstance(over, dict):
+            listed = dict(listed, fingerprint=dict(over))
+        found[(listed.get('id'), listed.get('test'))] = listed
+    return found, evidence_writer.taken_by(kept)
 
 
 def keep_slow_results(project_root, name, os_name, fingerprint, entries,
-                      source='local'):
+                      source='local', keep_stale=False):
     """`entries` with each held test given the result the feature's local
     section for this system already holds for it, where that section was
     taken over the same fingerprint.
@@ -1157,13 +1182,15 @@ def keep_slow_results(project_root, name, os_name, fingerprint, entries,
     reads, with its `models`, each marked `carried` the same way; one this
     run started, which holds `models` already, is left as the run made it.
     `source` is the folder whose section is read: `local`, or `ci` for a
-    `--ci` run that records reports (`intake`).
+    `--ci` run that records reports (`intake`). `keep_stale` is
+    `kept_results`': an entry kept from a section over another fingerprint
+    holds it as its own `fingerprint`.
     """
     if not any(entry.get('held') for found in entries.values()
                for entry in found):
         return entries
     known, taken = kept_results(project_root, name, os_name, fingerprint,
-                                source)
+                                source, keep_stale)
     results = (reports_module.PASS, reports_module.FAIL,
                evidence_reader.NOTHING_TO_CHECK)
     out = {}
@@ -1180,6 +1207,10 @@ def keep_slow_results(project_root, name, os_name, fingerprint, entries,
                 continue
             earlier = listed.get('carried')
             where = dict(earlier) if isinstance(earlier, dict) else dict(taken)
+            if isinstance(listed.get('fingerprint'), dict):
+                # Kept from a section over another fingerprint: it reads
+                # out of date.
+                entry = dict(entry, fingerprint=dict(listed['fingerprint']))
             if isinstance(models, list):
                 entry = dict(entry, models=evidence_writer.carried_models(
                     models, taken))
@@ -2077,9 +2108,6 @@ def main(argv=None):
             return 1
 
     os_name = host_os()
-    if args.action != 'ci' and fingerprint_module.setting_changed(
-            project_root, features, os_name):
-        print(status_module.SETTING_CHANGED)
     # What a run over every feature carries forward, as `carry_plan` rows.
     carry = []
     if args.all and args.action != 'ci' and not args.clean:
@@ -2620,13 +2648,16 @@ def prove_inherited_parts(project_root, os_name, commit, log,
                 continue
             now = fingerprint_module.fingerprint(ancestor, name, features,
                                                  index, cache)
-            if stored.get('spec') != now['spec'] \
-                    or stored.get('tests') != now['tests'] \
+            if [part for part in fingerprint_module.differing_parts(
+                    stored, now) if part != 'code'] \
                     or section.get('dirty') is True \
                     or not fingerprint_module._all_pass(section, os_name):
                 print(PART_NEEDS_RUN % (name, place, place))
                 continue
-            due.append((name, stored))
+            # Spec and tests are the ones taken now: the section written
+            # holds them as taken now, `version` included.
+            due.append((name, dict(stored, tests=now['tests'],
+                                   version=now['version'])))
         if due:
             written += _prove_part(project_root, ancestor, features, due,
                                    key, parts[key], os_name, commit, log,

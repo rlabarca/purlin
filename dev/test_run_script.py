@@ -2626,47 +2626,46 @@ def _setting_gains_v(root):
 
 class TestAChangedTestsSetting:
 
-    SAID = ('.purlin/config.json: tests setting changed. Every result is out '
-            'of date. Run purlin:test --all.')
+    @staticmethod
+    def _about_the_setting(lines):
+        return [line for line in lines if 'tests setting' in line
+                or 'Every result is out of date.' in line]
 
     # purlin: states PROOF-306
-    def test_the_status_says_so_once(self, tmp_path):
+    def test_the_status_reads_as_before(self, tmp_path):
         root, _sha = _touched_project(tmp_path)
+        before = purlin_status.sync_status(str(root)).splitlines()
         _setting_gains_v(root)
-        lines = purlin_status.sync_status(str(root)).splitlines()
-        assert lines.count(self.SAID) == 1, lines
-        assert self.SAID == (
-            '.purlin/config.json: tests setting changed. Every result is out '
-            'of date. Run purlin:test --all.')
+        after = purlin_status.sync_status(str(root)).splitlines()
+        assert self._about_the_setting(after) == [], after
+        assert not [line for line in after if 'out of date' in line], after
+        # Every line but those naming the uncommitted settings file reads
+        # as it did.
+        def same(lines):
+            return [line for line in lines if 'config.json' not in line
+                    and 'not committed' not in line]
+        assert same(after) == same(before), (before, after)
 
     # purlin: states PROOF-307
-    def test_an_edited_test_file_alone_is_not_the_setting(self, tmp_path):
+    def test_an_edited_test_file_alone_is_out_of_date(self, tmp_path):
         root, _sha = _touched_project(tmp_path)
         test = root / 'tests' / 'test_login.py'
         test.write_text(test.read_text(encoding='utf-8') + '# edited\n',
                         encoding='utf-8')
-        text = purlin_status.sync_status(str(root))
-        lines = text.splitlines()
-        assert self.SAID not in lines, lines
-        # No line holds the sentence, with or without anything around it.
-        assert self.SAID not in text, lines
-        assert [line for line in lines
-                if 'tests setting changed' in line
-                or 'Every result is out of date.' in line] == [], lines
+        lines = purlin_status.sync_status(str(root)).splitlines()
+        assert self._about_the_setting(lines) == [], lines
         assert any('tests changed since' in line or 'to test' in line
                    for line in lines), lines
 
     # purlin: run_script PROOF-298
-    def test_the_run_says_so_once_before_it_selects(self, tmp_path):
+    def test_the_run_selects_nothing_for_it(self, tmp_path):
         root, _sha = _touched_project(tmp_path)
         _setting_gains_v(root)
         _code, output = _run(root, '--test')
         lines = output.splitlines()
-        said = self.SAID
-        assert lines.count(said) == 1, output
-        assert lines.index(said) < next(
-            index for index, line in enumerate(lines)
-            if line.startswith('Selected 2 of 2 features')), output
+        assert self._about_the_setting(lines) == [], output
+        assert any(line.startswith('Selected 0 of 2 features')
+                   for line in lines), output
 
 
 # ---------------------------------------------------------------------------

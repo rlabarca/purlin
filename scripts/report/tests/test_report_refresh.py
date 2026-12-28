@@ -320,14 +320,15 @@ def test_the_page_data_carries_an_anchor_rule_with_nothing_to_check():
 
 
 # purlin: purlin_report PROOF-272
-def test_the_page_data_carries_a_changed_tests_setting_first(tmp_path):
+def test_the_page_data_carries_no_line_for_a_changed_tests_setting(tmp_path):
     root, _sha = _touched_project(tmp_path)
     _setting_gains_v(root)
-    said = ('.purlin/config.json: tests setting changed. Every result is out '
-            'of date. Run purlin:test --all.')
     text = purlin_status.sync_status(str(root))
-    assert said in _between(text), text
-    assert _data(root)['warnings'][0] == said, _data(root)['warnings']
+    assert not [line for line in _between(text)
+                if 'tests setting' in line], text
+    warnings = _data(root)['warnings']
+    assert not [line for line in warnings if 'tests setting' in line], \
+        warnings
 
 
 def _anchor_source(folder):

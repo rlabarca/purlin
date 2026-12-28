@@ -555,6 +555,10 @@ def _read_evidence(project_root, features, warnings, names=None):
             code = now['code']
         newest = None
         for entry in sections:
+            if entry.get('kept'):
+                # Results kept apart from their section say nothing of
+                # whether the section is current.
+                continue
             if newest is None or str(entry['section'].get('at') or '') > str(
                     newest['section'].get('at') or ''):
                 newest = entry
@@ -571,7 +575,8 @@ def _read_evidence(project_root, features, warnings, names=None):
                     entry['os']: {'commit': entry['section'].get('commit'),
                                   'at': entry['section'].get('at'),
                                   'current': entry['current']}
-                    for entry in sections if entry['source'] == source},
+                    for entry in sections if entry['source'] == source
+                    and not entry.get('kept')},
             }
         out[name] = {'loaded': loaded, 'sections': sections, 'code': code,
                      'current': bool(newest and newest['current']),

@@ -90,12 +90,6 @@ NOTHING_LINE = 'It passes: %s.'
 PENDING = ('This project was set up by Purlin 0.9.5. Nothing here counts '
            'until it is brought to %s.')
 
-# What the status says once where the `tests` setting changed since the
-# evidence was taken (`fingerprint.setting_changed`).
-SETTING_CHANGED = notices.line(
-    'setting_changed', '.purlin/config.json', 'Every result is out of date.',
-    notices.run('purlin:test --all'))
-
 # What the status says while a tracked test file still holds a marker Purlin
 # 0.9.5 wrote, where that release read it. In the terminal: the line, about
 # the count, or about the one test by its file and line, ending on what to
@@ -261,9 +255,6 @@ def sync_status(project_root, every_project=False, against=None):
     if names:
         lines.append(incomplete_line(names))
     lines.extend(notices.folded(information))
-    if fingerprint_module.setting_changed(project_root):
-        lines.append('')
-        lines.append(SETTING_CHANGED)
 
     pin_lines = _pin_lines(project_root)
     if pin_lines:
