@@ -5,8 +5,8 @@
 >   id. It first resolves a conflict git left in the spec where both sides only added lines, then
 >   plans the edits to the spec and to the test comments of this checkout, the line not already
 >   on the default branch moving, prints the plan, asks, and makes it only on a yes. It reads
->   this checkout alone, names comments on other branches without touching them, and commits
->   nothing. With `--all` it plans every spec of the project in one run. With `--against <ref>`
+>   this checkout alone, names comments on other branches, and each other line of the project that cites a number that
+>   moves, without touching them, and commits nothing. With `--all` it plans every spec of the project in one run. With `--against <ref>`
 >   the lines this branch added since the merge base with the ref move, whichever side of the
 >   file they are on, to numbers above the highest either side has held; with no ref named it
 >   compares with the branch this checkout's work joins. With `--next` it gives
@@ -14,8 +14,8 @@
 >   asked, and claims them for the whole clone, so two worktrees never get the same number.
 > Scope: scripts/spec/renumber.py, scripts/mcp/purlin/collisions.py
 > Stack: python/stdlib (argparse, re, subprocess), git
-> Highest-Rule: 29
-> Highest-Proof: 51
+> Highest-Rule: 33
+> Highest-Proof: 61
 
 ## Rules
 
@@ -47,6 +47,10 @@
 - RULE-27: `--next` keeps its claims in the clone's git folder, so git lists nothing new in any worktree, an ignored file included
 - RULE-28: Claims that cannot be read count as none and are written again, and where claims cannot be kept, as outside a git repository, `--next` answers without them; neither prints a further line
 - RULE-29: Two projects of one repository that each hold a spec of one name have claims of their own
+- RULE-30: A plan that moves a number names each tracked line of the project that cites the old number by its full name, `<spec> RULE-N` or `<spec> PROOF-N`, and is no test comment the plan has read, with the file, the line and the new number, and does not change that line
+- RULE-31: In the spec whose number moves, a line whose words name the old number alone, or a proof line that names the moved rule and stays as it is, is named the same way, less a line the copy on the default branch, or on the ref of `--against`, also holds
+- RULE-32: A plan names at most 20 such lines and then prints one line counting the rest
+- RULE-33: Such lines change neither the question, the edits nor the exit code of a run
 
 ## Proof
 
@@ -99,3 +103,13 @@
 - PROOF-49 (RULE-28): In a project folder outside any git repository, `--next` run twice prints `login: the next rule is RULE-9 and the next proof is PROOF-9.` alone each time, and exits 0
 - PROOF-50 (RULE-28): In a clone where a plain file stands in the place of the claims' folder, `--next` prints `login: the next rule is RULE-9 and the next proof is PROOF-9.` alone, nothing else on either output, and exits 0
 - PROOF-51 (RULE-29): `apps/a` and `apps/b` of one repository each hold a `login` whose highest rule is `RULE-8`; `--next` gives `RULE-9` in `apps/a`, `RULE-9` in `apps/b`, and then `RULE-10` in `apps/a`
+- PROOF-52 (RULE-30): After the merge of PROOF-2, line 3 of the committed `docs/guide.md` reads `See login PROOF-4.`; the plan reads `docs/guide.md:3 names login PROOF-4, which is not changed. If it means the line that moves, change it to PROOF-5.`, and after a run with `--yes` the guide reads as before
+- PROOF-53 (RULE-30): After the merge of PROOF-2, the committed `docs/guide.md` holds `login PROOF-40`, `my-login PROOF-4`, `signup PROOF-4` and a bare `PROOF-4`, each on a line of its own; the plan names no line of it
+- PROOF-54 (RULE-30): After the merge of PROOF-2, a proof line of the spec `signup` reads `Opens as login PROOF-4 says`; the plan names that line of `specs/auth/signup.md`, by its number, with `PROOF-5`
+- PROOF-55 (RULE-30): After the merge of PROOF-2, with no line citing `login PROOF-4` but the two committed test comments, one that moves and one written for the other line, no line of the plan ends `change it to PROOF-5.`
+- PROOF-56 (RULE-30): A project below this one holds a `login` of its own, and its guide and that of a second project below, which holds none, each read `login PROOF-4`; after the merge of PROOF-2 the plan names the second guide and not the first
+- PROOF-57 (RULE-31): After a merge that moves the branch's `RULE-2` to `RULE-3`, its proof on line 16 reads `PROOF-3 (RULE-2): As RULE-2 says`; the plan reads `specs/auth/login.md:16 names RULE-2, which is not changed. If it means the line that moves, change it to RULE-3.` and names no line for `origin/main`'s own proof of `RULE-2`
+- PROOF-58 (RULE-31): In a checkout with no remote, `signup` writes `RULE-2` twice above one proof line, `PROOF-2 (RULE-2): Two`, on line 14; the plan reads `specs/auth/signup.md:14 names RULE-2, which is not changed. If it means the line that moves, change it to RULE-3.`
+- PROOF-59 (RULE-32): After the merge of PROOF-2, 20 lines of a committed guide cite `login PROOF-4`; the plan names all 20 and counts none
+- PROOF-60 (RULE-32): After the merge of PROOF-2, 23 lines of a committed guide cite `login PROOF-4`; the plan names the first 20 and then prints `3 more lines name a number that moves and are not changed. Search the project for each number above.`
+- PROOF-61 (RULE-33): With the guide of PROOF-52, a run with `--yes` exits 0 and ends `Renumbered in login: 1 spec line and 1 test comment. Nothing is committed.`
