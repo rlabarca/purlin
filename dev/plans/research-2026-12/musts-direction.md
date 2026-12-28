@@ -19,6 +19,28 @@ would do anyway, and Purlin's part happens without the agent or the engineer nam
 the case to design for: a large project built by agents with nobody watching closely, which
 kept the specs and markers and stopped running Purlin's tests, with no one noticing.
 
+## The approach: guide at the moment, detect from git, prove on demand
+
+The mission is that the code does what it must. Four things have to hold: the musts are
+recorded, each has a test that proves it, that test passes on the code that ships, and nobody
+quietly weakens a must or its test. Purlin is active only where a failure would be silent.
+
+| Layer | What it does | What it costs |
+|-------|--------------|---------------|
+| Guide at the moment | A card of about 80 words when a session starts or resumes after compaction, and when a sub-agent starts. One line when an agent edits code a rule covers (the rules, and where their tests are), a test that proves a rule, or a spec (what it proves; change it only if the ask changed the rule) | No model call, no test run, no extra turn. Nothing outside a Purlin project. Ships with the plugin and changes no project file |
+| Detect from git | Rules with no test; rules added, changed or removed; a test changed under an unchanged rule. Shown in the status, drift, the audit's selection and the sign-off walk | A read of files and git. Nothing stored |
+| Prove on demand | `purlin:test` at a build gate, a hand-off or on request; a report the project already writes is read then. The audit and the sign-off for those who want more | Chosen by the project |
+
+While an agent works, Purlin runs no test, records no result and edits no project file. The
+agent runs the project's own tests. No note fires when work ends: it would cost a turn at every
+stop, and what it would ask for is already computed from git. No setting turns the notes on or
+off: they act in a Purlin project and nowhere else, and Claude Code's own switch stops them.
+
+Checked in Claude Code's documentation on 2026-12-28: a sub-agent does not inherit the Purlin
+agent file; after compaction earlier instructions survive as a summary; a plugin's notes fire
+inside sub-agents and need no project file; a note on an edit does not fire when a shell command
+rewrites the file, which the git layer still catches.
+
 ## Decisions
 
 | Question | Decision |
@@ -60,7 +82,5 @@ kept the specs and markers and stopped running Purlin's tests, with no one notic
 - What makes a must: the owner asked how to be sure the right ones are recorded; the four
   moments above are the answer so far. Whether Purlin ever refuses a rule is undecided; the
   stated preference is a light touch.
-- The workflow while working: the project's own tests are what an agent runs; how Purlin
-  learns the results without changing the project's test settings is being settled.
 - Token use and maintenance weight of each piece: to be kept as low as it can be.
 - Why Purlin's own rules regrew after the October pruning: under investigation.
