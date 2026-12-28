@@ -19,35 +19,45 @@ would do anyway, and Purlin's part happens without the agent or the engineer nam
 the case to design for: a large project built by agents with nobody watching closely, which
 kept the specs and markers and stopped running Purlin's tests, with no one noticing.
 
-## The approach: guide at the moment, detect from git, prove on demand
+## The approach: three moments, and nothing in between
 
-The mission is that the code does what it must. Four things have to hold: the musts are
-recorded, each has a test that proves it, that test passes on the code that ships, and nobody
-quietly weakens a must or its test. Purlin is active only where a failure would be silent.
+Settled on 2026-12-28 after three checks: the migration sized on copies of four kinds of
+project, the KODA agent's judgement for its own process, and an independent review by an
+agentic developer. All three said go, with the changes now folded in below.
 
-| Layer | What it does | What it costs |
-|-------|--------------|---------------|
-| Guide at the moment | A card of about 80 words when a session starts or resumes after compaction, and when a sub-agent starts. One line when an agent edits code a rule covers (the rules, and where their tests are), a test that proves a rule, or a spec (what it proves; change it only if the ask changed the rule) | No model call, no test run, no extra turn. Nothing outside a Purlin project. Ships with the plugin and changes no project file |
-| Detect from git | Rules with no test; rules added, changed or removed; a test changed under an unchanged rule. Shown in the status, drift, the audit's selection and the sign-off walk | A read of files and git. Nothing stored |
-| Prove on demand | `purlin:test` at a build gate, a hand-off or on request; a report the project already writes is read then. The audit and the sign-off for those who want more | Chosen by the project |
-
-### The three moments Purlin acts at
+The mission is that the code does what it must. Purlin is active only where a failure would
+be silent. Between the three moments the agent runs the project's own tests, and Purlin runs
+no test, records no result and edits no project file.
 
 | Moment | What goes wrong silently | What Purlin does |
 |--------|--------------------------|------------------|
-| Defining: a person says what the software should do, or changes it | The agent builds it and no rule records it, or it contradicts a rule already there | The card and the `purlin:spec` skill's own description make the agent reach for `purlin:spec` first. It applies the must criteria, reconciles with the rules already there and says what it recorded. On the first edit of code no rule covers, once a session, one line asks whether the ask adds something that must never break |
-| Maintaining: code a rule covers, a test that proves one, or a spec is edited | A test is softened, or the tests that guard the code are not run | One line naming the rule, where its tests are, and that the test changes only if the ask changed the rule |
-| The final step: a push, a tag, a release, or the project's own gate | Software ships with a rule unproven, untested or quietly changed | One command gives the verdict with an exit code: every rule has a test, each passed on this commit, and what changed since the last sign-off. It reads the reports the project's own final tests wrote, or runs the rules' tests where there are none. A project puts that command in its own final step. Where there is no such step, one line before a push, a tag or a publish says what is unproven, once per state, and never blocks |
+| Defining: a person says what the software should do, or changes it | The agent builds it and no rule records it, or it contradicts a rule already there | The `purlin:spec` skill's own description makes an agent reach for it. One must is one rule, in one line, with one test; more cases go in the test as rows. It reconciles with the rules already there and says what it recorded and what it left as plain tests |
+| Maintaining: a test that proves a rule, or a spec, is edited | A test is softened | One line to the agent naming the one rule: what the test proves, and that it changes only if the ask changed the rule. Nothing on an edit to covered code: a typical KODA file sits under 134 rules, so no line could name one |
+| The final step: a push, a tag, a release, or the project's own gate | Software ships with a rule unproven, untested or quietly changed | One command reports the difference this change made against the main branch or the last release: rules added, changed, removed, a rule that lost its test, a rule now failing; then the tests changed under an unchanged rule, ranked, those that lost checks first. A result counts while the spec, code and test it rests on are unchanged. It reads the reports the project's own tests wrote, or runs the rules' tests where there are none. Before a push, a tag or a publish, one line to the agent, once per set of changes, says the check has not run. It tells and never blocks |
 
-While an agent works, Purlin runs no test, records no result and edits no project file. The
-agent runs the project's own tests. No note fires when a turn ends: it would cost a turn at every
-stop, and what it would ask for is already computed from git. No setting turns the notes on or
-off: they act in a Purlin project and nowhere else, and Claude Code's own switch stops them.
+### What the agent is shown without asking
 
-Checked in Claude Code's documentation on 2026-12-28: a sub-agent does not inherit the Purlin
-agent file; after compaction earlier instructions survive as a summary; a plugin's notes fire
-inside sub-agents and need no project file; a note on an edit does not fire when a shell command
-rewrites the file, which the git layer still catches.
+- **The card**, about 75 words, at session start, after compaction and at sub-agent start. It
+  states facts: the project keeps what must never break in `specs/`; a test under a `purlin`
+  comment proves a rule. Instructions the agent was given come first.
+- **The edit line** and **the line before a push**, as in the table.
+- One line in Purlin's settings turns all three off. They are on by default, act only in a
+  Purlin project, call no model and cost no turn.
+
+### What the status says
+
+Exactly what is known: `Tests: met on this machine, not saved to git`, or `12 rules, not
+checked since Tuesday`. Results are local while working and committed at the hand-off before a
+sign-off. No count of changed tests in the status: on real history 85% of such changes in
+Purlin and 72% in KODA were honest, and of 48 read one was a real weakening.
+
+### Limits stated plainly
+
+- For a small project built alone, a text file of musts does most of this. Purlin earns its
+  place on a larger project with several agents, and where someone must be shown the record.
+- A team with some people on 0.10 and some on 0.11 must update together.
+- The edit line does not fire when a shell command rewrites a file; the final check still
+  shows the change.
 
 ## Decisions
 
