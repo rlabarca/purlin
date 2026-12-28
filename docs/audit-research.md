@@ -102,11 +102,6 @@ is often wrong.
   are not actually equivalent."
   ([Straubinger et al., 2025](https://arxiv.org/pdf/2503.08182), section I.) By hand, about 6%
   of those calls were right.
-- A model's verdict can repeat and still be wrong: "High stability with high bias is a failure
-  mode, not a strength."
-  ([Norman, Rivera and Hughes, 2026](https://arxiv.org/pdf/2606.19544), section 5.3.) Their
-  judges gave the same verdict on a rerun (0.943) and agreed only moderately with people (0.376
-  to 0.511 once chance is removed).
 
 So Purlin prints the AI's line under a surviving bug as the AI's claim, and the verdict comes
 from the test run alone.
@@ -229,10 +224,10 @@ points; one model was tested. Model-written tests also often check nothing at al
 catch these. The expected answer comes from the proof, which a person wrote.
 
 **An AI's opinion alone is not enough.** Asking a model whether a test looks good is the
-weakest check, because a model can give the same verdict every time and still be wrong
-([Norman, Rivera and Hughes, 2026](https://arxiv.org/pdf/2606.19544)). At Meta, AI-written
-tests ship only after a measured check: the test builds, passes five times and adds coverage,
-and then a person reviews it
+weakest check: asked directly whether two versions behave the same, a model is often wrong
+([Tian et al., ISSTA 2024](https://arxiv.org/pdf/2408.01760)). At Meta, AI-written tests ship
+only after a measured check: the test builds, passes five times and adds coverage, and then a
+person reviews it
 ([Alshahwan et al., FSE 2024](https://arxiv.org/pdf/2402.09171)). In Purlin the AI plants the
 bug. The test run decides.
 
@@ -285,7 +280,6 @@ What a settle does is in
 - Konstantinou, Degiovanni and Papadakis, [Do LLMs generate test oracles that capture the actual or the expected program behaviour?](https://arxiv.org/pdf/2410.21136), 2024
 - Siddiq et al., [Using Large Language Models to Generate JUnit Tests: An Empirical Study](https://arxiv.org/pdf/2305.00418), EASE 2024
 - [Are Coding Agents Generating Over-Mocked Tests? An Empirical Study](https://arxiv.org/pdf/2602.00409), 2026
-- Norman, Rivera and Hughes, [Reliability without Validity: A Systematic, Large-Scale Evaluation of LLM-as-a-Judge Models](https://arxiv.org/pdf/2606.19544), 2026
 - Alshahwan et al., [Automated Unit Test Improvement using Large Language Models at Meta](https://arxiv.org/pdf/2402.09171), FSE 2024
 - Schäfer, Nadi, Eghbali and Tip, [An Empirical Evaluation of Using Large Language Models for Automated Unit Test Generation](https://arxiv.org/pdf/2302.06527), IEEE TSE 2024
 
