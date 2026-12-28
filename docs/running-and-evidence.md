@@ -21,10 +21,21 @@ flowchart LR
 | `purlin:test <feature>` | One feature, or several. |
 | `purlin:test --all` | Every feature: it runs what changed, slow tests and AI proofs included, and carries the rest forward. |
 | `purlin:test --clean` | Every test of every feature. |
-| `--commit`, on any of them | Also commits the work and the evidence the run wrote. |
+| `purlin:test --list` | Nothing: it shows what a run would start. |
+| `--commit`, on any run | Also commits the work and the evidence the run wrote. |
 
 A test is run when it carries a marker, the comment `# purlin: cart PROOF-1` above it. A test
 file with no marker is never run.
+
+**See what a run would start, first.** `purlin:test --list` starts nothing and writes nothing:
+
+```
+login: code changed since 3c9d2e1. PROOF-1, PROOF-2 in tests/test_login.py.
+Listed 1 of 2 features: 2 proofs in 1 test file. Nothing was run. Run purlin:test to run them.
+```
+
+It takes a feature or `--all`, as a run does. `purlin:test --list --against` lists what your
+branch changed instead, whatever the results say, slow tests and AI proofs included.
 
 **The first run sets your test command.** It finds the test tools the project uses, runs
 nothing, and suggests an entry for each:
@@ -136,10 +147,11 @@ one of them changes, the rule reads `out of date` and names what changed, such a
 `code changed since 373225b`. The next run clears it.
 
 - A change to a spec, even to one rule's words, puts every rule of that spec out of date.
-- A change to `.purlin/config.json`, a test command included, puts no result out of date. If
-  you change a command so that the same test checks something else, such as
-  `DB=postgres pytest` for `DB=sqlite pytest`, the old pass stays. Run `purlin:test --clean`
-  after such a change.
+- A change to `.purlin/config.json` puts no result out of date. Where it changes the command that
+  runs a feature's tests, such as `DB=postgres pytest` for `DB=sqlite pytest`,
+  `purlin:test --all` runs that feature again, and a sign-off refuses the old result.
+- Purlin does not read a script your command calls, or a variable set outside the setting. Run
+  `purlin:test --clean` after you change one.
 - An anchor covers the whole project, so a change to any tracked file puts its rules out of
   date.
 
@@ -152,6 +164,7 @@ purlin:test --all --commit
 This is the developer's hand-off before a sign-off. It runs:
 
 - each feature whose spec, code or tests changed since its results were taken;
+- each feature whose tests are now run by another command;
 - each feature whose results are not all passes;
 - every anchor.
 
@@ -191,8 +204,8 @@ Running triage_prompt PROOF-4 on claude-opus-5-5, 1 of 3
   `1 rule to test on claude-sonnet-5-5: purlin:test --all`
 - **A model that cannot be reached is `not run`, never failed.** The run says
   `claude-sonnet-5-5: model not reached. The login expired. Run purlin:test --all.`
-- **The `runs` setting says how many.** `.purlin/config.json` holds `version`, `tests` and
-  `runs`. A proof's own `runs=<n>`, in its tag, wins. Where neither says, it is 3.
+- **The `runs` setting says how many.** `.purlin/config.json` holds `version`, `tests`, `runs` and
+  `base`, the branch your work joins. A proof's own `runs=<n>`, in its tag, wins. Where neither says, it is 3.
 - **A full run keeps a model that passed every model run**, marked `carried`, and starts the rest.
   `purlin:test --clean` starts every model.
 
@@ -343,14 +356,29 @@ spec's view says where it came from:
 
 A kept result lasts only while it is current. Once the feature's spec, code or tests change,
 the proof reads `out of date`, and its reason names what changed, until a report or a run covers
-its test. An
-AI proof is never taken from a report: it needs its model runs.
+its test. A result taken with changes not committed is not kept beside one recorded with none: it
+reads `not run`. An AI proof is never taken from a report: it needs its model runs.
 
-**It records the checkout the build ran in, now.** Run it in that checkout, after the tests. The
-results name `HEAD` as their commit and this machine as where they ran, and they list each report
+**It records the checkout the build ran in, now.** Run it in that checkout, after the tests and
+before the next commit of code. The results name `HEAD` as their commit and this machine as where they ran, and they list each report
 with its sha256. They count like the results of a run, for the status and for a sign-off. A
 change that is not committed is recorded as one, as a run records it, and a sign-off does not
-take those results. The report files you give are left out of that check.
+take those results. The report files you give are left out of that check. Have git ignore their
+folder, so a later `purlin:test` does not read them as a change.
+
+**A report older than the code is refused.** The run names it, records nothing from it and exits 1:
+
+```
+out/pytest.xml: not recorded. It was taken at 2026-12-28T17:20:22Z, before commit 400aafb of 2026-12-28T17:20:24Z. Run the tests again and record the report they write, or run purlin:test.
+```
+
+A report older than your last uncommitted change to a feature's files is not recorded for that
+feature. In a folder you give, a report that cannot be parsed, such as one cut short, stops the run
+before anything is written. A file that is no report, such as a `coverage.xml`, is passed over, and
+subfolders are not read.
+
+**It cannot tell who wrote a report.** A report written by hand is recorded, and so is a newer one
+from another checkout. Where the tests must have run here, run them with `purlin:test`.
 
 **Each test tool needs its report settings.** pytest needs `-o junit_family=xunit1`, so each case
 names its file. jest needs the four `JEST_JUNIT_*` variables of its suggested entry.

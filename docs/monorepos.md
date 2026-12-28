@@ -845,13 +845,38 @@ Purlin installs no hook. Add the line to your own hook or check:
 
 ```text
 python3 <purlin>/scripts/run/purlin_status.py --links --all-projects
-python3 <purlin>/scripts/run/purlin_status.py --links --against origin/main
+python3 <purlin>/scripts/run/purlin_status.py --links --all-projects --against
 ```
 
-The second, for a pull request, fails only on what the branch added since it left `origin/main`:
-problems already there are one count line, so an old backlog never blocks a push. It also names a
-rule number the branch took that `origin/main` took too. `--against` checks one project, so run it
-in each project with `--project <name>`.
+The second, for a pull request, fails only on what the branch added since it left the branch its
+work joins. Problems already there are one count line, so an old backlog never blocks a push. It
+also names a rule or proof number both branches took. One call checks every project.
+
+- **It compares with the branch your `base` setting names, else the default branch.** Name another
+  after the flag: `--against origin/release`.
+  [working-together.md](working-together.md#two-branches-keep-their-numbers-apart) covers `base`.
+- **It is safe in a pre-commit hook.** It reads the other branch from git's own store and changes
+  no file, no index and no commit.
+- **It needs history.** A shallow checkout has no common commit to compare from, and the check
+  exits 1 and says so. A clone with no remote has nothing to compare with, and exits 0.
+
+**A job runner can ask what to run.** `--list` starts nothing, and `--json` prints one object: each
+feature the branch changed, its proofs, their tests and the test files.
+
+```text
+python3 <purlin>/scripts/run/purlin_run.py --list --all-projects --against --json
+```
+
+```mermaid
+flowchart LR
+    L["<b>--list --against --json</b><br>what the branch changed"] --> J["<b>Your job runner</b><br>starts those tests"]
+    J --> F["<b>--from-report</b><br>records their reports"]
+    F --> E(["<b>Evidence</b><br>in each project"])
+```
+
+An anchor covers the whole project, so any changed file outside Purlin's own records lists
+every anchor.
+[purlin_commands.md](../references/purlin_commands.md#what-a-run-would-start) holds each field.
 
 **Reports from one build.** A workspace whose build runs every project's tests from the top folder
 writes one set of reports. `purlin:test --from-report out/ --all-projects` records them in each

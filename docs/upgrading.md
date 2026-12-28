@@ -146,27 +146,43 @@ restores all of them with `--yes`, in one commit. It restores four:
 | File | What is restored |
 |------|------------------|
 | `.gitignore` | the lines for `.purlin/runtime/` and `/purlin-report.html` |
-| `.purlin/config.json` | `version`, where it is not this release; `tests` stays as it is |
+| `.purlin/config.json` | `version`, where it is not this release; `name`, `tests`, `runs` and `base` stay as they are |
 | `.purlin/evidence/README.md` | the README, where there is none |
 | `purlin-report.html` | the page the plugin ships, where the page at the project root is another |
+
+## Everyone on the project updates the plugin
+
+`purlin:init --update` writes the release into `.purlin/config.json`. A checkout whose plugin is
+older than that says so:
+
+```
+This project was set up by Purlin 0.11.1, newer than this plugin, 0.11.0, so nothing is recorded. Update the plugin.
+```
+
+`purlin:status` prints that line first and still answers. `purlin:test`, `purlin:audit`,
+`purlin:sign` and `purlin:init --update` print it, write nothing and exit 1. Purlin 0.10.4 and
+earlier have no such check: 0.10.4 reads results recorded by 0.11.0 as `out of date`.
 
 ## From 0.10.4 to 0.11.0
 
 **Nothing is required.** Run `purlin:init --update` as for any release. Evidence written by
 0.10.4 stays current, and the status is faster and reads the same.
 
-- **A settings edit no longer puts results out of date.** After you change a test command so
-  that the same test checks something else, run `purlin:test --clean`.
+- **A settings edit puts no result out of date.** Where it changes the command that runs a
+  feature's tests, `purlin:test --all` runs that feature again, and a sign-off refuses the old
+  result.
 - **A number written twice fails only its own rule**, until `purlin:spec` renumbers it.
 - **If your build already runs the marked tests**, add one step after them,
-  `scripts/run/purlin_run.py --ci --from-report <report folder>`, and commit the evidence where
-  your build keeps its work. For pytest set `junit_family=xunit1`; for jest set the four
-  `JEST_JUNIT_*` variables
+  `scripts/run/purlin_run.py --ci --from-report <report folder>`, before the next commit of code,
+  and commit the evidence where your build keeps its work. For pytest set
+  `junit_family=xunit1`; for jest set the four `JEST_JUNIT_*` variables
   [supported_frameworks.md](../references/supported_frameworks.md#reports-your-build-writes)
   lists.
+- **If your work joins another branch than the default one**, name it in `.purlin/config.json`, as
+  `"base": "origin/integration"`.
 - **If you renumber by hand or with your own tool**, add
-  `scripts/run/purlin_status.py --links --against origin/<target>` to your pull request check,
+  `scripts/run/purlin_status.py --links --all-projects --against` to your pull request check,
   and drop the tool: `purlin:spec <spec>` and `purlin:build` repair the branch's numbers before
-  each commit, running `scripts/spec/renumber.py --all --against <ref> --yes`.
+  each commit holding a spec, running `scripts/spec/renumber.py --all --against --yes`.
 - **If you had a push hook of your own that checks ids**, replace its body with
   `scripts/run/purlin_status.py --links`.

@@ -78,17 +78,48 @@ run tests at once without disturbing each other.
 | What collides | What you do |
 |---|---|
 | Two branches both commit one feature's evidence, and the merge conflicts under `.purlin/evidence/` | Take either side, then run `purlin:test --commit`. The file is written again. |
-| Two branches took the same rule or proof number | Mostly it never happens: `purlin:spec` fetches first and takes a number no branch this clone knows has used. Where one slips through, your status names it, as `login RULE-9: number taken on origin/main. Run purlin:spec login.`, and the next commit `purlin:spec` or `purlin:build` makes moves your branch's number, with its test comments, without asking. A pull request check running `scripts/run/purlin_status.py --links --against origin/<target>` catches the rest. |
+| Two branches took the same rule or proof number | Nothing by hand, most of the time. The number moves on the branch that has not merged; the next section shows when. |
 | A proof was reworded after its test was last changed | `Left to do` counts a test comment to correct. Run `purlin:build`. |
 
-Only your branch's lines move, so the other branch has nothing to resolve, and a branch that
-merges later repairs itself the same way. Where both sides changed the same line, `purlin:spec`
-still stops and asks. A clone that has not fetched lately can still take a number a pushed branch
-took; the status or the check then names it.
+## Two branches keep their numbers apart
+
+```mermaid
+flowchart LR
+    N["<b>Write a rule</b><br>purlin:spec fetches and<br>claims the next number"] --> C["<b>Commit the spec</b><br>a number already taken<br>moves on your branch"]
+    C --> P["<b>Pull request</b><br>the link check fails<br>on a number still taken"]
+    P --> M(["<b>Merge</b><br>each number names one line"])
+```
+
+- **A new number is above every branch's.** `purlin:spec` fetches from `origin` first, for 10
+  seconds at most, and reads every branch your clone holds. It claims the number for the whole
+  clone, so two sessions side by side never get the same one. A claim ends once a branch holds
+  the number, or after 14 days.
+- **A number another branch took moves before your commit.** Your status names it:
+  `login RULE-9: number taken on origin/main. Run purlin:spec login.` The next commit of a spec
+  by `purlin:spec` or `purlin:build` moves your branch's number, with your branch's test
+  comments. The other branch has nothing to resolve.
+- **Any other line that cites the number is yours to change.** The move names up to 20 of them:
+  `docs/guide.md:3 names login PROOF-4, which is not changed. If it means the line that moves, change it to PROOF-5.`
+- **A pull request check catches the rest:**
+  `python3 <purlin>/scripts/run/purlin_status.py --links --against`.
+  [monorepos.md](monorepos.md#big-repositories) says what it reads.
+
+It stops and asks where both sides changed the same line, or where a move would leave a proof
+without its rule. The limit: two people who have not pushed can still take one number, and so can
+a clone that could not fetch. The status or the check then names it.
 
 While a number is written twice, the rule it touches reads `failed`, and `Left to do` reads
 `1 spec to repair: purlin:spec`. A line git left from a merge conflict fails every rule of its
 spec.
+
+**Say where your work joins, if it is not the default branch.** Purlin compares your numbers with
+the default branch of `origin`. Where your work joins another, name it in `.purlin/config.json`:
+
+```json
+"base": "origin/integration"
+```
+
+The status, `purlin:drift` and `--against` with no branch named then compare with that one.
 
 ## A remote anchor is changed at its source
 
@@ -98,8 +129,9 @@ that owns the anchor, and `purlin:anchor sync` brings it back once it merges.
 ## More than one checkout
 
 Each checkout of a repository, a worktree included, has its own results, its own status and
-its own dashboard. Nothing is shared until the work is merged. After you merge, run
-`purlin:status` in the main checkout to bring its status and dashboard up to date.
+its own dashboard. Until the work is merged, checkouts of one clone share only the numbers
+`purlin:spec` claimed. After you merge, run `purlin:status` in the main checkout to bring its
+status and dashboard up to date.
 
 ## Several teams, one repository
 

@@ -37,7 +37,8 @@ A spec is one file per feature. It holds what the software must do and how each 
 **You do not type this by hand.** Say in your own words what must be true, and `purlin:spec`
 writes the rules for you, one line each. It takes a sentence in chat, a ticket, pasted
 acceptance criteria or a screenshot. It shows each rule with its proofs, asks whether to
-change any, commits the spec and ends on:
+change any, commits the spec and ends on the line below. Where a new rule contradicts another rule
+of the spec, it names both and asks which holds.
 
 ```
 Spec saved: login. Next: purlin:build login
@@ -107,8 +108,10 @@ One example of each:
 A new rule takes the next number, and a deleted rule leaves its number vacant. Test comments
 name the number, so nothing is renumbered.
 
-When two branches take the same number, the one on the default branch keeps it. `purlin:drift`
-names the clash, and `purlin:spec` moves the other line to the next free number.
+When two branches take the same number, the one on the branch your work joins keeps it.
+`purlin:status` names the clash before the merge and `purlin:drift` after it, and `purlin:spec`
+moves the other line to the next free number.
+[working-together.md](working-together.md#two-branches-keep-their-numbers-apart) shows the flow, and
 [drift_criteria.md](../references/drift_criteria.md#numbers-written-twice-and-the-default-branch)
 gives each step.
 
