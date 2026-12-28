@@ -783,7 +783,8 @@ def fetched_age(project_root, ref):
     """Seconds since this checkout last updated `ref`, or None.
 
     The newest entry of the ref's own log, else the time `FETCH_HEAD` was
-    written, else unknown.
+    written, else unknown, as for a branch of this clone's own, which is
+    never fetched.
     """
     if not ref:
         return None
@@ -795,6 +796,8 @@ def fetched_age(project_root, ref):
     when = entry[entry.rfind('{') + 1:-1] if entry.endswith('}') else ''
     if when.isdigit():
         return max(0, int(time.time()) - int(when))
+    if not _names(project_root, _REMOTES + ref):
+        return None
     path = _git(project_root, ['rev-parse', '--git-path', 'FETCH_HEAD'])
     if path:
         try:

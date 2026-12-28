@@ -906,9 +906,16 @@ class TestBaseSetting:
         _git(['checkout', '-q', 'feature'], root)
         _change(root, {'specs/auth/login.md': _with_proof(
             LOGIN_TWICE, 'PROOF-4 (RULE-1): B', 'PROOF-4 (RULE-1): A')})
+        with open(os.path.join(root, '.git', 'FETCH_HEAD'), 'w'):
+            pass
+        report = _report(root)
         assert ('login PROOF-4: number written twice. The line on main keeps '
                 'it. Renumber the other to PROOF-5 and move its test comments '
-                'with it. It reads "B".') in _lines(_report(root))
+                'with it. It reads "B".') in _lines(report)
+        assert not [line for line in _lines(report)
+                    if 'drift does not fetch' in line]
+        assert report['view']['default_branch'] == {'ref': 'main',
+                                                    'age_seconds': None}
 
 
 # ---------------------------------------------------------------------------

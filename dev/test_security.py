@@ -596,13 +596,13 @@ def _is_revision(arg):
     which Purlin writes itself, is left out."""
     if arg.startswith('-') or arg == 'HEAD':
         return False
-    return bool(_SHA.search(arg)) or 'HEAD' in arg
+    return bool(_SHA.search(arg)) or 'HEAD' in arg or ':./' in arg
 
 
 def _is_path_operand(arg):
     """A path the tests hand git here: `specs/` or a spec path under it."""
-    if _SHA.search(arg):
-        return False  # `<sha>:specs/x.md` is a revision
+    if _SHA.search(arg) or ':./' in arg:
+        return False  # `<sha>:specs/x.md` and `main:./specs/x.md` are revisions
     return arg == 'specs/' or arg.startswith('specs/') or arg.endswith('.md')
 
 
