@@ -11,8 +11,8 @@
 >   system it runs on. The reader never writes.
 > Scope: scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/evidence.py
 > Stack: python/stdlib, hashlib, json, subprocess (list-only)
-> Highest-Rule: 53
-> Highest-Proof: 129
+> Highest-Rule: 58
+> Highest-Proof: 141
 
 ## Rules
 
@@ -42,8 +42,8 @@
 - RULE-40: A feature's `code` part leaves out the files in every descendant project's folder, so a commit there leaves it as it was; an anchor's `code` part covers every descendant's files too, less Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` at any depth
 - RULE-41: A `> Scope:` entry written from the git top folder, `/<path>`, adds the files there that lie in no project, or in this project's or an ancestor's own files, to the `code` part, so a commit changing one puts the feature's evidence out of date
 - RULE-42: An untracked file in a descendant project's folder is none of the parent's untracked files, and selects none of its features
-- RULE-43: In a project with children an anchor's fingerprint also holds `parts`: `.` for the project's own files, every tracked file but Purlin's records and the settings file outside the children's folders, and one part per direct child's folder, its own descendants included, keyed by its path from the project folder; its `code` is the sha256 over `<folder> <part>` for each part; a project with no project below holds no `parts`, and its anchors' `code` is taken as before
-- RULE-44: A child's part over a folder in which git sees no change outside Purlin's records reads `tree:` and a sha256 over the folder's git trees at HEAD, those records left out at any depth; a commit in that child changes that part and no other, and a commit writing only records in it changes none
+- RULE-43: In a project with children an anchor's fingerprint also holds `parts`: `.` for the project's own files, every tracked file but Purlin's records and the settings file outside the children's folders, and one part per direct child's folder, its own descendants included and the settings file of each left out, keyed by its path from the project folder; its `code` is the sha256 over `<folder> <part>` for each part; a project with no project below holds no `parts`, and its anchors' `code` is taken as before
+- RULE-44: A child's part over a folder in which git sees no change outside Purlin's records and the settings files reads `tree:` and a sha256 over the folder's git trees at HEAD, both left out at any depth; a commit in that child changes that part and no other, and a commit writing only records or settings in it, as `purlin:init --update` makes, changes none
 - RULE-45: A child's part over a folder in which git sees a change, staged or not, is hashed file by file from the working tree, a bare sha256, so it never equals a `tree:` part a section recorded
 - RULE-46: A section whose fingerprint differs from one taken now in children's parts alone is out of date in those children: the reader names each by its name, and the rule's passed cell reads `out of date` with the one reason `out of date in <name>`, `<name> and <name>` for two; where the project's own part `.` differs it reads `code changed since <sha7>` as before
 - RULE-47: The reader keeps a section's `reports` list and returns it with the section
@@ -53,6 +53,7 @@
 - RULE-51: `--all` carries forward no result whose section's `command` differs from the one taken now, on any system: this system's feature is run again with the command as it is now; a section that holds no `command`, as one Purlin 0.10.4 wrote, is carried as its fingerprint says
 - RULE-52: A run that leaves out a slow or an AI proof's test keeps no result for it from a section whose `command` differs from the one taken now, so the proof reads `not run`
 - RULE-53: A section recorded from reports holds no `command`, but for one that keeps a result of the section it replaces, which holds that section's
+- RULE-58: An anchor's section stored with `parts` and no `version`, as 0.10.3 and 0.10.4 wrote it, each part covering the child's settings files, is current while everything else each part covers is as it was, whatever this branch's commits did to those settings files since
 
 
 ## Proof
@@ -139,3 +140,6 @@
 - PROOF-127 (RULE-53): `feat`'s 3 proofs passed under `--test`; a report holding the tests of all three writes a section with no `command`, and after another `--test` a report holding two of them writes a section whose `command` is the one that run wrote
 - PROOF-128 (RULE-50): The `command` of `feat`, taken with its suite's `run`, `cwd`, `report` or `format` changed one at a time, differs each time from the one taken before
 - PROOF-129 (RULE-50): The `command` of `feat` is the same for the `run` ` pytest   {files} ` as for `pytest {files}`, and differs between `pytest -k "a  b" {files}` and `pytest -k "a b" {files}`
+- PROOF-139 (RULE-44): The `version` in `components/a/.purlin/config.json` and in `components/b/sub/.purlin/config.json` is changed; `security`'s `parts` equal the ones taken before, with the changes uncommitted and with them committed
+- PROOF-140 (RULE-58): `security`'s committed section holds the parts 0.10.4 took, `components/a`'s being `tree:` and the sha256 over that folder's git entries with `.purlin/config.json` among them, and no `version`; once a commit changes the `version` in the settings of the root and of the three projects below it, the rule's passed cell reads `passed`, and after a commit changing `components/a/src/alpha.py` it reads `out of date` with the reason `out of date in a`
+- PROOF-141 (RULE-58): After both commits of PROOF-140, `purlin:test --all --commit` in `components/a` prints `Ran the tests of security, an anchor of the root, over components/a: passed.`, the section holds `version` 2 and the parts taken now, and the cell reads `passed`
