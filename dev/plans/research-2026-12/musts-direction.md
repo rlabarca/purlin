@@ -12,6 +12,13 @@ A record of a discussion, not a plan. Nothing here is built. 0.11.0 is paused fo
 - The same tool serves a GxP audit and lighter work. What differs is how much confidence a
   project asks for.
 
+## The test every design is held to
+
+Purlin adds value with little overhead, and agents use it naturally: the agent does what it
+would do anyway, and Purlin's part happens without the agent or the engineer naming it. KODA is
+the case to design for: a large project built by agents with nobody watching closely, which
+kept the specs and markers and stopped running Purlin's tests, with no one noticing.
+
 ## Decisions
 
 | Question | Decision |
