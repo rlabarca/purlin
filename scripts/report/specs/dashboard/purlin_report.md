@@ -11,8 +11,8 @@
 >   the page resolves to one block and both themes ship in the same file.
 > Scope: src/page.html, src/styles.css, src/theme.js, src/board.js, src/rule.js, src/app.js, dist/purlin-report.html, /scripts/mcp/purlin/report_data.py, /dev/build_report.py
 > Stack: html/css/javascript, no framework and no build-time dependency, design tokens inlined by a python assembler
-> Highest-Rule: 105
-> Highest-Proof: 331
+> Highest-Rule: 106
+> Highest-Proof: 333
 
 ## Rules
 
@@ -72,6 +72,7 @@
 - RULE-103: Where the data carries `parent`, the top bar reads `Part of <parent name>` beside the project's name, a relative link to the parent's page where that page exists and is in the checkout, and plain text otherwise; where the data carries no `parent` the top bar reads as before
 - RULE-104: Where the data carries `inherited`, a section headed `Anchors from <parent name>` follows the anchors' section: one read-only row, in the anchors' columns and row look, for each inherited anchor with a rule that does not pass, and the rest folded into one line, `Anchors from <parent name>: <n>, all pass`; an inherited anchor's rules are counted in no box, band or fact, and its row opens nothing
 - RULE-105: With none of `projects`, `parent` and `inherited` in the data, every screen the page draws is the one Purlin 0.10.3's page draws for the same data, element for element
+- RULE-106: Where a proof has a pass bar, each line of its `Models` reads `<word> <p> of <n>, bar <k>, on <model>`, and where a rule that passes has such a proof the `Passing` box has a further line `<b> at a pass bar`, after the line on rules graded by an AI, `<b>` the payload's `summary.steps.at_bar`; with no pass bar in the data neither is drawn
 ## Proof
 
 - PROOF-122 (RULE-2): After a build, the page under `scripts/report/dist/` holds no data, and the page at the Purlin root reads the same text, character for character, outside its `purlin-data` script, which holds the root's data, naming the project `purlin` and the project `dashboard` below it; with the write made to fail, the build's refresh prints one line that starts `purlin-report.html: not refreshed.` and raises nothing
@@ -235,3 +236,5 @@
 - PROOF-329 (RULE-5): Open the monorepo root and child samples; every address an element of the page holds is a `data:` image or a relative address ending `purlin-report.html`, and the pages ask for no other file
 - PROOF-330 (RULE-99, RULE-103, RULE-104): Open the monorepo root and child samples at 1500, 1024 and 390 pixels wide, in the dark theme and the light; the page scrolls sideways 0 pixels, and every text in the `Projects` section, the top bar and the `Anchors from platform` section measures at least 7 to 1 against its ground, but the dark theme's fail tone, which measures at least 4.5 to 1
 - PROOF-331 (RULE-100): Open the monorepo root sample; billing's next line sets `purlin:build --project billing` in Courier New and `2 rules to fix: ` in Arial; with auth met, signed `1.0.0, 2 commits since` and its `next` `purlin:sign --project auth`, auth's next line reads `purlin:sign --project auth`, every letter of it in Courier New
+- PROOF-332 (RULE-106): Open the prompts sample's support_reply `RULE-1` with its proof given `runs` 24 and `bar` 18 and its first model 19 of 24 at that bar; the first line of `Models` reads `passed 19 of 24, bar 18, on claude-opus-5-5`
+- PROOF-333 (RULE-106): Open the prompts sample with `at_bar` 1 in its `summary.steps`; the `Passing` box's lines read `8 rules total`, `2 graded by an AI` and `1 at a pass bar`
