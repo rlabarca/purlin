@@ -315,7 +315,19 @@ Links: no problems in 2 projects.
 ```
 
 A marker in a parent naming a spec of a project below is a problem there, as in the status.
-`--against <ref>` checks one project, so it is refused beside `--all-projects`.
+With `--against` beside it, every project is read against one merge base, checked out once, so one
+call checks a pull request. Each line counts what the branch added in that project:
+
+```
+2 problems were already on origin/main. Run purlin:status --links --all-projects to see them.
+purlin: no problems in 45 specs and 1886 markers.
+dashboard: 1 problem in 2 specs and 167 markers.
+Links: 1 problem in 2 projects.
+```
+
+The branch compared with is the one of the project the command runs in, for all of them. A project
+that sets no `base` takes that of the nearest project above it that does
+(`references/drift_criteria.md`, "Config field ownership").
 
 `purlin:init --update --all-projects` prints `<name>: nothing pending, at <version>.` for a
 project below with nothing pending, and `<name>: <n> pending.` then that project's whole update

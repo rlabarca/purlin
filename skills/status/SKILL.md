@@ -39,7 +39,7 @@ script, which prints the same status:
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/run/purlin_status.py" --project-root .
 ```
 
-For `--links` or `--against <ref>`, run the script with that flag; `references/purlin_commands.md`
+For `--links` or `--against`, run the script with that flag; `references/purlin_commands.md`
 gives its options.
 
 Never read `purlin-report.html` as the status: it holds what the last command saw.
