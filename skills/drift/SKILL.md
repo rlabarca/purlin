@@ -64,6 +64,8 @@ The line already on the default branch keeps the number; the other line moves to
 drift names. To renumber it and move the test comments that name it, follow `Renumbering` in
 `purlin:spec`: it shows the plan and asks before anything changes.
 `<feature>: PROOF-n will name RULE-m.` names a proof that follows a moved rule.
+A number another branch also took is not written twice here until the merge: the status names it,
+and `references/drift_criteria.md`, "Numbers another branch took", gives `--against`.
 
 ## Step 3: what drift never does
 
