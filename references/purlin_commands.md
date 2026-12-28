@@ -287,7 +287,7 @@ agent runs.
 | `scripts/run/purlin_run.py --ci` | the tests tied to the proofs tagged for this machine's system passed | one of those failed or could not run, and nothing else | a bad command line |
 | `scripts/run/purlin_run.py --test`, `--ci`, with `--from-report` | every report was read and no recorded test failed | a path given is no report, or a recorded test failed; no settings file, or a settings file that cannot be read; no spec or no test command in any project read | a bad command line, such as `--from-report` beside `--audit`, `--clean`, `--all`, `--settle` or `--feature`: `--from-report records reports; it cannot run with <flag>` |
 | `scripts/run/purlin_status.py --links` | no problem | a problem; the settings file cannot be read; a project set up by 0.9.5 and not upgraded; with `--against`, a ref this clone lacks or no merge base. A proof with no test yet never exits 1 | a bad command line, `--all-projects` beside `--against` included |
-| `scripts/review/sign.py` | signed, shown, checked and matching, stopped, or answered no | a refusal, one line beginning `No sign-off:` or `No version:`, each of which `skills/sign/SKILL.md` gives in the order it is checked; no key; the package was not written; the commit was not made; git could not write the tag; `--check` did not match | a bad command line |
+| `scripts/review/sign.py` | signed, shown, checked and matching, stopped, or answered no | a refusal, one line beginning `No sign-off:` or `No version:`, each of which `skills/sign/SKILL.md` gives in the order it is checked; a plugin older than the project or one below it; no key; the package was not written; the commit was not made; git could not write the tag; `--check` did not match | a bad command line |
 | `scripts/review/ai_audit.py` | a rule was printed | the rule is not in the project; the settings file cannot be read | a bad command line |
 | `scripts/ai/purlin_ai.py` | `run`, `record`: the folder was printed; `grade`: the grader accepted | `run`, `record`: the folder already holds an output; `grade`: the grader rejected | the model gave no answer, or a bad command line. `purlin.json` tells the two apart, never the code: it holds `reached` false, or a `grade` whose `accepted` is null, where the model gave no answer, and a bad command line writes nothing |
 | `scripts/init/scaffold.py` | set up; with `--split`, planned or split | the settings file cannot be read; with `--split`, the split was refused | a bad command line, not a git repository, no such project root, or a `--project` naming no project, no folder of the checkout and no folder setup may create |
@@ -301,6 +301,10 @@ A run that stops before running anything writes nothing and names the command th
 - `No .purlin/config.json here, so nothing ran. Run purlin:init to write it.`
 - `.purlin/config.json cannot be read: <cause>. Fix the file by hand; nothing ran and nothing was saved.`
 - `This project was set up by an older Purlin and not upgraded, so nothing ran. Run purlin:init --update.`
+- `This project was set up by Purlin <version>, newer than this plugin, <version>, so nothing is recorded. Update the plugin.`
+  The status prints it first and answers under it, as `--list` does; every run that would write
+  evidence, and `purlin:sign`, print it alone. The project's version is `version` in its
+  `.purlin/config.json`, which `purlin:init --update` of the newer plugin wrote.
 - `No test command is set in .purlin/config.json, so nothing ran.`, when it recognises a test
   tool, then for each tool it recognises `Suggested for <name>: <run>` followed by what that
   tool needs added where it needs something, then

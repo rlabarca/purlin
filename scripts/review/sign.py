@@ -1861,6 +1861,13 @@ def _run(project_root, args, below):
     if problem:
         print(problem)
         return EXIT_NOTHING
+    # A plugin older than this project, or than one below it whose
+    # sign-off the package reads, signs nothing.
+    for folder in [project_root] + projects_module.descendants(project_root):
+        older = status_module.older_plugin(folder)
+        if older:
+            print(older)
+            return EXIT_NOTHING
     if args.show:
         return show(project_root, args.version, below=below)
     if args.answers is not None:

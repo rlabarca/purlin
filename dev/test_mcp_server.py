@@ -1096,6 +1096,52 @@ class TestAProjectSetUpBy095:
 
 
 # ---------------------------------------------------------------------------
+# A plugin older than the project
+# ---------------------------------------------------------------------------
+
+NEWER = 'newer than this plugin'
+
+
+def _status_of(project, monkeypatch, plugin, stamped):
+    """The status's lines, read by a plugin at `plugin`, of a project whose
+    settings hold the version `stamped`, None for none."""
+    settings = {'tests': []}
+    if stamped is not None:
+        settings['version'] = stamped
+    with open(_config_file(project.root), 'w', encoding='utf-8') as handle:
+        json.dump(settings, handle)
+    monkeypatch.setattr(purlin_status.payload_module, 'PURLIN_VERSION', plugin)
+    return purlin_status.sync_status(project.root).splitlines()
+
+
+class TestAPluginOlderThanTheProject:
+
+    # purlin: states PROOF-364
+    def test_the_status_opens_on_the_line_and_names_no_update(
+            self, project, monkeypatch):
+        lines = _status_of(project, monkeypatch, '0.11.0', '0.11.1')
+        assert lines[0] == (
+            'This project was set up by Purlin 0.11.1, newer than this '
+            'plugin, 0.11.0, so nothing is recorded. Update the plugin.')
+        assert lines[1].startswith('Purlin status: '), lines
+        assert not [line for line in lines if 'purlin:init --update' in line]
+
+    # purlin: states PROOF-365
+    def test_versions_compare_as_release_numbers(self, project, monkeypatch):
+        lines = _status_of(project, monkeypatch, '0.9.5', '0.10.0')
+        assert lines[0].startswith('This project was set up by Purlin 0.10.0, '
+                                   'newer than this plugin, 0.9.5, ')
+
+    # purlin: states PROOF-366
+    def test_an_equal_a_lower_and_no_version_say_nothing(self, project,
+                                                         monkeypatch):
+        for stamped in ('0.11.0', '0.11', '0.9.9', 'next', None):
+            lines = _status_of(project, monkeypatch, '0.11.0', stamped)
+            assert lines[0].startswith('Purlin status: '), (stamped, lines)
+            assert not [line for line in lines if NEWER in line], stamped
+
+
+# ---------------------------------------------------------------------------
 # The markers Purlin 0.9.5 wrote that are still in a test
 # ---------------------------------------------------------------------------
 
