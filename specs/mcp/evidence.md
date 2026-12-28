@@ -53,7 +53,7 @@
 - RULE-51: `--all` carries forward no result whose section's `command` differs from the one taken now, on any system: this system's feature is run again with the command as it is now; a section that holds no `command`, as one Purlin 0.10.4 wrote, is carried as its fingerprint says
 - RULE-52: A run that leaves out a slow or an AI proof's test keeps no result for it from a section whose `command` differs from the one taken now, so the proof reads `not run`
 - RULE-53: A section recorded from reports holds no `command`, but for one that keeps a result of the section it replaces, which holds that section's
-- RULE-58: An anchor's section stored with `parts` and no `version`, as 0.10.3 and 0.10.4 wrote it, each part covering the child's settings files, is current while everything else each part covers is as it was, whatever this branch's commits did to those settings files since
+- RULE-58: An anchor's section stored with `parts` and no `version`, as 0.10.4 wrote it, each part covering the child's settings files, is current while everything else each part covers is as it was, whatever this branch's commits did to those settings files since
 
 
 ## Proof
