@@ -62,6 +62,11 @@ GOLDEN = os.path.join(DEV, 'fixtures', 'golden-0.10.4')
 # The commit Purlin 0.10.4 was signed at, with the example company renamed:
 # the same code, a status of the same shape.
 PURLIN_REF = '28c86bb75'
+# The machine the evidence committed there names, on which the capture was
+# written, so the capture holds it as `<machine>`. Read on any other, or on
+# the same one under the host name another network gives it, the name in the
+# evidence is not this host's and is written as the placeholder all the same.
+PURLIN_MACHINE = 'LabConnect-M5-Max.local'
 LARGE_SCALE = 0.1
 # Dashboard data larger than this many bytes, and every project's of the
 # cases named in HASHED, is kept as its sha256 and size.
@@ -85,7 +90,8 @@ def _projects(top):
 def _volatile(top, scratch):
     pairs = projects_project._volatile(top)
     extra = [(sys.executable, '<python>'),
-             (os.path.realpath(sys.executable), '<python>')]
+             (os.path.realpath(sys.executable), '<python>'),
+             (PURLIN_MACHINE, '<machine>')]
     for folder in {scratch, os.path.realpath(scratch)}:
         extra.append((folder, '<scratch>'))
     return sorted(pairs + extra, key=lambda pair: -len(pair[0]))
