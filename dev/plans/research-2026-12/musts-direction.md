@@ -39,11 +39,17 @@ A record of a discussion, not a plan. Nothing here is built. 0.11.0 is paused fo
 | Existing projects | Nothing is forced on upgrade. On request, the agent sorts one spec's rules by the must criteria, proposes the cuts and what happens to each test, and applies them after a yes. A mode of the spec command |
 | Numbering | The reservations as built. KODA's conflict rate is looked at after it upgrades; the id format changes later only if needed |
 | Tests the builder cannot change | An anchor that carries its tests as well as its rules, owned outside the building agent's reach. Designed in this release's plan as an optional phase, decided at a checkpoint |
+| The mode that sorts an existing spec | `purlin:spec <feature> --trim` |
+| The term | Plain test: a test tied to no rule |
+| Purlin and plain tests | The project manages them. Purlin does not run, count, record or show them, and no sign-off checks them. The earlier status line and release figures for plain tests are withdrawn |
+| Windows and Mac | Find which of the remaining rules' tests could run differently on each system, tag those, and run only the tagged tests on GitHub's Windows runner |
 
 ## Open
 
 - What makes a must: the owner asked how to be sure the right ones are recorded; the four
   moments above are the answer so far. Whether Purlin ever refuses a rule is undecided; the
   stated preference is a light touch.
+- How an agent knows when to run `purlin:test` and when the project's own tests, for an
+  engineer who is not paying attention: under research, with the KODA agent asked.
 - Token use and maintenance weight of each piece: to be kept as low as it can be.
 - Why Purlin's own rules regrew after the October pruning: under investigation.
