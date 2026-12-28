@@ -138,9 +138,9 @@ next free number, and a moved rule's audit is read again. `purlin:spec`
 renumbers it and its test comments when you say yes.
 
 Unnumbered lines under `## Rules` are reported. A rule id written twice is
-warned of; the rule is read once, with the text of its second line, and every
-rule of the spec reads `failed`, with the reason `RULE-N is written twice in the
-spec`, until one of the two lines is renumbered.
+warned of; the rule is read once, with the text of its second line, and reads
+`failed`, with the reason `RULE-N is written twice in the spec`, until one of the
+two lines is renumbered. The other rules of the spec read as their tests say.
 
 A line left from a merge conflict, one opening with seven `<`, `=`, `>` or `|`
 followed by a space or the line's end, is warned of with its line number, and
@@ -196,8 +196,8 @@ login: proof line not read. It is not `- PROOF-N (RULE-N): <text>`: "- PROOF-7: 
 ```
 
 A proof id written twice is warned of; the proof is read once, with the text of
-its second line, and every rule of the spec reads `failed`, with the reason
-`PROOF-N is written twice in the spec`, until one of the two lines is
+its second line, and each rule either line names reads `failed`, with the
+reason `PROOF-N is written twice in the spec`, until one of the two lines is
 renumbered. A line left from a merge conflict fails the spec wherever it stands
 in the file, as "Rules format" says.
 

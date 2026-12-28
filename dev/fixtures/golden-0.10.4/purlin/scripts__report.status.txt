@@ -1,0 +1,18 @@
+Purlin status: dashboard, plugin <version>
+Tests: not met
+Sign-off: signed <version>, 2 commits since
+Part of: the root
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec                            Rules  Proofs  Tests
+─────────────────────────────────────────────────────────────────────
+Specs
+purlin_report                   55     161     0 of 55
+open_page                       4      5       4 of 4
+Anchors from the root
+security_no_dangerous_patterns  9      24      0 of 9 · 9 out of date
+─────────────────────────────────────────────────────────────────────
+
+59 rules. 4 pass their tests.
+Left to do:
+  55 rules to test: purlin:test

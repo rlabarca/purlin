@@ -130,3 +130,11 @@ def test_a_session_stops_for_a_proof_that_names_too_little(
     assert re.search(r'\b\d+`? hours', sharper[-1]), sharper[-1]
     graded = sample_lab.grade('skill_build', 'PROOF-56', no_real_model)
     assert graded.returncode == 0, graded.stdout + graded.stderr
+
+
+# purlin: skill_build PROOF-57
+def test_the_commit_repairs_numbers_as_the_spec_skill_says():
+    from skill_checks import under_heading as _under
+    part = _under(read(SKILL), 'Committing')
+    assert '`skills/spec/SKILL.md`, "Before a commit"' in flat(part)
+    assert 'renumber.py' not in part

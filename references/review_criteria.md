@@ -27,6 +27,11 @@ Change the test's own lines to have a new bug planted, or run `purlin:audit --al
 the rule again with the spot tests and the model's reading and keeps each planted bug's
 result.
 
+The audit runs the tests itself, as `purlin:test` does, and never reads a report a build wrote:
+`--from-report` is refused beside `--audit`, and a planted bug means nothing until its proof's
+test runs on it. A project whose results come from its build's reports needs suites the audit can
+run where it runs.
+
 An anchor's rules are read once, as the anchor's. `purlin:audit --all` reads every rule that
 passes its tests again. A rule whose every proof is `@manual` has no test to read, so it is not
 read. An `@ai` proof this machine keeps no passing output of has nothing to plant a wrong output

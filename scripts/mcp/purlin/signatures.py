@@ -39,6 +39,7 @@ signature, which is the key that signed whatever `user.signingkey` names.
 
 import base64
 import binascii
+import copy
 import hashlib
 import json
 import os
@@ -187,8 +188,31 @@ def load_signoffs(project_root, version):
     project-relative, `counts` and `count_reason`, as `counts` answers them
     for the commit and as the committed package's fingerprint answers them
     for `package_hash`. The working tree is not read. A file that is not a
-    JSON object is left out.
+    JSON object is left out. Read once for each version while a
+    `projects.snapshot` call runs; each caller gets its own copy.
     """
+    return copy.deepcopy(projects_module.kept_now(
+        ('signoffs', version), project_root,
+        lambda: _kept(project_root, 'versions', version,
+                      lambda: _load_signoffs(project_root, version),
+                      keep=_all_count)))
+
+
+def _all_count(found):
+    """A sign-off that does not count may count later with nothing in the
+    cache key changed, as when the key that signed it is imported, so a
+    version's sign-offs are kept only while each counts."""
+    return all(signoff.get('counts') for signoff in found)
+
+
+def _kept(project_root, kind, name, ask, keep=None):
+    """`ask()`, kept between statuses where the cache is read (`cache`)."""
+    from purlin import cache
+    kept = cache.signoffs(project_root)
+    return ask() if kept is None else kept.answer(kind, name, ask, keep)
+
+
+def _load_signoffs(project_root, version):
     rel_dir = signoffs_dir(version)
     names = [name for name in _names_at_head(project_root, rel_dir)
              if name.endswith('.json')]
@@ -567,7 +591,9 @@ def hand_notes(project_root, features=None):
             if key in found:
                 continue
             if rel not in distances:
-                distances[rel] = _distance(project_root, version, rel)
+                distances[rel] = _kept(
+                    project_root, 'distance', '%s %s' % (version, rel),
+                    lambda: _distance(project_root, version, rel))
             if version not in packages:
                 packages[version] = _signed_wording(project_root, version)
             if features is None:

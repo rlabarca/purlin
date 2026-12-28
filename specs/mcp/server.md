@@ -8,7 +8,7 @@
 > Scope: scripts/mcp/purlin/server.py, scripts/mcp/purlin/project.py, scripts/run/purlin_status.py, scripts/run/purlin_drift.py, .claude-plugin/plugin.json, scripts/purlin_python.sh
 > Stack: python/stdlib, json
 > Highest-Rule: 49
-> Highest-Proof: 200
+> Highest-Proof: 201
 
 ## Rules
 
@@ -31,7 +31,7 @@
 - RULE-42: The spec's view opens on `<spec path>: <n> rules`, `1 rule` for one, then gives one line per rule in the order the spec writes them, `  <RULE-N>  <passed cell's word>  <strong cell's word>`, for an anchor as for a feature
 - RULE-43: Under a rule's line, each reason of a cell whose word is none of `passed`, `graded`, `strong`, `not audited` and `waiting` reads `    <the cell's word>: <reason>`, the passed cell's reasons first; a cell reading one of those five shows no reason, since none names work to do
 - RULE-44: After the reasons, each proof of the rule reads `    <PROOF-N>  <the proof's result>  <file>::<test name>`, each further test of the proof on a line of its own, set under the first; a proof with no test reads `    <PROOF-N>  <the proof's result>`; a rule no proof line names lists each test marked with its own id as `    <RULE-N>  <file>::<test name>`
-- RULE-45: Under the lines of a proof whose results a run carried forward, one line per operating system reads `      carried forward from <sha7> on <System>`, the first 7 characters of the commit the results were taken at and the system as `Linux/Unix`, `macOS` or `Windows`; a rule no proof line names gets the line under its own tests, and a proof whose own run took its results gets none
+- RULE-45: Under the lines of a proof whose results a run carried forward, one line per operating system reads `      kept from <sha7> on <System>, <age>`, the first 7 characters of the commit the results were taken at, the system as `Linux/Unix`, `macOS` or `Windows`, and how long ago they were taken by the UTC date, `today`, `1 day` or `<n> days`; a rule no proof line names gets the line under its own tests, and a proof whose own run took its results gets none
 - RULE-46: Under the lines of a proof one of whose tests failed, and under a failing test marked with a rule's own id, one line per such test reads `      failed with: <text>`, the first line that says something of the text the evidence keeps from its report, a line over 200 characters cut to its first 200 and ended `...`; a failing test the evidence keeps no text for has no such line
 - RULE-47: In the spec's view an AI proof, one whose `@ai(...)` tag names a model, has one line per model of its tag, in the tag's order, each reading `    <PROOF-N>  <word>  <p> of <n> on <model>  <file>::<test name>`: `<word>` what the proof reads on that model, `passed`, `graded` for a graded proof, `failed` or `not run`; `<p>` how many of its runs there passed; and `<n>` how many runs it holds there, or how many are asked now where it holds fewer
 - RULE-48: The configuration tool writes `runs`, a whole number from 1 up, answering `runs is now <n>; saved to .purlin/config.json.` and keeping every other key of the file
@@ -81,9 +81,10 @@
 - PROOF-183 (RULE-44): In that `login`, `RULE-1`'s last line is `    PROOF-1  passed  tests/test_login.py::test_proof_1` and `RULE-2`'s is `    PROOF-2  no test`, the last line printed
 - PROOF-184 (RULE-44): `PROOF-1` is carried by `test_proof_1` and `test_proof_1_again`, both passing in a current section; the two lines under `  RULE-1  passed  not audited` are `    PROOF-1  passed  tests/test_login.py::test_proof_1` and `                     tests/test_login.py::test_proof_1_again`
 - PROOF-185 (RULE-44): `login` of 1 rule and no proof line, its test `test_rule_1` marked with `RULE-1` and passing in a current section; the last line printed is `    RULE-1  tests/test_login.py::test_rule_1`
-- PROOF-186 (RULE-45): `PROOF-1`'s one result, in this machine's current section, is marked carried from the commit `a1b2c3d4...`; the lines under `  RULE-1  passed  not audited` are `    PROOF-1  passed  tests/test_login.py::test_proof_1` and `      carried forward from a1b2c3d on <System>`, the system as `Linux/Unix`, `macOS` or `Windows`
-- PROOF-187 (RULE-45): `PROOF-1`'s test passed in a current section this machine's own run took; the spec's view holds no line with `carried forward`
-- PROOF-188 (RULE-45): `RULE-1` has no proof, and the one test marked with its id holds a result carried from the commit `a1b2c3d4...`; the view's last two lines are `    RULE-1  tests/test_login.py::test_rule_1` and `      carried forward from a1b2c3d on <System>`
+- PROOF-186 (RULE-45): `PROOF-1`'s one result, in this machine's current section, is marked carried from the commit `a1b2c3d4...`, taken 3 days ago; the lines under `  RULE-1  passed  not audited` are `    PROOF-1  passed  tests/test_login.py::test_proof_1` and `      kept from a1b2c3d on <System>, 3 days`, the system as `Linux/Unix`, `macOS` or `Windows`
+- PROOF-187 (RULE-45): `PROOF-1`'s test passed in a current section this machine's own run took; the spec's view holds no line with `kept from`
+- PROOF-188 (RULE-45): `RULE-1` has no proof, and the one test marked with its id holds a result carried from the commit `a1b2c3d4...`, taken today; the view's last two lines are `    RULE-1  tests/test_login.py::test_rule_1` and `      kept from a1b2c3d on <System>, today`
+- PROOF-201 (RULE-45): At 00:30 UTC on 2026-12-27, results taken at 23:59 UTC the day before read `1 day`, at 00:01 UTC that day `today`, and at noon on 2026-12-17 `10 days`
 - PROOF-189 (RULE-46): `PROOF-1`'s test failed, and the evidence keeps for it a text whose first line is `AssertionError: expected 'Account locked'` over three more lines; the one line after `    PROOF-1  failed  tests/test_login.py::test_proof_1` under its rule reads `      failed with: AssertionError: expected 'Account locked'`
 - PROOF-190 (RULE-46): The text the evidence keeps for the failing test is a first line of 250 `x` and a second line `second line`; the view holds the line `      failed with: `, 200 `x` and `...`, and no line holds `second line`
 - PROOF-191 (RULE-46): `PROOF-1`'s test failed and the evidence keeps no text for it; the view holds `    PROOF-1  failed  tests/test_login.py::test_proof_1` and no line holding `failed with`

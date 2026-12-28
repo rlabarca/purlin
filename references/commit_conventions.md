@@ -34,7 +34,7 @@ subjects carry no name (`references/projects.md`, "Commits and tags in a child")
 spec(auth_login): rules for single sign-on and the lockout window
 purlin: specs, tests and settings for auth_login, checkout
 purlin: evidence at a1b2c3d
-sign(1.2.0): quinn.qa@labconnect.example
+sign(1.2.0): quinn.qa@example.com
 anchor(security_baseline): sync (abc1234)
 chore(update): migrate to 0.10.0 (markers, plugins)
 ```

@@ -235,13 +235,13 @@ def test_a_local_section_names_the_git_email(tmp_path):
     _spec(root)
     _test_file(root)
     _repo(root)
-    _git(root, 'config', 'user.email', 'dana.dev@labconnect.example')
+    _git(root, 'config', 'user.email', 'dana.dev@example.com')
 
     code, out = _run(root, '--all', '--test')
 
     assert code == 0, out
     section = _evidence(root)['platforms'][HERE]
-    assert section['email'] == 'dana.dev@labconnect.example'
+    assert section['email'] == 'dana.dev@example.com'
 
 
 # purlin: evidence_writer PROOF-17
@@ -273,6 +273,94 @@ def test_an_uncommitted_settings_change_is_dirty(tmp_path):
 
     assert code == 0, out
     assert _evidence(root)['platforms'][HERE]['dirty'] is True
+
+
+def _three(tmp_path):
+    """`feat` of 3 untagged proofs, a passing test each, in a checkout, and
+    pytest's JUnit report of them at `out/core.xml`, untracked."""
+    root = _project(tmp_path)
+    _spec(root, rules=3, proofs=tuple(('PROOF-%d' % n, 'RULE-%d' % n, '')
+                                      for n in (1, 2, 3)))
+    (root / 'tests' / 'test_feat.py').write_text(''.join(
+        '# purlin: feat PROOF-%d\ndef test_%d():\n    pass\n\n' % (n, n)
+        for n in (1, 2, 3)), encoding='utf-8')
+    _repo(root)
+    (root / 'out').mkdir()
+    subprocess.run([sys.executable, '-m', 'pytest', '-q', '-p',
+                    'no:cacheprovider', 'tests/test_feat.py',
+                    '--junitxml=out/core.xml'], cwd=str(root),
+                   capture_output=True)
+    return root
+
+
+# purlin: evidence_writer PROOF-116
+def test_a_section_recorded_from_reports_lists_them(tmp_path):
+    root = _three(tmp_path)
+    sha = hashlib.sha256((root / 'out' / 'core.xml').read_bytes()).hexdigest()
+    code, out = _run(root, '--test', '--from-report', 'out/core.xml')
+    assert code == 0, out
+    assert _evidence(root)['platforms'][HERE]['reports'] == [
+        {'path': 'out/core.xml', 'sha256': sha}]
+    code, out = _run(root, '--clean', '--test')
+    assert code == 0, out
+    assert 'reports' not in _evidence(root)['platforms'][HERE]
+
+
+# purlin: evidence_writer PROOF-117
+def test_a_ci_section_from_reports_lists_every_proof(tmp_path):
+    root = _three(tmp_path)
+    code, out = _run(root, '--ci', '--from-report', 'out/core.xml')
+    assert code == 0, out
+    section = _evidence(root, source='ci')['platforms'][HERE]
+    assert [(entry['id'], entry['env'], entry['result'])
+            for entry in section['proofs']] == [
+        ('PROOF-1', None, 'pass'), ('PROOF-2', None, 'pass'),
+        ('PROOF-3', None, 'pass')]
+
+
+# purlin: evidence_writer PROOF-118
+def test_a_section_written_holds_version_2_and_a_carried_one_keeps_its_own(
+        tmp_path):
+    root = _project(tmp_path)
+    _spec(root)
+    _test_file(root)
+    _repo(root)
+    code, out = _run(root, '--feature', 'feat', '--test')
+    assert code == 0, out
+    written = _evidence(root)['platforms'][HERE]['fingerprint']
+    assert written['version'] == 2
+    assert sorted(written) == ['code', 'spec', 'tests', 'version']
+    # A section 0.10.4 wrote over the tree as it stands is carried with its
+    # fingerprint as it holds it.
+    now = fingerprint_module.fingerprint(str(root), 'feat')
+    old = dict(_section(), fingerprint=fingerprint_module.unversioned(now))
+    assert writer.can_carry(old, now)
+    carried = writer.carry_section(old, 'b' * 40)
+    assert carried['fingerprint'] == old['fingerprint']
+    assert 'version' not in carried['fingerprint']
+
+
+# purlin: evidence_writer PROOF-119
+def test_an_entry_kept_over_another_fingerprint_holds_it(tmp_path):
+    root = _three(tmp_path)
+    code, out = _run(root, '--all', '--test', '--commit')
+    assert code == 0, out
+    earlier = _evidence(root)['platforms'][HERE]
+    taken = earlier['commit']
+    (root / 'src' / 'feat.py').write_text('VALUE = 3\n', encoding='utf-8')
+    _git(root, 'commit', '-q', '-am', 'feat: answers 3')
+    subprocess.run([sys.executable, '-m', 'pytest', '-q', '-p',
+                    'no:cacheprovider', 'tests/test_feat.py', '-k',
+                    'test_1 or test_2', '--junitxml=out/core.xml'],
+                   cwd=str(root), capture_output=True)
+    code, out = _run(root, '--test', '--from-report', 'out/core.xml')
+    assert code == 0, out
+    entries = {entry['id']: entry
+               for entry in _evidence(root)['platforms'][HERE]['proofs']}
+    assert entries['PROOF-3']['carried']['commit'] == taken
+    assert entries['PROOF-3']['fingerprint'] == earlier['fingerprint']
+    assert 'fingerprint' not in entries['PROOF-1']
+    assert 'fingerprint' not in entries['PROOF-2']
 
 
 # purlin: evidence_writer PROOF-41

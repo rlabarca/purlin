@@ -1,0 +1,66 @@
+# Feature: links
+
+> Description: `purlin:status --links`, a static check of the links between specs and tests,
+>   fit for a push hook or a pull request check. It takes no fingerprint, reads no evidence and
+>   walks no history, and it reuses the checks the status already makes, in the status's own
+>   words. With `--against <ref>` it also names each rule or proof number this branch added that
+>   the ref holds with other text or has retired, which is the collision a later merge would
+>   hit. Purlin installs no hook: a project adds the command to its own hook or check.
+> Scope: scripts/mcp/purlin/links.py, scripts/run/purlin_status.py, scripts/mcp/purlin/markers.py
+> Stack: python/stdlib, git (ls-files, show, merge-base)
+> Highest-Rule: 18
+> Highest-Proof: 30
+
+## Rules
+
+- RULE-1: `--links` prints one line per problem in the warning shape and then `Links: <n> problems in <s> specs and <m> markers.`, or `Links: no problems in <s> specs and <m> markers.`, each count in the singular where it is 1, and exits 1 when there is any problem and 0 otherwise
+- RULE-2: A proof no marked test names is not a problem: `--links` prints one line counting them, `<k> proofs have no test yet. Run purlin:status to see them.`, or `1 proof has no test yet. Run purlin:status to see it.`, and it changes no exit
+- RULE-3: A marker naming a spec, a rule or a proof the project does not have, or naming a rule that has proofs, is named in the line a test run prints for it
+- RULE-4: A marker naming a spec of a project below this one reads `<spec> <id>: test comment to correct. <spec> is a spec of the project at <path>; its tests belong there. Run purlin:build.`, from `--links` and from a test run
+- RULE-5: A rule or proof number written twice, lines left from a merge conflict and an unnumbered rule or proof line are each named in the line the status prints for it
+- RULE-6: A scope entry reaching into another project is named in the line the status prints for it
+- RULE-7: `--links` reads no evidence, takes no fingerprint and starts no `git blame`, `git log`, `git hash-object` or network call
+- RULE-8: `--links` writes nothing: no file under `.purlin/` changes and no dashboard is built
+- RULE-9: `--links` with `--all-projects`, and no `--against`, checks each project and ends on one line per project and `Links: <n> problems in <p> projects.`, or `Links: no problems in <p> projects.`
+- RULE-10: `--links` checks the working tree, untracked spec and test files included
+- RULE-11: `--links --against <ref>` names each rule or proof number added on this branch since the merge base with `<ref>` that `<ref>` holds with other text: `<spec> RULE-N: number taken on <ref>. Run purlin:spec <spec>.`
+- RULE-12: A number added on this branch that `<ref>` once held and removed, so that `<ref>`'s `> Highest-` line is at or above it, is named `<spec> RULE-N: number retired on <ref>. Run purlin:spec <spec>.`
+- RULE-13: A number both sides added with the same text is no collision and is not named
+- RULE-14: `--against` with a ref this clone does not have prints `<ref>: not found. Run git fetch.`, and with no merge base prints `<ref>: no merge base in this clone. Fetch more history: git fetch --deepen 200.`; each exits 1
+- RULE-15: `--against` prints `<ref> was fetched <age> ago.` first when the ref's last fetch is more than 1 day old
+- RULE-16: A spec added on this branch and also on `<ref>` under the same name is compared number by number as RULE-11 says
+- RULE-17: With `--against <ref>`, a problem the merge base with `<ref>` already held is not printed and changes no exit; the run prints `<k> problems were already on <ref>. Run purlin:status --links to see them.` before the summary line, whose count is of this branch's problems alone
+- RULE-18: A problem counts as already held when the merge base's specs and test files give the same line, the path and the spec named and the ids the same, wherever its line number now is
+
+## Proof
+
+- PROOF-1 (RULE-1): The `login` project, one spec and two markers, prints `Links: no problems in 1 spec and 2 markers.` and exits 0
+- PROOF-2 (RULE-1): The `login` project with one more marker naming `login PROOF-99` and its spec writing `RULE-2` twice prints two lines, then `Links: 2 problems in 1 spec and 3 markers.`, and exits 1
+- PROOF-3 (RULE-2): With the marker of `login` PROOF-2 removed and nothing else wrong, `--links` prints `1 proof has no test yet. Run purlin:status to see it.` and `Links: no problems in 1 spec and 1 marker.`, and exits 0
+- PROOF-4 (RULE-3): A marker at `tests/test_login.py:9` naming `login PROOF-99` reads `login PROOF-99: test comment to correct. tests/test_login.py:9 names it, and no spec has it. Run purlin:build.`
+- PROOF-5 (RULE-3): A marker naming the spec `logn` reads the same line, naming `logn PROOF-1`, and a marker naming `login RULE-1`, which has a proof, reads the line a test run prints for it
+- PROOF-6 (RULE-4): In a root with a child `billing`, a root test at `tests/test_x.py:3` marked `invoice PROOF-1`, a spec of `billing`, reads `invoice PROOF-1: test comment to correct. invoice is a spec of the project at billing; its tests belong there. Run purlin:build.` from `--links` and from `purlin:test`
+- PROOF-7 (RULE-5): A spec writing `RULE-4` twice and a spec holding `<<<<<<<` are each named in the line the status prints for it
+- PROOF-8 (RULE-6): A scope entry `billing/src/**` at the root is named in the line the status prints for it
+- PROOF-9 (RULE-7): Run under a `PATH` whose `git` logs each subcommand, `--links` logs no `blame`, `log`, `fetch`, `ls-remote` or `hash-object`
+- PROOF-10 (RULE-7): With `.purlin/evidence/` holding a file that is not valid JSON, `--links` prints no evidence warning
+- PROOF-11 (RULE-8): After `--links`, `git status --porcelain --ignored` lists the same files as before
+- PROOF-12 (RULE-9): At Purlin's own root, `--links --all-projects` prints a line for the root and one for `dashboard`, then `Links: no problems in 2 projects.`
+- PROOF-13 (RULE-10): A new untracked spec with a proof no test names is counted in the line of proofs with no test
+- PROOF-14 (RULE-11): `main` adds `login RULE-9: A` after the branch point and the branch adds `login RULE-9: B`; on the branch, `--links --against main` prints `login RULE-9: number taken on main. Run purlin:spec login.`
+- PROOF-15 (RULE-11): The same with `PROOF-14` prints the line for `login PROOF-14`
+- PROOF-16 (RULE-11): The branch adds `login RULE-9` and `main` adds nothing; `--links --against main` names nothing
+- PROOF-17 (RULE-12): `main` adds `login RULE-9`, then deletes it, leaving `> Highest-Rule: 9`; the branch adds `login RULE-9: B`, and the line reads `login RULE-9: number retired on main. Run purlin:spec login.`
+- PROOF-18 (RULE-13): Both sides add `login RULE-9` with the same text; nothing is named
+- PROOF-19 (RULE-14): `--against origin/nope` prints `origin/nope: not found. Run git fetch.` and exits 1
+- PROOF-20 (RULE-14): In a clone made with `--depth 1` of a branch whose merge base is older, `--against origin/main` prints `origin/main: no merge base in this clone. Fetch more history: git fetch --deepen 200.` and exits 1
+- PROOF-21 (RULE-15): With `FETCH_HEAD` and the ref's reflog dated 3 days ago, the first line reads `origin/main was fetched 3 days ago.`
+- PROOF-22 (RULE-16): Both branches add `specs/app/export.md`, one with `RULE-1: A` and the other with `RULE-1: B`; `--against main` prints `export RULE-1: number taken on main. Run purlin:spec export.`
+- PROOF-23 (RULE-1): A project whose `.purlin/config.json` carries no `tests` key, as Purlin 0.9.5 wrote it, prints `This project was set up by an older Purlin and not upgraded, so nothing was checked. Run purlin:init --update.` and exits 1
+- PROOF-24 (RULE-1): On Windows, a marker in `tests\test_login.py` naming `login PROOF-99` is printed with the path `tests/test_login.py:9` @env(windows)
+- PROOF-25 (RULE-5): A spec writing one number twice is named by `--links` and by `purlin:status` in the same line
+- PROOF-26 (RULE-5): On the large fixture from `dev/large_project.py` with one number written twice, one marker naming nothing and one scope entry reaching into a child, `--links` names exactly the problems of these kinds the status and a test run name @slow
+- PROOF-27 (RULE-17): `main` holds a marker naming `login PROOF-99`; the branch adds a marker naming `login PROOF-98`; `--links --against main` prints the line for `PROOF-98` alone, `1 problem was already on main. Run purlin:status --links to see it.` and `Links: 1 problem in 1 spec and 4 markers.`, and exits 1
+- PROOF-28 (RULE-17): The branch adds nothing wrong to a checkout whose `main` holds 3 problems; `--links --against main` exits 0
+- PROOF-29 (RULE-18): The branch adds 10 lines above the old bad marker in its test file; the problem still counts as already on `main`
+- PROOF-30 (RULE-17): The branch fixes one of `main`'s 3 problems; the count line reads `2 problems were already on main. Run purlin:status --links to see them.`

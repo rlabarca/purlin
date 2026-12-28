@@ -35,8 +35,11 @@ row is that summary and no payload is built for the child; otherwise the
 child's payload is built, its summary written, and the payload kept in
 `BUILT` for the dashboard's refresh to write the child's page from. A
 child whose specs name a shared path, `/<path>`, reads files outside its
-folder, which the key does not cover, so its summary is never reused.
-`COUNTS` counts the summaries reused and the payloads built.
+folder, so its key also holds `shared_sha`, the hash of each file those
+paths reach with what it holds now (`shared_hash`).
+With `PURLIN_NO_CACHE=1` no summary is read and every child is built
+(`cache.disabled`). `COUNTS` counts the summaries reused and the payloads
+built.
 """
 
 import hashlib
@@ -196,16 +199,38 @@ def shares_files(root):
     return False
 
 
+def shared_hash(root):
+    """The hash of the files the project's shared paths, `/<path>`, reach,
+    each named as git names it from the project's folder with the blob id
+    of what it holds now, or None where git cannot give it."""
+    from purlin import fingerprint as fingerprint_module
+    from purlin import specs as specs_module
+    entries = sorted({entry.strip()
+                      for info in specs_module.scan_specs(root).values()
+                      for entry in info.get('scope') or ()
+                      if projects_module.is_shared(entry.strip())})
+    files, _unmatched = fingerprint_module.expand_scope(root, entries)
+    ids = fingerprint_module.blob_ids(root, files)
+    if any(not ids[path] for path in files
+           if os.path.isfile(os.path.join(root, path))):
+        return None
+    return _sha('\n'.join('%s %s' % (path, ids[path])
+                          for path in files).encode('utf-8'))
+
+
 def cache_key(root):
     """The key a project's summary is kept under, or None where git cannot
-    give one part of it, or the project reads files outside its folder."""
+    give one part of it. A project whose specs name a shared path also
+    keys the files those paths reach, under `shared_sha`."""
     tree = _git(root, 'rev-parse', projects_module.show_spec('HEAD', ''))
     key = {'tree': tree.decode('ascii', 'replace').strip() if tree else None,
            'porcelain_sha': _changes(root),
            'config_sha': _config_hash(root),
            'tags_sha': _own_tags(root),
            'plugin': PURLIN_VERSION}
-    if any(value is None for value in key.values()) or shares_files(root):
+    if shares_files(root):
+        key['shared_sha'] = shared_hash(root)
+    if any(value is None for value in key.values()):
         return None
     return key
 
@@ -319,8 +344,9 @@ def write_summary(root, payload, key=None):
 def child_summary(child):
     """The summary of the project at `child`: the one it holds while its key
     is the key taken now, else one written from a payload built now."""
+    from purlin import cache
     key = cache_key(child)
-    held = read_summary(child)
+    held = None if cache.disabled() else read_summary(child)
     if key is not None and held and held.get('key') == key:
         COUNTS['reused'] += 1
         return held

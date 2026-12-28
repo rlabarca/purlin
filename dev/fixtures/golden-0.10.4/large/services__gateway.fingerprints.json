@@ -1,0 +1,12 @@
+{
+  "gateway_request_8": {
+    "code": "c3024a70e9711d12812c1c52f99a5a28651d542d7e4186daf09c95ee64662ea9",
+    "spec": "b05b9c7ec3a203f3f729ac43fa81888c88445c802430194b1695d2faae9c0343",
+    "tests": "ca649d69e0b4e0f149f01c1986c86718dedfbe4819172bb21ca8cdb04de9ff78"
+  },
+  "gateway_study_24": {
+    "code": "f34498399daf528c1379e46e54f9ecdf24080935b6c1aed42b4a988de3318e16",
+    "spec": "e1d4dd68c233c0453fd0e91f3339f93d2cceab9668cae2634c507c4bfba11a8e",
+    "tests": "0c4cf7ae91a469f15fcb2a31ee56685651000f6e6f9323d7b006f14f5a1aa3df"
+  }
+}

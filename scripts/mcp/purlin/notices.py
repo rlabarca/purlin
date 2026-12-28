@@ -51,7 +51,6 @@ KINDS = (
     ('tag_no_signoff', 'tag with no sign-off'),
     ('tag_not_here', 'tag not in this checkout'),
     ('old_marker', 'marker from Purlin 0.9.5'),
-    ('setting_changed', 'tests setting changed'),
     ('pin_behind', 'anchor pin behind'),
     ('pin_missing', 'anchor with no pin'),
     ('source_unread', 'anchor source not read'),
@@ -73,6 +72,10 @@ KINDS = (
     ('ambiguous', 'test name not unique'),
     # What `purlin:drift` adds.
     ('number_twice', 'number written twice'),
+    # A number this branch added that another branch holds with other text,
+    # or used and removed (`collisions`).
+    ('number_taken', 'number taken'),
+    ('number_retired', 'number retired'),
     ('merge', 'merge in progress'),
     ('fetch_age', 'last fetch'),
     # An anchor of a project above this one that the range changed.

@@ -7,7 +7,7 @@ keys this module fills. No surface composes the text itself.
 
 The status opens on the project and the two facts:
 
-    Purlin status: labconnect, plugin 0.10.0
+    Purlin status: examplelab, plugin 0.10.0
     Tests: not met
     Sign-off: signed 0.1.0, 4 commits since
 
@@ -192,7 +192,7 @@ def rule_kind(rule, here_os, broken=None):
 
     `rule` is a payload rule entry, read for its `cells` and its `proofs`.
     `here_os` is this machine's system, `windows`, `macos` or `linux`.
-    `broken`, the reasons the rule's own spec is broken, gives `to_repair`
+    `broken`, the reasons the rule's own spec fails it, gives `to_repair`
     first. Otherwise the first that applies: a passed cell reading `failed`
     or `partial`, `no test`, `out of date` or `not run` where this machine
     can run part of it, `not run` for other systems only, no proof line with
@@ -429,8 +429,13 @@ def left(features, here_os, corrections=0, uncommitted=()):
     models = {}
     to_repair = set()
     for feature in features or ():
+        if feature.get('broken'):
+            # A broken spec is repaired once, whichever of its rules fail.
+            to_repair.add(feature.get('name'))
+            counts['to_repair'] = len(to_repair)
         for rule in feature.get('rules') or ():
-            kind = rule_kind(rule, here_os, feature.get('broken'))
+            # The payload marks a rule its own spec fails `to_repair`.
+            kind = rule_kind(rule, here_os, rule.get('left') == 'to_repair')
             if kind is None or kind == 'to_run_slow':
                 continue
             if kind == 'to_repair':

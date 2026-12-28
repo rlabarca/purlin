@@ -1,0 +1,13 @@
+Purlin status: dir, plugin <version>
+Tests: not met
+Sign-off: not signed
+
+Spec           Rules  Proofs  Tests
+────────────────────────────────────
+sample_intake  8      12      8 of 8
+────────────────────────────────────
+
+→ Run: purlin:init --update
+8 rules. 8 pass their tests.
+Left to do:
+  1 feature whose results are not committed: purlin:test --commit

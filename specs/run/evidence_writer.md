@@ -12,8 +12,8 @@
 >   files a run removes, the two commits, and the audit's entries.
 > Scope: scripts/run/evidence.py, references/formats/evidence_format.md, templates/gitignore.purlin
 > Stack: python/stdlib (json, subprocess, datetime, platform), git
-> Highest-Rule: 40
-> Highest-Proof: 115
+> Highest-Rule: 44
+> Highest-Proof: 119
 
 ## Rules
 
@@ -46,6 +46,10 @@
 - RULE-38: A run that sees the same runs on the same models, over the same fingerprint on the same machine, leaves the section as it was, though a model is marked `carried`, a run's case took another time or was read from another report file; a run whose `output` differs replaces the section, and so does a model the run took itself where the section on disk holds it as `carried`
 - RULE-39: In a child project, one with a parent project or whose settings carry `name`, every commit a run makes opens `<name>: `, its name: the work commit, the evidence commit and a `--ci` run's commit; at a root the subjects are as they were
 - RULE-40: An anchor's section in a project with children holds the fingerprint's `parts` as the run took them, `.` for the project's own files and one entry per direct child's folder, by its path from the project folder
+- RULE-41: A section recorded from reports carries `reports`, a list of objects with `path`, the report file's path from the project folder, and `sha256`, its sha256; a section a run wrote carries none
+- RULE-42: A `ci/` section recorded from reports lists every proof of the feature, not only those tagged `@env`, each taken from the reports or kept as `report_intake` RULE-5 says
+- RULE-43: Every section written carries the fingerprint taken now with `version` 2, beside `spec`, `code` and `tests`; a section carried forward keeps the fingerprint it holds, with or without `version`
+- RULE-44: A proof entry a recording from reports keeps from a section taken over another fingerprint than the one taken now holds that fingerprint as its own `fingerprint`; an entry kept from a section taken over the fingerprint taken now holds none, and neither does any entry a run wrote
 
 
 ## Proof
@@ -54,7 +58,7 @@
 - PROOF-16 (RULE-1): In a git checkout whose git email is `dev@example.com`, holding one spec and one passing marked test, a `--all --test` run writes a section whose `commit` is the 40-character sha of HEAD, `dirty` false, `at` in the form `YYYY-MM-DDTHH:MM:SSZ`, `runner` `dev`, `fingerprint` the one Purlin takes over the project, and `rules` reading `RULE-1` `passed`
 - PROOF-17 (RULE-1): In a git checkout where a tracked source file has been changed and not committed, a `--all --test` run writes a section whose `dirty` is true
 - PROOF-115 (RULE-1): In a git checkout where `.purlin/config.json` has been changed and not committed, adding `"runs": 5`, a `--all --test` run writes a section whose `dirty` is true
-- PROOF-90 (RULE-27): In a git checkout whose git email is `dana.dev@labconnect.example`, a `--all --test` run writes a section whose `email` reads `dana.dev@labconnect.example`
+- PROOF-90 (RULE-27): In a git checkout whose git email is `dana.dev@example.com`, a `--all --test` run writes a section whose `email` reads `dana.dev@example.com`
 - PROOF-41 (RULE-16): A `--all --test` run on this machine writes a section whose `machine` reads this machine's host name
 - PROOF-78 (RULE-16): In a git checkout whose git email is `runner@example.com`, the section a `--all --ci` run writes holds exactly `commit`, `dirty`, `at`, `runner`, `email`, `machine`, `fingerprint`, `rules` and `proofs`, its `machine` this machine's host name and its `email` `runner@example.com`
 - PROOF-18 (RULE-2): A run in which a rule has two proofs, one whose test passed and one whose test failed, writes a section reading the rule `failed`
@@ -111,3 +115,7 @@
 - PROOF-112 (RULE-39): A `--ci --commit` run in that child commits `a: purlin: evidence at <sha7>`, and the same runs at the root, after a change to `specs/flows/integration.md`, commit `purlin: specs, tests and settings for security, integration` and `purlin: evidence at <sha7>`, no name before them
 - PROOF-113 (RULE-39): A project at the top of its checkout whose settings carry `"name": "solo"` and no parent commits `solo: purlin: evidence at <sha7>`
 - PROOF-114 (RULE-40): After `--all --test` at the root of a repository of four projects, `security`'s section holds `fingerprint.parts` with the keys `.`, `components/a` and `components/b` and no other, each child's opening `tree:`, and `alpha`'s section in `components/a` holds no `parts`
+- PROOF-116 (RULE-41): After `--from-report out/core.xml`, the section's `reports` is `[{"path": "out/core.xml", "sha256": "<the file's sha256>"}]`; after `--clean --test`, which runs every test, the key is absent
+- PROOF-117 (RULE-42): After `--ci --from-report out/core.xml`, the `ci/` section of `feat` lists its 3 proofs, none tagged `@env`, each `pass`
+- PROOF-118 (RULE-43): After `--feature feat --test`, the `fingerprint` of the section written holds `version` 2 and the three parts; a section 0.10.4 wrote over the tree as it stands may be carried forward, and carried it keeps its `fingerprint` with no `version`
+- PROOF-119 (RULE-44): `feat`'s 3 proofs passed at `<c>`; after an edit to a scoped file is committed, a report holding the tests of `PROOF-1` and `PROOF-2` writes `PROOF-3`'s entry with `carried` naming `<c>` and `fingerprint` equal to the section's fingerprint at `<c>`, and the entries of `PROOF-1` and `PROOF-2` hold no `fingerprint`

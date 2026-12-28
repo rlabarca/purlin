@@ -1,0 +1,15 @@
+Purlin status: gateway, plugin <version>
+Tests: met
+Sign-off: not signed
+Part of: the root
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec               Rules  Proofs  Tests
+────────────────────────────────────────
+gateway_request_8  6      12      6 of 6
+gateway_study_24   6      12      6 of 6
+────────────────────────────────────────
+Anchors from the root: 2, all pass
+
+12 rules. 12 pass their tests.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign

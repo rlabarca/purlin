@@ -96,12 +96,12 @@ built at the tag again reads the same commit.
      "text": "2 rules to strengthen"}
   ],
   "purlin_version": "0.10.0",
-  "project": "labconnect",
+  "project": "examplelab",
   "version": "0.1.0",
   "tag": "signed/0.1.0",
   "commit": "1cf829e4b2d9c8e7f6a5b4c3d2e1f0a9b8c7d6e5",
   "runs": [
-    {"at": "2026-10-01T12:17:13Z", "by": "dana.dev@labconnect.example",
+    {"at": "2026-10-01T12:17:13Z", "by": "dana.dev@example.com",
      "commit": "1cf829e4b2d9c8e7f6a5b4c3d2e1f0a9b8c7d6e5",
      "carried": false, "machine": "dana-laptop", "os": "linux",
      "rules": 42, "source": "local"}
@@ -210,7 +210,7 @@ Each `results` entry:
 | `machine` | string or null | the machine the tests ran on, as the evidence section records it: the host's name |
 | `current` | bool | whether the section's fingerprint matches the spec, code and tests at the package's own `commit` |
 | `out_of_date` | array of strings | the parts that differ, of `code`, `spec` and `tests`; empty when current |
-| `same_code` | bool | true when every commit from the result's `commit` to the package's `commit` changes only Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`; a change to any key of `.purlin/config.json` makes it false. In a project below the git top folder a commit is read over the project's folder and each file a shared scope entry, `/<path>`, reaches; a commit changing nothing there is passed over. A result counts for a sign-off only where it is true |
+| `same_code` | bool | true when every commit from the result's `commit` to the package's `commit` changes only Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` and the project's own `.purlin/config.json`, whose edit outdates no result. In a project below the git top folder a commit is read over the project's folder and each file a shared scope entry, `/<path>`, reaches; a commit changing nothing there is passed over. A result counts for a sign-off only where it is true |
 | `carried` | array | `{proof, commit, at, machine, email}` per proof of the rule whose result the section's own run did not take, by proof number: the proof, and the full sha, the time, the machine and the email of the run that took it, as `evidence_format.md` gives `carried`. `[]` where the section's own run took every result |
 | `nothing_to_check` | array | `{proof, reason}` per proof whose every tied test skipped with a reason beginning `nothing to check:`, the reason the text after it |
 | `tests` | array | `{proof, test, result, reported}` per test the section lists for the rule, in the section's order: the proof, or the `RULE-N` for a test marked with the rule's own id, the test as `<file>::<name>`, the result the evidence holds for it, `pass`, `fail`, `missing`, `not run` or `nothing to check`, and `reported`, what the suite's report holds for the test, as `evidence_format.md`, "What the report held", gives it: each case's name, outcome, duration and text, and the report file it was read from with its sha256. `reported` is null where the evidence keeps none. An entry of an AI proof also holds `models`, as the evidence keeps it (`evidence_format.md`, "The models of an AI proof"): every run on each model in that section, each run's own `reported` with it; any other entry holds no such key. A proof no test is tied to has no entry |

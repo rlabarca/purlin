@@ -125,6 +125,37 @@ line after the entry's own: `login: PROOF-3 will name RULE-3.`
 | The default branch writes it twice too | `sample_age PROOF-4: number written twice. origin/main itself writes it twice. Renumber the second to PROOF-7 and move its test comments with it. It reads "<its first 8 words>".` |
 | No default branch | `sample_age PROOF-4: number written twice. No default branch here says which line keeps it. Renumber the one not yet merged to PROOF-7 and move its test comments with it.` |
 
+### Numbers another branch took
+
+A number this branch and another both added is written twice only once they merge, so drift does
+not see it before. The status does, comparing this branch with a target, the default branch
+above unless `--against <ref>` names another. Like drift it reads only this checkout and never
+fetches.
+
+A number counts as added on this branch where the merge base of `HEAD` and the target does not
+hold it. Only the specs both sides changed since the merge base are read. Such a number is a
+collision where the target holds it with other text, `taken`, or where the target's copy no
+longer holds it but its `> Highest-` line of that kind is at or above it, `retired`. A number
+both sides added with the same text is none. On the default branch itself, or with no default
+branch, the plain status names nothing.
+
+| Case | Line |
+|------|------|
+| The target holds the number with other text | `login RULE-9: number taken on origin/main. Run purlin:spec login.` |
+| The target used the number and removed it | `login RULE-9: number retired on origin/main. Run purlin:spec login.` |
+| `--against` names a ref this clone lacks | `origin/release: not found. Run git fetch.` |
+| No merge base in this clone, as in a shallow one | `origin/main: no merge base in this clone. Fetch more history: git fetch --deepen 200.` |
+
+The plain status prints the first two among its warnings. `purlin:status --links --against <ref>`
+prints them too, and exits 1 on any. The repair is
+`scripts/spec/renumber.py --all --against <ref> --yes`, which `purlin:spec` and `purlin:build`
+run before a commit holding a spec: each number this branch added that the target took or
+retired moves above the highest either side has held, with this branch's committed test
+comments, and nothing on the target moves. `<spec> --next` prints the next free numbers over
+every branch this clone has fetched. The limit: a clone that has not fetched lately can still
+take a number a pushed branch took, and the status or a pull request check running `--links
+--against` names it.
+
 ### Test comments to correct
 
 A test comment is named where its proof's wording, at the commit that last changed the test,

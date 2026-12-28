@@ -246,7 +246,7 @@ def test_more_than_five_children_fold_those_met_and_signed():
 def test_the_projects_flag_asks_for_every_row(monkeypatch, repo, capsys):
     asked = []
     monkeypatch.setattr(status, 'sync_status',
-                        lambda root, every_project=False:
+                        lambda root, every_project=False, against=None:
                         asked.append(every_project) or '')
     assert purlin_status.main(['--project-root', repo.top, '--projects']) == 0
     assert purlin_status.main(['--project-root', repo.top]) == 0
@@ -627,8 +627,10 @@ def test_another_plugin_version_rebuilds_every_child(monkeypatch, repo):
     assert sorted(set(_rel(repo, seen)) - {'.'}) == list(CHILDREN)
 
 
-# purlin: projects PROOF-49
-def test_a_child_reading_shared_files_is_built_every_time(monkeypatch, repo):
+def _sharing(repo):
+    """`components/a`'s spec names `/libs/**`, which holds `libs/util.py`,
+    both committed, and each child's status read once."""
+    repo.write('.', 'libs/util.py', 'def util():\n    return 1\n')
     path = repo.path('components/a', 'specs/core/alpha.md')
     with open(path, encoding='utf-8') as handle:
         text = handle.read()
@@ -636,9 +638,32 @@ def test_a_child_reading_shared_files_is_built_every_time(monkeypatch, repo):
         '> Scope: src/alpha.py', '> Scope: src/alpha.py, /libs/**'))
     repo.commit('spec(alpha): shared code')
     _settle(repo)
-    assert nested.cache_key(repo.path('components/a')) is None
+
+
+# purlin: projects PROOF-49
+def test_a_child_reading_shared_files_is_reused_until_one_changes(
+        monkeypatch, repo):
+    _sharing(repo)
+    before = nested.cache_key(repo.path('components/a'))
+    assert before['shared_sha']
+    assert _children_built(repo, monkeypatch) == []
+    repo.write('.', 'libs/util.py', 'def util():\n    return 2\n')
+    repo.commit('chore: libs/util.py changes')
+    after = nested.cache_key(repo.path('components/a'))
+    assert after['shared_sha'] != before['shared_sha']
+    assert after['tree'] == before['tree']
     assert _children_built(repo, monkeypatch) == ['components/a']
+
+
+# purlin: projects PROOF-55
+def test_an_uncommitted_edit_to_a_shared_file_rebuilds_the_child(
+        monkeypatch, repo):
+    _sharing(repo)
+    assert _children_built(repo, monkeypatch) == []
+    repo.write('.', 'libs/util.py', 'def util():\n    return 3\n')
     assert _children_built(repo, monkeypatch) == ['components/a']
+    _text(repo, 'components/a')
+    assert _children_built(repo, monkeypatch) == []
 
 
 # ---------------------------------------------------------------------------
@@ -747,3 +772,11 @@ def test_the_skill_holds_the_cue_line():
     without = text.replace('references/projects.md', '')
     assert CUE not in without.splitlines()
 
+
+
+# purlin: status_speed PROOF-16
+def test_with_no_cache_the_root_builds_every_child(monkeypatch, repo):
+    _settle(repo)
+    assert _children_built(repo, monkeypatch) == []
+    monkeypatch.setenv('PURLIN_NO_CACHE', '1')
+    assert _children_built(repo, monkeypatch) == sorted(CHILDREN)

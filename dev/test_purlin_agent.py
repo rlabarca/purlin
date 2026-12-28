@@ -113,7 +113,7 @@ def test_every_flag_a_skill_passes_is_one_its_script_takes():
 
 
 ANSWERS = '.purlin/runtime/signoff-answers.json'
-SIGNER = 'quinn.qa@labconnect.example'
+SIGNER = 'quinn.qa@example.com'
 # A spec with one hand check and one tested rule: its name, then the two
 # rule numbers.
 HAND_SPEC = ('# Feature: %s\n\n'
@@ -277,7 +277,7 @@ CUE = ('Where the status shows Projects: or Part of:, or you pass --project, '
        'read references/projects.md.')
 # The commit Purlin 0.10.3 was released at, each skill's words then the base
 # its growth is counted from.
-RELEASED = '83c479e46'
+RELEASED = 'b0f401334'
 GROWTH = 40
 TREE_WORDS = re.compile(r'(?<![\w-])(?:child|children|parent|parents|'
                         r'--all-projects)(?![\w-])', re.I)
@@ -311,6 +311,7 @@ def tree_lines(text):
 def test_each_skill_holds_the_cue_once_and_grows_by_40_words_at_most():
     skills = skill_files()
     assert len(skills) == 10, skills
+    assert RELEASED == 'b0f401334'  # the commit signed as 0.10.4
     once = {rel: read(rel).splitlines().count(CUE) for rel in skills}
     assert once == {rel: 1 for rel in skills}
     grown = {rel: len(read(rel).split()) - len(_released(rel).split())

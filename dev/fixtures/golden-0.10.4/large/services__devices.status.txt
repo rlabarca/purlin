@@ -1,0 +1,16 @@
+Purlin status: devices, plugin <version>
+Tests: met
+Sign-off: not signed
+Part of: the root
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec               Rules  Proofs  Tests
+──────────────────────────────────────────
+devices_device_37  9      14      9 of 9
+devices_invoice_5  12     23      12 of 12
+devices_notice_21  10     15      10 of 10
+──────────────────────────────────────────
+Anchors from the root: 2, all pass
+
+31 rules. 31 pass their tests.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign

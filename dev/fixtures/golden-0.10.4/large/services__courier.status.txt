@@ -1,0 +1,16 @@
+Purlin status: courier, plugin <version>
+Tests: met
+Sign-off: not signed
+Part of: the root
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec                 Rules  Proofs  Tests
+────────────────────────────────────────────
+courier_account_36   12     15      12 of 12
+courier_record_4     11     17      11 of 11
+courier_schedule_20  6      8       6 of 6
+────────────────────────────────────────────
+Anchors from the root: 2, all pass
+
+29 rules. 29 pass their tests.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign

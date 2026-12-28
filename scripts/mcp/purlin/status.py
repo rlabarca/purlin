@@ -4,7 +4,7 @@ The report opens on three lines, the project and the two facts, which
 `scripts/mcp/purlin/summary.py` writes for every surface, then, where the
 status wrote the dashboard page, the line that names it:
 
-    Purlin status: labconnect, plugin 0.10.0
+    Purlin status: examplelab, plugin 0.10.0
     Tests: not met
     Sign-off: signed 0.1.0, 4 commits since
     Dashboard: purlin-report.html (purlin:status --open opens it)
@@ -66,6 +66,7 @@ if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
 from config_engine import config_problem
+from purlin import cache as cache_module                       # noqa: E402
 from purlin import (board as board_module, drift as drift_module,
                     fingerprint as fingerprint_module,
                     markers as markers_module,
@@ -88,12 +89,6 @@ NOTHING_LINE = 'It passes: %s.'
 # up while its upgrade is pending.
 PENDING = ('This project was set up by Purlin 0.9.5. Nothing here counts '
            'until it is brought to %s.')
-
-# What the status says once where the `tests` setting changed since the
-# evidence was taken (`fingerprint.setting_changed`).
-SETTING_CHANGED = notices.line(
-    'setting_changed', '.purlin/config.json', 'Every result is out of date.',
-    notices.run('purlin:test --all'))
 
 # What the status says while a tracked test file still holds a marker Purlin
 # 0.9.5 wrote, where that release read it. In the terminal: the line, about
@@ -198,12 +193,16 @@ DASHBOARD_LINE = ('Dashboard: purlin-report.html (purlin:status --open opens '
                   'it)')
 
 
-def sync_status(project_root, every_project=False):
+@projects_module.snapshot
+@cache_module.using
+def sync_status(project_root, every_project=False, against=None):
     """The whole status report for a project root, as text.
 
     A settings file that cannot be read stops it before anything is read or
     written: the report is that one sentence. `every_project` shows every
-    row of the project table, none folded (`--projects`).
+    row of the project table, none folded (`--projects`). `against` names
+    the branch a number this branch added is compared with, the default
+    branch where None (`--against`).
     """
     problem = config_problem(project_root)
     if problem:
@@ -213,7 +212,8 @@ def sync_status(project_root, every_project=False):
         # Nothing is read and nothing is written: the page and the data file
         # the project holds are the ones its own release wrote.
         return '\n'.join(pending_lines(project_root))
-    data = payload_module.build_payload(project_root, generated_by='sync_status')
+    data = payload_module.build_payload(project_root, generated_by='sync_status',
+                                        against=against)
     warnings = list(data['warnings'])
     old = _old_markers_found(project_root)
     if old:
@@ -255,9 +255,6 @@ def sync_status(project_root, every_project=False):
     if names:
         lines.append(incomplete_line(names))
     lines.extend(notices.folded(information))
-    if fingerprint_module.setting_changed(project_root):
-        lines.append('')
-        lines.append(SETTING_CHANGED)
 
     pin_lines = _pin_lines(project_root)
     if pin_lines:
@@ -718,7 +715,14 @@ def ending_lines(data, project_root):
 
 def _pin_lines(project_root):
     """One line per anchor whose pin is not current, or whose Source is
-    refused, as `drift.pin_line` words it."""
+    refused, as `drift.pin_line` words it. Asked once while a
+    `projects.snapshot` call runs: the check of a pulled anchor's source goes
+    online."""
+    return list(projects_module.kept_now('pin_lines', project_root,
+                                      lambda: _read_pin_lines(project_root)))
+
+
+def _read_pin_lines(project_root):
     features = specs_module.scan_specs(project_root)
     rows = drift_module.pin_report(project_root, features)
     # An anchor whose source names no repository is read as any spec;

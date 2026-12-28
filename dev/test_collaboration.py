@@ -45,13 +45,13 @@ NO_KEY = 'No key to sign with. These commands set one up:'
 HAND_CHECK = 'sample_age RULE-3'
 
 # The three people, and whoever reads the result in a fresh clone at the end.
-PEOPLE = {'pat': 'pat.product@labconnect.example',
-          'quinn': 'quinn.qa@labconnect.example',
-          'dana': 'dana.dev@labconnect.example',
-          'reader': 'reader@labconnect.example'}
+PEOPLE = {'pat': 'pat.product@example.com',
+          'quinn': 'quinn.qa@example.com',
+          'dana': 'dana.dev@example.com',
+          'reader': 'reader@example.com'}
 
 PYPROJECT = ('[project]\n'
-             'name = "labconnect"\n'
+             'name = "examplelab"\n'
              'version = "%s"\n\n'
              '[tool.pytest.ini_options]\n'
              'pythonpath = ["."]\n' % VERSION)
@@ -199,7 +199,7 @@ class Team(object):
 
     def __init__(self, base):
         self.base = base
-        self.host = os.path.join(base, 'labconnect.git')
+        self.host = os.path.join(base, 'examplelab.git')
         self.codes = []      # (who, what, exit code, the code expected)
         self.warned = []     # every warning a status carried along the way
         subprocess.run(['git', 'init', '-q', '--bare', '-b', 'main',
@@ -217,7 +217,7 @@ class Person(object):
         self.name = name
         self.email = PEOPLE[name]
         self.home = os.path.join(team.base, 'home-' + name)
-        self.root = os.path.join(team.base, name, 'labconnect')
+        self.root = os.path.join(team.base, name, 'examplelab')
         # A home that has used SSH before: the `ssh-keygen` line the sign-off
         # prints writes into `~/.ssh` and does not make the folder.
         os.makedirs(os.path.join(self.home, '.ssh'), mode=0o700)
@@ -393,7 +393,7 @@ def highest(text, kind):
 def opening(status):
     """The two facts a status opens on, after its first line."""
     lines = status.splitlines()
-    assert lines[0].startswith('Purlin status: labconnect, plugin '), lines[0]
+    assert lines[0].startswith('Purlin status: examplelab, plugin '), lines[0]
     return lines[1], lines[2]
 
 

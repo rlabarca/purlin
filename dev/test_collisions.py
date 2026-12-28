@@ -1,0 +1,105 @@
+"""The status naming a number this branch added that the default branch
+took too: the proofs of `specs` RULE-25 and RULE-26."""
+
+import os
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STATUS = os.path.join(ROOT, 'scripts', 'run', 'purlin_status.py')
+sys.path.insert(0, os.path.join(ROOT, 'scripts', 'mcp'))
+
+from purlin import PURLIN_VERSION  # noqa: E402
+
+import mcp_project  # noqa: E402
+import projects_project  # noqa: E402
+
+SPEC = 'specs/auth/login.md'
+TAKEN = 'login RULE-3: number taken on origin/main. Run purlin:spec login.'
+LAST_RULE = '- RULE-2: Invalid credentials return 401 and the body "denied"\n'
+
+
+def _git(cwd, *args, check=True):
+    return subprocess.run(['git'] + list(args), cwd=cwd, capture_output=True,
+                          text=True, check=check)
+
+
+def _with_rule(root, text):
+    """Commit `login` with a third rule reading `text` after its second."""
+    path = os.path.join(root, *SPEC.split('/'))
+    with open(path, 'w', encoding='utf-8', newline='\n') as handle:
+        handle.write(mcp_project.SPEC.replace(
+            LAST_RULE, LAST_RULE + '- RULE-3: %s\n' % text))
+    _git(root, 'add', '-A')
+    _git(root, '-c', 'user.email=dana.dev@example.com', '-c', 'user.name=Dana',
+         '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'spec(login)')
+
+
+def _host(tmp_path):
+    return projects_project.login(str(tmp_path / 'host'))
+
+
+def _feature(tmp_path, ours, theirs):
+    """A clone of the `login` project on `feature`, which added `RULE-3:
+    <ours>`, whose `origin/main`, fetched, added `RULE-3: <theirs>`."""
+    host = _host(tmp_path)
+    checkout = str(tmp_path / 'checkout')
+    _git(str(tmp_path), 'clone', '-q', host, checkout)
+    _git(checkout, 'checkout', '-q', '-b', 'feature')
+    _with_rule(checkout, ours)
+    _with_rule(host, theirs)
+    _git(checkout, 'fetch', '-q')
+    return checkout
+
+
+def _status(root, env=None):
+    return subprocess.run([sys.executable, STATUS, '--project-root', root],
+                          capture_output=True, text=True, encoding='utf-8',
+                          cwd=root, env=env).stdout
+
+
+# purlin: specs PROOF-48
+def test_a_number_the_default_branch_took_is_named(tmp_path):
+    taken = _feature(tmp_path / 'one', 'B', 'A')
+    assert TAKEN in _status(taken).splitlines()
+    same = _feature(tmp_path / 'two', 'A', 'A')
+    assert not [line for line in _status(same).splitlines()
+                if 'number taken' in line]
+
+
+# purlin: specs PROOF-49
+def test_a_clone_with_no_remote_names_nothing(tmp_path):
+    root = _host(tmp_path)
+    _with_rule(root, 'B')
+    text = _status(root)
+    assert text.startswith('Purlin status: '), text
+    assert 'number taken' not in text and 'number retired' not in text
+
+
+LOGGING_GIT = '''#!/bin/sh
+printf '%s\\n' "$*" >> "$PURLIN_GIT_LOG"
+exec "$REAL_GIT" "$@"
+'''
+
+
+# purlin: specs PROOF-50
+@pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
+def test_the_comparison_goes_to_no_network(tmp_path):
+    checkout = _feature(tmp_path, 'B', 'A')
+    folder = str(tmp_path / 'bin')
+    os.makedirs(folder)
+    fake = os.path.join(folder, 'git')
+    with open(fake, 'w', encoding='utf-8', newline='\n') as handle:
+        handle.write(LOGGING_GIT)
+    os.chmod(fake, 0o755)
+    log = str(tmp_path / 'git.log')
+    env = dict(os.environ, PATH=folder + os.pathsep + os.environ['PATH'],
+               PURLIN_GIT_LOG=log, REAL_GIT=shutil.which('git'))
+    assert TAKEN in _status(checkout, env).splitlines()
+    with open(log, encoding='utf-8') as handle:
+        commands = [line.split() for line in handle.read().splitlines()]
+    named = {word for words in commands for word in words}
+    assert not named & {'fetch', 'ls-remote', 'pull', 'push'}, commands

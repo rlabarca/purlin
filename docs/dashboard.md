@@ -96,7 +96,7 @@ Press a rule to open its screen. `Back to the board` returns.
 A hand check, a `@manual` proof, shows the note of the newest sign-off that holds one:
 
 ```
-noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, 4 commits since: the tube is red
+noted at the sign-off of 0.1.0 by quinn.qa@example.com, 4 commits since: the tube is red
 ```
 
 ## A root shows its projects

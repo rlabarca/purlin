@@ -1,0 +1,12 @@
+{
+  "schedule_invoice_31": {
+    "code": "31b6d84bf25cf91f041226c1025c80166654bc73bf29c37f335d3d5098baa8ad",
+    "spec": "b4eb56584bdc1529d14aada540d27c894b6f3c8f75a061351472fc98b77a804e",
+    "tests": "e35dbc5867e9e8e1909c1ea3fa828ddbc24747ddb4d21ab39f5f0857b8758832"
+  },
+  "schedule_shipment_15": {
+    "code": "e46949c06ce5b43f697f518a3f1ac0cdfab3a2c3511b9681be9fb13cb46146bf",
+    "spec": "8743ef22f719a1a212d757b3b99d4b96449eea5784e383121107258f1e9b092b",
+    "tests": "26cdda413f07bae4863ac3390f80f1efb3228b6d1d116bf41bdb0cf5451baae8"
+  }
+}

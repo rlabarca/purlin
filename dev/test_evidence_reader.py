@@ -92,6 +92,17 @@ def test_only_a_ci_file_reads_the_ci_file_no_local_file_and_no_warning(root):
     assert loaded['warnings'] == []
 
 
+# purlin: evidence PROOF-112
+def test_a_sections_reports_list_is_read_back(root):
+    listed = [{'path': 'out/core.xml', 'sha256': 'e' * 64}]
+    section = dict(_section(), reports=listed)
+    _put(root, 'local', _file('local', {'linux': section}))
+    (entry,) = evidence.checked_sections(
+        evidence.load(root, 'login'), fingerprint.fingerprint(root, 'login'),
+        root)
+    assert entry['section']['reports'] == listed
+
+
 def _ignored_local(root, content):
     """Load `login` with `content` as its local file; the one warning."""
     _put(root, 'local', content)
@@ -191,23 +202,85 @@ def _settings(root, version='0.10.0', run='python3 -m pytest {files}'):
 
 
 # purlin: evidence PROOF-88
-def test_a_test_command_changed_to_one_as_long_is_out_of_date_on_tests(root):
+def test_a_test_command_changed_to_one_as_long_leaves_the_section_current(
+        root):
     _settings(root)
     _stored_now(root)
+    first = fingerprint.fingerprint(root, 'login')
+    assert _state(root) == (True, [])
+    _settings(root, run='python2 -m pytest {files}')
+    assert len('python2 -m pytest {files}') == len('python3 -m pytest {files}')
+    assert _state(root) == (True, [])
+    assert fingerprint.differing_parts(
+        first, fingerprint.fingerprint(root, 'login')) == []
+
+
+def _stored_old(root, tests=None):
+    """A local `macos` section storing the fingerprint of `login` as 0.10.4
+    wrote it: no `version`, and `tests` as given, else as 0.10.4 took it."""
+    now = fingerprint.fingerprint(root, 'login')
+    old = fingerprint.unversioned(now)
+    if tests is not None:
+        old['tests'] = tests
+    _put(root, 'local', _file('local', {'macos': _section(fp=old)}))
+    return now, old
+
+
+# purlin: evidence PROOF-113
+def test_a_section_with_no_version_is_compared_with_the_setting_line(root):
+    import hashlib
+    _settings(root)
+    now = fingerprint.fingerprint(root, 'login')
+    assert now['version'] == 2
+    with open(os.path.join(root, '.purlin', 'config.json'),
+              encoding='utf-8') as handle:
+        setting = json.load(handle)['tests']
+    line = 'tests-setting %s' % hashlib.sha256(json.dumps(
+        setting, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    # No test file carries a marker for `login`: the 0.10.4 part is the
+    # setting line alone.
+    assert fingerprint.marker_files(root, 'login') == []
+    then = hashlib.sha256(line.encode()).hexdigest()
+    _now, old = _stored_old(root)
+    assert old['tests'] == then and 'version' not in old
+    assert _state(root) == (True, [])
+    _stored_old(root, tests=now['tests'])
+    assert _state(root) == (False, ['tests'])
+
+
+# purlin: evidence PROOF-115
+def test_a_0_10_4_section_reads_out_of_date_on_a_setting_change_until_a_run(
+        root):
+    _settings(root)
+    _stored_old(root)
     assert _state(root) == (True, [])
     _settings(root, run='python3 -m pytest -x {files}')
     assert _state(root) == (False, ['tests'])
-    # A command of the same length as the one stored is a change too.
-    _settings(root, run='python2 -m pytest {files}')
-    assert len('python2 -m pytest {files}') == len('python3 -m pytest {files}')
-    assert _state(root) == (False, ['tests'])
-    # So is one that differs from the stored command in nothing but the case
-    # of one letter: `-x` stops at the first failure, `-X` is another option.
-    _settings(root, run='python3 -m pytest -x {files}')
+    # A run writes the section again, with `version` 2.
     _stored_now(root)
     assert _state(root) == (True, [])
     _settings(root, run='python3 -m pytest -X {files}')
-    assert _state(root) == (False, ['tests'])
+    assert _state(root) == (True, [])
+
+
+# purlin: evidence PROOF-116
+def test_an_entry_kept_over_another_fingerprint_is_read_apart(root):
+    now = fingerprint.fingerprint(root, 'login')
+    section = _section(fp=dict(now))
+    kept = dict(section['proofs'][0], id='PROOF-2',
+                test='tests/test_login.py::test_other',
+                carried={'commit': 'c' * 40, 'at': '2026-08-01T00:00:00Z',
+                         'machine': 'm', 'email': 'e'},
+                fingerprint=dict(now, code='0' * 64))
+    section['proofs'].append(kept)
+    _put(root, 'local', _file('local', {'macos': section}))
+    found = evidence.checked_sections(evidence.load(root, 'login'), now)
+    assert [(entry['current'], entry['out_of_date'],
+             [listed['id'] for listed in entry['section']['proofs']])
+            for entry in found] == [(True, [], ['PROOF-1']),
+                                    (False, ['code'], ['PROOF-2'])]
+    assert found[1]['kept'] is True
+    assert found[1]['section']['commit'] == 'c' * 40
 
 
 # purlin: evidence PROOF-89

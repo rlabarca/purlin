@@ -626,7 +626,7 @@ UNNUMBERED_MANY = '%d lines under ## Rules are not numbered.'
 UNKNOWN_TAGS_ONE = 'Found in %s.'
 UNKNOWN_TAGS_MANY = 'Found in %d specs, the first %s.'
 
-# Why every rule of a spec reads `failed`: `broken_reasons` gives them.
+# Why a rule of a spec reads `failed`: `broken_reasons` gives them.
 DOUBLED_REASON = '%s is written twice in the spec'
 CONFLICT_REASON = 'the spec holds a line left from a merge conflict'
 AI_NO_MODEL_REASON = '%s carries @ai naming no model'
@@ -646,9 +646,9 @@ def spec_mistakes(project_root, features):
     """One line per mistake Purlin can see in a spec, each naming its fix.
 
     `features` is `scan_specs`' answer. The lines are warned of; a number
-    written twice and a line left from a merge conflict also make every rule
-    of the spec read `failed` (`broken_reasons`), as does an `@ai` or a
-    `@graded` that names no model. They come in the order of
+    written twice also makes each rule it touches read `failed`, and a line
+    left from a merge conflict, an `@ai` or a `@graded` that names no model
+    every rule of the spec (`broken_reasons`). They come in the order of
     the mistakes, each sorted by feature: two specs with one name, a name
     holding a character a name cannot (with the `git mv` that renames the
     file), a rule id written twice, a proof id written twice, the lines
@@ -789,17 +789,28 @@ def _proof_mistake(kind, info, name, proof_id, wrong):
     return _mistake(kind, name, wrong, about=about, rule=rule, proof=proof_id)
 
 
-def broken_reasons(info):
-    """Why every rule of this spec reads `failed`, or [] when nothing does.
+def broken_reasons(info, rule_id=None):
+    """Why this spec is broken, or [] when it is sound; with `rule_id`, why
+    that one rule of it reads `failed`.
 
     One `DOUBLED_REASON` per id of `doubled_rules`, then one per id of
     `doubled_proofs`, each in the order first written, then the reason of
     each of `tag_mistakes` that has one, an `@ai` or a `@graded` naming no
-    model, then `CONFLICT_REASON` once where `conflict_lines` is not empty."""
-    reasons = [DOUBLED_REASON % rule_id
-               for rule_id in info.get('doubled_rules') or ()]
-    reasons += [DOUBLED_REASON % proof_id
-                for proof_id in info.get('doubled_proofs') or ()]
+    model, then `CONFLICT_REASON` once where `conflict_lines` is not empty.
+
+    With `rule_id`, a number written twice counts only where it is that
+    rule's own or a proof naming it on either line: one doubled number fails
+    the rules it touches and no other. The tag mistakes and a line left from
+    a merge conflict fail every rule of the spec. The run's exit and the
+    audit read the spec's reasons, so any of them still fails the run."""
+    doubled_rules = info.get('doubled_rules') or ()
+    doubled_proofs = info.get('doubled_proofs') or ()
+    if rule_id is not None:
+        naming = (info.get('proofs_by_rule') or {}).get(rule_id) or ()
+        doubled_rules = [one for one in doubled_rules if one == rule_id]
+        doubled_proofs = [one for one in doubled_proofs if one in naming]
+    reasons = [DOUBLED_REASON % one for one in doubled_rules]
+    reasons += [DOUBLED_REASON % one for one in doubled_proofs]
     reasons += [found['reason'] for found in info.get('tag_mistakes') or ()
                 if found['reason']]
     if info.get('conflict_lines'):

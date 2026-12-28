@@ -1,0 +1,17 @@
+{
+  "courier_account_36": {
+    "code": "ad186e086161c5a39a942c731300e3f54c11410d6e72c0cdb4c471e0e890324e",
+    "spec": "e261f6140788296b59df2dac17772e7daae338cf2411bd4e07f6904663ef0c76",
+    "tests": "3feb94d55a4796a5a7bd9fa6276ff32c26363dadd7984e418e1fd5efc052432e"
+  },
+  "courier_record_4": {
+    "code": "222fbce54b6470f5fcbcedf43bba6d53413fbece18d0056df06f9b9944115320",
+    "spec": "4e77d2f6794de6a36327e6b4b99e1b89ba6e6ccb1b84e23a54a481718eb14297",
+    "tests": "8220fa84c46aea17b49a02e5235d782f9a610ff6505e60f6ad47f069870c1bfc"
+  },
+  "courier_schedule_20": {
+    "code": "fcb44b1ff6357380f4fe3510c761c2101c609651d60bbf993beda5e4dfd52258",
+    "spec": "4a7b512ebeec3fde70a080603b8385b16185f7b948ff8a880609da21a86c983b",
+    "tests": "8dba8f67bddbfd2606aa3febb64bdf8faa3d1766b7ecc7cd68c6d1c83f494694"
+  }
+}

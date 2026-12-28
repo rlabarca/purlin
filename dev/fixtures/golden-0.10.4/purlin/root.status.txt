@@ -1,0 +1,64 @@
+Purlin status: purlin, plugin <version>
+Tests: not met
+Sign-off: signed <version>, 9 commits since
+Projects: 1 · 0 met · 0 signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Project                    Tests    Sign-off                        Rules    Next
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+dashboard  scripts/report  not met  signed <version>, 2 commits since  4 of 59  55 rules to test: purlin:test --project dashboard
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+Spec                            Rules  Proofs  Tests                   Strong
+───────────────────────────────────────────────────────────────────────────────
+Anchors
+security_no_dangerous_patterns  9      24      0 of 9 · 9 out of date
+Specs
+states                          69     151     0 of 69
+signatures                      56     139     0 of 56
+package                         45     97      0 of 45
+evidence_writer                 29     61      0 of 29
+projects                        27     54      0 of 27
+summary                         22     52      0 of 22
+purlin_agent                    13     17      0 of 13
+config_engine                   10     24      0 of 10
+purlin_docs                     10     12      0 of 10
+skill_status                    8      16      0 of 8
+install                         5      5       0 of 5
+purlin_output                   3      5       0 of 3
+skill_sign                      3      5       0 of 3
+collaboration                   1      1       0 of 1
+specs                           8      16      8 of 8                  7 of 8
+ai_audit                        65     148     65 of 65                0 of 65
+ai_helper                       42     79      42 of 42                42 of 42
+drift                           23     47      23 of 23                0 of 23
+evidence                        30     64      30 of 30                29 of 30
+notices                         8      18      8 of 8                  0 of 8
+plain_checks                    10     26      10 of 10                0 of 10
+planted_bug                     33     77      33 of 33                0 of 33
+purlin_version                  9      13      9 of 9                  0 of 9
+renumber                        12     19      12 of 12                0 of 12
+reports                         28     66      28 of 28                0 of 28
+run_script                      77     182     77 of 77                0 of 77
+scaffold                        21     51      21 of 21                0 of 21
+schema_spec_format              21     44      21 of 21                0 of 21
+server                          24     56      24 of 24                0 of 24
+skill_anchor                    1      2       1 of 1                  0 of 1
+skill_audit                     6      7       6 of 6                  0 of 6
+skill_build                     5      6       5 of 5                  0 of 5
+skill_drift                     1      2       1 of 1                  0 of 1
+skill_init                      4      8       4 of 4                  0 of 4
+skill_spec                      4      5       4 of 4                  0 of 4
+skill_spec_from_code            2      2       2 of 2                  0 of 2
+skill_test                      4      7       4 of 4                  0 of 4
+split                           15     29      15 of 15                0 of 15
+update                          42     115     42 of 42                0 of 42
+upstream                        18     34      18 of 18                18 of 18
+windows_run                     3      4       3 of 3                  3 of 3
+───────────────────────────────────────────────────────────────────────────────
+
+826 rules. 516 pass their tests, 1 of them graded by an AI. The audit found 99 of 516 rules strong (19%): 99 strong, 1 weak, 1 spot-checked, 391 out of date, 24 not audited.
+Left to do:
+  305 rules to test: purlin:test
+  5 slow proofs to run: purlin:test --all
+  1 rule to strengthen: purlin:build

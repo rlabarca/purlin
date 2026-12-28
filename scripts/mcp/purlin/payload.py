@@ -9,7 +9,7 @@ be coupled to a layout; this is the shape they all read instead.
       "schema_version": 21,
       "generated_at": "2026-10-01T12:00:00Z",
       "generated_by": "sync_status",
-      "project": "labconnect",
+      "project": "examplelab",
       "version": "<the VERSION file>",
       "branch": "main",
       "commit": "<40 hex>",
@@ -175,11 +175,13 @@ A rule carries `rule_hash`, `proof_hash`, `test_hash` and `test_hash_kind`,
 what the audit entry and the evidence package are read against, and
 `machines`, `{os: machine}` over the current sections that speak for it.
 
-A feature carries `broken`, the reasons every rule of its spec reads
-`failed`, as `specs.broken_reasons` gives them: a rule or proof number
-written twice, a line left from a merge conflict; `[]` for a sound spec.
-Each rule of a broken spec has the `left` `to_repair`, and `Left to do`
-counts such specs, not their rules.
+A feature carries `broken`, the reasons its spec is broken, as
+`specs.broken_reasons` gives them: a rule or proof number written twice, a
+line left from a merge conflict; `[]` for a sound spec. A rule carries
+`spec_broken`, the ones that fail it: a number written twice fails only the
+rule it is, or the rules its proof names, and a line left from a merge
+conflict every rule. Each such rule has the `left` `to_repair`, and `Left to
+do` counts broken specs, not their rules.
 
 `information` holds one line per spec whose `> Scope:` names files git does
 not have yet, as `status.not_written_lines` words it. `warnings` holds every
@@ -223,6 +225,7 @@ if _MCP_DIR not in sys.path:
 
 from config_engine import resolve_config, settings_warnings
 from purlin import (PURLIN_VERSION,
+                    collisions as collisions_module,
                     evidence as evidence_module,
                     facts as facts_module,
                     fingerprint as fingerprint_module,
@@ -250,9 +253,9 @@ def now_iso():
         datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
-@projects_module.held
+@projects_module.snapshot
 def build_payload(project_root, generated_by='sync_status', config=None,
-                  tag_warnings=True, with_projects=True):
+                  tag_warnings=True, with_projects=True, against=None):
     """The whole payload for a project root.
 
     `with_projects` false leaves out `projects`, `parent` and `inherited`,
@@ -262,7 +265,10 @@ def build_payload(project_root, generated_by='sync_status', config=None,
     `tag_warnings` false leaves out the warning for each `signed/*` tag
     passed over. Tags are a checkout's own and not part of a commit, so the
     evidence package, which must come out the same in every clone of one
-    commit, is built without them."""
+    commit, is built without them, and without the numbers another branch
+    took (`collisions.status_lines`), which read the branches this clone
+    has fetched. `against` names the branch those are read against, the
+    default branch where None."""
     from purlin import status as status_module
     config = resolve_config(project_root) if config is None else config
     warnings = (list(settings_warnings(config))
@@ -275,6 +281,10 @@ def build_payload(project_root, generated_by='sync_status', config=None,
     warnings.extend(specs_module.unnumbered_warnings(features))
     for line in specs_module.spec_mistakes(project_root, features):
         warnings.append(line)
+    # A number this branch added that the default branch took too.
+    if tag_warnings:
+        warnings.extend(collisions_module.status_lines(project_root, features,
+                                                       against))
 
     (feature_entries, own_results, incomplete, tied, corrections, here_os,
      evidence) = _entries(project_root, config, features, warnings)
@@ -361,6 +371,7 @@ def _entries(project_root, config, features, warnings, names=None):
     here_os, evidence)` for the features `names` gives, every feature where it gives
     none, each read as `build_payload` reads it. Lines to warn of are added
     to `warnings`."""
+    partial = names is not None
     names = sorted(features) if names is None else sorted(names)
     # Every feature's evidence, checked against a fingerprint taken now. A
     # section decides a cell only while it is current, so this is read once
@@ -379,11 +390,15 @@ def _entries(project_root, config, features, warnings, names=None):
     # Every comment above a test that names nothing a spec has, names a rule
     # that has proofs, or names a proof reworded since the test last changed
     # is counted under `to_correct`; the reworded ones are warned of here.
-    stale = wording_module.stale_comments(project_root, features, scanned)
+    # Asked for some features alone, as `anchor_entries` asks, the
+    # comments are not checked: their count and their lines are the whole
+    # project's, which only `build_payload` reads.
+    stale = [] if partial else wording_module.stale_comments(
+        project_root, features, scanned)
     warnings.extend(entry['text'] for entry in stale)
-    corrections = (len(markers_module.marker_problems(scanned, features,
-                                                      project_root))
-                   + len(stale))
+    corrections = None if partial else (
+        len(markers_module.marker_problems(scanned, features, project_root))
+        + len(stale))
     # `runs` is the `runs` setting, which a proof's own `runs=` wins over.
     sources = {'suites': suites, 'tests': {}, 'blobs': {},
                'runs': outputs_module.runs_setting(project_root, config)}
@@ -468,7 +483,8 @@ def _feature_entry(project_root, name, info, evidence, sources,
         noted = (hand_notes or {}).get((name, rule_id)) or {}
         result = _rule_entry(
             project_root, name, info, rule_id, own, sources, marked, here_os,
-            broken, noted.get('notes'), noted.get('changed'))
+            spec_broken(info, rule_id), noted.get('notes'),
+            noted.get('changed'))
         rule_entries.append(result)
         summary = {'bucket': result['bucket'], 'flags': result['flags']}
         rule_results[(name, rule_id)] = summary
@@ -500,9 +516,10 @@ def _feature_entry(project_root, name, info, evidence, sources,
     return entry, rollup
 
 
-def spec_broken(info):
-    """Why every rule of a spec reads `failed`, `specs.broken_reasons`' answer."""
-    return list(specs_module.broken_reasons(info))
+def spec_broken(info, rule_id=None):
+    """Why a spec is broken, or with `rule_id` why that rule of it reads
+    `failed`: `specs.broken_reasons`' answer."""
+    return list(specs_module.broken_reasons(info, rule_id))
 
 
 # ---------------------------------------------------------------------------
@@ -520,6 +537,8 @@ def _read_evidence(project_root, features, warnings, names=None):
     """
     markers = fingerprint_module.marker_index(project_root)
     uncommitted = _uncommitted_evidence(project_root)
+    # The project is hashed once for every anchor (`fingerprint.code_part`).
+    code_cache = {}
     out = {}
     for name in sorted(features) if names is None else names:
         loaded = evidence_module.load(project_root, name)
@@ -530,12 +549,16 @@ def _read_evidence(project_root, features, warnings, names=None):
         code = ''
         if any(loaded['files'].values()):
             now = fingerprint_module.fingerprint(project_root, name, features,
-                                                 markers)
+                                                 markers, code_cache)
             sections = evidence_module.checked_sections(loaded, now,
                                                         project_root)
             code = now['code']
         newest = None
         for entry in sections:
+            if entry.get('kept'):
+                # Results kept apart from their section say nothing of
+                # whether the section is current.
+                continue
             if newest is None or str(entry['section'].get('at') or '') > str(
                     newest['section'].get('at') or ''):
                 newest = entry
@@ -552,7 +575,8 @@ def _read_evidence(project_root, features, warnings, names=None):
                     entry['os']: {'commit': entry['section'].get('commit'),
                                   'at': entry['section'].get('at'),
                                   'current': entry['current']}
-                    for entry in sections if entry['source'] == source},
+                    for entry in sections if entry['source'] == source
+                    and not entry.get('kept')},
             }
         out[name] = {'loaded': loaded, 'sections': sections, 'code': code,
                      'current': bool(newest and newest['current']),
@@ -657,6 +681,7 @@ def _rule_entry(project_root, owner, owner_info, rule_id, owner_evidence,
                       for f, n in _backing_tests(sections, proof_id)],
             'carried': _carried_from(sections, proof_id, proof['env']),
         }
+        _with_carried_at(entry, sections, proof_id, proof['env'])
         entry['models'] = states.model_results(entry, sections, anchor)
         entry['result'] = states.proof_result(entry, sections, marked, anchor)
         proof_dicts.append(entry)
@@ -688,7 +713,7 @@ def _rule_entry(project_root, owner, owner_info, rule_id, owner_evidence,
         'hand_notes': list(hand_notes or ()),
         # What was reworded since that note: 'rule', 'proof'.
         'hand_changed': list(hand_changed or ()),
-        # Why the rule's own spec is broken, which fails it.
+        # Why the rule's own spec fails it.
         'spec_broken': list(broken or ()),
     })
 
@@ -710,6 +735,8 @@ def _rule_entry(project_root, owner, owner_info, rule_id, owner_evidence,
         'carried': ({} if proof_dicts
                     else _carried_from(sections, rule_id)),
     }
+    if not proof_dicts:
+        _with_carried_at(entry, sections, rule_id)
     entry['left'] = summary_module.rule_kind(entry, here_os, broken)
     return entry
 
@@ -765,7 +792,26 @@ def _machines(sections, proofs, rule_id):
 
 def _carried_from(sections, marker_id, env=None):
     """`{os: commit}` for the results one proof, or a rule's own id, has
-    that were carried forward.
+    that were carried forward: `_carried_runs`' commits."""
+    return {name: run[0] for name, run in
+            _carried_runs(sections, marker_id, env).items()}
+
+
+def _with_carried_at(entry, sections, marker_id, env=None):
+    """Give `entry`, a proof's or a rule's, `carried_at`, `{os: at}` for
+    each system its `carried` names: when the newest run that took the
+    results it carried forward took them. Left out where nothing was
+    carried, so the payload of a project whose runs carried nothing reads
+    as before."""
+    if entry.get('carried'):
+        entry['carried_at'] = {
+            name: run[1] for name, run in
+            _carried_runs(sections, marker_id, env).items()}
+
+
+def _carried_runs(sections, marker_id, env=None):
+    """`{os: (commit, at)}` for the results one proof, or a rule's own
+    id, has that were carried forward.
 
     A system is in the map where its current section lists a test against
     `marker_id` and every such entry holds `carried`; its commit is the one
@@ -785,15 +831,16 @@ def _carried_from(sections, marker_id, env=None):
             continue
         carried = [item['carried'] for item in listed
                    if isinstance(item.get('carried'), dict)]
-        commit = None
+        commit, taken = None, None
         if len(carried) == len(listed):
-            commit = max(carried, key=lambda one: str(
-                one.get('at') or '')).get('commit') or None
+            newest = max(carried, key=lambda one: str(one.get('at') or ''))
+            commit = newest.get('commit') or None
+            taken = str(newest.get('at') or '') or None
         at = str(section.get('at') or '')
         known = found.get(entry['os'])
         if known is None or at > known[0]:
-            found[entry['os']] = (at, commit)
-    return {name: found[name][1] for name in sorted(found)
+            found[entry['os']] = (at, commit, taken)
+    return {name: found[name][1:] for name in sorted(found)
             if found[name][1]}
 
 

@@ -427,6 +427,34 @@ class TestThePlatformsInThePassedCell:
         assert cell['word'] == 'passed', cell
         assert sorted(cell['platforms']) == ['macos'], cell
 
+    # purlin: states PROOF-363
+    def test_a_proof_kept_over_another_fingerprint_is_out_of_date(self):
+        from purlin import fingerprint as purlin_fingerprint
+        now = purlin_fingerprint.Fingerprint(spec='s', code='c', tests='t',
+                                             version=2)
+        kept_from = 'c' * 40
+        section = _section('local', 'macos',
+                           {'PROOF-1': 'pass', 'PROOF-2': 'pass'})['section']
+        section['fingerprint'] = dict(now)
+        section['proofs'][1].update(
+            rule='RULE-2', fingerprint=dict(now, code='d'),
+            carried={'commit': kept_from, 'at': '2026-09-01T00:00:00Z',
+                     'machine': 'm', 'email': 'e'})
+        loaded = {'files': {'local': {'platforms': {'macos': section}}},
+                  'paths': {'local': '.purlin/evidence/local/login.json'}}
+        sections = purlin_evidence.checked_sections(loaded, now)
+        cells = {}
+        for rule_id, proof_id in (('RULE-1', 'PROOF-1'),
+                                  ('RULE-2', 'PROOF-2')):
+            proofs = [dict(ONE_TESTED_PROOF[0], id=proof_id)]
+            cells[rule_id] = purlin_states.rule_cells({
+                'rule_id': rule_id, 'proofs': proofs,
+                'sections': sections})['cells']['passed']
+        assert cells['RULE-1']['word'] == 'passed', cells
+        assert cells['RULE-2']['word'] == 'out of date', cells
+        assert cells['RULE-2']['reasons'] == [
+            'code changed since %s' % kept_from[:7]], cells
+
     # purlin: states PROOF-50
     def test_a_ci_file_whose_source_field_reads_local_is_left_out(self,
                                                                   project):
@@ -671,11 +699,11 @@ class TestAHandCheckReadsTheAuditsWord:
 
 # A hand check: `RULE-2` of `login` is proven by hand alone.
 MANUAL_SPEC = SPEC.replace('body "denied"\n', 'body "denied" @manual\n')
-QUINN = 'quinn.qa@labconnect.example'
+QUINN = 'quinn.qa@example.com'
 
 
 def _signed_with_a_note(made, note='the tube is red'):
-    """`quinn.qa@labconnect.example` signs `0.1.0` at HEAD with `note` on
+    """`quinn.qa@example.com` signs `0.1.0` at HEAD with `note` on
     `login RULE-2`, by the walk: the sign-off's commit and `signed/0.1.0`
     on it."""
     _ready_to_sign(made, ('PROOF-1',), signer=QUINN)
@@ -694,7 +722,7 @@ class TestAHandCheck:
             made.close()
         assert cell['word'] == 'checked at sign-off', cell
         assert cell['reasons'] == [
-            'noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, '
+            'noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
             'at this commit: the tube is red'], cell
 
     # purlin: states PROOF-295
@@ -707,13 +735,13 @@ class TestAHandCheck:
             made.close()
         assert cell['word'] == 'passed', cell
         assert cell['reasons'] == [
-            'noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, '
+            'noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
             'at this commit: the tube is red'], cell
 
     # purlin: states PROOF-296
     def test_a_rule_reworded_since_its_note_is_checked_at_sign_off_again(self):
         note = ('noted at the sign-off of 0.1.0 by '
-                'quinn.qa@labconnect.example, 1 commit since: the tube is red')
+                'quinn.qa@example.com, 1 commit since: the tube is red')
         result = purlin_states.rule_cells({
             'proofs': [{'id': 'PROOF-1', 'manual': True, 'env': None,
                         'text': 'x', 'tests': []}],
@@ -738,13 +766,13 @@ class TestAHandCheck:
         assert read['word'] == 'checked at sign-off', read
         assert read['reasons'] == [
             "the rule's wording changed since its last note",
-            'noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, '
+            'noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
             '1 commit since: the tube is red'], read
 
     # purlin: states PROOF-297
     def test_a_proof_reworded_since_its_note_says_so_in_the_strong_cell(self):
         note = ('noted at the sign-off of 0.1.0 by '
-                'quinn.qa@labconnect.example, 1 commit since: the name shows')
+                'quinn.qa@example.com, 1 commit since: the name shows')
         result = purlin_states.rule_cells({
             'proofs': [{'id': 'PROOF-1', 'manual': True, 'env': None,
                         'text': 'x', 'tests': []}] + [
@@ -778,7 +806,7 @@ class TestAHandCheck:
         assert read['strong']['word'] == 'checked at sign-off', read
         assert read['strong']['reasons'] == [
             "the proof's wording changed since its last note",
-            'noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, '
+            'noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
             '1 commit since: the name shows'], read
 
     # purlin: states PROOF-277
@@ -794,7 +822,7 @@ class TestAHandCheck:
         finally:
             made.close()
         assert cell['reasons'] == [
-            'noted at the sign-off of 0.1.0 by quinn.qa@labconnect.example, '
+            'noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
             '4 commits since: the tube is red'], cell
 
 
@@ -1073,7 +1101,7 @@ class TestPayload:
         assert project.rule('RULE-2')['proofs'][0]['carried'] == {}
 
     # purlin: states PROOF-271
-    def test_a_project_in_work_named_by_pyproject_reads_labconnect(self):
+    def test_a_project_in_work_named_by_pyproject_reads_examplelab(self):
         made = Project()
         parent = tempfile.mkdtemp()
         try:
@@ -1082,13 +1110,13 @@ class TestPayload:
             made.root = moved
             _write(os.path.join(moved, 'pyproject.toml'),
                    '[build-system]\nrequires = ["setuptools"]\n\n'
-                   '[project]\nname = "labconnect"\nversion = "0.1.0"\n')
+                   '[project]\nname = "examplelab"\nversion = "0.1.0"\n')
             data = made.payload()
         finally:
             made.close()
             shutil.rmtree(parent, ignore_errors=True)
         assert os.path.basename(moved) == 'work'
-        assert data['project'] == 'labconnect', data['project']
+        assert data['project'] == 'examplelab', data['project']
 
 
 class TestAFailingTestsText:
@@ -2254,14 +2282,41 @@ class TestAnchors:
 PROOF_TWICE_SPEC = SPEC + (
     '- PROOF-2 (RULE-2): POST /login with a bad password; verify 401 and the '
     'body "denied"\n')
+# `login` writing `PROOF-2` twice, both copies naming `RULE-1`, with
+# `PROOF-3` proving `RULE-2`.
+PROOF_TWICE_ONE_RULE_SPEC = SPEC.replace(
+    '- PROOF-2 (RULE-2):', '- PROOF-2 (RULE-1):') + (
+    '- PROOF-2 (RULE-1): POST /login with valid credentials; verify the token '
+    'is not empty\n'
+    '- PROOF-3 (RULE-2): POST /login with a bad password; verify 401\n')
+# `login` holding a line left from a merge conflict.
+CONFLICT_SPEC = SPEC + '<<<<<<< HEAD\n'
 EXPORT_SPEC = SPEC.replace('login', 'export')
 
 
 class TestABrokenSpecFails:
 
     # purlin: states PROOF-248
-    def test_a_proof_written_twice_fails_every_rule_of_its_spec(self):
-        made = Project(spec=PROOF_TWICE_SPEC)
+    def test_a_proof_written_twice_fails_only_the_rule_it_names(self):
+        made = Project(spec=PROOF_TWICE_ONE_RULE_SPEC)
+        try:
+            made.evidence(PASSING[:1] + [
+                {'id': 'PROOF-2', 'rule': 'RULE-1', 'status': 'pass'},
+                {'id': 'PROOF-3', 'rule': 'RULE-2', 'status': 'pass'}])
+            data = made.payload()
+        finally:
+            made.close()
+        one = _listed(data, 'RULE-1')['cells']['passed']
+        assert (one['word'], one['reasons']) == (
+            'failed', ['PROOF-2 is written twice in the spec']), one
+        two = _listed(data, 'RULE-2')['cells']['passed']
+        assert two['word'] == 'passed', two
+        login = next(f for f in data['features'] if f['name'] == 'login')
+        assert login['broken'] == ['PROOF-2 is written twice in the spec']
+
+    # purlin: states PROOF-362
+    def test_a_line_left_from_a_merge_conflict_fails_every_rule(self):
+        made = Project(spec=CONFLICT_SPEC)
         try:
             made.evidence(PASSING)
             data = made.payload()
@@ -2270,7 +2325,8 @@ class TestABrokenSpecFails:
         for rule_id in ('RULE-1', 'RULE-2'):
             cell = _listed(data, rule_id)['cells']['passed']
             assert (cell['word'], cell['reasons']) == (
-                'failed', ['PROOF-2 is written twice in the spec']), (
+                'failed',
+                ['the spec holds a line left from a merge conflict']), (
                     rule_id, cell)
 
     # purlin: states PROOF-250

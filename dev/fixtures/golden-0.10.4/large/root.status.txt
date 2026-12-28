@@ -1,0 +1,38 @@
+Purlin status: repo, plugin <version>
+Tests: met
+Sign-off: not signed
+Projects: 15 · 15 met · 0 signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Project                        Tests  Sign-off    Rules     Next
+───────────────────────────────────────────────────────────────────────────────────────────
+accounts   services/accounts   met    not signed  22 of 22  purlin:sign --project accounts
+billing    services/billing    met    not signed  22 of 22  purlin:sign --project billing
+catalog    services/catalog    met    not signed  31 of 31  purlin:sign --project catalog
+courier    services/courier    met    not signed  29 of 29  purlin:sign --project courier
+devices    services/devices    met    not signed  31 of 31  purlin:sign --project devices
+exports    services/exports    met    not signed  22 of 22  purlin:sign --project exports
+forms      services/forms      met    not signed  21 of 21  purlin:sign --project forms
+gateway    services/gateway    met    not signed  12 of 12  purlin:sign --project gateway
+imaging    services/imaging    met    not signed  25 of 25  purlin:sign --project imaging
+inventory  services/inventory  met    not signed  16 of 16  purlin:sign --project inventory
+labels     services/labels     met    not signed  14 of 14  purlin:sign --project labels
+notify     services/notify     met    not signed  16 of 16  purlin:sign --project notify
+orders     services/orders     met    not signed  17 of 17  purlin:sign --project orders
+reports    services/reports    met    not signed  25 of 25  purlin:sign --project reports
+schedule   services/schedule   met    not signed  18 of 18  purlin:sign --project schedule
+───────────────────────────────────────────────────────────────────────────────────────────
+
+Spec              Rules  Proofs  Tests
+───────────────────────────────────────
+Anchors
+house_style       2      2       2 of 2
+shared_policy     1      1       1 of 1
+Specs
+core_kit_32       6      9       6 of 6
+core_manifest_16  7      9       7 of 7
+core_sample_0     6      7       6 of 6
+───────────────────────────────────────
+
+22 rules. 22 pass their tests.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign

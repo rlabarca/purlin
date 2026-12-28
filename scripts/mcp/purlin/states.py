@@ -45,9 +45,9 @@ One rule, read top to bottom.
 
 An anchor's rule is listed once, under the anchor.
 
-Every rule of a spec that writes a rule or proof number twice, or holds a
-line left from a merge conflict, reads `failed` with the reasons
-`spec_broken` names; the strong cell waits.
+A rule whose own number, or the number of a proof naming it, is written
+twice, and every rule of a spec holding a line left from a merge conflict,
+reads `failed` with the reasons `spec_broken` names; the strong cell waits.
 
 Each cell carries its reasons, so a surface never has to work out why a word
 reads the way it does.
@@ -220,9 +220,10 @@ def rule_cells(inp):
     `hand_changed`  what was reworded since that sign-off, `'rule'` then
                     `'proof'`, as `signatures.hand_notes` names it; [] where
                     the note is on the wording as it is
-    `spec_broken`   why every rule of the rule's own spec reads `failed`, as
-                    `specs.broken_reasons` gives it: a number written twice,
-                    a line left from a merge conflict; [] for a sound spec
+    `spec_broken`   why the rule's own spec fails it, as
+                    `specs.broken_reasons` gives it for the rule: its number
+                    or a proof's naming it written twice, a line left from a
+                    merge conflict; [] where nothing does
     """
     inp = dict(inp, sections=read_sections(inp.get('sections'),
                                            inp.get('anchor'),
@@ -496,8 +497,8 @@ def _flags(passed, strong, proofs):
 
 
 def _broken(inp):
-    """The cells of a rule whose own spec writes a number twice or holds a
-    line left from a merge conflict.
+    """The cells of a rule its own spec fails: its number or a proof's
+    naming it written twice, or a line left from a merge conflict.
 
     The passed cell reads `failed` with the reasons `spec_broken` gives, the
     strong cell waits as for any failed rule, and the rule is counted
@@ -568,6 +569,11 @@ def _passed_cell(inp):
         if newest is None or str(entry['section'].get('at') or '') > str(
                 newest['section'].get('at') or ''):
             newest = entry
+    if newest is not None and newest.get('current'):
+        # A proof whose result is held only apart from its section, kept
+        # over another fingerprint (`evidence.kept_apart`), is out of date
+        # though its section is current.
+        newest = _kept_out_of_date(proofs, answering) or newest
     if newest is not None and not newest.get('current'):
         cell['word'] = OUT_OF_DATE
         cell['source'] = newest.get('source')
@@ -771,6 +777,27 @@ def _rule_marked(sections, rule_id):
             if isinstance(listed, dict) and listed.get('id') == rule_id:
                 return True
     return False
+
+
+def _kept_out_of_date(proofs, answering):
+    """The newest kept entry out of date (`evidence.checked_sections`'
+    `kept`) holding a result for one of `proofs` that no current entry of
+    the same operating system lists, or None."""
+    ids = {proof.get('id') for proof in proofs}
+    found = None
+    for entry in answering:
+        if not entry.get('kept') or entry.get('current'):
+            continue
+        listed = set(_results(entry)) & ids
+        answered = set()
+        for other in answering:
+            if other.get('current') and other['os'] == entry['os']:
+                answered |= set(_results(other))
+        if listed - answered and (found is None or str(
+                entry['section'].get('at') or '') > str(
+                found['section'].get('at') or '')):
+            found = entry
+    return found
 
 
 def _word_of(proofs, entry):

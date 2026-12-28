@@ -179,6 +179,26 @@ the stream `go test -json` prints on Go 1.27.1.
 An entry is yours to change once it is written: a different command, another report path,
 narrower globs.
 
+## Reports your build writes
+
+`purlin:test --from-report <path>` records the reports your own build wrote, starting no test
+(`references/purlin_commands.md`). The tie reads a report as a run does, so each tool's report
+needs the settings below to tie. The `tests` setting is still needed: the suite whose `files`
+patterns hold a test file gives the folder its report's names are read from, its `cwd`.
+
+| Tool | What the build's command needs |
+|------|--------------------------------|
+| pytest | `--junitxml=<file>` and `-o junit_family=xunit1`. The default family writes no `file` on a case, so the case is found from its dotted class name, and under `--all-projects` two projects can both tie it; neither then records it |
+| vitest | `--reporter=junit --outputFile.junit=<file>`; nothing more |
+| jest | `jest-junit` as a reporter, with the four variables of the entry above: `JEST_JUNIT_ADD_FILE_ATTRIBUTE=true`, `JEST_JUNIT_CLASSNAME='{classname}'`, `JEST_JUNIT_TITLE='{title}'` and `JEST_JUNIT_ANCESTOR_SEPARATOR=' > '`. With `jest-junit`'s defaults no case ties |
+| dotnet | `--logger trx --results-directory <folder>`; give the folder, or the `.trx` file |
+| go | `go test -json ./... > <file>`; give the file |
+| sql, shell | nothing: an `exit` suite writes no report, so its proofs keep the result `purlin:test` gave them |
+
+A report none of whose cases ties prints
+`<path>: 0 of <n> cases tie to a marked test. Check its test tool's report settings in references/supported_frameworks.md.`
+and the run goes on.
+
 ## Leaving a slow test out
 
 `purlin:test` with neither `--all` nor `--clean` never starts the test of a proof tagged

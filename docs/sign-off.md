@@ -60,7 +60,7 @@ the developer runs and commits the tests again, and the fix is merged back.
 ## The walk shows who ran the tests and stops at each hand check
 
 ```text
-Tests run by dana.dev@labconnect.example on dana-laptop at 2026-10-01 12:17 UTC on 1cf829e: 19 rules on Linux/Unix.
+Tests run by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on 1cf829e: 19 rules on Linux/Unix.
 Signing 0.1.0 at 1cf829e.
   19 rules on Linux/Unix: 18 pass their tests, 1 has a hand check.
   The audit: 17 strong, 1 weak.
@@ -96,7 +96,7 @@ Where the project holds AI proofs, the opening names each model they ran on. The
 counts the proofs an AI graded and the AI outputs kept:
 
 ```text
-Tests run by dana.dev@labconnect.example on dana-laptop at 2026-10-01 12:17 UTC on 1cf829e: 19 rules on Linux/Unix.
+Tests run by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on 1cf829e: 19 rules on Linux/Unix.
 AI proofs run on claude-opus-5-5: 2 proofs, 3 runs each.
 Signing 0.1.0 at 1cf829e.
   19 rules on Linux/Unix: 18 pass their tests, 1 has a hand check.
@@ -134,13 +134,13 @@ these lines.
 ## One signature covers the whole package
 
 ```text
-Sign the evidence package for 0.1.0 as quinn.qa@labconnect.example? [y/N] y
-Signed 0.1.0 as quinn.qa@labconnect.example with the key ending ...4f2a.
+Sign the evidence package for 0.1.0 as quinn.qa@example.com? [y/N] y
+Signed 0.1.0 as quinn.qa@example.com with the key ending ...4f2a.
 Tagged signed/0.1.0 at e0deb2e.
 Push the branch and the tag: git push origin main signed/0.1.0
 ```
 
-`y` makes one signed commit, `sign(0.1.0): quinn.qa@labconnect.example`. It carries two files,
+`y` makes one signed commit, `sign(0.1.0): quinn.qa@example.com`. It carries two files,
 and the outputs this machine still holds:
 
 | File | What it holds |

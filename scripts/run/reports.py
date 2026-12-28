@@ -86,11 +86,12 @@ class Case(object):
     `duration` is how long the case took, in seconds, as the report gives
     it, or None; `text` is the whole text the report holds for a case that
     failed or stopped on an error, or None; `source` is the report file the
-    case was read from, as `read_report` names it.
+    case was read from, as `read_report` names it; `key` is what a reader
+    that holds several reports names the case by, or None.
     """
 
     __slots__ = ('file', 'classname', 'name', 'outcome', 'package', 'reason',
-                 'error', 'duration', 'text', 'source')
+                 'error', 'duration', 'text', 'source', 'key')
 
     def __init__(self, name, outcome, classname='', file=None, package=None,
                  reason=None, error=False, duration=None, text=None):
@@ -104,6 +105,7 @@ class Case(object):
         self.duration = duration
         self.text = text
         self.source = None
+        self.key = None
 
     def __repr__(self):
         return 'Case(%s %s %s %s)' % (self.file or self.classname,

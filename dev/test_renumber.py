@@ -376,7 +376,7 @@ class TestAsking:
         root = _merged_twice(tmp_path)
         before = _files(root)
         code, lines = _renumber(root)
-        assert code == 0
+        assert code == 1
         assert lines[0] == 'login: PROOF-4 at line 13 becomes PROOF-5: "B".', \
             lines
         assert lines[-2:] == ['Do it? [y/N] ', 'Nothing is changed.'], lines
@@ -483,7 +483,7 @@ class TestConflicts:
                 'RULE-2. Resolve it by hand, then run purlin:spec login '
                 'again.') in lines, lines
         code, _lines = _renumber(root, '--yes')
-        assert code == 0
+        assert code == 1
         assert _read(root, SPEC).decode('utf-8').splitlines()[17:22] == \
             before.decode('utf-8').splitlines()[17:22]
 
@@ -501,3 +501,209 @@ class TestConflicts:
         assert ('login: the conflict at line 3 is left: it holds a line that '
                 'is not a rule, a proof or a > Highest- line. Resolve it by '
                 'hand, then run purlin:spec login again.') in lines, lines
+
+
+# ---------------------------------------------------------------------------
+# Every spec, and the numbers another branch took
+# ---------------------------------------------------------------------------
+
+def _run(root, *args, answer=''):
+    """`(exit code, the lines printed)` for a run naming no spec."""
+    result = subprocess.run(
+        [sys.executable, SCRIPT, '--project-root', root] + list(args),
+        capture_output=True, text=True, input=answer)
+    return result.returncode, result.stdout.splitlines()
+
+
+def _lines_of(root, path=SPEC):
+    return _read(root, path).decode('utf-8').splitlines()
+
+
+SIGNUP = 'specs/auth/signup.md'
+
+
+def _doubled_two(tmp_path):
+    """A checkout with no remote whose `login` writes `PROOF-2` twice and
+    whose `signup` writes `RULE-2` twice."""
+    login = _spec([RULE], [ONE, 'PROOF-2 (RULE-1): A', 'PROOF-2 (RULE-1): B'],
+                  1, 2)
+    signup = _spec(['RULE-1: Opens', 'RULE-2: A', 'RULE-2: B'],
+                   ['PROOF-1 (RULE-1): One'], 2, 1).replace(
+        '# Feature: login', '# Feature: signup')
+    return _repo(str(tmp_path / 'repo'), {SPEC: login, SIGNUP: signup})
+
+
+class TestEverySpec:
+
+    # purlin: renumber PROOF-22
+    def test_all_renumbers_every_spec_in_one_run(self, tmp_path):
+        root = _doubled_two(tmp_path)
+        code, lines = _run(root, '--all', '--yes')
+        assert code == 0, lines
+        assert lines[-1] == ('Renumbered in 2 specs: 2 spec lines and 0 test '
+                             'comments. Nothing is committed.'), lines
+        assert '- PROOF-3 (RULE-1): B' in _lines_of(root)
+        assert '- RULE-3: B' in _lines_of(root, SIGNUP)
+
+    # purlin: renumber PROOF-23
+    def test_all_dry_run_plans_both_and_changes_nothing(self, tmp_path):
+        root = _doubled_two(tmp_path)
+        before = _files(root)
+        code, lines = _run(root, '--all', '--dry-run')
+        assert code == 0
+        assert any(line.startswith('login: PROOF-2 at line') for line in lines)
+        assert any(line.startswith('signup: RULE-2 at line') for line in lines)
+        assert lines.count(DRY_RUN) == 1 and lines[-1] == DRY_RUN, lines
+        assert _files(root) == before
+
+
+def _branches(tmp_path, on_main, on_feature, base=None, main_marker=None,
+              feature_marker=True):
+    """A repository whose `feature` branch, checked out, and `main` each
+    changed `login` from `base`; `feature` commits `tests/test_b.py` marking
+    `login RULE-9` where `feature_marker`, and `main` commits
+    `tests/test_a.py` marking it where `main_marker`."""
+    base = base or _spec(EIGHT_RULES, EIGHT_PROOFS, 8, 8)
+    root = _repo(str(tmp_path / 'repo'), {SPEC: base})
+    _git(['checkout', '-q', '-b', 'feature'], root)
+    files = {SPEC: on_feature}
+    if feature_marker:
+        files['tests/test_b.py'] = _marker('RULE-9')
+    _commit(root, files)
+    _git(['checkout', '-q', 'main'], root)
+    files = {SPEC: on_main}
+    if main_marker:
+        files['tests/test_a.py'] = _marker('RULE-9')
+    _commit(root, files)
+    _git(['checkout', '-q', 'feature'], root)
+    return root
+
+
+class TestAgainst:
+
+    # purlin: renumber PROOF-24
+    def test_after_merging_main_the_branchs_line_moves(self, tmp_path):
+        root = _branches(
+            tmp_path,
+            _spec(EIGHT_RULES + ['RULE-9: A'], EIGHT_PROOFS, 9, 8),
+            _spec(EIGHT_RULES + ['RULE-9: B'], EIGHT_PROOFS, 9, 8),
+            main_marker=True)
+        stopped = _git(['merge', '--no-edit', 'main'], root, check=False)
+        assert stopped.returncode != 0 and 'CONFLICT' in stopped.stdout
+        code, lines = _run(root, '--all', '--against', 'main', '--yes')
+        assert code == 0, lines
+        spec = _lines_of(root)
+        assert '- RULE-10: B' in spec and '- RULE-9: A' in spec, spec
+        assert spec.index('- RULE-10: B') < spec.index('- RULE-9: A')
+
+    # purlin: renumber PROOF-25
+    def test_the_branchs_marker_moves_and_mains_stays(self, tmp_path):
+        root = _branches(
+            tmp_path,
+            _spec(EIGHT_RULES + ['RULE-9: A'], EIGHT_PROOFS, 9, 8),
+            _spec(EIGHT_RULES + ['RULE-9: B'], EIGHT_PROOFS, 9, 8),
+            main_marker=True)
+        _git(['merge', '--no-edit', 'main'], root, check=False)
+        _run(root, '--all', '--against', 'main', '--yes')
+        assert _lines_of(root, 'tests/test_b.py')[0] == '# purlin: login RULE-10'
+        assert _lines_of(root, 'tests/test_a.py')[0] == '# purlin: login RULE-9'
+
+    # purlin: renumber PROOF-26
+    def test_a_moved_line_goes_above_the_highest_either_side_held(
+            self, tmp_path):
+        root = _branches(
+            tmp_path,
+            _spec(EIGHT_RULES + ['RULE-9: A'], EIGHT_PROOFS, 12, 8),
+            _spec(EIGHT_RULES + ['RULE-9: B'], EIGHT_PROOFS, 9, 8))
+        code, lines = _run(root, '--all', '--against', 'main', '--yes')
+        assert code == 0, lines
+        spec = _lines_of(root)
+        assert '- RULE-13: B' in spec and '> Highest-Rule: 13' in spec, spec
+
+    # purlin: renumber PROOF-27
+    def test_a_number_main_retired_moves(self, tmp_path):
+        root = _branches(
+            tmp_path, _spec(EIGHT_RULES, EIGHT_PROOFS, 9, 8),
+            _spec(EIGHT_RULES + ['RULE-9: B'], EIGHT_PROOFS, 9, 8))
+        code, lines = _run(root, '--all', '--against', 'main', '--yes')
+        assert code == 0, lines
+        assert '- RULE-10: B' in _lines_of(root), lines
+
+    # purlin: renumber PROOF-28
+    def test_a_left_conflict_exits_1_and_nothing_to_do_exits_0(
+            self, tmp_path):
+        rules = ['RULE-1: Rule 1', 'RULE-2: Rule 2']
+        proofs = ['PROOF-1 (RULE-1): Proof 1', 'PROOF-2 (RULE-2): Proof 2']
+        root = _stopped(
+            tmp_path, _login(rules, proofs, (2, 2)),
+            _login([rules[0], 'RULE-2: A2'], proofs, (2, 2)),
+            _login([rules[0], 'RULE-2: B2'], proofs, (2, 2)))
+        code, _lines = _renumber(root, '--yes')
+        assert code == 1
+        clean = _repo(str(tmp_path / 'clean'),
+                      {SPEC: _spec([RULE], [ONE], 1, 1)})
+        code, lines = _renumber(clean, '--yes')
+        assert (code, lines) == (0, ['login: nothing to renumber.'])
+
+    # purlin: renumber PROOF-29
+    def test_a_ref_this_clone_lacks_is_said_so(self, tmp_path):
+        root = _repo(str(tmp_path / 'repo'),
+                     {SPEC: _spec([RULE], [ONE], 1, 1)})
+        before = _files(root)
+        code, lines = _run(root, '--all', '--against', 'origin/nope', '--yes')
+        assert (code, lines) == (1, ['origin/nope: not found. Run git fetch.'])
+        assert _files(root) == before
+
+    # purlin: renumber PROOF-30
+    def test_the_branchs_own_clash_moves_without_a_question(self, tmp_path):
+        root = _branches(
+            tmp_path,
+            _spec(EIGHT_RULES + ['RULE-9: A'], EIGHT_PROOFS, 9, 8),
+            _spec(EIGHT_RULES + ['RULE-9: B'], EIGHT_PROOFS, 9, 8))
+        code, lines = _run(root, '--all', '--against', 'main', '--yes')
+        assert code == 0, lines
+        assert 'Do it? [y/N] ' not in lines
+        assert lines[0] == ('login: RULE-9 at line 14 becomes RULE-10: "B". '
+                            'main holds RULE-9 with other text.'), lines
+        assert lines[-1] == ('Renumbered in 1 spec: 1 spec line and 1 test '
+                             'comment. Nothing is committed.'), lines
+
+    # purlin: renumber PROOF-31
+    def test_a_line_both_sides_reworded_is_left_and_exits_1(self, tmp_path):
+        rules = ['RULE-1: Rule 1', 'RULE-2: Rule 2']
+        proofs = ['PROOF-1 (RULE-1): Proof 1', 'PROOF-2 (RULE-2): Proof 2']
+        root = _branches(
+            tmp_path, _spec([rules[0], 'RULE-2: A2'], proofs, 2, 2),
+            _spec([rules[0], 'RULE-2: B2'], proofs, 2, 2),
+            base=_spec(rules, proofs, 2, 2), feature_marker=False)
+        _git(['merge', '--no-edit', 'main'], root, check=False)
+        code, lines = _run(root, '--all', '--against', 'main', '--yes')
+        assert code == 1, lines
+        assert any('is left: both sides changed RULE-2' in line
+                   for line in lines), lines
+
+
+class TestNext:
+
+    # purlin: renumber PROOF-32
+    def test_next_reads_every_fetched_branch(self, tmp_path):
+        host = _repo(str(tmp_path / 'host'),
+                     {SPEC: _spec(EIGHT_RULES, EIGHT_PROOFS, 8, 8)})
+        checkout = _clone(host, str(tmp_path / 'checkout'))
+        _git(['checkout', '-q', '-b', 'feature'], host)
+        _commit(host, {SPEC: _spec(
+            EIGHT_RULES + ['RULE-9: B'],
+            EIGHT_PROOFS + ['PROOF-14 (RULE-9): B'], 9, 14)})
+        _git(['fetch', '-q'], checkout)
+        before = _files(checkout)
+        code, lines = _renumber(checkout, '--next')
+        assert (code, lines) == (0, [
+            'login: the next rule is RULE-10 and the next proof is PROOF-15.'])
+        assert _files(checkout) == before
+
+    # purlin: renumber PROOF-33
+    def test_next_with_no_other_branch_reads_the_spec_alone(self, tmp_path):
+        root = _repo(str(tmp_path / 'repo'),
+                     {SPEC: _spec(EIGHT_RULES, EIGHT_PROOFS, 8, 8)})
+        assert _renumber(root, '--next') == (0, [
+            'login: the next rule is RULE-9 and the next proof is PROOF-9.'])

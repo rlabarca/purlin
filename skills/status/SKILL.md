@@ -22,6 +22,7 @@ purlin:status --open            The status, then the dashboard opened
 purlin:status --project <name>  A child
 purlin:status --projects        Every child row
 purlin:status --rules <name>    Rules only
+purlin:status --links           Broken links only; exits 1 on any
 ```
 
 Plain language reaches the same place: "where are we", "what is left", "show the board". "Show
@@ -38,6 +39,9 @@ script, which prints the same status:
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/run/purlin_status.py" --project-root .
 ```
 
+For `--links` or `--against <ref>`, run the script with that flag; `references/purlin_commands.md`
+gives its options.
+
 Never read `purlin-report.html` as the status: it holds what the last command saw.
 
 In a worktree the top folder is the worktree's own, since each checkout has its own results,
@@ -53,7 +57,7 @@ Print the status as the tool or the script printed it. Never rebuild it as a tab
 It opens on three lines, then the table:
 
 ```
-Purlin status: labconnect, plugin <version>
+Purlin status: examplelab, plugin <version>
 Tests: not met
 Sign-off: signed 0.1.0, 4 commits since
 
@@ -118,10 +122,11 @@ writes them again.
 
 Anything the tool prints between the table and the sentence is its own: a rule of an anchor that
 passes with nothing to check, a spec whose scope names files not written yet, an anchor behind its
-source, the line saying the tests setting changed, each test comment to correct, its warnings
+source, each test comment to correct, its warnings
 and `→ Run: purlin:init --update`. Print them
 as they are, or nothing when the tool returned nothing. Where a warning says a number is written
-twice, follow `Renumbering` in `skills/spec/SKILL.md`.
+twice, follow `Renumbering` in `skills/spec/SKILL.md`; taken or retired on another branch, its
+`Before a commit`.
 
 Every line takes the shape `references/writing_style.md`, "A warning's shape", gives: what it
 is about, its kind, what is wrong, what to run. Three or more of one kind fold into one line,

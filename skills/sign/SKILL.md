@@ -49,7 +49,7 @@ overview, the list to read before signing and every stop, and last `Answer each 
 --answers <file>.` It opens:
 
 ```
-Tests run by dana.dev@labconnect.example on dana-laptop at 2026-10-01 12:17 UTC on 1cf829e: 19 rules on Linux/Unix.
+Tests run by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on 1cf829e: 19 rules on Linux/Unix.
 Signing 0.1.0 at 1cf829e.
   19 rules on Linux/Unix: 18 pass their tests, 1 has a hand check.
   The audit: 17 strong, 1 weak.
@@ -64,7 +64,7 @@ grader, after the rules, and ends on the AI outputs kept with the package. The l
 read before signing counts the graded proofs:
 
 ```
-Tests run by dana.dev@labconnect.example on dana-laptop at 2026-10-01 12:17 UTC on 1cf829e: 19 rules on Linux/Unix.
+Tests run by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on 1cf829e: 19 rules on Linux/Unix.
 AI proofs run on claude-opus-5-5: 12 proofs, 5 runs each.
 Signing 0.1.0 at 1cf829e.
   19 rules on Linux/Unix: 18 pass their tests, 1 has a hand check.
@@ -122,7 +122,7 @@ No sign-off: origin/main holds 1 commit that 8de0b6e does not, as this checkout 
 No sign-off: the project at components/a is not signed at this code. Run purlin:sign --project a.
 No sign-off: .purlin/evidence/package/2.1.0.json does not match its fingerprint: <why>. Restore it as it was signed, or name a new version: purlin:sign --version <version>.
 No sign-off: the commit was signed with the key ending ...8kuw, not the key this checkout names, ending ...JJ8w, so it was taken back and no tag was written. A global gpg.ssh.program or signing key is the usual cause. Run git config gpg.ssh.program ssh-keygen, then purlin:sign again.
-quinn.qa@labconnect.example has already signed 0.1.0 over this package; nothing was written.
+quinn.qa@example.com has already signed 0.1.0 over this package; nothing was written.
 ```
 
 With no version stated it prints
@@ -210,7 +210,7 @@ Write the answers to `.purlin/runtime/signoff-answers.json`, each stop keyed `<f
 {"audit": "go on",
  "stops": {"accession_screen RULE-1": {"answer": "note", "note": "the tube is red"},
            "sample_age RULE-6": {"answer": "note", "note": ""}},
- "sign": "quinn.qa@labconnect.example"}
+ "sign": "quinn.qa@example.com"}
 ```
 
 `audit` is `list` or `go on`. A hand check takes `note` with the line seen, empty for no note, or
@@ -224,7 +224,7 @@ sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scrip
 It walks with those answers, printing each after its question. A stop with no answer refuses with
 nothing written: `No sign-off: sample_age RULE-6 has no answer in .purlin/runtime/signoff-answers.json. Answer every stop, then run purlin:sign --answers .purlin/runtime/signoff-answers.json again.`
 Where `sign` is not the signer's address it signs nothing and ends on
-`Nothing was signed: "sign" in .purlin/runtime/signoff-answers.json must hold quinn.qa@labconnect.example, typed by the person signing.`
+`Nothing was signed: "sign" in .purlin/runtime/signoff-answers.json must hold quinn.qa@example.com, typed by the person signing.`
 A person at a terminal may instead run `sign.py` with no option and answer each question there.
 
 ## Step 6: the sign-off and the tag
@@ -236,7 +236,7 @@ a version it carries the package, `.purlin/evidence/package/<version>.json`, the
 lists that this machine keeps, and the script writes `signed/<version>` on it:
 
 ```
-Signed 0.1.0 as quinn.qa@labconnect.example with the key ending ...4f2a.
+Signed 0.1.0 as quinn.qa@example.com with the key ending ...4f2a.
 Tagged signed/0.1.0 at 8de0b6e.
 Push the branch and the tag: git push origin main signed/0.1.0
 ```

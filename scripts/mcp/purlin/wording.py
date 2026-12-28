@@ -66,6 +66,8 @@ def stale_comments(project_root, features, scanned=None):
         scanned = markers_module.scan(project_root)
     reader = _Reader(project_root)
     reader.prefetch(sorted(scanned))
+    if reader.kept is not None:
+        reader.kept.save()
     now = {name: proof_words(_read_file(project_root, info.get('spec_path')))
            for name, info in (features or {}).items() if info.get('spec_path')}
     candidates = []
@@ -203,9 +205,12 @@ class _Reader(object):
     """Git's answers, each asked once: one blame per test file, one show per spec."""
 
     def __init__(self, project_root):
+        from purlin import cache
         self.root = project_root
         self.blames = {}
         self.specs = {}
+        # A status keeps each clean file's blame for the next (`cache`).
+        self.kept = cache.Blames(project_root) if cache.active() else None
 
     def _git(self, *args):
         try:
@@ -221,17 +226,24 @@ class _Reader(object):
         """Blame every file at once, a few processes side by side."""
         from concurrent.futures import ThreadPoolExecutor
         wanted = [path for path in paths if path not in self.blames]
+        if self.kept is not None:
+            for path in list(wanted):
+                lines = self.kept.get(path)
+                if lines is not None:
+                    self.blames[path] = lines
+                    wanted.remove(path)
         with ThreadPoolExecutor(max_workers=8) as pool:
             for path, text in zip(wanted, pool.map(
                     lambda path: self._git('blame', '--porcelain', '--', path),
                     wanted)):
                 self.blames[path] = _parse_blame(text)
+                if self.kept is not None:
+                    self.kept.put(path, self.blames[path])
 
     def blame(self, path):
         """`[(sha, time, email)]` per line of the file as it stands, or None."""
         if path not in self.blames:
-            self.blames[path] = _parse_blame(
-                self._git('blame', '--porcelain', '--', path))
+            self.prefetch([path])
         return self.blames[path]
 
     def last_change(self, path, first, last):

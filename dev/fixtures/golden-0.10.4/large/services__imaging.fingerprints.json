@@ -1,0 +1,12 @@
+{
+  "imaging_result_9": {
+    "code": "17f94814d17207556255b3adfa60ccbfa6891be36bb3e2d5f2a8bd6becf031c7",
+    "spec": "5060eb11c817480b621fbddf91e6855c648329a35085dd292acdcf8e1f43a7cf",
+    "tests": "e9252a6dc45f2fc31178f260ae002daee69d952172201f5a928a5d31f277fd55"
+  },
+  "imaging_tube_25": {
+    "code": "eb9da0a508424684ec2655161012f2858f0273aedd19cd2c4f0cd7831b0a90bf",
+    "spec": "5d4c410d6a0d1647f66d4792a48cd16e130829337d69323c09ae7082acf7721c",
+    "tests": "46b63db81d7bcf63683e9d59daf029d1f42b9b756c8b59bc6da1b8d6722c2f74"
+  }
+}

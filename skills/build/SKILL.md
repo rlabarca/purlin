@@ -254,6 +254,9 @@ Before you commit, compare the files you created, changed or deleted for the fea
 `> Scope:`: add each new file no entry covers, remove each entry whose file you deleted, and
 rewrite the line in the same commit as the code. Commit the code and the tests together.
 
+Before the commit, repair the numbers this branch added that the default branch took, as
+`skills/spec/SKILL.md`, "Before a commit", says.
+
 ## When you are done
 
 `purlin:test` ended on the summary and `Left to do`. Name the next step from them:

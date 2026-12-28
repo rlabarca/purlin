@@ -23,9 +23,8 @@ payload's own lists leave to the status:
     information   each anchor rule that passes with nothing to check here,
                   then the line naming the specs with no `> Scope:` line,
                   then the payload's own lines
-    warnings      the line that the tests setting changed, each anchor whose
-                  pin is not current, the uncommitted spec files on one
-                  line, then the payload's own warnings
+    warnings      each anchor whose pin is not current, the uncommitted
+                  spec files on one line, then the payload's own warnings
 
 `notices` is written again over the two lists as they then stand
 (`payload.notice_entries`), after one entry the board alone shows, first,
@@ -131,8 +130,6 @@ def with_status_lines(project_root, data):
     information.extend(data.get('information') or ())
 
     warnings = []
-    if fingerprint_module.setting_changed(project_root):
-        warnings.append(status_module.SETTING_CHANGED)
     warnings.extend(status_module._pin_lines(project_root))
     uncommitted = status_module.uncommitted_line(project_root)
     if uncommitted:

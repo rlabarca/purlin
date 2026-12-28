@@ -1,7 +1,9 @@
 """Resolve the conflict a merge left in a spec, renumber a number written
 twice, and move the test comments that name it.
 
-    renumber.py <feature> [--dry-run | --yes] [--project-root DIR]
+    renumber.py (<feature> | --all) [--against REF] [--dry-run | --yes]
+                [--project-root DIR]
+    renumber.py <feature> --next [--project-root DIR]
 
 Run as `sh scripts/purlin_python.sh scripts/spec/renumber.py`. It reads this
 checkout only, as drift does: it never fetches, it stages nothing and it
@@ -41,8 +43,20 @@ nothing.
 The steps an agent follows live in `skills/spec/SKILL.md`, under
 `Renumbering`.
 
-Exit codes: 0 planned or done, nothing to do, or the answer was not yes; 1
-the feature is no spec of this checkout; 2 the command line was wrong.
+`--all` plans every spec of the project in one plan and one question.
+`--against <ref>` compares with `<ref>` in place of the default branch:
+every number moves above the highest `<ref>`'s copy holds, and each number
+this branch added since its merge base with `<ref>` that `<ref>` holds with
+other text or has retired moves too (`collisions`); a ref this clone lacks,
+or no merge base, is said so and exits 1. `--next` prints the next free rule
+and proof numbers of one spec, over the working tree and every branch this
+clone holds.
+
+Exit codes: 0 planned or done, or nothing to do; 1 the feature is no spec of
+this checkout, or something is left for a person: a conflict left as it is,
+a test comment that is not committed naming a moved id, an answer that was
+not yes, or a ref that cannot be compared with; 2 the command line was
+wrong. A dry run exits 0.
 """
 
 import argparse
@@ -56,7 +70,8 @@ _MCP_DIR = os.path.join(os.path.dirname(_HERE), 'mcp')
 if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
-from purlin import (console as console_module,                 # noqa: E402
+from purlin import (collisions as collisions_module,           # noqa: E402
+                    console as console_module,
                     drift as drift_module,
                     markers as markers_module,
                     projects as projects_module,
@@ -68,6 +83,9 @@ MOVES_NEITHER = ('%s: %s at line %d becomes %s: "%s". Neither line is on %s, '
                  'so the later one moves.')
 MOVES_NO_DEFAULT = ('%s: %s at line %d becomes %s: "%s". This checkout has no '
                     'copy of a default branch, so the later one moves.')
+MOVES_TAKEN = '%s: %s at line %d becomes %s: "%s". %s holds %s with other text.'
+MOVES_RETIRED = ('%s: %s at line %d becomes %s: "%s". %s used %s and removed '
+                 'it.')
 PROOF_FOLLOWS = '%s: %s at line %d now names %s.'
 COMMENT_MOVES = '%s:%d names %s %s and moves to %s.'
 COMMENT_FOLLOWS = '%s:%d names %s %s and moves to %s, where its old wording is now.'
@@ -79,6 +97,8 @@ OTHER_BRANCH = ('%s names %s %s at %s:%d, which this checkout does not change. '
 DRY_RUN = 'Nothing is changed: this is a dry run.'
 DONE = 'Renumbered in %s: %s and %s. Nothing is committed.'
 NOTHING = '%s: nothing to renumber.'
+NOTHING_ALL = 'Nothing to renumber in %s.'
+NEXT = '%s: the next rule is RULE-%d and the next proof is PROOF-%d.'
 ASK = 'Do it? [y/N] '
 NOT_DONE = 'Nothing is changed.'
 KEEPS_BOTH = ('%s: the conflict at line %d keeps both sides: %s from %s and '
@@ -100,6 +120,9 @@ NOT_A_SPEC = ('%s: no spec of this checkout has that name. Run purlin:status to 
 
 EXIT_OK = 0
 EXIT_NOT_A_SPEC = 1
+# Something is left for a person: a conflict, a test comment that is not
+# committed naming a moved id, or an answer that was not yes.
+EXIT_LEFT = 1
 
 _HEADS = 'refs/heads/'
 _REMOTES = 'refs/remotes/'
@@ -410,7 +433,7 @@ def _base(project_root, spec_path):
 # The renumbering
 # ---------------------------------------------------------------------------
 
-def _moves(project_root, info, ref, spec_lines, disk):
+def _moves(project_root, info, ref, spec_lines, disk, floor=None):
     """Step 1: `(lines, spec edits, moved)`. `spec_lines` are the spec's
     lines as `info` was read from them, and `disk` maps a line's number
     there to its number in the file on disk, the one printed. `moved` maps
@@ -420,7 +443,8 @@ def _moves(project_root, info, ref, spec_lines, disk):
     follows = []
     for entry in drift_module.numbers_twice(
             project_root, {info['name']: info}, ref,
-            spec_lines={info['name']: spec_lines}):
+            spec_lines={info['name']: spec_lines},
+            floor={info['name']: floor} if floor else None):
         item, to, moving = entry['id'], entry['to'], entry['moves']
         shape = {'neither': MOVES_NEITHER,
                  'no_default': MOVES_NO_DEFAULT}.get(entry['case'], MOVES)
@@ -436,6 +460,61 @@ def _moves(project_root, info, ref, spec_lines, disk):
             edits.append((follow['line'], lambda text, old=item, new=to:
                            _set_rule(text, old, new)))
     return lines + follows, edits, moved
+
+
+def _raised(floor, moved):
+    """`floor`, each kind raised to the highest number `moved` moved a line
+    of that kind to."""
+    return {kind: max([floor[kind]] + [
+        drift_module._rule_number(to) for to, _text in moved.values()
+        if to.startswith(kind + '-')]) for kind in floor}
+
+
+def _ref_floor(project_root, ref, info):
+    """`{'RULE': n, 'PROOF': m}`: the highest number of each kind `ref`'s
+    copy of the spec holds or names in its `> Highest-` line."""
+    other = collisions_module._copy(project_root, ref, info) or {}
+    floor = {}
+    for kind, ids, highest in (('RULE', 'rules', 'highest_rule'),
+                               ('PROOF', 'proofs', 'highest_proof')):
+        numbers = [drift_module._rule_number(item)
+                   for item in other.get(ids) or {}]
+        floor[kind] = max([other.get(highest) or 0] + numbers)
+    return floor
+
+
+def _collision_moves(project_root, info, ref, base, spec_lines, disk, moved,
+                     floor):
+    """`(lines, spec edits)` for each number this branch added that `ref`
+    holds with other text or has retired (`collisions`), each moving above
+    the highest number either side holds; `moved` gains each."""
+    lines, edits, follows = [], [], []
+    taken = {kind: [number] for kind, number in floor.items()}
+    for entry in collisions_module.collisions(
+            project_root, ref, {info['name']: info}, base):
+        item = entry['id']
+        if item in moved:
+            continue
+        number = next((index for index, text in enumerate(spec_lines, 1)
+                       if _line_id(text) == item), None)
+        if number is None:
+            continue
+        to = drift_module._next_free(info, item.split('-')[0], taken)
+        shape = MOVES_TAKEN if entry['kind'] == 'taken' else MOVES_RETIRED
+        lines.append(shape % (info['name'], item, disk(number), to,
+                              entry['text'], ref, item))
+        edits.append((number,
+                      lambda text, old=item, new=to: _set_id(text, old, new)))
+        moved[item] = (to, entry['text'])
+        if item.startswith('RULE-'):
+            for follow in drift_module._follows(
+                    project_root, ref, info, item,
+                    [_bare(text) for text in spec_lines]):
+                follows.append(PROOF_FOLLOWS % (info['name'], follow['proof'],
+                                                disk(follow['line']), to))
+                edits.append((follow['line'], lambda text, old=item, new=to:
+                              _set_rule(text, old, new)))
+    return lines + follows, edits
 
 
 def _comments(project_root, info, moved):
@@ -480,7 +559,7 @@ def _comments(project_root, info, moved):
             edits.append((path, marker.line,
                           lambda text, old=marker.id, new=to:
                           _set_comment(text, name, old, new)))
-    return moves + follows + uncommitted, edits, len(edits)
+    return moves + follows + uncommitted, edits, len(edits), len(uncommitted)
 
 
 def _highest_lines(info, moved):
@@ -560,14 +639,22 @@ def _in_history(project_root, sha):
         return False
 
 
-def plan(project_root, feature):
+def plan(project_root, feature, against=None, base=None):
     """The plan for `feature`, or None where it is no spec of this checkout.
 
     `{'lines', 'resolved', 'conflicts', 'spec_edits', 'highest_edits',
     'comment_edits', 'spec_lines', 'comments'}`: `lines` are the plan's lines
     in order, the conflicts' first, without the closing line; `resolved` is
     the spec's text, line by line, once its conflicts are resolved, which
-    the edits are made over; `conflicts` counts the conflicts resolved.
+    the edits are made over; `conflicts` counts the conflicts resolved,
+    `left` those left as they are, and `uncommitted` the test comments not
+    committed that name a moved id.
+
+    With `against`, a ref, and `base`, its merge base with `HEAD`
+    (`collisions.against`), that ref stands for the default branch, every
+    number moves above the highest that ref's copy holds, and each number
+    this branch added that the ref holds with other text or has retired
+    moves too (`collisions.collisions`).
     """
     on_disk = specs_module.scan_specs(project_root).get(feature)
     if on_disk is None:
@@ -580,11 +667,18 @@ def plan(project_root, feature):
     info = specs_module._parse_spec(feature, path, ''.join(resolved))
     disk = lambda number: kept[number - 1][0]
 
-    ref = drift_module.default_branch(project_root)
+    ref = against or drift_module.default_branch(project_root)
+    floor = _ref_floor(project_root, ref, info) if against else None
     move_lines, spec_edits, moved = _moves(
-        project_root, _outside(info, found, kept), ref, resolved, disk)
-    comment_lines, comment_edits, comments = _comments(project_root, info,
-                                                       moved)
+        project_root, _outside(info, found, kept), ref, resolved, disk, floor)
+    if against:
+        more_lines, more_edits = _collision_moves(
+            project_root, info, ref, base, resolved, disk, moved,
+            _raised(floor, moved))
+        move_lines += more_lines
+        spec_edits += more_edits
+    comment_lines, comment_edits, comments, uncommitted = _comments(
+        project_root, info, moved)
     highest_lines, highest_edits = _highest_lines(info, moved)
     other = _other_branches(project_root, info, moved, ref)
     return {'info': info,
@@ -593,6 +687,9 @@ def plan(project_root, feature):
             'resolved': resolved,
             'conflicts': len([conflict for conflict in found
                               if conflict['kind'] != 'left']),
+            'left': len([conflict for conflict in found
+                         if conflict['kind'] == 'left']),
+            'uncommitted': uncommitted,
             'spec_edits': spec_edits, 'highest_edits': highest_edits,
             'comment_edits': comment_edits, 'spec_lines': len(spec_edits),
             'comments': comments}
@@ -634,37 +731,128 @@ def _answered_yes(out, source):
     return answer.strip().lower() in ('y', 'yes')
 
 
+def _exit(plans, yes_given=True):
+    """`EXIT_LEFT` where something is left for a person, else `EXIT_OK`."""
+    if not yes_given:
+        return EXIT_LEFT
+    if any(planned['left'] or planned['uncommitted'] for planned in plans):
+        return EXIT_LEFT
+    return EXIT_OK
+
+
 def run(project_root, feature, dry_run=False, yes=False, out=None,
-        source=None):
+        source=None, against=None, every=False):
     """Print the plan; make it on `yes` or a yes read from `source`, never
-    on `dry_run`; return the exit code."""
+    on `dry_run`; return the exit code. `every` plans every spec of the
+    project in one plan; `against` names the ref to compare with."""
     out = out or sys.stdout
-    planned = plan(project_root, feature)
-    if planned is None:
-        print(NOT_A_SPEC % feature, file=out)
-        return EXIT_NOT_A_SPEC
-    for line in planned['lines']:
-        print(line, file=out)
-    renumbers = bool(planned['spec_edits'] or planned['comment_edits'])
-    if not renumbers and not planned['conflicts']:
-        print(NOTHING % feature, file=out)
-        return EXIT_OK
+    base = None
+    if against:
+        base, why = collisions_module.against(project_root, against)
+        if base is None:
+            print(why, file=out)
+            return EXIT_LEFT
+    if every:
+        names = sorted(specs_module.scan_specs(project_root))
+    else:
+        names = [feature]
+    plans = []
+    for name in names:
+        planned = plan(project_root, name, against, base)
+        if planned is None:
+            print(NOT_A_SPEC % name, file=out)
+            return EXIT_NOT_A_SPEC
+        planned['name'] = name
+        plans.append(planned)
+    for planned in plans:
+        for line in planned['lines']:
+            print(line, file=out)
+    doing = [planned for planned in plans
+             if planned['spec_edits'] or planned['comment_edits']
+             or planned['conflicts']]
+    if not doing:
+        if every:
+            print(NOTHING_ALL % _plural(len(plans), 'spec'), file=out)
+        else:
+            print(NOTHING % feature, file=out)
+        return _exit(plans)
     if dry_run:
         print(DRY_RUN, file=out)
         return EXIT_OK
     if not yes and not _answered_yes(out, source or sys.stdin):
         print(NOT_DONE, file=out)
-        return EXIT_OK
-    apply(project_root, planned)
-    resolved = _plural(planned['conflicts'], 'conflict')
-    if not renumbers:
-        print(RESOLVED_ALONE % (resolved, feature), file=out)
-        return EXIT_OK
-    if planned['conflicts']:
-        print(RESOLVED % (resolved, feature), file=out)
-    print(DONE % (feature, _plural(planned['spec_lines'], 'spec line'),
-                  _plural(planned['comments'], 'test comment')), file=out)
-    return EXIT_OK
+        return _exit(plans, yes_given=False)
+    for planned in doing:
+        apply(project_root, planned)
+    renumbered = [planned for planned in doing
+                  if planned['spec_edits'] or planned['comment_edits']]
+    resolved = sum(planned['conflicts'] for planned in doing)
+    where = (_plural(len(renumbered), 'spec') if every
+             else feature)
+    if not renumbered:
+        print(RESOLVED_ALONE % (_plural(resolved, 'conflict'),
+                                _plural(len(doing), 'spec') if every
+                                else feature), file=out)
+        return _exit(plans)
+    if resolved:
+        print(RESOLVED % (_plural(resolved, 'conflict'),
+                          _plural(len(doing), 'spec') if every else feature),
+              file=out)
+    print(DONE % (where,
+                  _plural(sum(p['spec_lines'] for p in renumbered),
+                          'spec line'),
+                  _plural(sum(p['comments'] for p in renumbered),
+                          'test comment')), file=out)
+    return _exit(plans)
+
+
+def next_numbers(project_root, feature):
+    """`(rule, proof)`: one more than the highest number of each kind the
+    spec holds or names in its `> Highest-` line, in the working tree and on
+    every branch this clone holds, local and fetched; None where it is no
+    spec of this checkout. Every branch's copy is read in one git call."""
+    info = specs_module.scan_specs(project_root).get(feature)
+    if info is None:
+        return None
+    copies = [info]
+    refs = drift_module._git(project_root, [
+        'for-each-ref', '--format=%(refname)', _HEADS, _REMOTES])
+    names = [ref for ref in refs.splitlines() if not ref.endswith('/HEAD')]
+    if names:
+        prefix = projects_module.git_prefix(project_root)
+        path = prefix + info['spec_path']
+        asked = ''.join('%s:%s\n' % (ref, path) for ref in names)
+        try:
+            done = subprocess.run(['git', 'cat-file', '--batch'],
+                                  input=asked.encode('utf-8'),
+                                  capture_output=True, cwd=project_root,
+                                  timeout=60)
+            data = done.stdout if done.returncode == 0 else b''
+        except (subprocess.SubprocessError, OSError):
+            data = b''
+        while data:
+            head, _, data = data.partition(b'\n')
+            fields = head.split()
+            if len(fields) != 3 or fields[1] != b'blob':
+                continue
+            size = int(fields[2])
+            content, data = data[:size], data[size + 1:]
+            copies.append(specs_module._parse_spec(
+                feature, info['spec_path'],
+                content.decode('utf-8', 'replace')))
+    found = []
+    for ids, highest in (('rules', 'highest_rule'),
+                         ('proofs', 'highest_proof')):
+        numbers = [0]
+        for copy in copies:
+            numbers.append(copy.get(highest) or 0)
+            numbers += [drift_module._rule_number(item)
+                        for item in copy.get(ids) or {}]
+            numbers += [drift_module._rule_number(item)
+                        for item in copy.get('doubled_lines') or {}
+                        if item.startswith(ids[:-1].upper() + '-')]
+        found.append(max(numbers) + 1)
+    return tuple(found)
 
 
 def main(argv=None):
@@ -672,9 +860,17 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         prog='renumber.py',
         description='Resolve the conflict a merge left in a spec, renumber a '
-                    'number it writes twice, and move the test comments that '
-                    'name it. It asks before it changes a file.')
-    parser.add_argument('feature')
+                    'number it writes twice or another branch took, and move '
+                    'the test comments that name it. It asks before it '
+                    'changes a file.')
+    parser.add_argument('feature', nargs='?')
+    parser.add_argument('--all', action='store_true', dest='every',
+                        help='plan every spec of the project')
+    parser.add_argument('--against', metavar='REF',
+                        help='move the numbers this branch added that REF '
+                             'took or retired')
+    parser.add_argument('--next', action='store_true', dest='next_free',
+                        help='print the next free rule and proof numbers')
     how = parser.add_mutually_exclusive_group()
     how.add_argument('--dry-run', action='store_true',
                      help='print the plan and change nothing')
@@ -682,8 +878,19 @@ def main(argv=None):
                      help='make the edits without asking')
     parser.add_argument('--project-root', default='.')
     args = parser.parse_args(argv)
+    if args.every == bool(args.feature):
+        parser.error('name one spec or pass --all')
+    if args.next_free:
+        if args.every or args.against or args.dry_run or args.yes:
+            parser.error('--next takes one spec and nothing else')
+        numbers = next_numbers(args.project_root, args.feature)
+        if numbers is None:
+            print(NOT_A_SPEC % args.feature)
+            return EXIT_NOT_A_SPEC
+        print(NEXT % ((args.feature,) + numbers))
+        return EXIT_OK
     return run(args.project_root, args.feature, dry_run=args.dry_run,
-               yes=args.yes)
+               yes=args.yes, against=args.against, every=args.every)
 
 
 if __name__ == '__main__':

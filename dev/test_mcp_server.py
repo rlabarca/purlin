@@ -616,9 +616,18 @@ class TestAnAIProofInTheView:
             lines
 
 
-def _carry(project, taken_at, ids=None, feature='login'):
+def _days_ago(days):
+    """The ISO 8601 time `days` days before now, in UTC."""
+    import datetime
+    return (datetime.datetime.now(datetime.timezone.utc)
+            - datetime.timedelta(days=days)).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def _carry(project, taken_at, ids=None, feature='login',
+           at='2026-09-12T08:00:00Z'):
     """Mark the results of `feature`'s local section as carried forward
-    from the commit `taken_at`, those of `ids` or all, and commit it."""
+    from the commit `taken_at`, taken at `at`, those of `ids` or all, and
+    commit it."""
     rel = os.path.join('.purlin', 'evidence', 'local', '%s.json' % feature)
     path = os.path.join(project.root, rel)
     with open(path, encoding='utf-8') as handle:
@@ -627,7 +636,7 @@ def _carry(project, taken_at, ids=None, feature='login'):
         for entry in section['proofs']:
             if ids is None or entry['id'] in ids:
                 entry['carried'] = {
-                    'commit': taken_at, 'at': '2026-09-12T08:00:00Z',
+                    'commit': taken_at, 'at': at,
                     'machine': 'dana-laptop', 'email': 'dana@example.com'}
     _write(path, json.dumps(data, indent=2, sort_keys=True) + '\n')
     _git(project.root, 'add', '-A')
@@ -639,17 +648,17 @@ class TestACarriedResultInTheView:
     # purlin: server PROOF-186
     def test_a_carried_proof_names_the_commit_and_the_system(self, project):
         _one_of_two_tested(project)
-        _carry(project, 'a1b2c3d4' * 5)
+        _carry(project, 'a1b2c3d4' * 5, at=_days_ago(3))
         lines = _view(project)
         assert _under(lines, '  RULE-1  passed  not audited') == [
             '    PROOF-1  passed  tests/test_login.py::test_proof_1',
-            '      carried forward from a1b2c3d on %s'
+            '      kept from a1b2c3d on %s, 3 days'
             % purlin_evidence.os_word(purlin_evidence.host_os())], lines
 
     # purlin: server PROOF-187
     def test_a_result_the_run_took_has_no_such_line(self, project):
         _one_of_two_tested(project)
-        assert not any('carried forward' in line for line in _view(project))
+        assert not any('kept from' in line for line in _view(project))
 
     # purlin: server PROOF-188
     def test_a_carried_test_of_a_rule_with_no_proof_is_named_too(self):
@@ -660,14 +669,31 @@ class TestACarriedResultInTheView:
             _git(made.root, 'add', '-A')
             _git(made.root, 'commit', '-q', '-m', 'test(login): RULE-1')
             made.evidence([_entry('RULE-1', 'RULE-1')])
-            _carry(made, 'a1b2c3d4' * 5)
+            _carry(made, 'a1b2c3d4' * 5, at=_days_ago(0))
             lines = _view(made)
         finally:
             made.close()
         assert lines[-2:] == [
             '    RULE-1  tests/test_login.py::test_rule_1',
-            '      carried forward from a1b2c3d on %s'
+            '      kept from a1b2c3d on %s, today'
             % purlin_evidence.os_word(purlin_evidence.host_os())], lines
+
+    # purlin: server PROOF-201
+    def test_one_day_and_many_days_are_counted_by_the_utc_date(self):
+        import datetime
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('status_script',
+                                                      STATUS_PY)
+        script = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(script)
+        now = datetime.datetime(2026, 12, 27, 0, 30,
+                                tzinfo=datetime.timezone.utc)
+        assert script.age_words('2026-12-26T23:59:00Z', now) == \
+            '1 day'
+        assert script.age_words('2026-12-27T00:01:00Z', now) == \
+            'today'
+        assert script.age_words('2026-12-17T12:00:00Z', now) == \
+            '10 days'
 
 
 class TestAFailingTestsTextInTheView:

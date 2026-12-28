@@ -59,9 +59,9 @@ TOP_LEVEL = ['schema', 'met', 'rules', 'steps', 'audit', 'left',
 UTC = re.compile(r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$')
 
 EMAIL = 'jane@acme.com'
-DANA = 'dana.dev@labconnect.example'
-QUINN = 'quinn.qa@labconnect.example'
-PAT = 'pat.product@labconnect.example'
+DANA = 'dana.dev@example.com'
+QUINN = 'quinn.qa@example.com'
+PAT = 'pat.product@example.com'
 MACHINE = 'dana-laptop'
 # The git email a project's own run on another system set.
 RUNNER = 'runner@example.com'
@@ -768,7 +768,7 @@ class TestTheRuns:
     def test_one_local_run_is_one_entry(self, project):
         ran_at = git(project.root, 'rev-parse', 'HEAD~1').stdout.strip()
         runs = signed_package(project)['runs']
-        assert runs == [{'by': 'dana.dev@labconnect.example',
+        assert runs == [{'by': 'dana.dev@example.com',
                          'machine': 'dana-laptop', 'os': 'linux',
                          'source': 'local', 'at': AT, 'commit': ran_at,
                          'rules': 2, 'carried': False}]
@@ -831,18 +831,17 @@ class TestTheRuns:
         assert project.head() == before
 
     # purlin: package PROOF-77
-    def test_a_changed_test_command_after_the_run_is_refused(self, project):
+    def test_a_changed_test_command_after_the_run_is_the_same_code(
+            self, project):
         project.config(tests=[{'name': 'pytest', 'run': 'pytest -x {files}',
                                'report': None, 'format': 'junit',
                                'files': ['tests/test_*.py']}])
         commit_all(project, 'chore: the test command')
         assert changed_in_head(project.root) == ['.purlin/config.json']
-        before = project.head()
-        code, lines = sign(project)
-        assert len(lines) == 1, lines
-        assert lines[0].startswith('No sign-off: these results are not '
-                                   'recorded on this version of the code'), lines
-        assert (code, project.head()) == (1, before)
+        package = signed_package(project)
+        found = [result['same_code'] for feature in package['features']
+                 for rule in feature['rules'] for result in rule['results']]
+        assert found and all(found), found
 
     # purlin: package PROOF-78
     def test_results_from_a_commit_head_does_not_hold_are_refused(
@@ -911,7 +910,7 @@ class TestTheRuns:
         assert slow['carried'] == [{
             'proof': 'PROOF-2', 'commit': ran_at,
             'at': '2026-09-13T11:00:00Z', 'machine': 'pat-laptop',
-            'email': PAT}], slow
+            'email': 'pat.product@example.com'}], slow
         assert slow['commit'] != ran_at and slow['same_code'] is True, slow
         (plain,) = rule_of(package, 'RULE-1', 'feat')['results']
         assert plain['carried'] == [], plain
@@ -923,7 +922,8 @@ class TestTheRuns:
         assert [(run['by'], run['machine'], run['commit'], run['at'],
                  run['rules'], run['carried']) for run in runs] == [
             (DANA, MACHINE, recorded, AT, 3, False),
-            (PAT, 'pat-laptop', ran_at, '2026-09-13T11:00:00Z', 1, True)]
+            ('pat.product@example.com', 'pat-laptop', ran_at,
+             '2026-09-13T11:00:00Z', 1, True)]
 
     # purlin: package PROOF-69
     def test_the_project_is_named_by_its_own_files(self, tmp_path):
@@ -934,13 +934,13 @@ class TestTheRuns:
             made.close()
             made.root = work
             write(os.path.join(work, 'pyproject.toml'),
-                  '[project]\nname = "labconnect"\n')
+                  '[project]\nname = "examplelab"\n')
             write(os.path.join(work, 'VERSION'), '2.1.0\n')
             commit_all(made, 'chore: pyproject')
             passing(made)
             commit_all(made)
             key(made.root)
-            assert signed_package(made)['project'] == 'labconnect'
+            assert signed_package(made)['project'] == 'examplelab'
         finally:
             made.close()
 
@@ -955,7 +955,7 @@ def two_clones(made, autocrlf=False):
     parent = tempfile.mkdtemp()
     clones = []
     for index, (email, name) in enumerate(((QUINN, 'Quinn'), (PAT, 'Pat'))):
-        clone = os.path.join(parent, str(index), 'labconnect')
+        clone = os.path.join(parent, str(index), 'examplelab')
         os.makedirs(os.path.dirname(clone))
         args = ['clone', '-q']
         if autocrlf:
@@ -1114,7 +1114,8 @@ class TestTheAuthors:
                 'proofs']
             assert (proof['id'], proof['written_by'], proof['written_commit'],
                     proof['changed_by'], proof['changed_commit']) == (
-                'PROOF-1', QUINN, quinns, PAT, pats)
+                'PROOF-1', 'quinn.qa@example.com', quinns,
+                'pat.product@example.com', pats)
         finally:
             made.close()
 
@@ -1135,7 +1136,7 @@ class TestTheAuthors:
             assert [(test['name'], test['file'], test['changed_by'],
                      test['changed_commit']) for test in tests] == [
                 ('test_valid_credentials_return_200', 'tests/test_login.py',
-                 DANA, danas)]
+                 'dana.dev@example.com', danas)]
         finally:
             made.close()
 
@@ -1165,8 +1166,8 @@ class TestTheAuthors:
             commit_all(made)
             key(made.root)
             assert rule_of(signed_package(made), 'RULE-6')['authors'][
-                'rule'] == {'written_by': PAT, 'commit': pats,
-                            'co_authors': []}
+                'rule'] == {'written_by': 'pat.product@example.com',
+                            'commit': pats, 'co_authors': []}
         finally:
             made.close()
 
@@ -1206,8 +1207,9 @@ class TestTheCoAuthors:
             key(made.root)
             [proof] = rule_of(signed_package(made), 'RULE-1')['authors'][
                 'proofs']
-            assert proof['changed_by'] == DANA
-            assert proof['changed_co_authors'] == [CLAUDE, QUINN_NAMED]
+            assert proof['changed_by'] == 'dana.dev@example.com'
+            assert proof['changed_co_authors'] == [
+                CLAUDE, 'Quinn <quinn.qa@example.com>']
             assert proof['written_co_authors'] == []
         finally:
             made.close()
@@ -1251,7 +1253,8 @@ class TestTheCoAuthors:
             # Built, not signed: a sign-off refuses this project.
             package = purlin_package.build(made.root, '2.1.0')
             assert rule_of(package, 'RULE-3')['authors']['rule'] == {
-                'written_by': PAT, 'commit': pats, 'co_authors': [CLAUDE]}
+                'written_by': 'pat.product@example.com', 'commit': pats,
+                'co_authors': [CLAUDE]}
             assert rule_of(package, 'RULE-1')['authors']['rule'][
                 'co_authors'] == []
         finally:

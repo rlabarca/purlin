@@ -2,7 +2,8 @@
 """Print the status the `sync_status` tool answers, for a session without the tool.
 
     purlin_status.py [--project-root DIR] [--project NAME]
-                     [--spec NAME | --rules NAME | --projects]
+                     [--spec NAME | --rules NAME | --projects
+                      | --links [--all-projects]] [--against REF]
     purlin_status.py --help | -h
 
 With no `--spec` it prints `status.sync_status` for the folder, the text the
@@ -39,10 +40,10 @@ how many of its runs passed, of how many, and the model:
 
 Under
 a proof whose results a run carried forward, one line per system names the
-commit they were taken at:
+commit they were taken at and how long ago:
 
         PROOF-1  passed  tests/test_login.py::test_proof_1
-          carried forward from 4f1c2ab on macOS
+          kept from 4f1c2ab on macOS, 3 days
 
 Under a test that failed, where the evidence keeps the text its tool
 reported, one line gives that text's first line, at most 200 characters:
@@ -71,6 +72,16 @@ this project or from the git top folder; a name no project below carries is
 said so, and exits 2. `--projects` shows every row of the project table,
 none folded.
 
+`--links` checks the links between the specs and the tests alone
+(`links.py`): one line per problem, a line counting the proofs with no test
+yet, then `Links: <n> problems in <s> specs and <m> markers.`; it exits 1 on
+any problem and 0 otherwise, and reads no evidence, takes no fingerprint,
+walks no history and writes nothing. With `--all-projects` it checks this
+project and each below it and ends on one line per project and the total.
+`--against REF` compares the numbers this branch added with REF's, in the
+status and in `--links`, where `--links` also leaves out each problem the
+merge base with REF already held, counted on one line.
+
 A wrong command line prints one `purlin:` line and the usage to stderr and
 exits 2.
 """
@@ -83,8 +94,12 @@ _MCP_DIR = os.path.join(os.path.dirname(_HERE), 'mcp')
 if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
+from purlin import cache as cache_module                       # noqa: E402
+from purlin import collisions as collisions_module             # noqa: E402
 from purlin import console as console_module                   # noqa: E402
+from config_engine import config_problem                       # noqa: E402
 from purlin import evidence as evidence_module                 # noqa: E402
+from purlin import links as links_module                       # noqa: E402
 from purlin import payload as payload_module                   # noqa: E402
 from purlin import project as project_module                   # noqa: E402
 from purlin import projects as projects_module                 # noqa: E402
@@ -93,7 +108,11 @@ from purlin import states as states_module                     # noqa: E402
 from purlin import status as status_module                     # noqa: E402
 
 USAGE = ('Usage: purlin_status.py [--project-root DIR] [--project NAME] '
-         '[--spec NAME | --rules NAME | --projects]')
+         '[--spec NAME | --rules NAME | --projects | --links [--all-projects]] '
+         '[--against REF]')
+
+OLDER_SETUP = ('This project was set up by an older Purlin and not upgraded, '
+               'so nothing was checked. Run purlin:init --update.')
 
 NOT_A_SPEC = '%s: no spec of this checkout has that name. Run purlin:status to see its specs.'
 
@@ -155,6 +174,8 @@ def rule_lines(project_root, spec):
             for rule_id in info.get('rule_order') or ()]
 
 
+@projects_module.snapshot
+@cache_module.using
 def spec_lines(project_root, name):
     """`(lines, exit code)` for `--spec NAME`."""
     info = specs_module.scan_specs(project_root).get(name)
@@ -182,7 +203,10 @@ PROOF_LINE = '    %s  %s'                   # PROOF-1, passed
 # there, how many runs passed, of how many, the model. The second count is
 # the runs asked now where the model holds fewer.
 MODEL_RESULT = '%s  %d of %d on %s'         # passed, 3, 3, claude-opus-5-5
-CARRIED_LINE = '      carried forward from %s on %s'      # 4f1c2ab, macOS
+# Under a proof a run carried forward: the commit, the system and how long
+# ago the results were taken, `today`, `1 day` or `<n> days`.
+CARRIED_LINE = '      kept from %s on %s, %s'      # 4f1c2ab, macOS, 3 days
+CARRIED_SHORT = '      kept from %s on %s'          # no time known
 # Under a failing test, the first line of the text its tool reported, a line
 # over FAILURE_SHOWN characters cut there and ended `...`.
 FAILURE_LINE = '      failed with: %s'
@@ -213,11 +237,13 @@ def view_lines(feature):
                 lines.extend(_proof_lines(proof['id'], result,
                                           proof.get('tests')))
             lines.extend(_failure_lines(proof.get('tests')))
-            lines.extend(_carried_lines(proof.get('carried')))
+            lines.extend(_carried_lines(proof.get('carried'),
+                                        proof.get('carried_at')))
         for test in rule.get('tests') or ():
             lines.append(PROOF_LINE % (rule['id'], _test_name(test)))
             lines.extend(_failure_lines([test]))
-        lines.extend(_carried_lines(rule.get('carried')))
+        lines.extend(_carried_lines(rule.get('carried'),
+                                    rule.get('carried_at')))
     return lines
 
 
@@ -230,14 +256,40 @@ def _model_results(proof):
             for entry in proof.get('models') or ()]
 
 
-def _carried_lines(carried):
+def _carried_lines(carried, taken=None, now=None):
     """One line per system whose results were carried forward, `carried`
-    being the payload's `{os: commit}`, in the order a person reads the
-    systems."""
+    being the payload's `{os: commit}` and `taken` its `{os: at}`, in the
+    order a person reads the systems."""
     carried = carried or {}
-    return [CARRIED_LINE % (str(carried[name])[:7],
-                            evidence_module.os_word(name))
-            for name in states_module.SYSTEM_ORDER if carried.get(name)]
+    taken = taken or {}
+    lines = []
+    for name in states_module.SYSTEM_ORDER:
+        if not carried.get(name):
+            continue
+        sha7, system = str(carried[name])[:7], evidence_module.os_word(name)
+        age = age_words(taken.get(name), now)
+        lines.append(CARRIED_LINE % (sha7, system, age) if age
+                     else CARRIED_SHORT % (sha7, system))
+    return lines
+
+
+def age_words(at, now=None):
+    """How long ago `at`, an ISO 8601 time, was, in whole days by the UTC
+    date: `today`, `1 day` or `<n> days`. None where `at` is not a time."""
+    import datetime
+    try:
+        then = datetime.datetime.fromisoformat(
+            str(at).replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    if then.tzinfo is None:
+        then = then.replace(tzinfo=datetime.timezone.utc)
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    days = (now.astimezone(datetime.timezone.utc).date()
+            - then.astimezone(datetime.timezone.utc).date()).days
+    if days <= 0:
+        return 'today'
+    return '1 day' if days == 1 else '%d days' % days
 
 
 def _failure_lines(tests):
@@ -279,7 +331,8 @@ def main(argv=None):
     found, error = parse_args(list(sys.argv[1:] if argv is None else argv),
                               {'--project-root': True, '--spec': True,
                                '--rules': True, '--project': True,
-                               '--projects': False})
+                               '--projects': False, '--links': False,
+                               '--all-projects': False, '--against': True})
     if found.get('--help'):
         print(USAGE)
         return 0
@@ -303,12 +356,35 @@ def main(argv=None):
     return _report(project_root, found)
 
 
+def _links(project_root, every_project, against=None):
+    """`--links`: print the link check and return its exit code. A project
+    Purlin 0.9.5 set up and not yet updated prints `OLDER_SETUP` and exits
+    1: its markers are read another way."""
+    problem = config_problem(project_root)
+    if problem:
+        print(problem)
+        return 1
+    if project_module.set_up_by_095(project_root):
+        print(OLDER_SETUP)
+        return 1
+    lines, code = (links_module.report_all(project_root) if every_project
+                   else links_module.report(project_root, against))
+    print('\n'.join(lines))
+    return code
+
+
 def _report(project_root, found):
     """What the command line asks of the project at `project_root`."""
     refused = project_module.refusal(project_root, os.getcwd())
     if refused:
         print(refused)
         return 1
+    if '--links' in found:
+        if '--all-projects' in found and '--against' in found:
+            return wrong_command_line('--against checks one project; leave '
+                                      'out --all-projects', USAGE)
+        return _links(project_root, '--all-projects' in found,
+                      found.get('--against'))
     if '--rules' in found:
         lines = rule_lines(project_root, found['--rules'])
         if lines is None:
@@ -327,8 +403,14 @@ def _report(project_root, found):
         lines, code = spec_lines(folder, name)
         print('\n'.join(([routed] if routed else []) + lines))
         return code
+    if '--against' in found:
+        _base, why = collisions_module.against(project_root, found['--against'])
+        if why:
+            print(why)
+            return 1
     print(status_module.sync_status(project_root,
-                                    every_project='--projects' in found))
+                                    every_project='--projects' in found,
+                                    against=found.get('--against')))
     return 0
 
 

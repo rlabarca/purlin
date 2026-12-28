@@ -1,0 +1,15 @@
+Purlin status: inventory, plugin <version>
+Tests: met
+Sign-off: not signed
+Part of: the root
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec                  Rules  Proofs  Tests
+───────────────────────────────────────────
+inventory_account_10  8      13      8 of 8
+inventory_sample_26   8      14      8 of 8
+───────────────────────────────────────────
+Anchors from the root: 2, all pass
+
+16 rules. 16 pass their tests.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
