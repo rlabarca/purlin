@@ -510,8 +510,10 @@ def build(project_root, version):
         'met': not any(item.get('kind') in summary_module.BLOCKING
                        for item in left),
         'rules': sum(len(feature['rules']) for feature in entries),
-        'steps': {'passed': steps.get('passed') or 0,
-                  'graded': steps.get('graded') or 0},
+        'steps': dict({'passed': steps.get('passed') or 0,
+                       'graded': steps.get('graded') or 0},
+                      **({'at_bar': steps['at_bar']}
+                         if steps.get('at_bar') else {})),
         'audit': audit_counts(entries),
         'left': left,
         'purlin_version': PURLIN_VERSION,
@@ -597,14 +599,19 @@ def _rule(rule, loaded, sections, same, authors, code=''):
         'id': rule_id,
         'text': rule.get('text') or '',
         'left': rule.get('left'),
-        'proofs': [{'id': proof.get('id'), 'text': proof.get('text') or '',
-                    'manual': bool(proof.get('manual')),
-                    'env': proof.get('env'),
-                    'ai': list(proof.get('ai') or ()),
-                    'graded': proof.get('graded'),
-                    'runs': proof.get('runs'),
-                    'models': json.loads(json.dumps(
-                        proof.get('models') or []))} for proof in proofs],
+        # A pass bar and a check of the grader stand only where there is one.
+        'proofs': [dict({'id': proof.get('id'),
+                         'text': proof.get('text') or '',
+                         'manual': bool(proof.get('manual')),
+                         'env': proof.get('env'),
+                         'ai': list(proof.get('ai') or ()),
+                         'graded': proof.get('graded'),
+                         'runs': proof.get('runs'),
+                         'models': json.loads(json.dumps(
+                             proof.get('models') or []))},
+                        **{key: json.loads(json.dumps(proof[key]))
+                           for key in ('bar', 'grader_check')
+                           if proof.get(key)}) for proof in proofs],
         'tests': _tests(rule),
         'results': _results(rule_id, proofs, sections, same),
         'audit': _audit(rule, loaded, code),

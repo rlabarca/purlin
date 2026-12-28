@@ -1476,9 +1476,9 @@ def ai_variables(model, folder, replay=None):
 # feature, the proof, the model, which run this is and how many are asked.
 AI_RUNNING = 'Running %s %s on %s, %d of %d'
 # What the run prints where it keeps a model that failed, in place of
-# starting it: the feature, the proof, the model and its count.
-AI_KEPT_FAILED = ('Kept %s %s on %s, failed %s on the same spec, code and '
-                  'tests. purlin:test --clean starts it again.')
+# starting it: the feature, the proof, then its count and the model.
+AI_KEPT_FAILED = ('Kept %s %s, failed %s: the spec, code and tests are the '
+                  'same. purlin:test --clean starts it again.')
 # What the warning about a model that gave no answer says where the
 # helper's record gives no reason.
 NO_ANSWER = 'It gave no answer.'
@@ -1668,8 +1668,8 @@ def run_ai_proofs(project_root, features, index, started, kept_for,
                             and not said:
                         said = True
                         print(AI_KEPT_FAILED % (
-                            name, proof_id, model,
-                            states_module.count_words(held)), flush=True)
+                            name, proof_id,
+                            states_module.count_on(held)), flush=True)
                     continue
                 models[at].append({'model': model, 'passed': 0, 'of': asked,
                                    'graded': bool(proof.get('graded')),

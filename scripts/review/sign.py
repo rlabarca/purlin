@@ -83,6 +83,7 @@ was wrong.
 """
 
 import json
+import math
 import os
 import re
 import subprocess
@@ -104,6 +105,7 @@ from purlin import projects as projects_module                 # noqa: E402
 from purlin import report_data                                 # noqa: E402
 from purlin import (console as console_module,                 # noqa: E402
                     evidence as evidence_module,
+                    notices as notices_module,
                     outputs as outputs_module,
                     payload as payload_module,
                     signatures as signatures_module,
@@ -208,6 +210,15 @@ OVERVIEW_AI_OUTPUTS = '  AI outputs kept with the package: %d of %d.'
 MODEL_LINE = 'AI proofs run on %s: %s, %s each.'
 # The proofs a model grades: `<n> proofs`, the grader.
 OVERVIEW_GRADED = '  Graded by an AI: %s, by %s.'
+# What a signer reads of the AI proofs by themselves: each with a pass bar,
+# with the pass rates its count fits, and each that kept a result a later set
+# of runs replaced: the feature, RULE-N, PROOF-N, its word, the count and
+# the model; then a graded proof's grader against a person.
+AI_PROOF = '%s %s: %s %s %s.'
+AI_PROOF_AT_BAR = ('%s %s: %s %s %s. %d of %d model runs failed, which '
+                   'fits a true pass rate from %d%% to %d%%.')
+AI_EARLIER = ' Earlier on the same inputs: %s.'
+AI_GRADER = '%s %s: %s, %s.'
 AUDIT_ASK = "To read before you sign: %s. list / go on: "
 AUDIT_SHOWN = "To read before you sign: %s."
 AUDIT_LIST = '  %s %s   %s'
@@ -859,7 +870,7 @@ def last_notes(project_root):
 
 def plan(package, notes=None, kept=None):
     """What the walk shows: the models the AI proofs ran on, the overview's
-    numbers, the weak rules, the proofs settled with their test unchanged,
+    numbers, the AI proofs' own lines, the weak rules, the proofs settled with their test unchanged,
     the graded proofs and the stops.
 
     `notes` is what `last_notes` gives; each stop carries its rule's lines
@@ -908,7 +919,69 @@ def plan(package, notes=None, kept=None):
         'reports': _kept_counts(package, kept, outputs_module.REPORT),
         'ai_outputs': _kept_counts(package, kept, outputs_module.AI_OUTPUT)}
     return {'models': model_counts(rules), 'overview': overview,
+            'ai_proofs': ai_proof_lines(package, rules),
             'weak': weak, 'judged': judged, 'graded': graded, 'stops': stops}
+
+
+# The normal value a 95% interval is taken at.
+_Z95 = 1.959963984540054
+
+
+def pass_rates(passed, of):
+    """`(low, high)`: the true pass rates a count of `passed` in `of` runs
+    fits, in whole percentages. The ends of the 95% Wilson score interval,
+    the low one rounded down and the high one up, so the range is never said
+    to be narrower than it is."""
+    if not of:
+        return 0, 100
+    rate, square = passed / of, _Z95 ** 2
+    middle = (rate + square / (2 * of)) / (1 + square / of)
+    half = (_Z95 / (1 + square / of)) * math.sqrt(
+        rate * (1 - rate) / of + square / (4 * of * of))
+    # Rounded first at a place no reader sees, so 0 stays 0 and 1 stays 1.
+    return (max(0, math.floor(round((middle - half) * 100, 9))),
+            min(100, math.ceil(round((middle + half) * 100, 9))))
+
+
+def ai_proof_lines(package, rules):
+    """What the walk says of the AI proofs by themselves, no line where
+    there is nothing to say: each proof with a pass bar or with a result a
+    later one replaced, per model; each graded proof's grader against a
+    person; then each name two models of the provider answered under."""
+    counted, graders = [], []
+    for feature, rule in rules:
+        for proof in rule.get('proofs') or ():
+            for model in proof.get('models') or ():
+                line = _ai_proof_line(feature, rule.get('id'), proof, model)
+                if line:
+                    counted.append(line)
+            if proof.get('graded'):
+                graders.append(AI_GRADER % (
+                    feature, rule.get('id'), proof.get('id'),
+                    evidence_module.grader_agreed(proof.get('grader_check'))))
+    return counted + graders + [
+        notices_module.model_changed(*changed) for changed
+        in states_module.changed_models(package.get('features'))]
+
+
+def _ai_proof_line(feature, rule_id, proof, model):
+    """One model's line, or None for one with no bar and nothing earlier."""
+    earlier = model.get('earlier') or ()
+    if not model.get('bar') and not earlier:
+        return None
+    named = (feature, rule_id, proof.get('id'), model.get('word'),
+             states_module.count_on(model))
+    if model.get('bar'):
+        passed, of = model.get('passed') or 0, model.get('of') or 0
+        line = AI_PROOF_AT_BAR % (named + (of - passed, of)
+                                  + pass_rates(passed, of))
+    else:
+        line = AI_PROOF % named
+    if earlier:
+        line += AI_EARLIER % ', '.join(
+            '%d of %d' % (one.get('passed') or 0, one.get('of') or 0)
+            for one in earlier)
+    return line
 
 
 def _kept_counts(package, kept, kind):
@@ -986,7 +1059,8 @@ def co_author_counts(rules):
 
 def overview_lines(info, shown):
     """The run lines, a line per model the AI proofs ran on, then what is
-    signed, the rules per system, the proofs a model graded, the audit, the
+    signed, the rules per system, the proofs a model graded, what is to be
+    read of the AI proofs by themselves (`ai_proof_lines`), the audit, the
     last changes that name a co-author and the outputs kept."""
     package = info['package']
     lines = package_module.run_lines(package)
@@ -1005,6 +1079,7 @@ def overview_lines(info, shown):
     lines.extend(OVERVIEW_GRADED % (
         _count('1 proof', '%d proofs', item['proofs']), item['grader'])
         for item in shown['overview']['graded'])
+    lines.extend('  %s' % line for line in shown['ai_proofs'])
     audit = shown['overview']['audit']
     if audit:
         lines.append(OVERVIEW_AUDIT % summary_module.audit_words(audit))
@@ -1328,6 +1403,8 @@ def _walk(project_root, info, ask, out, answers_path=None):
               'models': shown['models'],
               'hand_checks': walked,
               'audit_list_opened': list_opened}
+    if shown['ai_proofs']:
+        record['ai_proofs'] = list(shown['ai_proofs'])
     return _sign(project_root, info, record, notes, out)
 
 

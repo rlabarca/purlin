@@ -37,10 +37,12 @@ function statStrip() {
   var passing = (summary.steps || {}).passed || 0;
   var byHand = (summary.steps || {}).by_hand || 0;
   var graded = (summary.steps || {}).graded || 0;
+  var atBar = (summary.steps || {}).at_bar || 0;
   boxes.push(box(PASSING, passing, passing + byHand === total ? 'pass' : 'warn',
                  platformLines(project),
                  [total + (total === 1 ? ' rule total' : ' rules total')]
-                   .concat(graded ? [graded + GRADED_BY_AI] : [])));
+                   .concat(graded ? [graded + GRADED_BY_AI] : [])
+                   .concat(atBar ? [atBar + AT_A_BAR] : [])));
   var failing = ruleCounts(function (rule) {
     return cellWord(rule, 'passed') === 'failed';
   });

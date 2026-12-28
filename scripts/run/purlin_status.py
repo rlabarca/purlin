@@ -216,11 +216,10 @@ RULE_LINE = '  %s  %s  %s'                  # RULE-1, passed, not audited
 REASON_LINE = '    %s: %s'                  # not audited, no audit has ...
 PROOF_LINE = '    %s  %s'                   # PROOF-1, passed
 # What stands for an AI proof's result on the line of one model: its word
-# there, how many runs passed, of how many, the model. The second count is
-# the runs asked now where the model holds fewer. Under a pass bar the bar
-# stands beside the count.
-MODEL_RESULT = '%s  %s on %s'               # passed, 3 of 3, claude-opus-5-5
-MODEL_AT_BAR = '%s  %s, on %s'              # passed, 19 of 24, bar 18, ...
+# there, then `states.count_on`: how many runs passed, of how many, its pass
+# bar where it has one, and the model. The second count is the runs asked
+# now where the model holds fewer.
+MODEL_RESULT = '%s  %s'              # passed, 3 of 3 on claude-opus-5-5
 # Under a model that failed on a complete set of runs, which `--all` keeps.
 FAILURE_KEPT = ('      kept until the spec, the code or the tests change; '
                 'purlin:test --clean starts it again')
@@ -273,10 +272,9 @@ def _model_results(proof):
     """`[(result, kept)]` for each model of an AI proof, in its tag's order,
     the payload's `models`: its `MODEL_RESULT`, and whether it is a failure
     `--all` keeps; `[]` for any other proof."""
-    return [((MODEL_AT_BAR if entry.get('bar') else MODEL_RESULT) % (
+    return [(MODEL_RESULT % (
                 entry.get('word'),
-                states_module.count_words(entry, proof.get('runs')),
-                entry.get('model')),
+                states_module.count_on(entry, proof.get('runs'))),
              entry.get('word') == 'failed'
              and evidence_module.complete(entry))
             for entry in proof.get('models') or ()]

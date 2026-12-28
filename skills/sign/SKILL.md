@@ -69,12 +69,18 @@ AI proofs run on claude-opus-5-5: 12 proofs, 5 runs each.
 Signing 0.1.0 at 1cf829e.
   19 rules on Linux/Unix: 18 pass their tests, 1 has a hand check.
   Graded by an AI: 6 proofs, by claude-haiku-4-5-20251001.
+  refund_skill RULE-4: PROOF-8 passed 19 of 24, bar 18, on claude-opus-5-5. 5 of 24 model runs failed, which fits a true pass rate from 59% to 91%. Earlier on the same inputs: 16 of 24.
+  refund_skill RULE-3: PROOF-6, grader not checked against a person.
   The audit: 17 strong, 1 weak.
   A co-author is named on the last change of 2 rules, 5 proofs and 14 tests.
   Test reports kept with the package: 1 of 1.
   AI outputs kept with the package: 60 of 60.
 To read before you sign: 1 weak, 6 proofs graded by an AI.
 ```
+
+The lines after it name each proof at a pass bar, each result a later one replaced on the same
+inputs, whether each grader was checked against a person, and a model name another model now
+answers. `references/formats/signature_format.md` gives each. They stop nothing.
 
 In the list, after the weak rules, each graded model run has a line with its grader and the
 grader's reason:

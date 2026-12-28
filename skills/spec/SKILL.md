@@ -179,7 +179,10 @@ validated. Where you may not ask, because the person said to ask nothing or nobo
 answer, name the model you are running on in each `@ai(...)` tag, pick a grader for a graded
 proof, and say so as the first thing in your reply: `These proofs are shown on <model> and
 graded by <grader>, which I chose. Change the tags if you validate on another model.`
-Write `runs=<n>` in a tag only where the person asks for a count of their own.
+Write `runs=<n>` in a tag only where the person asks for a count of their own, and `pass=<k>`
+beside it only where they say some model runs may fail, with their reason in the rule or the
+description: `references/spec_quality_guide.md` says where a bar belongs. Never offer one after
+a failure.
 
 ## Ids
 

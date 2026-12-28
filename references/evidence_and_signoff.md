@@ -67,6 +67,7 @@ Left to do:
 **The summary** is `<N> rules. <p> pass their tests.`, where `p` counts the rules whose passed
 cell reads `passed` or `graded`. Where one reads `graded` the sentence says how many:
 `40 rules. 40 pass their tests, 6 of them graded by an AI.`, or `1 of them graded by an AI.`
+Where a rule that passes holds a proof with a pass bar it adds `, 2 of them at a pass bar.`
 Where a rule's passed cell reads `checked at sign-off`,
 ` 1 is checked at sign-off.` follows, or ` <h> are checked at sign-off.` for more than one:
 `10 rules. 9 pass their tests. 1 is checked at sign-off.` Where the audit has read a
@@ -84,7 +85,7 @@ reports the problem. A kind at zero is left out, and the first line is the next 
 
 | Kind | When it applies | The line | Command | Stops the tests being met |
 |------|-----------------|----------|---------|---------------------------|
-| `to_repair` | the rule's own number, or the number of a proof naming it, is written twice, so that rule reads `failed`; or its spec holds a line left from a merge conflict, or carries an `@ai` or `@graded` tag that names no model, a model's name that cannot be read or a `@graded` with no `@ai` (`references/formats/spec_format.md`, "The AI tags"), so every rule of it reads `failed`; the line counts specs, one written twice included whatever its rules read | `<n> specs to repair` | `purlin:spec` | yes |
+| `to_repair` | the rule's own number, or the number of a proof naming it, is written twice, so that rule reads `failed`; or its spec holds a line left from a merge conflict, or carries an `@ai` or `@graded` tag that names no model, a model's name that cannot be read, a `@graded` with no `@ai` or a pass bar that cannot be met (`references/formats/spec_format.md`, "The AI tags"), so every rule of it reads `failed`; the line counts specs, one written twice included whatever its rules read | `<n> specs to repair` | `purlin:spec` | yes |
 | `no_proof` | the rule's tests pass and no proof line names it | `<n> rules to write a proof for` | `purlin:spec` | no |
 | `to_correct` | a comment above a test names nothing a spec has, names a rule that has proofs, or names a proof whose wording changed after the test was last changed; the line counts comments | `<n> test comments to correct` | `purlin:build` | yes |
 | `to_fix` | the passed cell reads `failed` or `partial` | `<n> rules to fix` | `purlin:build` | yes |
@@ -255,8 +256,11 @@ project's own run for any other system whose results changed, then the commit of
 that come back.
 
 **An AI proof counts per model.** A proof tagged `@ai(<model>, ...)` is run several times on
-each model it names, and passes when every model run on every model passed
-(`references/formats/evidence_format.md`, "The models of an AI proof"). The tests are not `met`
+each model it names, and passes when every model run on every model passed, or, under a pass
+bar, when at least that many passed on each model
+(`references/formats/evidence_format.md`, "The models of an AI proof"). A complete result, pass
+or fail, counts until the spec, the code or the tests change; `purlin:test --clean` alone takes
+it again, and the earlier result stays in the evidence. The tests are not `met`
 while a model it names has no counting result. A model that gave no answer reads `not run`,
 never `failed`. `purlin:sign` refuses while one has no counting result on the commit to sign:
 `No sign-off: these results are not recorded on this version of the code, <sha7>: <feature> on <model>. Run purlin:test --all --commit, then purlin:sign.`
@@ -391,7 +395,9 @@ shows an overview; `references/formats/signature_format.md` gives each line it p
 graded, it asks once whether to open a list, as
 `To read before you sign: 1 weak, 1 proof graded by an AI. list / go on: `: the weak rules'
 findings, the settled proofs, then each graded proof's model runs with the grader and its
-reason. A graded proof adds no stop. The walk stops only at hand checks, where the signer may
+reason. The overview itself names each proof at a pass bar with the model runs that failed and the
+true pass rates its count fits, the results a later one replaced on the same inputs, and whether
+each grader was checked against a person. A graded proof adds no stop. The walk stops only at hand checks, where the signer may
 type what they saw; an empty answer is recorded as `no note`. What the audit found never blocks
 the sign-off, whatever its word. The first sign-off of a version is one signed commit carrying
 the package and the sign-off; a later one adds its own file alone.

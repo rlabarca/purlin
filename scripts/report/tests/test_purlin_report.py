@@ -3581,6 +3581,28 @@ def test_a_models_count_is_out_of_the_runs_asked_now(browser, tmp_path):
                               'passed 3 of 5 on claude-sonnet-5-5'], found
 
 
+# purlin: purlin_report PROOF-332
+def test_a_pass_bar_stands_beside_a_models_count(browser, tmp_path):
+    def at_a_bar(payload):
+        proof = rule_of(payload, 'support_reply', 'RULE-1')['proofs'][0]
+        proof.update(runs=24, bar=18)
+        proof['models'][0].update(passed=19, of=24, bar=18)
+    found = models_of(browser, tmp_path, 'RULE-1', change=at_a_bar)
+    assert found['lines'][0] == (
+        'passed 19 of 24, bar 18, on claude-opus-5-5'), found
+
+
+# purlin: purlin_report PROOF-333
+def test_the_passing_box_says_how_many_are_at_a_pass_bar(browser, tmp_path):
+    def one_at_a_bar(payload):
+        payload['summary']['steps']['at_bar'] = 1
+    page = open_sample(browser, tmp_path, 'prompts', change=one_at_a_bar)
+    found = dict(lines_under(page))
+    page.close()
+    assert found['Passing'] == ['8 RULES TOTAL', '2 GRADED BY AN AI',
+                                '1 AT A PASS BAR'], found
+
+
 # purlin: purlin_report PROOF-304
 def test_a_model_not_reached_is_a_notice_like_any_other(browser, tmp_path):
     payload = payload_named('prompts')

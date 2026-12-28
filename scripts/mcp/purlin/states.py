@@ -183,10 +183,10 @@ MODEL_FAILED = '%s: %d of %d passed'               # claude-opus-5-5, 2, 3
 MODEL_UNDER_BAR = '%s: %d of %d passed, bar %d'    # claude-opus-5-5, 16, 24, 18
 MODEL_RUN = '%s: %d of %d run'                     # claude-opus-5-5, 3, 5
 
-# A count of runs that passed, and the same under a pass bar, which is never
-# left out of it.
-COUNT = '%d of %d'                                 # 3, 3
-COUNT_AT_BAR = '%d of %d, bar %d'                  # 19, 24, 18
+# A count of runs that passed and the model, and the same under a pass bar,
+# which is never left out of it.
+COUNT_ON = '%d of %d on %s'                        # 3, 3, claude-opus-5-5
+COUNT_AT_BAR = '%d of %d, bar %d, on %s'           # 19, 24, 18, ...
 
 # The fields of one run of an AI proof's test that a model's result carries,
 # as the evidence holds them, and those of the model's own entry it carries
@@ -476,12 +476,13 @@ def not_reached(features):
     return list(found.items())
 
 
-def count_words(entry, asked=None):
-    """`3 of 3` for one model of an AI proof, or for one of its `earlier`
-    sets, and `19 of 24, bar 18` where it holds a pass bar."""
+def count_on(entry, asked=None):
+    """`3 of 3 on <model>` for one model of an AI proof, and
+    `19 of 24, bar 18, on <model>` where it holds a pass bar."""
     count = (entry.get('passed') or 0, runs_of(entry, asked))
     bar = evidence_module.bar_of(entry)
-    return COUNT % count if bar is None else COUNT_AT_BAR % (count + (bar,))
+    return (COUNT_ON % (count + (entry.get('model'),)) if bar is None
+            else COUNT_AT_BAR % (count + (bar, entry.get('model'))))
 
 
 def runs_of(entry, asked):

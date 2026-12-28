@@ -180,17 +180,19 @@ Loud failures come first. A line of the kind `evidence missing` means one of two
 A marker naming nothing a spec has reads `<feature> <ID>: test comment to correct. <file>:<line>
 names it, and no spec has it. Run purlin:build.`
 
-An AI proof adds three lines:
+An AI proof adds four lines:
 
 | The run prints | What it means, and what you do |
 |----------------|--------------------------------|
 | `Running <feature> <PROOF-N> on <model>, <i> of <n>` | The proof's test is starting on that model: model run `<i>` of `<n>`. Wait for it |
 | `<model>: model not reached. <why>. Run purlin:test --all.` | The model, or the proof's grader, gave no answer, so the proof reads `not run` on that model and nothing more was started on it. Check that `claude` is logged in and that the proof's tag spells the model's name as the model is named, then run `purlin:test --all` again. It is never a failure: never change the code or the test for it, and never reword the proof. |
+| `Kept <feature> <PROOF-N>, failed <p> of <n> on <model>: the spec, code and tests are the same. purlin:test --clean starts it again.` | The failure stands until the prompt, the spec or the test changes. Diagnose it as any failure. Never run `--clean` to get another try: run it only where the person asks for one, and say the earlier result stays in the evidence |
 | `<n> rules to test on <model>: purlin:test --all` | Under `Left to do`: those rules have an AI proof with no result on that model, or fewer than are asked now. `→ Run: purlin:test --all` |
 
 Under `purlin:status <name>` an AI proof has one line per model, such as
-`PROOF-4  failed  2 of 3 on claude-opus-5-5`: one failed model run fails the proof on that model.
-Read the output of each model run under
+`PROOF-4  failed  2 of 3 on claude-opus-5-5`: one failed model run fails the proof on that model,
+or, where the line names a `bar`, fewer passes than the bar. Always give the count and the bar with
+the word. Read the output of each model run under
 `.purlin/runtime/ai/<feature>/<PROOF-N>/<model>/`, then diagnose it as any failure. A proof
 that passes with a grader reads `graded`, which counts as passing, and the summary then ends
 `, <n> of them graded by an AI.`

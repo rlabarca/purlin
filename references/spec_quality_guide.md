@@ -378,6 +378,20 @@ of the input and the output can judge.
 - Good: "The summary states no fact the sample report does not hold @ai(claude-opus-5-5)
   @graded(claude-haiku-4-5-20251001)"
 
+An AI proof may set a pass bar, `@ai(<model>, runs=24, pass=18)`: it then passes on a model
+when at least 18 of its 24 model runs there pass. Without one, every model run must pass.
+
+- Set the bar before the first run, and give the reason for it in the rule or in the spec's
+  description. A bar added or lowered to get past a failure is a loosened proof.
+- Put the bar below the rate you want, never at it: a behaviour right 75% of the time meets 18
+  of 24 only 61% of the time.
+- Give what must never happen no bar. Split a rule that mixes the two into a strict proof and
+  one with a bar.
+- Poor: "The reply leaks no order number and asks which order is meant @ai(claude-opus-5-5,
+  runs=24, pass=18)"
+- Good: "The reply names no order number of another customer @ai(claude-opus-5-5, runs=24)",
+  beside "The reply asks which order is meant @ai(claude-opus-5-5, runs=24, pass=18)"
+
 What an AI proof shows, and what it does not:
 
 - Three passes of three show the behaviour held three times. They do not show it always holds.
@@ -413,7 +427,7 @@ whose row says what moves both.
 | passed | `not run` | The rule's tests have no result in a current section. | Run `purlin:test`. |
 | passed | `not run`, with `slow: runs with purlin:test --all` | A proof of the rule is tagged `@slow`, and no run that starts its test has passed it on the spec, code and tests as they stand. `Left to do` counts it under `slow proofs to run`. | Run `purlin:test --all`. |
 | passed | `not run`, with `<model>: no run yet` or `<model>: 2 of 3 run` | An AI proof of the rule has no result on that model, or fewer model runs than are asked now: the model was added to the tag, was not reached, or `runs` went up. `Left to do` counts the rule under `rules to test on <model>`. | Run `purlin:test --all`. |
-| passed | `failed`, with `<model>: 2 of 3 passed` | A model run of an AI proof failed on that model. One failure fails the proof. | Read the output of the failed model run under `.purlin/runtime/ai/`, then fix the prompt or the skill, or the test. See the next section. |
+| passed | `failed`, with `<model>: 2 of 3 passed`, or `<model>: 16 of 24 passed, bar 18` | A model run of an AI proof failed on that model. One failure fails the proof, or, under a pass bar, fewer passed than the bar. The result stays until the spec, the code or the tests change. | Read the output of the failed model run under `.purlin/runtime/ai/`, then fix the prompt or the skill, or the test. See the next section. |
 | passed | `graded` | The rule passes, and one of its proofs was graded by an AI. It counts as passing. | Nothing. |
 | passed | `not run`, with `<System>: no run yet` | A proof carries `@env` for an operating system that has not run the rule's tests: no current section comes from it. | Run `purlin:test` on that system, or start the project's own run there, or drop the `@env` tag if any operating system could show it. |
 | passed | `not run`, with `<PROOF-N>: <reason>` | The proof's every test skipped with `nothing to check: <reason>`, and the rule is a feature's own. Only an anchor's rule passes that way. | Give the test something to check, or move the rule to an anchor if it holds across the whole project. |
@@ -452,4 +466,5 @@ upstream-owned contract. Silently changing an assertion to match actual behaviou
 the most common way an agent introduces a correctness bug.
 
 For an AI proof the code is the prompt or the skill. One failed model run of three is a
-failure, not noise: never change `runs` to get past it, and never loosen the proof.
+failure, not noise: never change `runs` to get past it, never add or lower a pass bar, never
+run `purlin:test --clean` for another try, and never loosen the proof.

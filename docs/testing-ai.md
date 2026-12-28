@@ -11,8 +11,8 @@ flowchart LR
     R["<b>Rule</b><br>what the AI must do"] --> P["<b>AI proof</b><br>names the models"]
     P --> T["<b>Test</b><br>gets one output and checks it"]
     T --> N{"<b>Several runs</b><br>on each model"}
-    N -->|"every run passes"| E["<b>Evidence</b><br>one result per model"]
-    N -->|"one fails"| F(["<b>failed</b><br>purlin:build"])
+    N -->|"every run passes,<br>or enough where a bar is set"| E["<b>Evidence</b><br>one result per model"]
+    N -->|"too many fail"| F(["<b>failed</b><br>purlin:build"])
     E --> K(["<b>Output kept</b><br>with what the AI was given"])
 ```
 
@@ -78,7 +78,8 @@ few lines `output` and `reply` stand for, and
 ## It runs several times, and every model run must pass
 
 An AI does not answer the same way twice. So the test runs 3 times on each model, and the
-proof passes on a model only when every model run passed.
+proof passes on a model only when every model run passed. A proof may set
+[a pass bar](#when-some-runs-may-fail) instead.
 
 | To change how many | Write |
 |---|---|
@@ -100,6 +101,60 @@ two models:
 
 [Running the tests](running-and-evidence.md#an-ai-proof-runs-several-times-on-each-model) has
 what the evidence holds.
+
+## When some runs may fail
+
+Some behaviour is worth having at most of the time: a helpful question, a tone. For that, a
+proof sets a pass bar:
+
+```
+- PROOF-7 (RULE-5): With the sample thread, the reply asks which order is meant @ai(claude-opus-5-5, runs=24, pass=18)
+```
+
+At least 18 of the 24 model runs must pass, on each model. The bar is a count, and it needs
+`runs=` in the same tag. With no `pass=`, every model run must pass.
+
+**A bar sits below the rate you want, never at it.** Here is how often a behaviour meets 18 of
+24, by how often it is truly right:
+
+| Right this often | Meets 18 of 24 | Meets 3 of 3 |
+|---|---|---|
+| 50% | 1% | 13% |
+| 60% | 10% | 22% |
+| 75% | 61% | 42% |
+| 90% | 99% | 73% |
+
+So a bar of 18 of 24 suits a behaviour you want at 90%. Set at the rate you want, a bar fails
+good work about half the time.
+
+- **Set the bar before the first run, with the reason beside it.** Never set one to get past a
+  failure.
+- **What must never happen gets no bar.** A rule with both kinds takes two proofs, one strict
+  and one with a bar.
+- **The count and the bar are shown wherever the result is**:
+  `PROOF-7  passed  19 of 24, bar 18, on claude-opus-5-5`.
+- **A model run no model answered in uses up nothing of the bar.** The proof reads `not run`.
+
+[The sign-off](sign-off.md) also names how many model runs failed, and the true rates that
+count fits: `5 of 24 model runs failed, which fits a true pass rate from 59% to 91%.`
+
+## A result stays until something changes
+
+A complete result is kept, pass or fail. `purlin:test --all` does not start it again while the
+spec, the code and the tests stand. Otherwise anybody could run until it passed.
+
+- **A failure stays too.** The run says
+  `Kept report PROOF-7, failed 16 of 24, bar 18, on claude-opus-5-5: the spec, code and tests are the same. purlin:test --clean starts it again.`
+- **`purlin:test --clean` starts everything again**, every AI proof of the project included.
+- **An earlier result is never dropped.** A later one on the same inputs keeps it, and the
+  sign-off shows it: `Earlier on the same inputs: 16 of 24.`
+- **An unfinished one is not a result.** Where a model was not reached, the next `--all` runs
+  it again.
+
+**A provider can change the model behind a name, and Purlin does not run again for it.** The
+evidence records the model the provider reported. When a newer run reports another one, the
+status and the sign-off say so in one line, `model changed`. A provider that keeps the reported
+name and changes the model leaves nothing to see.
 
 ## It runs with `purlin:test --all`
 
@@ -128,7 +183,9 @@ Each model run writes one folder under `.purlin/runtime/ai/`:
 | `input/` | what the AI was given: the message, the instructions and the sample project |
 
 The evidence names the folder by a sha256 over its files. The folder stays on the machine
-that ran the test. A sign-off is optional; the first one of a version commits the folders
+that ran the test. Beside it the evidence records what ran: the model the provider reported,
+the `claude` version, the tokens and the seconds, where the program says them. An output your
+project makes its own way names none of these. A sign-off is optional; the first one of a version commits the folders
 with the evidence package. [The sign-off](sign-off.md#the-walk-names-each-model-and-each-graded-proof)
 shows what the signer reads.
 

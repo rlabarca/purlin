@@ -2589,6 +2589,175 @@ class TestTheGradedProofs:
             made.close()
 
 
+def proof_4(made, tags, models, **more):
+    """`made`, an `ai_ready` project whose `PROOF-4` ends `tags`, holding
+    `models` for it, and `more` as further keys of its evidence file."""
+    name_the_models(made, 'PROOF-4', models)
+    path = os.path.join(made.root, '.purlin', 'evidence', 'local',
+                        'login.json')
+    with open(path, encoding='utf-8') as handle:
+        held = json.load(handle)
+    held.update(more)
+    with open(path, 'w', encoding='utf-8') as handle:
+        json.dump(held, handle, indent=2, sort_keys=True)
+    commit_all(made)
+    return made
+
+
+def with_tags(tags):
+    """An `ai_ready` project whose `PROOF-4` ends `tags`."""
+    old = '@ai(%s, %s, runs=2) @graded(%s)\n' % (OPUS, SONNET, GRADER)
+    assert AI_SPEC.count(old) == 1
+    return ai_ready(spec=AI_SPEC.replace(old, tags + '\n'))
+
+
+def of_24(made, passed, **more):
+    """24 runs of `PROOF-4` on one model at a bar of 18, `passed` of them
+    passing."""
+    model = ai_runs(made, 'PROOF-4', OPUS, 24)
+    for run in model['runs'][passed:]:
+        run['result'] = 'fail'
+    return dict(model, passed=passed, bar=18, **more)
+
+
+BARRED = '@ai(%s, runs=24, pass=18)' % OPUS
+AT_BAR = ('  login RULE-4: PROOF-4 passed 19 of 24, bar 18, on '
+          'claude-opus-5-5. 5 of 24 model runs failed, which fits a true '
+          'pass rate from 59% to 91%.')
+SET_AT = {'at': '2026-09-01T00:00:00Z', 'commit': 'c' * 40}
+
+
+class TestTheAIProofsByThemselves:
+
+    # purlin: signatures PROOF-350
+    def test_a_proof_at_a_bar_names_the_failures_and_the_range(self, capsys):
+        made = with_tags(BARRED)
+        try:
+            proof_4(made, BARRED, [of_24(made, 19)])
+            code, lines = shown_by(made, capsys)
+            assert code == 0, lines
+            assert lines.count(AT_BAR) == 1, lines
+        finally:
+            made.close()
+
+    # purlin: signatures PROOF-351
+    def test_the_range_is_the_wilson_interval_rounded_outward(self):
+        assert [sign_module.pass_rates(passed, 24)
+                for passed in (24, 0, 18)] == [(86, 100), (0, 14), (55, 89)]
+
+    # purlin: signatures PROOF-352
+    def test_a_plain_ai_proof_gets_no_line_of_its_own(self, capsys):
+        tags = '@ai(%s)' % OPUS
+        made = with_tags(tags)
+        try:
+            proof_4(made, tags, [ai_runs(made, 'PROOF-4', OPUS, 3)])
+            code, lines = shown_by(made, capsys)
+            assert code == 0, lines
+            assert not [line for line in lines
+                        if line.startswith('  login RULE-')], lines
+            assert walked(made, ['y'])[0] == 0
+            assert sorted(signed_off(made)['shown']) == [
+                'audit_list_opened', 'hand_checks', 'models', 'overview',
+                'runs']
+        finally:
+            made.close()
+
+    # purlin: signatures PROOF-353
+    def test_an_earlier_set_ends_the_barred_proofs_line(self, capsys):
+        made = with_tags(BARRED)
+        try:
+            proof_4(made, BARRED, [of_24(made, 19, earlier=[
+                dict(SET_AT, passed=16, of=24, bar=18)])])
+            _code, lines = shown_by(made, capsys)
+            assert AT_BAR + ' Earlier on the same inputs: 16 of 24.' \
+                in lines, lines
+        finally:
+            made.close()
+
+    # purlin: signatures PROOF-354
+    def test_an_earlier_failure_is_shown_with_no_bar_too(self, capsys):
+        tags = '@ai(%s)' % OPUS
+        made = with_tags(tags)
+        try:
+            proof_4(made, tags, [dict(
+                ai_runs(made, 'PROOF-4', OPUS, 3), earlier=[
+                    dict(SET_AT, passed=2, of=3),
+                    dict(SET_AT, passed=1, of=3)])])
+            _code, lines = shown_by(made, capsys)
+            assert ('  login RULE-4: PROOF-4 passed 3 of 3 on '
+                    'claude-opus-5-5. Earlier on the same inputs: 2 of 3, '
+                    '1 of 3.') in lines, lines
+        finally:
+            made.close()
+
+    UNCHECKED = 'login RULE-4: PROOF-4, grader not checked against a person.'
+
+    # purlin: signatures PROOF-355
+    def test_a_grader_not_checked_is_said_and_stops_nothing(self, capsys):
+        made = ai_ready()
+        try:
+            _code, lines = shown_by(made, capsys)
+            assert lines.count('  ' + self.UNCHECKED) == 1, lines
+            assert walked(made, ['go on', 'y'])[0] == 0
+        finally:
+            made.close()
+
+    # purlin: signatures PROOF-356
+    def test_a_grader_checked_says_how_often_it_agreed(self, capsys):
+        from purlin import specs
+        made = ai_ready()
+        try:
+            text = specs.scan_specs(made.root)['login']['proofs'][
+                'PROOF-4']['text']
+            models = [ai_runs(made, 'PROOF-4', name, 2, GRADER)
+                      for name in (OPUS, SONNET)]
+            proof_4(made, None, models, graders={'PROOF-4': {
+                'model': GRADER, 'instructions': 'a' * 64,
+                'proof_hash': specs.proof_text_hash(text),
+                'passes': {'accepted': 9, 'of': 10},
+                'fails': {'rejected': 9, 'of': 10}, 'outputs': 'b' * 64,
+                'at': SET_AT['at'], 'commit': 'c' * 40,
+                'email': 'qa@example.com'}})
+            _code, lines = shown_by(made, capsys)
+            assert ('  login RULE-4: PROOF-4, grader agreed with a person on '
+                    '18 of 20 outputs: 9 of 10 passes, 9 of 10 fails.'
+                    ) in lines, lines
+        finally:
+            made.close()
+
+    # purlin: signatures PROOF-357
+    def test_a_model_that_changed_is_said_in_the_statuss_words(self, capsys):
+        tags = '@ai(%s)' % OPUS
+        made = with_tags(tags)
+        try:
+            taken = {'machine': 'mac', 'email': 'dev@example.com'}
+            models = {}
+            for proof, by, at in (('PROOF-3', 'm-1', '2026-09-01T00:00:00Z'),
+                                  ('PROOF-4', 'm-2', '2026-09-20T00:00:00Z')):
+                models[proof] = dict(
+                    ai_runs(made, proof, OPUS, 3),
+                    carried=dict(taken, at=at, commit='c' * 40))
+                for run in models[proof]['runs']:
+                    run['answered_by'] = by
+            name_the_models(made, 'PROOF-3', [models['PROOF-3']])
+            proof_4(made, tags, [models['PROOF-4']])
+            _code, lines = shown_by(made, capsys)
+            assert ('  claude-opus-5-5: model changed. The newest run was '
+                    'answered by m-2; login PROOF-3 holds results m-1 gave. '
+                    'purlin:test --clean starts them again.') in lines, lines
+        finally:
+            made.close()
+
+    # purlin: signatures PROOF-358
+    def test_the_sign_off_records_the_lines_it_printed(self):
+        made = ai_ready()
+        try:
+            assert walked(made, ['go on', 'y'])[0] == 0
+            assert signed_off(made)['shown']['ai_proofs'] == [self.UNCHECKED]
+        finally:
+            made.close()
+
+
 class TestAModelWithNoResult:
 
     def _refused(self, made, capsys, model, argv=()):

@@ -3896,8 +3896,9 @@ class TestAiProofs:
     # purlin: run_script PROOF-408
     def test_a_failure_kept_is_named_with_the_way_to_start_it(self, tmp_path):
         root = _ai_checkout(tmp_path, '@ai(model-a)', fail=['model-a 2'])
-        kept = ('Kept feat PROOF-2 on model-a, failed 2 of 3 on the same '
-                'spec, code and tests. purlin:test --clean starts it again.')
+        kept = ('Kept feat PROOF-2, failed 2 of 3 on model-a: the spec, code '
+                'and tests are the same. purlin:test --clean starts it '
+                'again.')
         _code, output = _run(root, '--all', '--test')
         assert kept not in output, output
         _code, output = _run(root, '--all', '--test')

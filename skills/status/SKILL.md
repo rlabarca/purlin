@@ -111,7 +111,8 @@ sentence counts it:
 40 rules. 40 pass their tests, 6 of them graded by an AI.
 ```
 
-`graded` counts as passing. `Left to do` holds one line per kind of work, in the order it is done, with its count
+`graded` counts as passing. Rules with a proof at a pass bar are counted the same way, after it:
+`, 2 of them at a pass bar.` `Left to do` holds one line per kind of work, in the order it is done, with its count
 and its command. Print the lines the status holds. Never recount them: the command line and
 the dashboard must show one answer from one computation.
 
@@ -188,7 +189,10 @@ specs/auth/login.md: 2 rules
     PROOF-2  not run  0 of 3 on claude-sonnet-5-5  tests/test_login.py::test_proof_2
 ```
 
-A rule passes only where its AI proof passed on every model it names.
+A rule passes only where its AI proof passed on every model it names. Under a pass bar the line
+reads `passed  19 of 24, bar 18, on claude-opus-5-5`: give the count and the bar whenever you give
+the word. A failure on a complete set of model runs has a line under it saying it is kept until
+something changes. Never offer `purlin:test --clean` as a way past it.
 `references/spec_quality_guide.md`, "When a rule is stuck", has each reason.
 
 The script prints first every line the status has about the spec, its warnings and then its

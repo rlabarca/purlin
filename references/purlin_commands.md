@@ -29,8 +29,11 @@ Which tests a run starts:
 - `--all` and `--clean` start the test of each AI proof they reach alone, after the suites, once
   per model run on each model the proof's tag names, and print
   `Running <feature> <PROOF-N> on <model>, <i> of <n>` as each starts. This takes minutes and
-  reaches a real model. `--all` keeps a model's result that passed every model run asked on
-  the spec, code and tests as they stand, and starts the rest; `--clean` starts them all. A
+  reaches a real model. `--all` keeps a model's complete result, pass or fail, on the spec,
+  code and tests as they stand, and starts the rest; `--clean` starts them all. It prints a
+  failure it keeps: `Kept <feature> <PROOF-N>, failed <p> of <n> on <model>: the spec, code
+  and tests are the same. purlin:test --clean starts it again.` The result a later one replaces stays in
+  the evidence as an earlier result. A
   model that gives no answer is named once,
   `<model>: model not reached. <why>. Run purlin:test --all.`, its proof reads `not run` on
   that model, never `failed`, and no other test is started on that model in that run.
@@ -169,6 +172,7 @@ purlin_ai.py run --skill <folder> | --plugin <folder> | --instructions <file>...
                  [--project <sample folder>] --input <file> | --say "<text>"
 purlin_ai.py record --from <folder> [--model <name>]
 purlin_ai.py grade --feature <name> --proof PROOF-N
+purlin_ai.py check-grader --feature <name> --proof PROOF-N
 ```
 
 | Command | Purpose | Writes | Prints |
@@ -176,6 +180,10 @@ purlin_ai.py grade --feature <name> --proof PROOF-N
 | `run` | Ask the model for one output. `--skill` or `--plugin` starts a real Claude Code session with that one skill or plugin loaded, in a copy of `--project`. `--instructions` sends those files as the system prompt of one call with no tools, which is how a prompt or a Claude project's instructions are tested. The message is `--input <file>` or `--say "<text>"` | The output folder: `reply.md`, the last thing the AI said; `transcript.jsonl`, what the session did; `files/`, each file the session wrote or changed in the copy; `input/`, what the AI was given; and `purlin.json`, the helper's own record | The folder's path, alone |
 | `record` | Hand over an output the test made its own way, with its own key or another tool. The test reads `PURLIN_AI_MODEL` to know which model to ask | The same folder, copied from `--from <folder>`, `input/` included where it holds one, where only `reply.md` is required, and recorded as made by the project's own test on the model `--model` names, or `PURLIN_AI_MODEL` | The folder's path, alone |
 | `grade` | Have the grader the proof's `@graded(...)` names judge the output of this test against the proof's own sentence, read from the spec. The grader is shown the sentence, then what the AI was given, the files under `input/`, then what it produced, `reply.md` and the files under `files/`, and nothing else. It judges by the sentence alone: the input is there to check the output against | The grade, in the folder's `purlin.json` | `accept: <one reason>` or `reject: <one reason>` |
+| `check-grader` | Ask the proof's grader about outputs a person judged, one folder each, holding `reply.md` and where needed `files/` and `input/`, under `.purlin/grader-check/<feature>/<PROOF-N>/pass/` and `fail/`. At least one under each. A person starts it, no test does, and it reaches a real model once per folder | The check, as `graders.<PROOF-N>` in the feature's file under `.purlin/evidence/local/`, which `purlin:test --all --commit` commits | A line per output the grader read otherwise, then `grader agreed with a person on 18 of 20 outputs: 9 of 10 passes, 9 of 10 fails.` |
+
+`run` and `grade` also record what ran, where the program says it: the model the provider
+reported, the version of `claude`, the tokens and the seconds.
 
 One test makes one output: a second `run` or `record` in the same test is refused. Every other
 line the helper prints goes to standard error and opens `purlin_ai.py: `.
@@ -361,7 +369,7 @@ agent runs.
 | `scripts/run/purlin_status.py --links` | no problem | a problem; the settings file cannot be read; a project set up by 0.9.5 and not upgraded; with `--against`, a ref this clone lacks, or no merge base. A proof with no test yet never exits 1, and neither does a bare `--against` with no branch to compare with, which checks the links alone | a bad command line |
 | `scripts/review/sign.py` | signed, shown, checked and matching, stopped, or answered no | a refusal, one line beginning `No sign-off:` or `No version:`, each of which `skills/sign/SKILL.md` gives in the order it is checked; a plugin older than the project or one below it; no key; the package was not written; the commit was not made; git could not write the tag; `--check` did not match | a bad command line |
 | `scripts/review/ai_audit.py` | a rule was printed | the rule is not in the project; the settings file cannot be read | a bad command line |
-| `scripts/ai/purlin_ai.py` | `run`, `record`: the folder was printed; `grade`: the grader accepted | `run`, `record`: the folder already holds an output; `grade`: the grader rejected | the model gave no answer, or a bad command line. `purlin.json` tells the two apart, never the code: it holds `reached` false, or a `grade` whose `accepted` is null, where the model gave no answer, and a bad command line writes nothing |
+| `scripts/ai/purlin_ai.py` | `run`, `record`: the folder was printed; `grade`: the grader accepted; `check-grader`: every output was graded | `run`, `record`: the folder already holds an output; `grade`: the grader rejected | the model gave no answer, or a bad command line. `purlin.json` tells the two apart, never the code: it holds `reached` false, or a `grade` whose `accepted` is null, where the model gave no answer, and a bad command line writes nothing |
 | `scripts/init/scaffold.py` | set up; with `--split`, planned or split | the settings file cannot be read; with `--split`, the split was refused | a bad command line, not a git repository, no such project root, or a `--project` naming no project, no folder of the checkout and no folder setup may create |
 | `scripts/init/update.py` | nothing pending, or applied | the settings file cannot be read | no project, a name after `--apply` that is no migration, or a `--test-command` not written `<tool>=<command>` |
 | `scripts/mcp/purlin/markers.py --near-misses` | always | never | a bad command line |
