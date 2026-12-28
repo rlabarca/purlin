@@ -190,17 +190,17 @@ sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scrip
 ```
 
 Add `--rules <n> --proofs <m>` for the numbers you need, 0 for none; each is claimed for every
-worktree of this clone.
+worktree of this clone. Ask once: until written, this worktree gets the same ones.
 
-Write the highest number used into `> Highest-Rule:` and `> Highest-Proof:`, so a deleted
-number is never used again.
+Write the highest number used into `> Highest-Rule:` and `> Highest-Proof:`, so no deleted
+number is reused.
 
 In a spec that has neither line, both go after the last `>` line of the header:
 `> Highest-Rule:` first, then `> Highest-Proof:`. Where one is there, the other goes beside it.
 
-A deleted rule leaves its number vacant and every other rule keeps the
-number it had. Renumbering by hand would silently repoint every test comment that already names
-the old id, so a number moves only as "Renumbering" below says.
+A deleted rule leaves its number vacant and every other rule keeps its number. Renumbering
+by hand silently repoints every test comment naming the old id, so a number moves only as
+"Renumbering" below says.
 
 ## Editing a rule during a build
 

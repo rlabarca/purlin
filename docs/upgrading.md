@@ -156,11 +156,11 @@ restores all of them with `--yes`, in one commit. It restores four:
 older than that says so:
 
 ```
-This project was set up by Purlin 0.11.1, newer than this plugin, 0.11.0, so nothing is recorded. Update the plugin.
+This project was set up by Purlin 0.11.1, newer than this plugin, 0.11.0. Run claude plugin update purlin@purlin --scope project.
 ```
 
 `purlin:status` prints that line first and still answers. `purlin:test`, `purlin:audit`,
-`purlin:sign` and `purlin:init --update` print it, write nothing and exit 1. Purlin 0.10.4 and
+`purlin:sign` and `purlin:init --update` print it, ending `Nothing was recorded.`, and exit 1. Purlin 0.10.4 and
 earlier have no such check: 0.10.4 reads results recorded by 0.11.0 as `out of date`.
 
 ## From 0.10.4 to 0.11.0
@@ -173,7 +173,8 @@ earlier have no such check: 0.10.4 reads results recorded by 0.11.0 as `out of d
   result.
 - **A number written twice fails only its own rule**, until `purlin:spec` renumbers it.
 - **If your build already runs the marked tests**, add one step after them,
-  `scripts/run/purlin_run.py --ci --from-report <report folder>`, before the next commit of code,
+  `scripts/run/purlin_run.py --ci --from-report <report folder>`, before the next commit of the
+  code they test,
   and commit the evidence where your build keeps its work. For pytest set
   `junit_family=xunit1`; for jest set the four `JEST_JUNIT_*` variables
   [supported_frameworks.md](../references/supported_frameworks.md#reports-your-build-writes)

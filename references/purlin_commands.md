@@ -78,7 +78,7 @@ branch this checkout's work joins, and exits 1 where there is none.
 
 It reads names, not what a test calls. A `conftest.py`, a fixture or a helper that no `> Scope:`
 names is not seen, so a feature it breaks is not listed. Name such a file in the scope, or run
-`purlin:test --all`.
+`purlin:test --clean`, which carries no result forward.
 
 **`--json`** prints one object, for a runner that starts the tests itself:
 

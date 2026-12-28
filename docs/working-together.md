@@ -90,23 +90,24 @@ flowchart LR
     P --> M(["<b>Merge</b><br>each number names one line"])
 ```
 
-- **A new number is above every branch's.** `purlin:spec` fetches from `origin` first, for 10
-  seconds at most, and reads every branch your clone holds. It claims the number for the whole
-  clone, so two sessions side by side never get the same one. A claim ends once a branch holds
-  the number, or after 14 days.
+- **A new number is above every branch's.** `purlin:spec` first fetches the remote your work joins,
+  for 10 seconds at most and at most once in 5 minutes. It reads every branch your clone holds and
+  claims the number for your checkout, so no other checkout of the clone gets it. Asked again
+  before the rule is written, it gives the same number. A claim ends once a branch holds the
+  number, or after 14 days.
 - **A number another branch took moves before your commit.** Your status names it:
   `login RULE-9: number taken on origin/main. Run purlin:spec login.` The next commit of a spec
   by `purlin:spec` or `purlin:build` moves your branch's number, with your branch's test
-  comments. The other branch has nothing to resolve.
+  comments. The other branch has nothing to resolve. Where both branches wrote the same proof line
+  for that rule, yours takes a number of its own, so each rule keeps a proof and a test.
 - **Any other line that cites the number is yours to change.** The move names up to 20 of them:
   `docs/guide.md:3 names login PROOF-4, which is not changed. If it means the line that moves, change it to PROOF-5.`
 - **A pull request check catches the rest:**
   `python3 <purlin>/scripts/run/purlin_status.py --links --against`.
   [monorepos.md](monorepos.md#big-repositories) says what it reads.
 
-It stops and asks where both sides changed the same line, or where a move would leave a proof
-without its rule. The limit: two people who have not pushed can still take one number, and so can
-a clone that could not fetch. The status or the check then names it.
+It stops and asks where both sides changed the same line. The limit: two people who have not pushed
+can still take one number, and so can a clone that could not fetch. The status or the check then names it.
 
 While a number is written twice, the rule it touches reads `failed`, and `Left to do` reads
 `1 spec to repair: purlin:spec`. A line git left from a merge conflict fails every rule of its
