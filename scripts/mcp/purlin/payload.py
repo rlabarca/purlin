@@ -540,8 +540,14 @@ def _read_evidence(project_root, features, warnings, names=None):
     # The project is hashed once for every anchor (`fingerprint.code_part`).
     code_cache = {}
     out = {}
-    for name in sorted(features) if names is None else names:
-        loaded = evidence_module.load(project_root, name)
+    names = sorted(features) if names is None else names
+    held = {name: evidence_module.load(project_root, name) for name in names}
+    fingerprint_module.look_ahead(
+        project_root, {name: features[name] for name in names
+                       if name in features and any(
+                           held[name]['files'].values())}, markers)
+    for name in names:
+        loaded = held[name]
         for warning in loaded['warnings']:
             if warning not in warnings:
                 warnings.append(warning)

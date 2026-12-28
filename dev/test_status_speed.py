@@ -124,8 +124,8 @@ def test_the_0_10_4_evidence_of_purlin_reads_as_0_10_4_read_it(captured):
 # ---------------------------------------------------------------------------
 
 LOGGING_GIT = '''#!/bin/sh
-# Each git command, its arguments on one line, and what a hash-object was
-# given on its standard input after it.
+# Each git command, its arguments on one line, and what a hash-object or a
+# check-attr was given on its standard input after it.
 log="$PURLIN_GIT_LOG"
 printf 'git %s\\n' "$*" >> "$log"
 case " $* " in
@@ -133,6 +133,12 @@ case " $* " in
     input=$(cat)
     printf '%s\\n' "$input" | sed 's/^/stdin /' >> "$log"
     printf '%s\\n' "$input" | exec "$REAL_GIT" "$@"
+    ;;
+  *" check-attr "*)
+    kept="$log.$$"
+    cat > "$kept"
+    tr '\\0' '\\n' < "$kept" | sed 's/^/asked /' >> "$log"
+    exec "$REAL_GIT" "$@" < "$kept"
     ;;
 esac
 exec "$REAL_GIT" "$@"
@@ -173,6 +179,11 @@ def _logged_status(root):
                     calls.append((_subcommand(line[4:].split()), []))
                 elif line.startswith('stdin ') and calls:
                     calls[-1][1].append(line[len('stdin '):])
+                elif line.startswith('asked '):
+                    # Another command may have been logged meanwhile.
+                    [stdin for words, stdin in calls
+                     if words[:1] == ['check-attr']][-1].append(
+                         line[len('asked '):])
         return done.stdout, calls
     finally:
         shutil.rmtree(folder, ignore_errors=True)
@@ -822,6 +833,44 @@ def test_an_edit_that_keeps_size_and_time_is_seen(app):
     assert _plain_git(app, 'status', '--porcelain') == ''
     text = _status(app)
     assert 'Tests: not met' in text, text
+
+
+# purlin: status_speed PROOF-28
+@pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
+def test_git_is_asked_only_of_scoped_and_marked_files(app):
+    for number in range(30):
+        _write(app, 'lib/part%02d.py' % number, 'VALUE = %d\n' % number)
+    with open(os.path.join(app, 'specs', 'app', 'app.md'),
+              encoding='utf-8') as handle:
+        spec = handle.read()
+    _write(app, 'specs/app/other.md', spec.replace('app', 'other'))
+    _write(app, 'src/other.py', 'VALUE = 1\n')
+    _write(app, 'tests/test_other.py',
+           '# purlin: other PROOF-1\ndef test_other():\n    assert True\n')
+    _write(app, '.gitattributes', '* text=auto\n')
+    _commit(app, 'chore: start')
+    _run_all(app, '--commit')
+    text, calls = _logged_status(app)
+    assert 'Tests: met' in text, text
+    asked = [stdin for words, stdin in calls if words[:1] == ['check-attr']]
+    assert [sorted(paths) for paths in asked] == [
+        ['src/app.py', 'src/other.py', 'tests/test_app.py',
+         'tests/test_other.py']], asked
+
+
+# purlin: status_speed PROOF-29
+@pytest.mark.parametrize('few', [None, 0], ids=['short', 'long'])
+def test_an_attributes_file_added_later_is_read(app, monkeypatch, few):
+    if few is not None:
+        monkeypatch.setattr(purlin_fingerprint, '_FEW', few)
+    _raw(app, 'src/app.py', b'def app():\r\n    return 1\r\n')
+    _commit(app, 'chore: start')
+    run, status = _both(app)
+    assert run == status
+    _write(app, '.gitattributes', '* text=auto\n')
+    after, now = _both(app)
+    assert after == now
+    assert after['code'] != run['code']
 
 
 # ---------------------------------------------------------------------------
