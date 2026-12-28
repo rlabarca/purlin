@@ -40,10 +40,11 @@ def captured():
 
 
 def _payload_matches(now, then):
+    payload = golden_project.comparable(now['payload'])
     if 'payload_sha256' in then:
-        text = golden_project.payload_text(now['payload'])
+        text = golden_project.payload_text(payload)
         return golden_project._sha(text) == then['payload_sha256']
-    return now['payload'] == then['payload']
+    return payload == then['payload']
 
 
 # purlin: status_speed PROOF-1
@@ -74,7 +75,8 @@ def test_every_fingerprint_equals_the_0_10_4_capture(captured, case):
 def test_the_0_10_4_evidence_of_purlin_reads_as_0_10_4_read_it(captured):
     # Purlin's tree at the commit 0.10.4 was signed at holds the evidence
     # 0.10.4 wrote, no section of it with a `version`; read by this code,
-    # the status and the dashboard data are the ones 0.10.4 gave.
+    # the status and the dashboard data are the ones 0.10.4 gave, but for
+    # the carried_at time of each kept result.
     found, kept = captured['purlin']
     assert sorted(found) == sorted(kept)
     for key in found:

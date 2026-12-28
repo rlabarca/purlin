@@ -1129,8 +1129,9 @@ class TestARunCoversWhatTheChangeTouched:
         suite['run'] = suite['run'].replace(suites.PYTHON, '"$TEST_PYTHON"')
         _config(root, tests=[suite])
         monkeypatch.setenv('TEST_PYTHON', sys.executable)
+        # The settings edit outdates no result: the run commits it alone.
         _code, output = _run(root, '--test', '--commit')
-        assert 'Evidence committed.' in output, output
+        assert 'Nothing to run' in output, output
         assert 'Nothing to run' in _run(root, '--test')[1]
         # `src/login.py` changes and the test tool does not start: login's
         # one result is recorded as not run, and committed.
@@ -2664,8 +2665,8 @@ class TestAChangedTestsSetting:
         _code, output = _run(root, '--test')
         lines = output.splitlines()
         assert self._about_the_setting(lines) == [], output
-        assert any(line.startswith('Selected 0 of 2 features')
-                   for line in lines), output
+        assert any(line.startswith('Nothing to run:') for line in lines), \
+            output
 
 
 # ---------------------------------------------------------------------------

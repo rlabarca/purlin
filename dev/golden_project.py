@@ -212,6 +212,18 @@ def payload_text(data):
     return json.dumps(data, indent=2, sort_keys=True) + '\n'
 
 
+def comparable(data):
+    """`data` with every `carried_at` taken out: the time a kept result was
+    taken, which this code adds to the dashboard's data and 0.10.4 did not
+    (`status_speed` RULE-1)."""
+    if isinstance(data, dict):
+        return {key: comparable(value) for key, value in data.items()
+                if key != 'carried_at'}
+    if isinstance(data, list):
+        return [comparable(value) for value in data]
+    return data
+
+
 def _write_golden(cases):
     for case in cases:
         top, scratch = built(case)
@@ -257,11 +269,11 @@ def differences(case):
             named.append(stem + '.status.txt')
         if now['fingerprints'] != then.get('fingerprints'):
             named.append(stem + '.fingerprints.json')
-        text = payload_text(now['payload'])
+        text = payload_text(comparable(now['payload']))
         if 'payload_sha256' in then:
             if _sha(text) != then['payload_sha256']:
                 named.append(stem + '.payload.sha256')
-        elif now['payload'] != then.get('payload'):
+        elif comparable(now['payload']) != then.get('payload'):
             named.append(stem + '.payload.json')
     return named
 
