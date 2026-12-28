@@ -8,8 +8,8 @@
 >   output.
 > Scope: scripts/mcp/purlin/states.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/status.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/project.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/nested.py, scripts/mcp/purlin/report_data.py
 > Stack: python/stdlib, json, hashlib, subprocess (list-only)
-> Highest-Rule: 153
-> Highest-Proof: 366
+> Highest-Rule: 159
+> Highest-Proof: 382
 
 ## Rules
 
@@ -85,6 +85,7 @@
 - RULE-151: A rule one of whose proofs has its result only in a proof entry out of date apart from its section, one kept with a `fingerprint` of its own (`evidence` RULE-49), reads `out of date`, naming each part changed since the commit the entry was carried from
 - RULE-152: Where the plugin's version is lower than the `version` in the project's `.purlin/config.json`, compared as release numbers, the status prints first `This project was set up by Purlin <project version>, newer than this plugin, <plugin version>. Run claude plugin update purlin@purlin --scope project.`, then the status as ever, less the line `→ Run: purlin:init --update`, which would write the older version into the project
 - RULE-153: A plugin at the project's version or above it, a project whose settings hold no `version`, and a version that is no release number print no such line
+- RULE-159: Where the project's `version` is lower than the plugin's and the newest commit that changed it lowered it, as an older plugin's `purlin:init --update` does, the status warns `.purlin/config.json: version put back. <sha7> changed it from <version> to <version>, as an older plugin does. Run purlin:init --update.`; a project no commit lowered gets no such line, and git is asked only where the version is lower
 
 ## Proof
 
@@ -244,3 +245,5 @@
 - PROOF-364 (RULE-152): A plugin at `0.11.0` reads the status of a project whose settings hold `"version": "0.11.1"`; the first line is `This project was set up by Purlin 0.11.1, newer than this plugin, 0.11.0. Run claude plugin update purlin@purlin --scope project.`, the second opens `Purlin status:`, and no line holds `purlin:init --update`
 - PROOF-365 (RULE-152): A plugin at `0.9.5` reads the status of a project at `0.10.0`, and prints the line: `9` is below `10`
 - PROOF-366 (RULE-153): A plugin at `0.11.0` reads the status of a project at each of `0.11.0`, `0.11`, `0.9.9` and `next`, and of one with no `version`; no line holds `newer than this plugin`
+- PROOF-381 (RULE-159): A plugin at `0.11.0` reads a project whose settings one commit moved to `0.11.0` and the next, `<sha7>`, back to `0.10.4`; the status holds `.purlin/config.json: version put back. <sha7> changed it from 0.11.0 to 0.10.4, as an older plugin does. Run purlin:init --update.` and `→ Run: purlin:init --update`
+- PROOF-382 (RULE-159): The same plugin reads a project whose commits moved the version from `0.10.3` to `0.10.4`, and one at `0.11.0`; no line of either holds `version put back`, and the second starts no `git log` of the settings file
