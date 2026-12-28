@@ -709,18 +709,31 @@ def merge_in_progress(project_root):
 def default_branch(project_root):
     """The default branch as this checkout knows it, as `origin/main`, or None.
 
-    `origin/HEAD` where git recorded it, else the first of `origin/main` and
-    `origin/master` that exists. Nothing is fetched.
+    The one git recorded for the remote, `origin/HEAD`, else the first of its
+    `main` and `master` that exists. The remote is `origin`, or the only one
+    the clone has where it holds no such branch of `origin`. Nothing is
+    fetched.
     """
-    ref = _git(project_root, ['symbolic-ref', '--quiet', '--end-of-options',
-                              _REMOTES + 'origin/HEAD'])
-    if ref.startswith(_REMOTES):
-        return ref[len(_REMOTES):]
-    for name in ('origin/main', 'origin/master'):
-        if _git(project_root, ['rev-parse', '--verify', '-q',
-                               '--end-of-options', _REMOTES + name]):
-            return name
-    return None
+    found = _default_of(project_root, 'origin')
+    if found is None:
+        remotes = _git(project_root, ['remote']).split()
+        if len(remotes) == 1 and remotes != ['origin']:
+            found = _default_of(project_root, remotes[0])
+    return found
+
+
+def _default_of(project_root, remote):
+    """The default branch of `remote` as this clone holds it, or None. One
+    git call."""
+    names = [_REMOTES + '%s/%s' % (remote, name)
+             for name in ('HEAD', 'main', 'master')]
+    held = dict(line.partition(' ')[::2] for line in _git(project_root, [
+        'for-each-ref', '--format=%(refname) %(symref)'] + names).splitlines())
+    recorded = held.pop(names[0], '')
+    if recorded.startswith(_REMOTES):
+        return recorded[len(_REMOTES):]
+    return next((name[len(_REMOTES):] for name in names if name in held),
+                None)
 
 
 def base_setting(project_root):

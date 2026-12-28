@@ -860,6 +860,26 @@ class TestBaseSetting:
             'and move its test comments with it.',
             'origin/nope: not found. Run git fetch.'], _lines(report)
 
+    # purlin: drift PROOF-104
+    def test_the_one_remote_of_another_name_is_compared_with(self, tmp_path):
+        upstream = _repo(str(tmp_path / 'upstream'),
+                         {'specs/auth/login.md': LOGIN_TWICE})
+        checkout = _clone(upstream, str(tmp_path / 'checkout'))
+        _git(['remote', 'rename', 'origin', 'upstream'], checkout)
+        assert purlin_drift.default_branch(checkout) == 'upstream/main'
+        _git(['remote', 'add', 'fork', upstream], checkout)
+        assert purlin_drift.default_branch(checkout) is None
+
+    # purlin: drift PROOF-105
+    def test_trunk_is_compared_with_where_git_recorded_it(self, tmp_path):
+        upstream = _repo(str(tmp_path / 'upstream'),
+                         {'specs/auth/login.md': LOGIN_TWICE})
+        _git(['branch', '-q', '-m', 'trunk'], upstream)
+        checkout = _clone(upstream, str(tmp_path / 'checkout'))
+        assert purlin_drift.default_branch(checkout) == 'origin/trunk'
+        _git(['remote', 'set-head', 'origin', '-d'], checkout)
+        assert purlin_drift.default_branch(checkout) is None
+
 
 # ---------------------------------------------------------------------------
 # RULE-33 and RULE-35: a test comment whose proof's wording changed
