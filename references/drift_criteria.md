@@ -100,8 +100,9 @@ end is named as written twice, below, and never as added, changed or moved.
 Drift reads only this checkout: it never fetches, pulls or reaches the host. It reads every spec
 of the checkout for a number written twice, compared with the spec on the default branch.
 
-**The default branch** is the one `git symbolic-ref --quiet refs/remotes/origin/HEAD` names, else
-the first of `origin/main` and `origin/master` that exists, else none. **Its age** is now less
+**The default branch** is the one git recorded as `refs/remotes/origin/HEAD`, else the first of
+`origin/main` and `origin/master` that exists, else none. In a clone that holds none of these and
+whose one remote has another name, that remote stands for `origin`. **Its age** is now less
 the time of the newest entry of that ref's own log,
 `git reflog show -1 --date=unix refs/remotes/<ref>`, else less the time `FETCH_HEAD` was
 written, else unknown. It reads
@@ -141,8 +142,9 @@ fetches.
 A number counts as added on this branch where the merge base of `HEAD` and the target does not
 hold it. Only the specs both sides changed since the merge base are read. Such a number is a
 collision where the target holds it with other text, `taken`, or where the target's copy no
-longer holds it but its `> Highest-` line of that kind is at or above it, `retired`. A number
-both sides added with the same text is none, and neither is one the target has held, since the
+longer holds it, its `> Highest-` line of that kind is at or above it and its history held it,
+`retired`. A number the target only passed over, as where another branch claimed a higher one, is
+free. A number both sides added with the same text is none, and neither is one the target has held, since the
 merge base, with a text this branch has held under it: a rule squash-merged and then reworded on
 either side is one rule. On the default branch itself, or with no default
 branch, the plain status names nothing.
@@ -154,8 +156,7 @@ A bare `--against`, with no ref after it, takes the target the plain status take
 | The target holds the number with other text | `login RULE-9: number taken on origin/main. Run purlin:spec login.` |
 | The target used the number and removed it | `login RULE-9: number retired on origin/main. Run purlin:spec login.` |
 | `--against`, or `base`, names a ref this clone lacks | `origin/release: not found. Run git fetch.` |
-| A bare `--against`, no `base`, and a clone with no remote | `--against: no branch to compare with. This clone has no remote, so nothing was compared.`, and exit 0 |
-| A bare `--against`, no `base`, and a remote whose default branch this clone does not hold | `--against: default branch not found. Run git fetch, or set base in .purlin/config.json.`, and exit 1 |
+| A bare `--against` where this checkout knows no target | `--against: no branch to compare with, so nothing was compared. To name one, set base in .purlin/config.json.`, and the rest of the command as with no `--against` |
 | No merge base in this clone, as in a shallow one | `origin/main: no merge base in this clone. Fetch more history: git fetch --deepen 200.` |
 
 The plain status prints the first two among its warnings, and the third for a `base`.
@@ -165,11 +166,15 @@ run before a commit holding a spec. Each number this branch added that the targe
 retired moves above the highest either side has held, with this branch's test comments,
 committed or not, and nothing on the target moves. Where a number moves, the plan names each other
 tracked line that cites it, such as `login RULE-9` in a guide, and leaves that line to you.
-A proof line the target also holds stays with its number, so a rule that would move from under it
-stops the run: it names the proof, changes nothing and exits 1.
-`<spec> --next` fetches, prints the next free numbers over
-every branch this clone holds and claims them for every worktree of the clone, until a
-branch holds them or for 14 days. The limit: a clone that could not fetch can still
+Where both sides wrote the same proof line for a rule that moves, the target's keeps the number
+and this branch's takes a new one, with this branch's test comments, so each rule keeps a proof
+and a test of its own. With no target known, that command prints nothing and exits 0.
+
+`<spec> --next` prints the next free numbers over every branch this clone holds and claims them
+for this worktree, so no other worktree of the clone gets them, until a branch holds them or for
+14 days. Asked again before they are written, it gives the same ones back and ends the claims past
+the count asked for. It first fetches the remote of the branch this checkout's work joins, unless
+that branch was updated, or a fetch tried, in the last 5 minutes. The limit: a clone that could not fetch can still
 take a number a pushed branch took, and the status or a pull request check running `--links
 --against` names it.
 

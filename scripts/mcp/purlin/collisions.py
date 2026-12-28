@@ -10,8 +10,10 @@ working tree holds them, with `<ref>` and with the merge base of `HEAD` and
 of the spec does not hold it. Such a number is
 
 - `taken` where `<ref>`'s copy holds it with other text;
-- `retired` where `<ref>`'s copy does not hold it but its `> Highest-` line
-  of that kind is at or above it: `<ref>` used the number and removed it.
+- `retired` where `<ref>`'s copy does not hold it, its `> Highest-` line of
+  that kind is at or above it, and `<ref>`'s history held it once: `<ref>`
+  used the number and removed it. One `<ref>` only passed over, as where a
+  third branch claimed a higher one, is free.
 
 A number both sides added with the same text is no collision, and neither is
 one rule reworded on one side: where a text `<ref>` has held under the number
@@ -27,7 +29,7 @@ changed too, are read, so a status in a large project pays a few git calls.
 `against(project_root, ref)` resolves the ref and the merge base, or gives
 the one line that says why it cannot: `REF_NOT_FOUND` or `NO_MERGE_BASE`.
 `compared_with` gives the ref a command line's `--against` names, a bare one
-included. `status_lines` gives the lines the plain status prints against the
+included, or `NO_BRANCH` where this checkout knows none. `status_lines` gives the lines the plain status prints against the
 branch the project's work joins (`drift.base_branch`), and `line` words one
 entry for any caller, `links` included.
 """
@@ -43,12 +45,10 @@ from purlin import specs as specs_module
 REF_NOT_FOUND = '%s: not found. Run git fetch.'
 NO_MERGE_BASE = ('%s: no merge base in this clone. Fetch more history: '
                  'git fetch --deepen 200.')
-# What a bare `--against` says where no branch is known: a clone with no
-# remote has nothing to compare with, and one with a remote is missing it.
-NO_REMOTE = ('--against: no branch to compare with. This clone has no '
-             'remote, so nothing was compared.')
-NO_DEFAULT = ('--against: default branch not found. Run git fetch, or set '
-              'base in .purlin/config.json.')
+# What a bare `--against` says where this checkout knows no branch its work
+# joins, whatever the reason. It is no failure of the project.
+NO_BRANCH = ('--against: no branch to compare with, so nothing was compared. '
+             'To name one, set base in .purlin/config.json.')
 
 # What one collision is, after `<spec> <id>: `: the kind and the ref.
 TAKEN = 'number taken on %s.'
@@ -78,20 +78,15 @@ def against(project_root, ref):
 
 
 def compared_with(project_root, given):
-    """`(ref, None, 0)` for the `<ref>` of `--against <ref>`, or for a bare
+    """`(ref, None)` for the `<ref>` of `--against <ref>`, or for a bare
     `--against`, `given` empty, the branch the project's work joins
-    (`drift.base_branch`). `(None, line, exit code)` where none is known: 0
-    in a clone with no remote, which has no other branch to hold work to,
-    and 1 where there is a remote, so a check never passes unread."""
+    (`drift.base_branch`); `(None, NO_BRANCH)` where none is known. The
+    caller then leaves the comparison out and does the rest."""
     if given:
-        return given, None, 0
+        return given, None
     from purlin import drift as drift_module
     ref = drift_module.base_branch(project_root)
-    if ref:
-        return ref, None, 0
-    if (_git(project_root, 'remote') or '').strip():
-        return None, NO_DEFAULT, 1
-    return None, NO_REMOTE, 0
+    return (ref, None) if ref else (None, NO_BRANCH)
 
 
 def _changed_specs(project_root, rev_a, rev_b=None):
@@ -152,6 +147,14 @@ def _texts_since(project_root, base, rev, info, item):
             if text is not None}
 
 
+def once_held(project_root, revs, spec_path, item):
+    """True where a commit of `revs`, a ref or `--all`, wrote or removed the
+    line of the number `item` in the spec at `spec_path`."""
+    return bool(_git(project_root, 'log', '-1', '--format=%H',
+                     '-G^[[:space:]]*-[[:space:]]+' + item + '[^0-9]', revs,
+                     '--', spec_path))
+
+
 def _same_origin(project_root, base, ref, info, item):
     """True where this branch and `ref` have both held one text under the
     number `item` since the merge base `base`: the rule or proof is one,
@@ -204,7 +207,8 @@ def collisions(project_root, ref, features=None, base=None):
                 continue
             highest = other.get('highest_rule' if item.startswith('RULE-')
                                 else 'highest_proof')
-            if highest is not None and highest >= _number(item):
+            if highest is not None and highest >= _number(item) \
+                    and once_held(project_root, ref, path, item):
                 found.append({'feature': name, 'id': item, 'kind': 'retired',
                               'text': mine, 'ref_text': None})
     return found

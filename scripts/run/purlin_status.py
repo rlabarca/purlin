@@ -82,8 +82,8 @@ project and each below it and ends on one line per project and the total.
 status and in `--links`, where `--links` also leaves out each problem the
 merge base with REF already held, counted on one line. With no REF it takes
 the branch the project's work joins, the `base` setting or else the default
-branch (`collisions.compared_with`); a clone with no remote and no `base`
-prints one line saying so and exits 0.
+branch (`collisions.compared_with`); where this checkout knows none, it says
+so in one line first and does the rest as with no `--against`.
 
 A wrong command line prints one `purlin:` line and the usage to stderr and
 exits 2.
@@ -379,11 +379,9 @@ def _links(project_root, every_project, against=None):
         print(OLDER_SETUP)
         return 1
     if against is not None:
-        against, why, code = collisions_module.compared_with(project_root,
-                                                             against)
+        against, why = collisions_module.compared_with(project_root, against)
         if why:
             print(why)
-            return code
     report = links_module.report_all if every_project else links_module.report
     lines, code = report(project_root, against)
     print('\n'.join(lines))
@@ -419,14 +417,14 @@ def _report(project_root, found):
         return code
     against = found.get('--against')
     if against is not None:
-        against, why, code = collisions_module.compared_with(project_root,
-                                                             against)
-        if not why:
-            _base, why = collisions_module.against(project_root, against)
-            code = 1
+        against, why = collisions_module.compared_with(project_root, against)
         if why:
             print(why)
-            return code
+        else:
+            _base, why = collisions_module.against(project_root, against)
+            if why:
+                print(why)
+                return 1
     print(status_module.sync_status(project_root,
                                     every_project='--projects' in found,
                                     against=against))

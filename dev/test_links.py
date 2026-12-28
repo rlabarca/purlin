@@ -431,6 +431,43 @@ def test_a_number_main_used_and_removed_is_retired(branched):
     assert code == 1
 
 
+def _highest(root, number):
+    write(root, SPEC, read(root, SPEC).replace(
+        '> Scope: src/login.py',
+        '> Scope: src/login.py\n> Highest-Rule: %d' % number))
+
+
+# purlin: links PROOF-46
+def test_a_number_main_passed_over_is_not_retired(branched):
+    def past_nine():
+        add_rule(branched, 10, 'A')
+        _highest(branched, 10)
+    _on_main(branched, past_nine)
+    add_rule(branched, 9, 'B')
+    commit(branched, 'spec(login): feature')
+    lines, code = links(branched, '--against', 'main')
+    assert not [line for line in lines if 'number' in line], lines
+    assert code == 0
+
+
+# purlin: links PROOF-47
+def test_a_number_retired_before_the_branch_began_is_retired(login):
+    before = read(login, SPEC)
+    add_rule(login, 9, 'Old')
+    commit(login, 'spec(login): RULE-9')
+    write(login, SPEC, before)
+    _highest(login, 9)
+    commit(login, 'spec(login): retire RULE-9')
+    git(login, 'checkout', '-q', '-b', 'feature')
+    _on_main(login, lambda: add_rule(login, 10, 'A'))
+    add_rule(login, 9, 'B')
+    commit(login, 'spec(login): feature')
+    lines, code = links(login, '--against', 'main')
+    assert 'login RULE-9: number retired on main. Run purlin:spec login.' \
+        in lines, lines
+    assert code == 1
+
+
 # purlin: links PROOF-18
 def test_the_same_number_with_the_same_text_is_no_collision(branched):
     _on_main(branched, lambda: add_rule(branched, 9, 'Same'))
@@ -652,23 +689,27 @@ def test_a_base_this_clone_lacks_is_said_so(login):
     assert plain(login, '--against') == said
 
 
+NO_BRANCH = ('--against: no branch to compare with, so nothing was compared. '
+             'To name one, set base in .purlin/config.json.')
+
+
 # purlin: links PROOF-34
-def test_with_no_remote_a_bare_against_compares_nothing_and_passes(login):
+def test_with_no_remote_a_bare_against_still_checks_the_links(login):
     write(login, TESTS, read(login, TESTS) + BAD_MARKER)
-    said = (['--against: no branch to compare with. This clone has no '
-             'remote, so nothing was compared.'], 0)
-    assert links(login, '--against') == said
-    assert links(login, '--against', '--all-projects') == said
-    assert plain(login, '--against') == said
+    for words in ([], ['--all-projects']):
+        lines, code = links(login, *words)
+        assert code == 1 and 'login PROOF-99' in lines[0], lines
+        assert links(login, '--against', *words) == ([NO_BRANCH] + lines, 1)
+    lines, code = plain(login)
+    assert code == 0 and lines[0].startswith('Purlin status: '), lines
+    assert plain(login, '--against') == ([NO_BRANCH] + lines, 0)
 
 
 # purlin: links PROOF-35
-def test_a_remote_whose_default_branch_is_not_here_fails_the_check(login):
+def test_a_remote_never_fetched_fails_no_clean_check(login):
     git(login, 'remote', 'add', 'origin', 'https://example.com/login.git')
-    said = (['--against: default branch not found. Run git fetch, or set '
-             'base in .purlin/config.json.'], 1)
-    assert links(login, '--against') == said
-    assert plain(login, '--against') == said
+    assert links(login, '--against') == (
+        [NO_BRANCH, 'Links: no problems in 1 spec and 2 markers.'], 0)
 
 
 def _logged(root, tmp_path, *more):
