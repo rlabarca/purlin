@@ -43,6 +43,7 @@ A record of a discussion, not a plan. Nothing here is built. 0.11.0 is paused fo
 | The term | Plain test: a test tied to no rule |
 | Purlin and plain tests | The project manages them. Purlin does not run, count, record or show them, and no sign-off checks them. The earlier status line and release figures for plain tests are withdrawn |
 | Windows and Mac | Find which of the remaining rules' tests could run differently on each system, tag those, and run only the tagged tests on GitHub's Windows runner |
+| Specs written from existing code | `purlin:spec-from-code` applies the same must criteria, and ends by showing what it turned into rules and what it left as plain tests, as judgment calls the person may overrule |
 
 ## Open
 
