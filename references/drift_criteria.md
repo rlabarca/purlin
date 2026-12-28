@@ -161,10 +161,13 @@ A bare `--against`, with no ref after it, takes the target the plain status take
 The plain status prints the first two among its warnings, and the third for a `base`.
 `purlin:status --links --against` prints them too, and exits 1 on any. The repair is
 `scripts/spec/renumber.py --all --against --yes`, which `purlin:spec` and `purlin:build`
-run before a commit holding a spec: each number this branch added that the target took or
-retired moves above the highest either side has held, with this branch's committed test
-comments, and nothing on the target moves. `<spec> --next` prints the next free numbers over
-every branch this clone has fetched. The limit: a clone that has not fetched lately can still
+run before a commit holding a spec. Each number this branch added that the target took or
+retired moves above the highest either side has held, with this branch's test comments,
+committed or not, and nothing on the target moves. Where a number moves, the plan names each other
+tracked line that cites it, such as `login RULE-9` in a guide, and leaves that line to you.
+`<spec> --next` fetches, prints the next free numbers over
+every branch this clone holds and claims them for every worktree of the clone, until a
+branch holds them or for 14 days. The limit: a clone that could not fetch can still
 take a number a pushed branch took, and the status or a pull request check running `--links
 --against` names it.
 
