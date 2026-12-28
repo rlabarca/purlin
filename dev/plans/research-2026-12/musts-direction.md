@@ -31,6 +31,10 @@ A record of a discussion, not a plan. Nothing here is built. 0.11.0 is paused fo
 | Agent instructions | A full audit of the agent file, the skills and the references for token use, clarity and contradiction. Restructured around musts by editing what exists, with every behaviour a line provides kept; no rewrite from nothing, no word budget |
 | The release | One release holds everything: PR #16's fixes, the features built, stochastic AI proofs, the musts model, the pruning, the instruction audit, the vocabulary and the message |
 | How it runs | One plan first, then phases with a checkpoint after each. Nothing is pushed until the owner says |
+| Which plain tests an agent keeps | No list of kinds. One question per test: does it name a wrong result a user or another part would see; did it fail before the change; does it run the real code and not a fake written for the test; does no existing test already fail for it. Any no: drop it or fold it into a table. Never kept: a test that restates a constant or source text, one that only checks a mock was called, one on a hand-made fake where the real code could run |
+| Holding plain tests down | One line in the status (plain tests passed, failed, time); figures at each release (added, removed, tests per 100 code lines, suite time); a row in a table of cases in place of a near-copy; a behaviour's tests deleted in the commit that removes it |
+| A plain test fails after a deliberate change | Repair it when its claim still holds, delete it when the change removed the claim, and say which. Ask only when the change was not meant to touch that behaviour |
+| The tests of Purlin's cut rules | Sorted by the same question: kept as plain tests, folded into tables, moved to saved-output tests, or deleted |
 
 ## Open
 
@@ -40,5 +44,3 @@ A record of a discussion, not a plan. Nothing here is built. 0.11.0 is paused fo
 - Token use and maintenance weight of each piece: to be kept as low as it can be.
 - Why Purlin's own rules regrew after the October pruning: under investigation.
 - Held-out checks the builder cannot see: not decided.
-- Which untracked tests an agent keeps, and how their number is held down: under research,
-  from KODA's own tests and published guidance.
