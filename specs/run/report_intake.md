@@ -11,13 +11,13 @@
 > Scope: scripts/run/intake.py, scripts/run/purlin_run.py, scripts/run/reports.py, scripts/run/evidence.py
 > Stack: python/stdlib (xml.etree, json, hashlib, subprocess list-only), git
 > Highest-Rule: 19
-> Highest-Proof: 40
+> Highest-Proof: 41
 
 ## Rules
 
 - RULE-1: A run with `--from-report` starts no test command, no AI proof and no audit, and leaves every report file it is given byte for byte as it was
 - RULE-2: Each path given is a report file, or a folder whose own files are read and whose subfolders are not, named from the working folder; its format is read from its content: an XML file whose root is `testsuites` or `testsuite` is JUnit, one whose root is `TestRun` is TRX, and a file with a line of JSON carrying `Action` is `go test -json`, its lines that are not JSON passed over; UTF-8 and UTF-16 are both read
-- RULE-3: A path that does not exist or holds no report of those three formats stops the run before anything is written, with `<path>: report not read. <why> Run purlin:test to run the tests instead.`, and exit 1; so does each `.xml`, `.trx`, `.json` or `.jsonl` file of a folder given that cannot be read as one, a report cut short among them, and any `go test -json` stream whose last line is cut short, each named on its own line
+- RULE-3: A path that does not exist or holds no report of those three formats stops the run before anything is written, with `<path>: report not read. <why> Run purlin:test to run the tests instead.`, and exit 1; so does each `.xml`, `.trx`, `.json` or `.jsonl` file of a folder given that cannot be parsed, a report cut short among them, and any `go test -json` stream whose last line is cut short, each named on its own line; a file of the folder that parses and is no report is passed over with no line
 - RULE-4: Each case is tied to a marked test of this project with the tie a run uses, its names read from the `cwd` of the suite whose `files` patterns hold that test file; a case that ties to no marked test is ignored, and so is a marker naming a feature no spec has
 - RULE-5: A proof whose tests have a case in the reports takes the result they give; a proof with no case in the reports keeps the entry this system's section holds, marked carried as a slow proof's result is; where that section was taken over another fingerprint than the one taken now, the entry keeps that fingerprint too and its result reads `out of date`, as any result does once its spec, code or tests change
 - RULE-6: A feature with a proof updated and a proof kept prints `<feature>: <u> proofs updated, <k> kept from <sha7>.` once, and a feature with no proof in the reports is left byte for byte as it was
@@ -70,10 +70,11 @@
 - PROOF-31 (RULE-18): With nothing uncommitted, every file of the checkout modified after the report was taken, as a second job's checkout leaves them, refuses nothing
 - PROOF-32 (RULE-19): `purlin:test` passes `login`'s 3 proofs while `notes.txt` is edited and not committed; the edit is undone and a report of `PROOF-1`'s test is recorded; the section's `dirty` is false, `PROOF-2` and `PROOF-3` read `not run`, and the status counts 2 rules to test
 - PROOF-33 (RULE-3): A folder holds a passing report of `PROOF-1` and `b.xml`, a report of `PROOF-2` failing cut off half way; the run prints `out/b.xml: report not read. It is XML that cannot be parsed, as a report cut short is. Run purlin:test to run the tests instead.`, exits 1, and the evidence of an earlier passing run reads as before
-- PROOF-34 (RULE-3): A folder's `coverage.xml`, a well-formed file of another kind, prints `out/coverage.xml: report not read. It is not JUnit XML, TRX or go test -json output, so name the report files in place of the folder. Run purlin:test to run the tests instead.` and exits 1; a `notes.txt` there is passed over
+- PROOF-34 (RULE-3): A folder holds a report beside `coverage.xml`, a well-formed file of another kind, `results.json`, an object over several lines, `events.jsonl`, lines of JSON with no `Action`, and `notes.txt`; the report is recorded, the exit code is 0 and no line names another file as not read; `coverage.xml` given by name still stops the run
 - PROOF-35 (RULE-2): A folder given holds `core.xml` and a subfolder `old` with a report cut short; the run records `core.xml` alone and exits 0
 - PROOF-36 (RULE-2): The captured `go test -json` stream with the line `FAIL	example.com/shop/tax [build failed]` in its middle records `cart` as the stream without it does
 - PROOF-37 (RULE-3): That stream cut off part way through its last line prints `out/report.json: report not read. Its last line is cut short. Run purlin:test to run the tests instead.` and exits 1
 - PROOF-38 (RULE-2): pytest's report written again as UTF-16, and the captured `go test -json` stream written as UTF-16, as PowerShell's `>` writes it, record what the UTF-8 files record
 - PROOF-39 (RULE-4): The captured go project, its `tax` tests marked and its one spec `cart`, records `cart` from the stream, writes nothing for `tax` and prints no traceback
 - PROOF-40 (RULE-10): Given the project's folder through a symbolic link, the section lists the report as `out/core.xml`
+- PROOF-41 (RULE-3): A folder's `empty.xml` of no bytes and `half.json`, `{"a":`, each print `<path>: report not read. It is not JUnit XML, TRX or go test -json output. Run purlin:test to run the tests instead.`, and the run exits 1
