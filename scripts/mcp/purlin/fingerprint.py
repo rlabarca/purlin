@@ -109,29 +109,22 @@ def blob_ids(project_root, paths):
     `''`, so a deleted file changes a hash rather than raising.
     """
     ids = {path: '' for path in paths}
-    present = [path for path in paths
-               if '\n' not in path
-               and os.path.isfile(os.path.join(project_root, path))]
-    if not present:
-        return ids
     # `--stdin-paths` reads each path from the git top folder wherever it
     # runs, so each is given from there.
     prefix = projects_module.git_prefix(project_root)
-    named = [posixpath.normpath(prefix + path) if prefix else path
-             for path in present]
-    clean = _index_ids(project_root)
-    if clean:
-        # The index holds what `hash-object` would answer for these.
-        rest = []
-        for path, name in zip(present, named):
-            if name in clean:
-                ids[path] = clean[name]
-            else:
-                rest.append((path, name))
-        if not rest:
-            return ids
-        present = [path for path, _name in rest]
-        named = [name for _path, name in rest]
+    asked = [(path, posixpath.normpath(prefix + path) if prefix else path)
+             for path in paths if '\n' not in path]
+    held = _index_ids(project_root, [name for _path, name in asked])
+    present, named = [], []
+    for path, name in asked:
+        if held.get(name):
+            # The index holds what `hash-object` would answer for it.
+            ids[path] = held[name]
+        elif os.path.isfile(os.path.join(project_root, path)):
+            present.append(path)
+            named.append(name)
+    if not present:
+        return ids
     try:
         result = subprocess.run(
             ['git', 'hash-object', '--stdin-paths'], capture_output=True,
@@ -239,14 +232,37 @@ _CONVERTING = ('text', 'eol', 'crlf', 'filter', 'ident',
 _NOT_SET = ('unspecified', 'unset')
 
 
-def _index_ids(project_root):
-    """`_clean_index`, less each file whose blob id is not the one
-    `git hash-object` gives for what the disk holds, so a status and a run,
-    which hashes every file, take the same fingerprint.
+def look_ahead(project_root, features, index):
+    """Ask git once for what `blob_ids` needs to know of every file the
+    fingerprints of `features` read, `{name: its spec}`, `index` being
+    `marker_index`'s answer: a status then asks nothing of the other files
+    of a large tree, and nothing again per feature. Nothing outside a
+    `projects.snapshot` call."""
+    if not projects_module.in_snapshot():
+        return
+    if not features:
+        return
+    paths = set()
+    for name, info in features.items():
+        paths.update(marker_files(project_root, name, index))
+        if not info.get('is_anchor'):
+            paths.update(expand_scope(project_root,
+                                      info.get('scope') or [])[0])
+    prefix = projects_module.git_prefix(project_root)
+    _index_ids(project_root, [posixpath.normpath(prefix + path)
+                              if prefix else path for path in paths])
 
-    git reads a file as unchanged from its size and time, though the
-    line-ending settings, the attributes and the filters of today would
-    write another blob for it. Left out, and so hashed:
+
+def _index_ids(project_root, paths):
+    """`{path from the git top folder: blob id}` holding, for each of
+    `paths`, the id the index holds where it is the one `git hash-object`
+    gives for what the disk holds, else None or nothing, so a status and a
+    run, which hashes every file, take the same fingerprint. What git says
+    of a path is asked once while a `projects.snapshot` call runs.
+
+    git reads a file as unchanged from its size and time (`_clean_index`),
+    though the line-ending settings, the attributes and the filters of today
+    would write another blob for it. Not answered, and so hashed:
 
     - a file a filter that runs here, `ident` or `working-tree-encoding`
       converts;
@@ -255,14 +271,19 @@ def _index_ids(project_root):
     - any other file whose size is not its blob's, as one checked out with
       CRLF under a setting since taken out.
 
-    Every file is, while a `.gitattributes` is deleted and not committed.
+    None is answered while a `.gitattributes` is deleted and not committed.
     """
     clean = _clean_index(project_root)
     if not clean:
         return {}
     top = projects_module.toplevel(project_root)
-    return projects_module.kept_now('index_ids', top,
-                                    lambda: _unconverted(top, clean))
+    known = projects_module.kept_now('index_ids', top, dict)
+    asked = {path: clean[path] for path in paths
+             if path in clean and path not in known}
+    if asked:
+        found = _unconverted(top, asked)
+        known.update((path, found.get(path)) for path in asked)
+    return known
 
 
 def _unconverted(top, clean):
@@ -272,20 +293,13 @@ def _unconverted(top, clean):
         return {}
     paths = sorted(clean)
     blobs = sorted(set(clean.values()))
-    said, sizes = side_by_side(
-        lambda: _git_text(top, ['check-attr', '-z', '--stdin']
-                          + list(_CONVERTING), '\0'.join(paths) + '\0'),
+    given, sizes = side_by_side(
+        lambda: _attributes(top, paths),
         lambda: _git_text(top, ['cat-file', '--batch-check=%(objectsize)'],
                           '\n'.join(blobs) + '\n'))
-    if said is None or sizes is None:
+    if given is None or sizes is None:
         return {}
     sizes = dict(zip(blobs, sizes.split('\n')))
-    said = said.split('\0')
-    given = {}
-    for at in range(0, len(said) - 2, 3):
-        if said[at + 2] not in _NOT_SET or said[at + 2] == 'unset' \
-                and said[at + 1] in ('text', 'crlf'):
-            given.setdefault(said[at], {})[said[at + 1]] = said[at + 2]
     settings = _git_settings(top)
     line_ends = settings.get('core.autocrlf') is not None \
         and not _is_off(settings['core.autocrlf'])
@@ -307,11 +321,62 @@ def _unconverted(top, clean):
         if sizes.get(clean[path]) == str(size):
             kept[path] = clean[path]
     if converted:
-        holding = _holding_a_return(top)
+        holding = _holding_a_return(top, converted)
         if holding is not None:
             kept.update((path, blob) for path, blob in converted.items()
                         if path not in holding)
     return kept
+
+
+# Up to this many paths, asking git of each costs no more than finding out
+# whether it need be asked at all.
+_FEW = 1000
+
+
+def _attributes(top, paths):
+    """`{path: {attribute: value}}` for the attributes of `_CONVERTING` git
+    gives each of `paths`, a path with none left out, or None where git
+    fails. git is not asked of a long list where no attributes file could
+    name one of them."""
+    if len(paths) > _FEW and not _any_attributes(top, paths):
+        return {}
+    said = _git_text(top, ['check-attr', '-z', '--stdin']
+                     + list(_CONVERTING), '\0'.join(paths) + '\0')
+    if said is None:
+        return None
+    said = said.split('\0')
+    given = {}
+    for at in range(0, len(said) - 2, 3):
+        if said[at + 2] not in _NOT_SET or said[at + 2] == 'unset' \
+                and said[at + 1] in ('text', 'crlf'):
+            given.setdefault(said[at], {})[said[at + 1]] = said[at + 2]
+    return given
+
+
+def _any_attributes(top, paths):
+    """False where there is no attributes file git would read for one of
+    `paths`: no `.gitattributes`, tracked or not, in the folder of one or a
+    folder above it, no `info/attributes`, and neither the person's nor the
+    machine's. True where git cannot say where those two sit, as before git
+    2.41."""
+    if any(entry[0].endswith('.gitattributes') for entry in _index(top)[0]):
+        return True
+    folders = {''}
+    for path in paths:
+        folder = posixpath.dirname(path)
+        while folder not in folders:
+            folders.add(folder)
+            folder = posixpath.dirname(folder)
+    if any(os.path.exists(os.path.join(top, folder, '.gitattributes'))
+           for folder in folders):
+        return True
+    named = side_by_side(
+        lambda: _git_text(top, ['rev-parse', '--git-path',
+                                'info/attributes']),
+        lambda: _git_text(top, ['var', 'GIT_ATTR_GLOBAL']),
+        lambda: _git_text(top, ['var', 'GIT_ATTR_SYSTEM']))
+    return any(name is None or os.path.exists(
+        os.path.join(top, name.strip())) for name in named)
 
 
 def _converts_line_ends(attributes, line_ends):
@@ -326,14 +391,18 @@ def _converts_line_ends(attributes, line_ends):
     return line_ends
 
 
-def _holding_a_return(top):
-    """The paths whose blob in the index holds a carriage return, or None
-    where git cannot say."""
+def _holding_a_return(top, paths):
+    """The paths whose blob in the index holds a carriage return, every one
+    of `paths` that does among them, or None where git cannot say. A short
+    list is given to git, a long one is found by reading the whole index."""
+    named = [':(top,literal)' + path for path in paths] \
+        if len(paths) <= 100 else []
     try:
         result = subprocess.run(
             ['git', '-c', 'grep.fullName=true', 'grep', '--cached', '-l',
              '-z', '--no-color', '--no-recurse-submodules', '--no-textconv',
-             '-F', '-e', '\r'], capture_output=True, cwd=top, timeout=60)
+             '-F', '-e', '\r', '--'] + named, capture_output=True, cwd=top,
+            timeout=60)
     except (subprocess.SubprocessError, OSError):
         return None
     # 1 is `git grep` finding nothing.

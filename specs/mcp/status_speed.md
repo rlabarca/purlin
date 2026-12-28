@@ -10,8 +10,8 @@
 >   change.
 > Scope: scripts/mcp/purlin/status.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/markers.py, scripts/mcp/purlin/nested.py, scripts/mcp/purlin/projects.py, scripts/mcp/purlin/signatures.py, scripts/mcp/purlin/cache.py
 > Stack: python/stdlib (hashlib, json, subprocess list-only), git (ls-files -s, check-attr, cat-file, status, log, blame)
-> Highest-Rule: 12
-> Highest-Proof: 27
+> Highest-Rule: 13
+> Highest-Proof: 29
 
 ## Rules
 
@@ -27,6 +27,7 @@
 - RULE-10: With `PURLIN_NO_CACHE=1` a root builds every child's payload and reads no child's `.purlin/runtime/summary.json`
 - RULE-11: With git told to trust less of what it knows of a file, `core.trustctime` `false` or `core.checkStat` `minimal`, an uncommitted edit to a scoped or marked test file that keeps the file's size and time still makes the feature's results out of date
 - RULE-12: A status writes each cache file under a name no other status uses and then moves it into place, so two statuses at once leave a whole file and nothing beside it
+- RULE-13: A status asks git what it would now write only for the files a spec's scope or a marked test names, all of them at once, and never for the other files of the tree; a `.gitattributes` added since the last status, committed or not, is read by the next
 
 ## Proof
 
@@ -57,3 +58,5 @@
 - PROOF-25 (RULE-9): A cache file of this Purlin version that holds wrong blame results and no `schema` is ignored, and the file is written again with one
 - PROOF-26 (RULE-9): A child's summary of this Purlin version, whose key holds no `schema` and whose `met` is changed, is not read: the root's row for the child reads as before
 - PROOF-27 (RULE-12): While one status is held between writing its cache file and moving it, a second writes the same cache file whole; both finish, the file reads as JSON and the folder holds no other file
+- PROOF-28 (RULE-13): In a project whose `.gitattributes` holds `* text=auto`, with 2 specs scoped to a file each and 30 other files, a status under a `PATH` whose `git` logs each command runs `check-attr` once, given the 2 scoped files and the 2 marked test files alone
+- PROOF-29 (RULE-13): In a project with no `.gitattributes`, whose scoped file was committed with CRLF, a status and a run take one fingerprint; `* text=auto` is then written to an uncommitted `.gitattributes`, and the two take one fingerprint again, another than before; both hold too where the list of files is long enough that git is first looked at for any attributes file
