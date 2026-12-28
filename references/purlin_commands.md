@@ -32,7 +32,8 @@ Which tests a run starts:
   reaches a real model. `--all` keeps a model's complete result, pass or fail, on the spec,
   code and tests as they stand, and starts the rest; `--clean` starts them all. It prints a
   failure it keeps: `Kept <feature> <PROOF-N>, failed <p> of <n> on <model>: the spec, code
-  and tests are the same. purlin:test --clean starts it again.` The result a later one replaces stays in
+  and tests are the same. purlin:test --clean starts it again.` An agent runs `--clean` past such a
+  failure only where the person asks for another try. The result a later one replaces stays in
   the evidence as an earlier result. A
   model that gives no answer is named once,
   `<model>: model not reached. <why>. Run purlin:test --all.`, its proof reads `not run` on

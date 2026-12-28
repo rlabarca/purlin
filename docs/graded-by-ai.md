@@ -117,13 +117,6 @@ output shows.
 
 How often is the grader right? Judge some outputs yourself, then let Purlin compare.
 
-```mermaid
-flowchart LR
-    Y["<b>You</b><br>pass or fail each output"] --> C{"<b>check-grader</b><br>asks the grader about each"}
-    C --> R["<b>Evidence</b><br>how often it agreed with you"]
-    R --> S(["<b>Sign-off</b><br>shows the count"])
-```
-
 1. Put each output in a folder of its own, as `reply.md`, with `files/` and `input/` where the
    sentence needs them. Outputs of earlier runs are under `.purlin/runtime/ai/`.
 
