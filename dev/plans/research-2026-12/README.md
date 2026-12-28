@@ -12,6 +12,9 @@ checked a second time.
 | `vocabulary-audit.md` | Every term in use against the glossary, and a proposed list |
 | `upgrade-from-0.10.0.md` | An upgrade from 0.10.0 tried on a small project and a large one |
 | `pr16-review-status.md`, `pr16-review-intake-collisions.md` | The two independent reviews of PR #16 |
+| `rule-regrowth.md` | What the October pruning of Purlin's own rules cut, what it lost, and why the count grew back |
+| `purlin-rules-classified.tsv`, `purlin-rules-rubric.md` | Each of Purlin's 1,025 rules labelled must, mechanism, case, wording or process by one pass of a smaller model, and the rubric it used |
+| `musts-direction.md` | The decisions and open points of the discussion on what a spec is for |
 | `followup-review.md` | The independent review of the follow-up branch |
 
 ## The owner's answers, 2026-12-28
