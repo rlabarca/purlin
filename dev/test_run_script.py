@@ -2640,12 +2640,15 @@ class TestAChangedTestsSetting:
         after = purlin_status.sync_status(str(root)).splitlines()
         assert self._about_the_setting(after) == [], after
         assert not [line for line in after if 'out of date' in line], after
-        # Every line but those naming the uncommitted settings file reads
-        # as it did.
+        # Every line but the last and those naming the uncommitted settings
+        # file reads as it did.
         def same(lines):
-            return [line for line in lines if 'config.json' not in line
+            return [line for line in lines[:-1] if 'config.json' not in line
                     and 'not committed' not in line]
         assert same(after) == same(before), (before, after)
+        assert after[-1].startswith(
+            'Every rule passes its tests on the committed evidence. Before a '
+            'sign-off, run purlin:test --all --commit'), after[-1]
 
     # purlin: states PROOF-307
     def test_an_edited_test_file_alone_is_out_of_date(self, tmp_path):

@@ -204,8 +204,8 @@ def test_a_test_run_writes_the_feature_file_with_one_section(tmp_path):
                               'specs/a/feat.md')
     assert list(data['platforms']) == [HERE]
     assert sorted(data['platforms'][HERE]) == [
-        'at', 'commit', 'dirty', 'email', 'fingerprint', 'machine', 'proofs',
-        'rules', 'runner']
+        'at', 'command', 'commit', 'dirty', 'email', 'fingerprint',
+        'machine', 'proofs', 'rules', 'runner']
 
 
 # purlin: evidence_writer PROOF-16
@@ -404,8 +404,8 @@ def test_a_ci_section_holds_the_fields_a_local_one_does(tmp_path):
     assert code == 0, out
     section = _evidence(root, source='ci')['platforms'][HERE]
     assert sorted(section) == [
-        'at', 'commit', 'dirty', 'email', 'fingerprint', 'machine', 'proofs',
-        'rules', 'runner']
+        'at', 'command', 'commit', 'dirty', 'email', 'fingerprint',
+        'machine', 'proofs', 'rules', 'runner']
     assert platform.node()
     assert section['machine'] == platform.node()
     assert section['email'] == 'runner@example.com'

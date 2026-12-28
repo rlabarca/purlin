@@ -57,6 +57,7 @@ operating system that ran the feature, one section each.
       "machine": "jane-mbp",
       "fingerprint": {"spec": "<sha256>", "code": "<sha256>", "tests": "<sha256>",
                       "version": 2},
+      "command": "<sha256>",
       "rules": {"RULE-1": "passed", "RULE-2": "not run"},
       "proofs": [
         {"id": "PROOF-1", "rule": "RULE-1", "result": "pass", "env": null,
@@ -125,6 +126,7 @@ present only once an audit has run.
 | `email` | string | the `git config user.email` of the checkout the run was made in, or `unknown` where git has none. Kept and never compared |
 | `machine` | string | where the tests ran: the host's name, or `unknown` where it reports none. Compared: a run on another machine replaces the section |
 | `fingerprint` | object | `spec`, `code` and `tests`, three sha256 hex strings, `version`, and `parts` for an anchor of a project with children. See "The fingerprint" |
+| `command` | string | optional: the sha256 of how the feature's tests were run. A run writes it; a section recorded from reports carries it only as "Recorded from reports" says, and one an earlier Purlin wrote has none. See "The command" |
 | `rules` | object | `RULE-N` to one word for what this run saw |
 | `proofs` | array | one entry per (proof, test) pair |
 | `reports` | array | optional: present only on a section recorded from reports a build wrote (`--from-report`). One object per report file read, in the order given: `path`, its path from the project folder, `/` separated, and `sha256`, the sha256 of its bytes. A section a run wrote carries none. See "Recorded from reports" |
@@ -182,8 +184,8 @@ entry reads:
   the Mac proof.
 - **`not run`**, with the test named, where the proof is tagged `@slow` and
   the run left its test out. One case differs: the section the run replaces
-  was taken over the same fingerprint and holds a result for that test. The
-  entry then keeps that result and holds `carried`: the `commit`, `at`,
+  was taken over the same fingerprint, by the same command as "The command"
+  compares them, and holds a result for that test. The entry then keeps that result and holds `carried`: the `commit`, `at`,
   `machine` and `email` of the section the result was taken in, or the
   `carried` that entry already held. The section's own `commit`, `at`,
   `machine` and `email` are this run's.
@@ -464,7 +466,8 @@ carried feature's results again on the run's own commit and runs none of its
 tests. This section gives the test a section must meet and what is written.
 
 A section is carried forward where its stored fingerprint equals the one
-taken now and its `dirty` is false. The run writes the section again:
+taken now, its `dirty` is false and its `command`, where it holds one,
+equals the one taken now. The run writes the section again:
 
 - `commit` is the run's own, as it would write for a section it took.
 - Every `proofs` entry holds `carried`, the `commit`, `at`, `machine` and
@@ -472,8 +475,8 @@ taken now and its `dirty` is false. The run writes the section again:
   held, else the section's own four values as they stood. So a result
   carried a second time still names the run that took it. Each model under
   an entry's `models` holds `carried` the same way.
-- `at`, `runner`, `email`, `machine`, `dirty`, `fingerprint` and `rules`
-  stay as they were: the section still says who took it, where and when.
+- `at`, `runner`, `email`, `machine`, `dirty`, `fingerprint`, `command` and
+  `rules` stay as they were: the section still says who took it, where and when.
 
 A section that already names the run's commit, or a commit from which every
 commit up to it changes only Purlin's records under `.purlin/evidence/` and
@@ -482,14 +485,14 @@ commit up to it changes only Purlin's records under `.purlin/evidence/` and
 The same holds for every section of the feature's two files: the section
 another operating system wrote, and one under `ci/`, are carried forward by
 the same test, from whichever machine took them, whether or not the feature
-itself runs on this machine. A section taken over another fingerprint, or
-with `dirty` true, is left as it was, and a run on its own system takes it
+itself runs on this machine. A section taken over another fingerprint, by
+another command or with `dirty` true, is left as it was, and a run on its own system takes it
 again.
 
 This system's `local` section is carried only where the feature does not
 run. A feature runs, and its section is replaced, where that section is
-missing, was taken over another fingerprint or with `dirty` true, or holds a
-result other than `pass` for a proof this system can run; where an untracked
+missing, was taken over another fingerprint, by another command or with
+`dirty` true, or holds a result other than `pass` for a proof this system can run; where an untracked
 file sits under its scope or beside its tests; where its spec names no
 files; and where it is an anchor. An AI proof's result is read there against
 the model runs asked for now, so a feature runs again once the `runs` setting
@@ -502,7 +505,7 @@ asks for more than a model holds.
 from the test reports a project's own build already wrote. No test runs.
 `references/formats/marker_format.md`, "Reports a build wrote", says how
 the reports are read and tied. The section is written as a run's is, with
-three differences:
+four differences:
 
 - It carries `reports`, each report file read and its sha256.
 - A feature none of whose tests is in the reports gets no section: its file
@@ -513,6 +516,8 @@ three differences:
   holds that fingerprint as its own `fingerprint`, and an entry that held
   one already keeps it. An AI proof's entry is never taken from a report:
   it is kept the same way.
+- It carries no `command`, since the build ran the tests its own way. One
+  that keeps an entry of the section it replaces carries that section's.
 - `commit` is `HEAD` of the checkout, and `dirty` leaves out the report
   files given as well as Purlin's records.
 
@@ -540,7 +545,7 @@ line-ending settings, attributes or filters would now write differently.
 |---|---|
 | `spec` | the spec's own rule and proof lines. A rule line is `<spec> <RULE-N> <text>`; a proof line is `<spec> <PROOF-N> <rules> <text>`, then `@manual`, `@slow` and `@env(<os>)` where the proof carries them; an AI proof's line reads `@slow` and ends `@ai(<models>)`, the models joined by `,` with `runs=<n>` after them where the proof sets it, then `@graded(<grader>)` where it names one, so another model, another count or another grader puts the section out of date. `> Description:` and the other metadata fields are not covered |
 | `code` | for a feature, the tracked files the `> Scope:` entries reach, each as `<path> <blob>`. A file names itself, a directory names every tracked file under it, and an entry holding `*`, `?` or `[` is a git glob, so `scripts/**/*.py` reaches every Python file under `scripts/`. For an anchor, every tracked file but the records Purlin writes, `.purlin/evidence/` whole, the results, the evidence package and its sign-offs, and but the settings file `.purlin/config.json`. Any other change to the project changes it; writing a record does not, and neither does changing the settings file |
-| `tests` | every tracked test file carrying a marker for the feature, each as `<path> <blob>`. A test file is one a suite of the `tests` setting names. The setting itself is not covered: changing a suite's command puts no section out of date. A command change that changes what the same test checks keeps the old result; run `purlin:test --clean` after one |
+| `tests` | every tracked test file carrying a marker for the feature, each as `<path> <blob>`. A test file is one a suite of the `tests` setting names. The setting itself is not covered: changing a suite's command puts no section out of date. What the command was is kept apart, as `command`: see "The command" |
 
 `version` is `2` in every fingerprint a writer of this format takes. A
 stored fingerprint with no `version` was written by Purlin 0.10.4 or
@@ -551,6 +556,21 @@ where `.purlin/config.json` holds `tests`. Such a fingerprint is compared
 with a `tests` part taken now that way, so a section 0.10.4 wrote reads as it
 read before the upgrade. The next run that writes the section writes
 `version` 2; a section carried forward keeps the fingerprint it holds.
+
+**The command.** `command` says how the feature's tests were run. It is the
+sha256 of one line per suite of the `tests` setting that runs a file of the
+feature's `tests` part, the lines sorted: the suite's `run`, `cwd`, `report`
+and `format` as JSON with sorted keys and no spaces. Runs of spaces in a `run`
+that holds no quote and no backslash count as one. A suite's `name` and
+`files`, the order of its keys, the layout of the settings file and any other
+suite are not covered. `command` is no part of the fingerprint: a section
+taken by another command stays current, and the status reads its results. It
+is not carried forward, none of its results is kept for a proof a run leaves
+out, and none counts for a sign-off, so `purlin:test --all` runs the feature
+again. A section with no `command` is compared on its fingerprint alone. A
+setting outside `.purlin/config.json`, such as an environment variable or a
+script the command calls, is not covered: after changing one, run
+`purlin:test --clean`.
 
 **An anchor in a project with children** (`references/projects.md`) has its
 `code` taken part by part, and its fingerprint holds the parts as `parts`:
@@ -610,8 +630,8 @@ projects").
   anchor's entries under `purlin:test --all` and `--clean`, as "The audit"
   says. One result is carried
   from the section replaced into the new one: that of a slow proof's test
-  the run left out, where both sections have the same fingerprint. Its
-  entry is marked `carried`. An AI proof's models are carried the same way,
+  the run left out, where both sections have the same fingerprint and the
+  same command. Its entry is marked `carried`. An AI proof's models are carried the same way,
   as "The models of an AI proof" says.
 - A `purlin:test --all` run writes again each section it carries forward,
   in either folder, as "Carried forward" says, and leaves every other
@@ -634,7 +654,7 @@ projects").
   the one before left it.
 
 **A run that sees nothing new writes nothing.** A run that sees the same
-results over the same fingerprint on the same `machine`, with the same
+results over the same fingerprint, by the same `command`, on the same `machine`, with the same
 `dirty`, as the section already there leaves the file byte for byte as it
 was, `at`, `commit` and `email` included, where every commit from the one
 the section names to the run's own changes only Purlin's records under

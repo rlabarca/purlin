@@ -16,7 +16,10 @@ A fingerprint taken now also holds `version`, `VERSION`. One stored with no
 `version` was written by Purlin 0.10.4 or earlier, whose `tests` part also
 covered the `tests` setting of `.purlin/config.json`: it is compared with
 that part as 0.10.4 took it (`legacy_tests`), so the upgrade outdates
-nothing. A settings edit changes no part of a fingerprint taken now.
+nothing. A settings edit changes no part of a fingerprint taken now. How the
+feature's tests are run is kept beside the fingerprint, as the section's
+`command` (`command_hash`): `carry_plan` and a sign-off read it, and no cell
+does.
 
 Every file is read from the working tree through `git hash-object`, so an edit
 counts before it is committed. A file git does not track is left out of every
@@ -57,10 +60,14 @@ VERSION = 2
 
 
 class Fingerprint(dict):
-    """A fingerprint taken now: a dict, and `legacy_tests`, the `tests` part
-    as Purlin 0.10.4 took it, which a stored fingerprint with no `version`
-    is compared with. `dict(found)` drops it, so it is never written."""
+    """A fingerprint taken now: a dict, and two values `dict(found)` drops.
+    `legacy_tests` is the `tests` part as Purlin 0.10.4 took it, which a
+    stored fingerprint with no `version` is compared with; it is never
+    written. `command` is `command_hash`'s answer, which a run writes in the
+    section beside the fingerprint."""
     legacy_tests = None
+    command = None
+
 
 _GLOB_CHARS = ('*', '?', '[')
 
@@ -794,6 +801,54 @@ def _tests_hashes(project_root, feature, index=None):
     return tests, _hash_lines(lines + [setting])
 
 
+def command_hash(project_root, feature, index=None, cache=None):
+    """The sha256 of how the feature's tests are run: the `run`, `cwd`,
+    `report` and `format` of each suite of the `tests` setting that runs a
+    test file carrying a marker for it, or None where no suite does.
+
+    A suite's `name` and `files`, the order of its keys and a suite that
+    runs none of the feature's tests are not read. `run` is read as the
+    suite's command stands, its white space runs read as one space where it
+    holds no quote and no backslash; `cwd` is a path from the git top
+    folder, `''` where the entry names none. `cache` is a dict a caller
+    passes to read the setting once for many features.
+    """
+    cache = {} if cache is None else cache
+    if 'suites' not in cache:
+        cache['suites'] = markers_module.read_suites(project_root)[0]
+    ran = {}
+    for path in marker_files(project_root, feature, index):
+        suite = markers_module.suite_of(path, cache['suites'])
+        if suite is not None:
+            ran[suite.name] = suite
+    if not ran:
+        return None
+    return _hash_lines(_suite_line(project_root, suite)
+                       for suite in ran.values())
+
+
+def _suite_line(project_root, suite):
+    """What `command_hash` reads of one suite, as JSON with sorted keys."""
+    run = suite.run
+    if not any(char in run for char in '\'"\\'):
+        run = _normalise(run)
+    cwd = ''
+    if suite.cwd is not None:
+        cwd = os.path.relpath(suite.cwd, projects_module.toplevel(
+            project_root) or project_root).replace(os.sep, '/')
+    return json.dumps({'run': run, 'cwd': cwd, 'format': suite.format,
+                       'report': (suite.report or '').strip()},
+                      sort_keys=True)
+
+
+def same_command(section, command):
+    """True where a section's results were taken by the command `command`,
+    `command_hash`'s answer now. A section that holds no `command`, as one
+    Purlin 0.10.4 wrote or one recorded from reports, reads true."""
+    stored = section.get('command')
+    return stored is None or stored == command
+
+
 # ---------------------------------------------------------------------------
 # The fingerprint
 # ---------------------------------------------------------------------------
@@ -821,6 +876,7 @@ def fingerprint(project_root, feature, features=None, index=None, cache=None):
         version=VERSION,
     )
     found.legacy_tests = legacy
+    found.command = command_hash(project_root, feature, index, cache)
     if info.get('is_anchor') and cache.get('parts') is not None:
         # An anchor of a project with children: its code, part by part.
         found['parts'] = dict(cache['parts'])
@@ -1013,7 +1069,8 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
     `run` is true for a feature this machine runs: an anchor, always; a
     feature whose own evidence, the `local` file, holds no section for this
     operating system; one whose section there was taken over another spec,
-    code or tests, or while files were changed and not committed; one whose
+    code or tests, by another command (`same_command`), or while files were
+    changed and not committed; one whose
     section holds, for a proof this system can run, a result that is not a
     pass, an AI proof's result being read against the runs asked for now
     (`evidence.proof_results`); one with an untracked, non-ignored file
@@ -1021,7 +1078,8 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
     names no files.
 
     `carry` lists `(source, os)` for each section of the feature's evidence
-    that was taken over the fingerprint taken now, with nothing uncommitted,
+    that was taken over the fingerprint taken now, by the command the
+    `tests` setting gives now (`same_command`), with nothing uncommitted,
     in the order `evidence.sections` reads them. The `local` section for
     this operating system is left out where the feature runs, since the run
     replaces it.
@@ -1044,6 +1102,7 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
             evidence_module.load(project_root, name))
         current = [entry for entry in found
                    if same(entry['section'].get('fingerprint'), now)
+                   and same_command(entry['section'], now.command)
                    and entry['section'].get('dirty') is not True]
         here = next((entry['section'] for entry in current
                      if entry['source'] == 'local'

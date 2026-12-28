@@ -206,8 +206,9 @@ def results_to_retake(project_root, features):
     `why` is `code` where a section that holds a result for a rule names
     another version of the code than HEAD's, one from which a commit since
     changes a path other than Purlin's records under `.purlin/evidence/` and
-    `.purlin/runtime/` and the project's own `.purlin/config.json`; else
-    `dirty`
+    `.purlin/runtime/` and the project's own `.purlin/config.json`, or was
+    taken by another command of the `tests` setting than the one that runs
+    the feature's tests now (`fingerprint.same_command`); else `dirty`
     where such a section was taken while files were changed and not
     committed. A result a run carried forward is recorded in a section that
     names the run's own commit, and counts there. `features` is the payload's
@@ -215,8 +216,9 @@ def results_to_retake(project_root, features):
     what `scripts/export/package.py` records for the sign-off, `off_code`
     then `taken_dirty`, read here from the working tree.
     """
-    from purlin import evidence
+    from purlin import evidence, fingerprint
     same = {}
+    cache = {}
     off, dirty = [], []
     for feature in features or ():
         name = feature.get('name')
@@ -237,7 +239,10 @@ def results_to_retake(project_root, features):
             if commit not in same:
                 same[commit] = records_only_since(project_root, commit,
                                                   settings=True)
-            if not same[commit] and key not in off:
+            if key not in off and not (same[commit] and (
+                    section.get('command') is None
+                    or fingerprint.same_command(
+                        section, _command(project_root, name, cache)))):
                 off.append(key)
             if section.get('dirty') is True and key not in dirty:
                 dirty.append(key)
@@ -246,6 +251,18 @@ def results_to_retake(project_root, features):
     if dirty:
         return 'dirty', dirty
     return None
+
+
+def _command(project_root, feature, cache):
+    """How the feature's tests are run now (`fingerprint.command_hash`), each
+    asked once through `cache`."""
+    from purlin import fingerprint
+    if 'index' not in cache:
+        cache['index'] = fingerprint.marker_index(project_root)
+    if ('command', feature) not in cache:
+        cache['command', feature] = fingerprint.command_hash(
+            project_root, feature, cache['index'], cache)
+    return cache['command', feature]
 
 
 def commits_since(project_root, commit):

@@ -148,34 +148,38 @@ taken part by part, one part per child's folder: a commit in one child makes the
 `out of date in <name>`, and that child's `purlin:test --all` proves its part again
 (`references/projects.md`, "Anchors across projects").
 
-**A settings edit ends no result.** A change to `.purlin/config.json`, a test command in its
-`tests` setting included, leaves every result current, for the status and for a sign-off: a result
-goes out of date only when its spec, its code or its tests change. The limit: a command change
-that changes what the same test means, such as `DB=postgres pytest` for `DB=sqlite pytest`, keeps
-the old pass. Run `purlin:test --clean` after one. A section written by Purlin 0.10.4 is compared
-as 0.10.4 compared it, so the upgrade puts no result out of date.
+**A settings edit ends no result.** A change to `.purlin/config.json`, a test command in its `tests`
+setting included, leaves every result current: a result goes out of date only when its spec, its
+code or its tests change. A sign-off asks more. It never rests on results an older command produced:
+where the command that runs a feature's tests has changed, such as `DB=postgres pytest` for
+`DB=sqlite pytest`, `purlin:test --all` runs that feature again and `purlin:sign` refuses the old
+result. Renaming a suite, reordering its keys or adding a suite for other tests changes no command.
+The limit: a script the command calls, or a variable set outside the setting, is not read. Run
+`purlin:test --clean` after changing one. A section written by Purlin 0.10.4 is compared as 0.10.4
+compared it, so the upgrade puts no result out of date.
 
-**For a sign-off**, a result counts only when it is recorded on this exact version of the code:
-its section is current, the run saw no uncommitted change, and every commit from the section's
-commit to `HEAD` changes only Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`,
-or `.purlin/config.json`, which ends no result. A change to `.purlin/config.json` still puts a
-sign-off itself out of date, as "The two facts" says.
-A result from a run on another system counts on the same terms. Where one does not,
+**For a sign-off**, a result counts only when it is recorded on this exact version of the code: its
+section is current, the run saw no uncommitted change, the feature's tests are still run by the
+command that took it, and every commit from the section's commit to `HEAD` changes only Purlin's
+records under `.purlin/evidence/` and `.purlin/runtime/`, or `.purlin/config.json`, which ends no
+result. A change to `.purlin/config.json` still puts a sign-off itself out of date, as "The two
+facts" says. A result from a run on another system counts on the same terms. Where one does not,
 `purlin:sign` refuses and names the run that records it: `purlin:test --all --commit` for this
-machine's results, and `purlin:test on <System>` for another system's, the same instruction as
-in `Left to do`. A project tested in part is refused, so a tag always covers the whole project.
+machine's results, and `purlin:test on <System>` for another system's, the same instruction as in
+`Left to do`. A project tested in part is refused, so a tag always covers the whole project.
 
 **`purlin:test --all --commit` runs what changed and carries the rest forward.** It runs each
-feature whose spec, code or tests changed since its results were taken, each feature whose
-results are not all passes, and every anchor. Every other feature it carries forward: its
-results are recorded again on this commit, each marked `carried` with the commit, the time, the
-machine and the person of the run that took it, and none of its tests run. A result from
-another system is carried the same way, from whichever machine took it, and so is a slow
-proof's. A carried result counts for a sign-off like one taken now, and the evidence, the
-package, the status, the dashboard and the sign-off walk say which commit it was taken at.
-`purlin:test --clean` runs every test and carries nothing. A plain `purlin:test` that leaves a
-slow proof's test out carries its result the same way while nothing its spec covers changed.
-`references/formats/evidence_format.md`, "Carried forward", gives the test a section must meet.
+feature whose spec, code or tests changed since its results were taken, each feature whose tests are
+now run by another command, each feature whose results are not all passes, and every anchor. Every
+other feature it carries forward: its results are recorded again on this commit, each marked
+`carried` with the commit, the time, the machine and the person of the run that took it, and none of
+its tests run. A result from another system is carried the same way, from whichever machine took it,
+and so is a slow proof's. A carried result counts for a sign-off like one taken now, and the
+evidence, the package, the status, the dashboard and the sign-off walk say which commit it was taken
+at. `purlin:test --clean` runs every test and carries nothing. A plain `purlin:test` that leaves a
+slow proof's test out carries its result the same way while nothing its spec covers and no command
+that runs it changed. `references/formats/evidence_format.md`, "Carried forward", gives the test a
+section must meet.
 
 **A result recorded from a report counts like one Purlin ran.** `purlin:test --from-report <path>`
 and `scripts/run/purlin_run.py --ci --from-report <path>` read the reports the project's own build

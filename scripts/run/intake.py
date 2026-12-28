@@ -393,6 +393,15 @@ def record(project_root, features, index, reports, os_name, source, commit,
         sections[name] = evidence_writer.build_section(
             info, entries, os_name, commit, dirty, runner, fingerprint,
             machine=machine, reports=listed)
+        if any(isinstance(entry.get('carried'), dict)
+               for marker_id, found in entries.items()
+               if marker_id not in in_reports[name] for entry in found):
+            # The results kept are those of the section replaced, and so is
+            # the command that took them.
+            held = ((evidence_writer.read_file(project_root, source, name)
+                     or {}).get('platforms') or {}).get(os_name) or {}
+            if held.get('command'):
+                sections[name]['command'] = held['command']
     return sections, lines, updated, failed
 
 

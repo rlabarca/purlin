@@ -1131,7 +1131,8 @@ def slow_lines(plan, selected, given, started=()):
 def kept_results(project_root, name, os_name, fingerprint, source='local',
                  keep_stale=False):
     """`({(id, test): entry}, taken)` for the feature's section for this
-    system in `source`, where it was taken over `fingerprint`: each proof
+    system in `source`, where it was taken over `fingerprint` by the command
+    that runs the feature's tests now (`same_command`): each proof
     entry it lists, and the `commit`, `at`, `machine` and `email` of the
     run that wrote it. `({}, {})` where there is no such section.
 
@@ -1143,8 +1144,10 @@ def kept_results(project_root, name, os_name, fingerprint, source='local',
     data = evidence_writer.read_file(project_root, source, name) or {}
     kept = (data.get('platforms') or {}).get(os_name)
     if not isinstance(kept, dict) or not (
-            keep_stale or fingerprint_module.same(kept.get('fingerprint'),
-                                                  fingerprint)):
+            keep_stale or (
+                fingerprint_module.same(kept.get('fingerprint'), fingerprint)
+                and fingerprint_module.same_command(
+                    kept, getattr(fingerprint, 'command', None)))):
         return {}, {}
     over = kept.get('fingerprint')
     stale = not fingerprint_module.same(over, fingerprint)
@@ -2613,7 +2616,8 @@ def prove_inherited_parts(project_root, os_name, commit, log,
     parts (`fingerprint.anchor_parts`) and whose `local` section for this
     system holds another part for the folder of its child this project
     lies in: where that section passes, was taken with nothing
-    uncommitted, and its spec and tests are as they are now, the anchor's
+    uncommitted, its spec and tests are as they are now and the command
+    that took it is the one that runs its tests now, the anchor's
     tests run once, from the project above with its own suites and their
     `cwd`, with `PURLIN_PARTS` the folder from the git top. The section is
     written again with that one part as it is now and the results of the
@@ -2650,6 +2654,8 @@ def prove_inherited_parts(project_root, os_name, commit, log,
                                                  index, cache)
             if [part for part in fingerprint_module.differing_parts(
                     stored, now) if part != 'code'] \
+                    or not fingerprint_module.same_command(
+                        section, now.command) \
                     or section.get('dirty') is True \
                     or not fingerprint_module._all_pass(section, os_name):
                 print(PART_NEEDS_RUN % (name, place, place))
@@ -2657,7 +2663,7 @@ def prove_inherited_parts(project_root, os_name, commit, log,
             # Spec and tests are the ones taken now: the section written
             # holds them as taken now, `version` included.
             due.append((name, dict(stored, tests=now['tests'],
-                                   version=now['version'])))
+                                   version=now['version']), now.command))
         if due:
             written += _prove_part(project_root, ancestor, features, due,
                                    key, parts[key], os_name, commit, log,
@@ -2667,13 +2673,14 @@ def prove_inherited_parts(project_root, os_name, commit, log,
 
 def _prove_part(project_root, ancestor, features, due, key, part, os_name,
                 commit, log, timeout):
-    """Run the tests of the anchors `due`, `[(name, stored fingerprint)]`,
+    """Run the tests of the anchors `due`, `[(name, stored fingerprint,
+    command)]`,
     of the project `ancestor` over its part `key`, and write each one's
     section with that part as `part`. The files written, as paths from
     `project_root`."""
     suites = markers_module.read_suites(ancestor)[0]
     scan = markers_module.scan(ancestor, suites)
-    names = [name for name, _stored in due]
+    names = [name for name, _stored, _command in due]
     folder = projects_module.git_prefix(ancestor) + key
     environment = {'PURLIN_PARTS': folder}
     runs = []
@@ -2693,14 +2700,15 @@ def _prove_part(project_root, ancestor, features, due, key, part, os_name,
     machine = evidence_writer.local_machine()
     place = projects_module.place(ancestor)
     written = []
-    for name, stored in due:
+    for name, stored, command in due:
         info = features.get(name) or {}
         entries = {}
         for marker_id in sorted(info.get('proofs') or {}):
             found = index.get((name, marker_id), [])
             if found:
                 entries[marker_id] = found
-        made = dict(stored)
+        made = fingerprint_module.Fingerprint(stored)
+        made.command = command
         made['parts'] = dict(stored['parts'])
         made['parts'][key] = part
         made['code'] = fingerprint_module.parts_hash(made['parts'])
