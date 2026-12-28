@@ -12,8 +12,8 @@
 >   files a run removes, the two commits, and the audit's entries.
 > Scope: scripts/run/evidence.py, references/formats/evidence_format.md, templates/gitignore.purlin
 > Stack: python/stdlib (json, subprocess, datetime, platform), git
-> Highest-Rule: 44
-> Highest-Proof: 119
+> Highest-Rule: 46
+> Highest-Proof: 123
 
 ## Rules
 
@@ -50,6 +50,8 @@
 - RULE-42: A `ci/` section recorded from reports lists every proof of the feature, not only those tagged `@env`, each taken from the reports or kept as `report_intake` RULE-5 says
 - RULE-43: Every section written carries the fingerprint taken now with `version` 2, beside `spec`, `code` and `tests`; a section carried forward keeps the fingerprint it holds, with or without `version`
 - RULE-44: A proof entry a recording from reports keeps from a section taken over another fingerprint than the one taken now holds that fingerprint as its own `fingerprint`; an entry kept from a section taken over the fingerprint taken now holds none, and neither does any entry a run wrote
+- RULE-45: Whether a section saw the same results sets aside a model's `earlier` and a run's `tokens` and `seconds`, the grade's included; another `answered_by` or `instructions` makes the section new
+- RULE-46: The `graders` of a file, each proof's check of its grader against a person, stay through every write of a section or an audit; over a file a merge left conflicted, the newer `at` of its two sides is kept for each proof
 
 
 ## Proof
@@ -119,3 +121,7 @@
 - PROOF-117 (RULE-42): After `--ci --from-report out/core.xml`, the `ci/` section of `feat` lists its 3 proofs, none tagged `@env`, each `pass`
 - PROOF-118 (RULE-43): After `--feature feat --test`, the `fingerprint` of the section written holds `version` 2 and the three parts; a section 0.10.4 wrote over the tree as it stands may be carried forward, and carried it keeps its `fingerprint` with no `version`
 - PROOF-119 (RULE-44): `feat`'s 3 proofs passed at `<c>`; after an edit to a scoped file is committed, a report holding the tests of `PROOF-1` and `PROOF-2` writes `PROOF-3`'s entry with `carried` naming `<c>` and `fingerprint` equal to the section's fingerprint at `<c>`, and the entries of `PROOF-1` and `PROOF-2` hold no `fingerprint`
+- PROOF-120 (RULE-45): A second run hands in the same model with other `tokens`, other `seconds` and an `earlier`; the section keeps its `at`
+- PROOF-121 (RULE-45): A second run hands in the same model with another `answered_by`; the section takes the new `at`
+- PROOF-122 (RULE-46): A file holds `graders` for `PROOF-1`; after a run writes a section and an audit writes an entry, `graders` reads as it did
+- PROOF-123 (RULE-46): A merge leaves the file conflicted, `PROOF-1` checked on both sides at two times; after a run, `graders` holds the newer
