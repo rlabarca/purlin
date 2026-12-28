@@ -2,14 +2,15 @@
   "feature": "status_speed",
   "platforms": {
     "macos": {
-      "at": "2026-12-27T17:44:41Z",
-      "commit": "33061c73024a921793059db08a382c5410c76b90",
-      "dirty": true,
+      "at": "2026-12-28T03:08:41Z",
+      "commit": "744aa39030b6fb38fc43b1d1ce1ed18e14464931",
+      "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
-        "code": "132744a5570783b3fae2fffc1ed3717c9945e20d3f38af94384082d23165bcf7",
-        "spec": "45a6e9b44c5deb5d961a13b26efc9e5ec08f030861b7a5b08994764f251f9596",
-        "tests": "9df36c6e94d127c34d1eeea4c5078f37d4a2a1bb91ca02dcd34cd0d8bfc98e6a"
+        "code": "c4d9148976f23e37b1efdf514eeeaf04b744547c4265e2613535022a3d45f5a4",
+        "spec": "f6e234f46e09ca13888d254ce5bec7921b258d5af7e797d1b2309754c6e4f278",
+        "tests": "ef143769ff975bc86b570ab6d7d0752bf9d6a0a5f0a428555a04e75341b3f1f9",
+        "version": 2
       },
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
@@ -21,7 +22,7 @@
             "cases": [
               {
                 "class": "dev.test_status_speed",
-                "duration": 150.798,
+                "duration": 152.348,
                 "name": "test_the_status_text_and_payload_equal_the_0_10_4_captures[sample_lab]",
                 "outcome": "pass"
               },
@@ -33,14 +34,14 @@
               },
               {
                 "class": "dev.test_status_speed",
-                "duration": 0.005,
+                "duration": 0.008,
                 "name": "test_the_status_text_and_payload_equal_the_0_10_4_captures[large]",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -55,14 +56,14 @@
             "cases": [
               {
                 "class": "dev.test_status_speed",
-                "duration": 1.52,
+                "duration": 1.773,
                 "name": "test_the_tool_returns_the_scripts_text",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -77,14 +78,14 @@
             "cases": [
               {
                 "class": "dev.test_status_speed",
-                "duration": 122.257,
+                "duration": 121.713,
                 "name": "test_purlins_own_status_reads_as_0_10_4s_code_reads_it",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -124,7 +125,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -147,14 +148,14 @@
             "cases": [
               {
                 "class": "dev.test_status_speed",
-                "duration": 1.817,
+                "duration": 1.952,
                 "name": "test_one_index_read_and_one_hash_for_the_one_edited_file",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -165,94 +166,234 @@
           "env": null,
           "id": "PROOF-5",
           "manual": false,
-          "result": "missing",
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_status_speed",
+                "duration": 30.687,
+                "name": "test_after_each_of_40_steps_the_cached_status_equals_the_uncached",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
           "rule": "RULE-4",
-          "test": ""
+          "test": "dev/test_status_speed.py::test_after_each_of_40_steps_the_cached_status_equals_the_uncached"
         },
         {
           "env": null,
           "id": "PROOF-15",
           "manual": false,
-          "result": "missing",
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_status_speed",
+                "duration": 1.314,
+                "name": "test_a_marker_in_an_untracked_test_file_shows_at_once",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
           "rule": "RULE-4",
-          "test": ""
+          "test": "dev/test_status_speed.py::test_a_marker_in_an_untracked_test_file_shows_at_once"
         },
         {
           "env": null,
           "id": "PROOF-6",
           "manual": false,
-          "result": "missing",
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_status_speed",
+                "duration": 1.826,
+                "name": "test_the_cache_is_ignored_and_removing_it_changes_nothing",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
           "rule": "RULE-5",
-          "test": ""
+          "test": "dev/test_status_speed.py::test_the_cache_is_ignored_and_removing_it_changes_nothing"
         },
         {
           "env": null,
           "id": "PROOF-7",
           "manual": false,
-          "result": "missing",
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_status_speed",
+                "duration": 2.659,
+                "name": "test_the_package_is_the_same_with_a_wrong_cache",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
           "rule": "RULE-6",
-          "test": ""
+          "test": "dev/test_status_speed.py::test_the_package_is_the_same_with_a_wrong_cache"
         },
         {
           "env": null,
           "id": "PROOF-8",
           "manual": false,
-          "result": "missing",
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_status_speed",
+                "duration": 1.526,
+                "name": "test_after_a_commit_only_the_changed_test_file_is_blamed",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
           "rule": "RULE-7",
-          "test": ""
+          "test": "dev/test_status_speed.py::test_after_a_commit_only_the_changed_test_file_is_blamed"
         },
         {
           "env": null,
           "id": "PROOF-9",
           "manual": false,
-          "result": "missing",
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_status_speed",
+                "duration": 1.431,
+                "name": "test_after_a_checkout_of_another_branch_every_file_is_blamed",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
           "rule": "RULE-7",
-          "test": ""
+          "test": "dev/test_status_speed.py::test_after_a_checkout_of_another_branch_every_file_is_blamed"
         },
         {
           "env": null,
           "id": "PROOF-10",
           "manual": false,
-          "result": "missing",
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_status_speed",
+                "duration": 2.156,
+                "name": "test_a_second_status_runs_no_blame_and_no_hash",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
           "rule": "RULE-8",
-          "test": ""
+          "test": "dev/test_status_speed.py::test_a_second_status_runs_no_blame_and_no_hash"
         },
         {
           "env": null,
           "id": "PROOF-11",
           "manual": false,
-          "result": "missing",
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_status_speed",
+                "duration": 1.735,
+                "name": "test_a_cache_file_that_cannot_be_read_is_written_again",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
           "rule": "RULE-9",
-          "test": ""
+          "test": "dev/test_status_speed.py::test_a_cache_file_that_cannot_be_read_is_written_again"
         },
         {
           "env": null,
           "id": "PROOF-12",
           "manual": false,
-          "result": "missing",
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_status_speed",
+                "duration": 2.184,
+                "name": "test_a_cache_of_another_version_is_ignored",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
           "rule": "RULE-9",
-          "test": ""
+          "test": "dev/test_status_speed.py::test_a_cache_of_another_version_is_ignored"
         },
         {
           "env": null,
           "id": "PROOF-16",
           "manual": false,
-          "result": "missing",
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_monorepo_status",
+                "duration": 3.346,
+                "name": "test_with_no_cache_the_root_builds_every_child",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
           "rule": "RULE-10",
-          "test": ""
+          "test": "dev/test_monorepo_status.py::test_with_no_cache_the_root_builds_every_child"
         }
       ],
       "rules": {
         "RULE-1": "passed",
-        "RULE-10": "no test",
+        "RULE-10": "passed",
         "RULE-2": "no test",
         "RULE-3": "passed",
-        "RULE-4": "no test",
-        "RULE-5": "no test",
-        "RULE-6": "no test",
-        "RULE-7": "no test",
-        "RULE-8": "no test",
-        "RULE-9": "no test"
+        "RULE-4": "passed",
+        "RULE-5": "passed",
+        "RULE-6": "passed",
+        "RULE-7": "passed",
+        "RULE-8": "passed",
+        "RULE-9": "passed"
       },
       "runner": "rich"
     }

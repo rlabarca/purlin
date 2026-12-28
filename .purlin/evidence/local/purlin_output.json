@@ -127,14 +127,15 @@
   "feature": "purlin_output",
   "platforms": {
     "macos": {
-      "at": "2026-12-27T17:44:41Z",
-      "commit": "33061c73024a921793059db08a382c5410c76b90",
-      "dirty": true,
+      "at": "2026-12-28T03:08:40Z",
+      "commit": "744aa39030b6fb38fc43b1d1ce1ed18e14464931",
+      "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
-        "code": "7a06d8fde12fcf6ce64bbf6c30e1735cccac73bf989af5e94619af60ce088647",
+        "code": "ba78a3e6c50e39e7c2dc54868491484e2ecb6a2b2480f43fa87c54a6a00aa2b1",
         "spec": "2934a3d3e68065ccbd81ea42c28e98b46fd69a2edab56d60017075066c6c481d",
-        "tests": "0b74c16e12230dfe0c7abd6cde6d58e3a671494448f98a6d210200be85757b3b"
+        "tests": "27aa961afc8872bf8be9a35aa86a3e25fb901315be70fc4e919a3f4ba70b561e",
+        "version": 2
       },
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
@@ -146,14 +147,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_output.TestNoPictograph",
-                "duration": 3.987,
+                "duration": 3.793,
                 "name": "test_no_tracked_file_under_scripts_or_templates_holds_a_pictograph",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -168,14 +169,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_output.TestPython39",
-                "duration": 0.501,
+                "duration": 0.505,
                 "name": "test_every_python_file_under_scripts_parses_as_39",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -190,14 +191,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_output.TestPython39",
-                "duration": 1.7,
+                "duration": 1.937,
                 "name": "test_a_test_run_runs_on_39",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -212,14 +213,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_output.TestPython39",
-                "duration": 0.666,
+                "duration": 0.845,
                 "name": "test_the_status_runs_on_39",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -234,14 +235,14 @@
             "cases": [
               {
                 "class": "dev.test_purlin_output.TestNoPictograph",
-                "duration": 0.188,
+                "duration": 0.185,
                 "name": "test_no_skill_and_not_the_agent_definition_holds_a_pictograph",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "f74cd620af8d31bff8f09e6ef1ef4ae8b2381a1489ef91930443f82a3b68f4d7"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",

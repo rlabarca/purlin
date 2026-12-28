@@ -176,14 +176,15 @@
   "feature": "install",
   "platforms": {
     "macos": {
-      "at": "2026-12-27T16:54:08Z",
-      "commit": "704b03a1e731ce1f28224b0cefadc7d0ceb4b27e",
-      "dirty": true,
+      "at": "2026-12-28T03:08:39Z",
+      "commit": "744aa39030b6fb38fc43b1d1ce1ed18e14464931",
+      "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
-        "code": "8977880db9d7a4a2277ca4a4f9f994240e4aa6c064b454d9f81bf10f38673fc7",
+        "code": "171470beba4e9c2e94110051ef2bfc17c85625c68e19d2064398577df499c796",
         "spec": "57c4530829b6585103130a56f43158a5fd4c8d787262c0f9a1e4f9672ca03a81",
-        "tests": "78f57f9a6cd8733513100f44a1dec95fc876d97904189989e97a3b3699900136"
+        "tests": "6555a9ddaf678269dbda4b1dcf7e03c7c498ad69b2c36d9b969a06153a99d305",
+        "version": 2
       },
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
@@ -202,7 +203,7 @@
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "1159ebdbf00ff17641ca658fadfc469c98acef7d096925ba23ca5cb28e37daf4"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",

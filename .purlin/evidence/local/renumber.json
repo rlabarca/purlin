@@ -464,24 +464,19 @@
   "feature": "renumber",
   "platforms": {
     "macos": {
-      "at": "2026-12-08T06:45:04Z",
-      "commit": "1afe9c72294fd0c517449bbec2961dda8df2fe52",
+      "at": "2026-12-28T03:08:40Z",
+      "commit": "744aa39030b6fb38fc43b1d1ce1ed18e14464931",
       "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
-        "code": "107e45a8d1397a67bc976774d0333b7a7530143cd940c4ffa03b03a3cd402b5b",
-        "spec": "4be88c1ea0254f57364351e8af39c5873b411171f2544942408d56d8a2e26c34",
-        "tests": "dcb6ef30b3af7408ce13a3a7dd03ab8a9c655983e942125e1a492b7a44841a41"
+        "code": "308550d6eda0ddc75db2f6964bc2b23bd37dba2a113070eb4b597fcd59b16ed9",
+        "spec": "c3ec7c58ac43cdfe00b1575324a14c886df5e838890f511d72b682d4fa24c153",
+        "tests": "211f978a7e6948f2c05d4e7e7228a435d29a1885e9a44fcf36be05851cf3ce9e",
+        "version": 2
       },
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-1",
           "manual": false,
@@ -489,14 +484,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestPlan",
-                "duration": 0.763,
+                "duration": 0.885,
                 "name": "test_a_dry_run_changes_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -504,12 +499,6 @@
           "test": "dev/test_renumber.py::TestPlan::test_a_dry_run_changes_nothing"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-2",
           "manual": false,
@@ -517,14 +506,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestPlan",
-                "duration": 0.769,
+                "duration": 0.782,
                 "name": "test_the_line_not_on_the_default_branch_moves",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -532,12 +521,6 @@
           "test": "dev/test_renumber.py::TestPlan::test_the_line_not_on_the_default_branch_moves"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-3",
           "manual": false,
@@ -545,14 +528,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestPlan",
-                "duration": 0.364,
+                "duration": 0.398,
                 "name": "test_neither_line_on_the_default_branch",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -560,12 +543,6 @@
           "test": "dev/test_renumber.py::TestPlan::test_neither_line_on_the_default_branch"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-4",
           "manual": false,
@@ -573,14 +550,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestPlan",
-                "duration": 0.217,
+                "duration": 0.247,
                 "name": "test_no_default_branch",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -588,12 +565,6 @@
           "test": "dev/test_renumber.py::TestPlan::test_no_default_branch"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-5",
           "manual": false,
@@ -601,14 +572,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestComments",
-                "duration": 0.884,
+                "duration": 1.098,
                 "name": "test_a_comment_written_for_the_moving_line_moves",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -616,12 +587,6 @@
           "test": "dev/test_renumber.py::TestComments::test_a_comment_written_for_the_moving_line_moves"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-6",
           "manual": false,
@@ -629,14 +594,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestComments",
-                "duration": 0.92,
+                "duration": 1.012,
                 "name": "test_a_comment_written_for_the_kept_line_stays",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -644,12 +609,6 @@
           "test": "dev/test_renumber.py::TestComments::test_a_comment_written_for_the_kept_line_stays"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-7",
           "manual": false,
@@ -657,14 +616,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestComments",
-                "duration": 0.978,
+                "duration": 0.998,
                 "name": "test_an_uncommitted_comment_is_named_not_changed",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -672,12 +631,6 @@
           "test": "dev/test_renumber.py::TestComments::test_an_uncommitted_comment_is_named_not_changed"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-8",
           "manual": false,
@@ -685,14 +638,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestComments",
-                "duration": 0.422,
+                "duration": 0.468,
                 "name": "test_a_test_marked_while_proof_4_read_a_moves_to_proof_6_where_a_is_now",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -700,12 +653,6 @@
           "test": "dev/test_renumber.py::TestComments::test_a_test_marked_while_proof_4_read_a_moves_to_proof_6_where_a_is_now"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-9",
           "manual": false,
@@ -713,14 +660,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestTheRest",
-                "duration": 0.967,
+                "duration": 1.026,
                 "name": "test_the_highest_line_is_raised",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -728,12 +675,6 @@
           "test": "dev/test_renumber.py::TestTheRest::test_the_highest_line_is_raised"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-10",
           "manual": false,
@@ -741,14 +682,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestTheRest",
-                "duration": 0.903,
+                "duration": 1.051,
                 "name": "test_a_comment_on_another_branch_is_named",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -756,12 +697,6 @@
           "test": "dev/test_renumber.py::TestTheRest::test_a_comment_on_another_branch_is_named"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-11",
           "manual": false,
@@ -769,14 +704,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestTheRest",
-                "duration": 0.714,
+                "duration": 0.717,
                 "name": "test_a_moved_rule_takes_its_new_proofs",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -784,12 +719,6 @@
           "test": "dev/test_renumber.py::TestTheRest::test_a_moved_rule_takes_its_new_proofs"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-12",
           "manual": false,
@@ -797,14 +726,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestTheRest",
-                "duration": 0.785,
+                "duration": 0.817,
                 "name": "test_a_run_with_yes_makes_the_edits_and_commits_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -812,12 +741,6 @@
           "test": "dev/test_renumber.py::TestTheRest::test_a_run_with_yes_makes_the_edits_and_commits_nothing"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-15",
           "manual": false,
@@ -825,14 +748,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestAsking",
-                "duration": 0.773,
+                "duration": 0.817,
                 "name": "test_a_run_with_nothing_to_answer_from_changes_nothing",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -840,12 +763,6 @@
           "test": "dev/test_renumber.py::TestAsking::test_a_run_with_nothing_to_answer_from_changes_nothing"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-16",
           "manual": false,
@@ -853,14 +770,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestAsking",
-                "duration": 0.772,
+                "duration": 0.797,
                 "name": "test_a_run_answered_y_renumbers",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -868,12 +785,6 @@
           "test": "dev/test_renumber.py::TestAsking::test_a_run_answered_y_renumbers"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-17",
           "manual": false,
@@ -881,14 +792,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestConflicts",
-                "duration": 0.677,
+                "duration": 0.824,
                 "name": "test_a_conflict_of_two_added_rules_keeps_both",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -896,12 +807,6 @@
           "test": "dev/test_renumber.py::TestConflicts::test_a_conflict_of_two_added_rules_keeps_both"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-18",
           "manual": false,
@@ -909,14 +814,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestConflicts",
-                "duration": 0.676,
+                "duration": 0.786,
                 "name": "test_a_conflict_of_two_highest_lines_takes_the_higher",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -924,12 +829,6 @@
           "test": "dev/test_renumber.py::TestConflicts::test_a_conflict_of_two_highest_lines_takes_the_higher"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-19",
           "manual": false,
@@ -937,14 +836,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestConflicts",
-                "duration": 0.64,
+                "duration": 0.684,
                 "name": "test_one_conflict_resolved_and_nothing_renumbered",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -952,12 +851,6 @@
           "test": "dev/test_renumber.py::TestConflicts::test_one_conflict_resolved_and_nothing_renumbered"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-20",
           "manual": false,
@@ -965,14 +858,14 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestConflicts",
-                "duration": 0.614,
+                "duration": 0.784,
                 "name": "test_a_line_both_sides_changed_is_left",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
@@ -980,12 +873,6 @@
           "test": "dev/test_renumber.py::TestConflicts::test_a_line_both_sides_changed_is_left"
         },
         {
-          "carried": {
-            "at": "2026-12-08T06:45:04Z",
-            "commit": "cde1d479c118b55cbd3bc93a513cd6810cbd7df7",
-            "email": "rich@labarca.org",
-            "machine": "LabConnect-M5-Max.local"
-          },
           "env": null,
           "id": "PROOF-21",
           "manual": false,
@@ -993,19 +880,283 @@
             "cases": [
               {
                 "class": "dev.test_renumber.TestConflicts",
-                "duration": 0.595,
+                "duration": 0.596,
                 "name": "test_a_conflict_holding_another_kind_of_line_is_left",
                 "outcome": "pass"
               }
             ],
             "report": {
               "file": ".purlin/runtime/reports/pytest.xml",
-              "sha256": "191bce98665cfd664f8c79486b499292becb630b3fe778a79e65a872ba796035"
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
             }
           },
           "result": "pass",
           "rule": "RULE-13",
           "test": "dev/test_renumber.py::TestConflicts::test_a_conflict_holding_another_kind_of_line_is_left"
+        },
+        {
+          "env": null,
+          "id": "PROOF-22",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_renumber.TestEverySpec",
+                "duration": 0.326,
+                "name": "test_all_renumbers_every_spec_in_one_run",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-14",
+          "test": "dev/test_renumber.py::TestEverySpec::test_all_renumbers_every_spec_in_one_run"
+        },
+        {
+          "env": null,
+          "id": "PROOF-23",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_renumber.TestEverySpec",
+                "duration": 0.297,
+                "name": "test_all_dry_run_plans_both_and_changes_nothing",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-14",
+          "test": "dev/test_renumber.py::TestEverySpec::test_all_dry_run_plans_both_and_changes_nothing"
+        },
+        {
+          "env": null,
+          "id": "PROOF-24",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_renumber.TestAgainst",
+                "duration": 0.692,
+                "name": "test_after_merging_main_the_branchs_line_moves",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-15",
+          "test": "dev/test_renumber.py::TestAgainst::test_after_merging_main_the_branchs_line_moves"
+        },
+        {
+          "env": null,
+          "id": "PROOF-25",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_renumber.TestAgainst",
+                "duration": 0.578,
+                "name": "test_the_branchs_marker_moves_and_mains_stays",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-15",
+          "test": "dev/test_renumber.py::TestAgainst::test_the_branchs_marker_moves_and_mains_stays"
+        },
+        {
+          "env": null,
+          "id": "PROOF-26",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_renumber.TestAgainst",
+                "duration": 0.554,
+                "name": "test_a_moved_line_goes_above_the_highest_either_side_held",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-16",
+          "test": "dev/test_renumber.py::TestAgainst::test_a_moved_line_goes_above_the_highest_either_side_held"
+        },
+        {
+          "env": null,
+          "id": "PROOF-27",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_renumber.TestAgainst",
+                "duration": 0.521,
+                "name": "test_a_number_main_retired_moves",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-17",
+          "test": "dev/test_renumber.py::TestAgainst::test_a_number_main_retired_moves"
+        },
+        {
+          "env": null,
+          "id": "PROOF-28",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_renumber.TestAgainst",
+                "duration": 0.912,
+                "name": "test_a_left_conflict_exits_1_and_nothing_to_do_exits_0",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-18",
+          "test": "dev/test_renumber.py::TestAgainst::test_a_left_conflict_exits_1_and_nothing_to_do_exits_0"
+        },
+        {
+          "env": null,
+          "id": "PROOF-29",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_renumber.TestAgainst",
+                "duration": 0.167,
+                "name": "test_a_ref_this_clone_lacks_is_said_so",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-19",
+          "test": "dev/test_renumber.py::TestAgainst::test_a_ref_this_clone_lacks_is_said_so"
+        },
+        {
+          "env": null,
+          "id": "PROOF-30",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_renumber.TestAgainst",
+                "duration": 0.524,
+                "name": "test_the_branchs_own_clash_moves_without_a_question",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-20",
+          "test": "dev/test_renumber.py::TestAgainst::test_the_branchs_own_clash_moves_without_a_question"
+        },
+        {
+          "env": null,
+          "id": "PROOF-31",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_renumber.TestAgainst",
+                "duration": 0.548,
+                "name": "test_a_line_both_sides_reworded_is_left_and_exits_1",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-20",
+          "test": "dev/test_renumber.py::TestAgainst::test_a_line_both_sides_reworded_is_left_and_exits_1"
+        },
+        {
+          "env": null,
+          "id": "PROOF-32",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_renumber.TestNext",
+                "duration": 0.445,
+                "name": "test_next_reads_every_fetched_branch",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-21",
+          "test": "dev/test_renumber.py::TestNext::test_next_reads_every_fetched_branch"
+        },
+        {
+          "env": null,
+          "id": "PROOF-33",
+          "manual": false,
+          "reported": {
+            "cases": [
+              {
+                "class": "dev.test_renumber.TestNext",
+                "duration": 0.191,
+                "name": "test_next_with_no_other_branch_reads_the_spec_alone",
+                "outcome": "pass"
+              }
+            ],
+            "report": {
+              "file": ".purlin/runtime/reports/pytest.xml",
+              "sha256": "b848e83ceb812201dcbc2bfc41acec7c4f40b7b0025252b0f074f12a596a7c58"
+            }
+          },
+          "result": "pass",
+          "rule": "RULE-21",
+          "test": "dev/test_renumber.py::TestNext::test_next_with_no_other_branch_reads_the_spec_alone"
         }
       ],
       "rules": {
@@ -1013,7 +1164,15 @@
         "RULE-11": "passed",
         "RULE-12": "passed",
         "RULE-13": "passed",
+        "RULE-14": "passed",
+        "RULE-15": "passed",
+        "RULE-16": "passed",
+        "RULE-17": "passed",
+        "RULE-18": "passed",
+        "RULE-19": "passed",
         "RULE-2": "passed",
+        "RULE-20": "passed",
+        "RULE-21": "passed",
         "RULE-3": "passed",
         "RULE-4": "passed",
         "RULE-5": "passed",

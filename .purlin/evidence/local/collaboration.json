@@ -33,14 +33,15 @@
   "feature": "collaboration",
   "platforms": {
     "macos": {
-      "at": "2026-12-27T17:44:40Z",
-      "commit": "33061c73024a921793059db08a382c5410c76b90",
-      "dirty": true,
+      "at": "2026-12-28T03:08:39Z",
+      "commit": "744aa39030b6fb38fc43b1d1ce1ed18e14464931",
+      "dirty": false,
       "email": "rich@labarca.org",
       "fingerprint": {
-        "code": "c36201de4cf47da7dd4a76c3b62026638b7eeac5132af155a25e6ada7ff82f26",
+        "code": "dd49a049b4e2b9ba203ca7cfa999577d9ef3e5b8ce56245c4dbb0bbefce47408",
         "spec": "288338e527e74393978cafd86960a75157c22cc5cf5d84eb92b504f76083ce74",
-        "tests": "d2b064c749ee21ed79829ed445fbff8ee97c9b9b93b39b992ebc2f4d644647fc"
+        "tests": "05967dd4e3fae84914cdda8c459529065409035d68f41446e9737341311ac9f1",
+        "version": 2
       },
       "machine": "LabConnect-M5-Max.local",
       "proofs": [
