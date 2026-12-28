@@ -10,8 +10,8 @@
 >   package read these words from the payload and write none of their own.
 > Scope: scripts/mcp/purlin/summary.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/status.py, scripts/mcp/purlin/board.py, scripts/mcp/purlin/nested.py, scripts/run/purlin_status.py, scripts/mcp/purlin/payload.py
 > Stack: python/stdlib
-> Highest-Rule: 38
-> Highest-Proof: 91
+> Highest-Rule: 40
+> Highest-Proof: 93
 
 ## Rules
 
@@ -37,6 +37,8 @@
 - RULE-36: A child shows the anchors of the projects above it, read only, with the cells their own projects give them: each with a rule that does not pass is a row of the spec table under the line `Anchors from <parent>`, below every spec of its own, and those whose every rule passes fold into one line below the table, `Anchors from <parent>: <n>, all pass`; no inherited anchor counts in `Tests:`, the sentence or `Left to do`
 - RULE-37: A project with projects below it and no spec of its own gets the whole status, its opening, the project table, its notices and its ending, and the dashboard page, in place of the lines for a project with no spec
 - RULE-38: A project with projects below it and no rule of its own leaves the sentence out, its payload's `summary.sentence` empty, and keeps `Tests:` its own fact; its last line, and the payload's `last_line`, reads `<n> projects not met: purlin:test --all-projects`, `1 project` for one, while a direct child is not met, else `<n> projects with no spec: <commands>` while a direct child with no project below it has no rule, `<commands>` the `next` of each joined with `, ` and ` and `, else `<n> projects not signed at their code: purlin:sign`, `1 project not signed at its code: purlin:sign` for one, while a direct child is not signed at its code, else the line its own facts give
+- RULE-39: Where the last line would name `purlin:sign` and what a sign-off refuses is only that another command of the `tests` setting now runs the tests, the last line reads `Every rule passes its tests on the committed evidence. Before a sign-off, run <command>: the test command changed since these results were taken.`, `<command>` as RULE-27 names it
+- RULE-40: Where the last line would name `purlin:sign` and what a sign-off refuses is a result from a report whose environment the evidence does not name in full (`signatures` RULE-165), the last line reads `Every rule passes its tests on the committed evidence. Before a sign-off, run <command>: a sign-off counts no result from a report whose time, machine or person is not recorded.`, `<command>` as RULE-27 names it
 
 ## Proof
 
@@ -93,3 +95,5 @@
 - PROOF-89 (RULE-38): The same root with `b`'s tests run and committed reads `Projects: 2 · 2 met · 0 signed` and ends `2 projects not signed at their code: purlin:sign`, with no line naming the optional sign-off
 - PROOF-90 (RULE-38): The ending over two children met and signed at their code is no sentence and the last line given; over two met, one of them not signed, it is `1 project not signed at its code: purlin:sign`; over two not met, `2 projects not met: purlin:test --all-projects`; over one met and signed and two with no rule, no project below and the `next` `purlin:spec <name> --project c1` and `purlin:spec-from-code --project c2`, `2 projects with no spec: purlin:spec <name> --project c1 and purlin:spec-from-code --project c2`
 - PROOF-91 (RULE-34): `components/a`'s settings naming the version `99.0.0`, newer than the plugin, the root's row for `a` names no `purlin:init --update` and its payload row carries `stamp_drift` false
+- PROOF-92 (RULE-39): Two rules pass their tests on committed evidence; a commit then changes the suite's `run` and nothing else; the status reads `Tests: met` and ends on `Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test --all --commit: the test command changed since these results were taken.`; with a commit of `notes.txt` too, it ends on the line of RULE-27
+- PROOF-93 (RULE-40): Two rules pass on evidence committed at `HEAD` whose entries hold `from_report` with a time and a report's path and sha256: under `local/` and under `ci/` the status ends on `Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign`; with the time empty it ends on `Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test --all --commit: a sign-off counts no result from a report whose time, machine or person is not recorded.` and `Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test on <System>: a sign-off counts no result from a report whose time, machine or person is not recorded.`
