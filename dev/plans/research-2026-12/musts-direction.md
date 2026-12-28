@@ -84,8 +84,13 @@ rewrites the file, which the git layer still catches.
 | When results are committed | Local while working, in a folder git ignores. Committed at the hand-off before a sign-off. The status says which it is showing |
 | Touching the project | Purlin is passive and opportunistic about how it gathers what it knows, and changes as little of the project as it can. The owner adds Purlin, has the agent write code, and the right rules and tests are kept alongside the project's own tests |
 | Reaching the agent | A short line when something is wrong is liked. It has to hold through a long session that forgets, and for the sub-agents such a session starts |
+| Firmness at the final step | Tell, never block. The note states what is unproven and the agent decides. The verdict command fails only where a project put it in its own gate |
 
 ## Open
+
+- Whether Purlin should go this direction at all: the approach is "maybe" until the migration
+  for existing projects is sized, the KODA agent has said whether it fits its process, and an
+  independent agentic developer has reviewed it.
 
 - What makes a must: the owner asked how to be sure the right ones are recorded; the four
   moments above are the answer so far. Whether Purlin ever refuses a rule is undecided; the
