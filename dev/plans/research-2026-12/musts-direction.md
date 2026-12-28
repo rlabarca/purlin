@@ -35,6 +35,10 @@ A record of a discussion, not a plan. Nothing here is built. 0.11.0 is paused fo
 | Holding plain tests down | One line in the status (plain tests passed, failed, time); figures at each release (added, removed, tests per 100 code lines, suite time); a row in a table of cases in place of a near-copy; a behaviour's tests deleted in the commit that removes it |
 | A plain test fails after a deliberate change | Repair it when its claim still holds, delete it when the change removed the claim, and say which. Ask only when the change was not meant to touch that behaviour |
 | The tests of Purlin's cut rules | Sorted by the same question: kept as plain tests, folded into tables, moved to saved-output tests, or deleted |
+| The word | A rule states a must. `RULE-N` and every file stay as they are; the docs explain a rule as something the software must do |
+| Existing projects | Nothing is forced on upgrade. On request, the agent sorts one spec's rules by the must criteria, proposes the cuts and what happens to each test, and applies them after a yes. A mode of the spec command |
+| Numbering | The reservations as built. KODA's conflict rate is looked at after it upgrades; the id format changes later only if needed |
+| Tests the builder cannot change | An anchor that carries its tests as well as its rules, owned outside the building agent's reach. Designed in this release's plan as an optional phase, decided at a checkpoint |
 
 ## Open
 
@@ -43,4 +47,3 @@ A record of a discussion, not a plan. Nothing here is built. 0.11.0 is paused fo
   stated preference is a light touch.
 - Token use and maintenance weight of each piece: to be kept as low as it can be.
 - Why Purlin's own rules regrew after the October pruning: under investigation.
-- Held-out checks the builder cannot see: not decided.
