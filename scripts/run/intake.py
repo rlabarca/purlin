@@ -240,10 +240,11 @@ def tie(project_root, suites, scan, reports, run_root=None):
                                          report.fmt, suite.files, suite.cwd,
                                          suite.lead)
             copies = [copy.copy(case) for case in report.cases]
-            for case in copies:
+            for index, case in enumerate(copies):
                 case.source = report.rel(project_root)
-            where = {id(case): (number, index)
-                     for index, case in enumerate(copies)}
+                # Which case of which report it is, so a case two
+                # projects tie can be taken out of both.
+                case.key = (number, index)
             copies = reports_module.from_folder(copies, lead)
             if run_root and os.path.realpath(run_root) != \
                     os.path.realpath(project_root):
@@ -256,9 +257,7 @@ def tie(project_root, suites, scan, reports, run_root=None):
             for key, found in outcomes.items():
                 done.outcomes.setdefault(key, []).extend(found)
                 for outcome in found:
-                    # Which case of which report it is, so a case two
-                    # projects tie can be taken out of both.
-                    outcome.key = where[id(outcome.case)]
+                    outcome.key = outcome.case.key
                     tied.cases.setdefault(outcome.key, []).append(
                         (suite.name, key))
             for key, reasons in purlin_run.skip_reasons(

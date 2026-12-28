@@ -117,8 +117,9 @@ def head(project_root):
 
 def _reading_files(project_root):
     """The hash of what changes how git reads a file's lines and who wrote
-    them: every `.gitattributes` the index holds, `.git/info/attributes`
-    and `.mailmap`, each as it is on the disk."""
+    them: every `.gitattributes` the index holds, `.git/info/attributes`,
+    `.mailmap`, the `blame.*` and `mailmap.*` git settings, and the files
+    those settings name, each as it is on the disk."""
     top = projects_module.toplevel(project_root)
     if not top:
         return None
@@ -129,7 +130,12 @@ def _reading_files(project_root):
     paths = [os.path.join(top, *name.split('/')) for name in names]
     if common:
         paths.append(os.path.join(top, common.strip(), 'info', 'attributes'))
-    lines = []
+    settings = _git(top, 'config', '--get-regexp', r'^(blame|mailmap)\.') or ''
+    for line in settings.splitlines():
+        name, _, value = line.partition(' ')
+        if name.endswith(('ignorerevsfile', '.file')) and value:
+            paths.append(os.path.join(top, os.path.expanduser(value)))
+    lines = [settings]
     for path in paths:
         try:
             lines.append('%s %s' % (path, hashlib.sha256(
@@ -262,15 +268,19 @@ class Signoffs(object):
                 and isinstance(data.get('kept'), dict):
             self.data['kept'] = data['kept']
 
-    def answer(self, kind, name, ask):
-        """`ask()` for `kind` and `name`, kept while the key holds."""
+    def answer(self, kind, name, ask, keep=None):
+        """`ask()` for `kind` and `name`, kept while the key holds and,
+        where `keep` is given, while `keep(answer)` is true."""
         if not self.key:
             return ask()
         slot = self.data['kept'].setdefault(kind, {})
-        if name not in slot:
-            slot[name] = ask()
+        if name in slot:
+            return slot[name]
+        found = ask()
+        if keep is None or keep(found):
+            slot[name] = found
             save(self.root, 'signoffs', self.data)
-        return slot[name]
+        return found
 
 
 def signoffs(project_root):

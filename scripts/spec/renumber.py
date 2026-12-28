@@ -462,6 +462,14 @@ def _moves(project_root, info, ref, spec_lines, disk, floor=None):
     return lines + follows, edits, moved
 
 
+def _raised(floor, moved):
+    """`floor`, each kind raised to the highest number `moved` moved a line
+    of that kind to."""
+    return {kind: max([floor[kind]] + [
+        drift_module._rule_number(to) for to, _text in moved.values()
+        if to.startswith(kind + '-')]) for kind in floor}
+
+
 def _ref_floor(project_root, ref, info):
     """`{'RULE': n, 'PROOF': m}`: the highest number of each kind `ref`'s
     copy of the spec holds or names in its `> Highest-` line."""
@@ -665,11 +673,8 @@ def plan(project_root, feature, against=None, base=None):
         project_root, _outside(info, found, kept), ref, resolved, disk, floor)
     if against:
         more_lines, more_edits = _collision_moves(
-            project_root, info, ref, base, resolved, disk, moved, dict(
-                (kind, max([floor[kind]] + [
-                    drift_module._rule_number(to) for to, _text
-                    in moved.values() if to.startswith(kind + '-')]))
-                for kind in floor))
+            project_root, info, ref, base, resolved, disk, moved,
+            _raised(floor, moved))
         move_lines += more_lines
         spec_edits += more_edits
     comment_lines, comment_edits, comments, uncommitted = _comments(

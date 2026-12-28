@@ -95,6 +95,7 @@ if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
 from purlin import cache as cache_module                       # noqa: E402
+from purlin import collisions as collisions_module             # noqa: E402
 from purlin import console as console_module                   # noqa: E402
 from config_engine import config_problem                       # noqa: E402
 from purlin import evidence as evidence_module                 # noqa: E402
@@ -402,6 +403,11 @@ def _report(project_root, found):
         lines, code = spec_lines(folder, name)
         print('\n'.join(([routed] if routed else []) + lines))
         return code
+    if '--against' in found:
+        _base, why = collisions_module.against(project_root, found['--against'])
+        if why:
+            print(why)
+            return 1
     print(status_module.sync_status(project_root,
                                     every_project='--projects' in found,
                                     against=found.get('--against')))

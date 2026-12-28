@@ -620,12 +620,12 @@ class TestTheRefusals:
         made = ready(spec=TWICE_SPEC)
         try:
             code, lines = run_main(made, capsys)
-            # The whole line: every rule of the spec, the feature's name once
-            # and its rule numbers after it, each number written once.
+            # The whole line: the rule the doubled number touches, named
+            # once; RULE-1 keeps its result and is left out.
             assert lines == [
-                'No sign-off: 2 rules do not pass at %s: login RULE-1, '
-                'RULE-2. Run purlin:status to see what is left, then '
-                'purlin:sign.' % made.head()[:7]], lines
+                'No sign-off: 1 rule does not pass at %s: login RULE-2. '
+                'Run purlin:status to see what is left, then purlin:sign.'
+                % made.head()[:7]], lines
             assert (code, status(made.root)) == (1, '')
         finally:
             made.close()

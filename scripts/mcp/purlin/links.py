@@ -106,11 +106,11 @@ def held_key(line):
     return _LINE_NUMBER.sub(':#', str(line))
 
 
-def _git(cwd, *args):
+def _git(cwd, *args, env=None):
     try:
         done = subprocess.run(['git'] + list(args), capture_output=True,
                               text=True, encoding='utf-8', errors='replace',
-                              cwd=cwd, timeout=60)
+                              cwd=cwd, timeout=60, env=env)
     except (subprocess.SubprocessError, OSError):
         return None
     return done.stdout if done.returncode == 0 else None
@@ -118,7 +118,8 @@ def _git(cwd, *args):
 
 def _at_base(project_root, base):
     """`check` of the project as the commit `base` holds it, read from a
-    temporary worktree, or None where one cannot be made."""
+    temporary worktree, or None where one cannot be made. The checkout runs
+    no hook and fetches no Git LFS file, so it stays local."""
     top = projects_module.toplevel(project_root)
     if not top:
         return None
@@ -126,7 +127,9 @@ def _at_base(project_root, base):
     scratch = tempfile.mkdtemp(prefix='purlin-links-')
     tree = os.path.join(scratch, 'base')
     try:
-        if _git(top, 'worktree', 'add', '-q', '--detach', tree, base) is None:
+        quiet = dict(os.environ, GIT_LFS_SKIP_SMUDGE='1')
+        if _git(top, '-c', 'core.hooksPath=' + scratch, 'worktree', 'add',
+                '-q', '--detach', tree, base, env=quiet) is None:
             return None
         folder = os.path.join(tree, *prefix.rstrip('/').split('/')) \
             if prefix else tree
@@ -136,6 +139,7 @@ def _at_base(project_root, base):
     finally:
         _git(top, 'worktree', 'remove', '--force', tree)
         shutil.rmtree(scratch, ignore_errors=True)
+        _git(top, 'worktree', 'prune')
 
 
 def _fetched_line(project_root, ref):

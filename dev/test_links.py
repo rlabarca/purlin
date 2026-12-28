@@ -448,6 +448,16 @@ def test_a_ref_this_clone_lacks_is_said_so(login):
     assert code == 1
 
 
+# purlin: links PROOF-19
+def test_a_ref_this_clone_lacks_is_said_so_by_the_plain_status_too(login):
+    done = subprocess.run(
+        [sys.executable, STATUS_SCRIPT, '--project-root', login,
+         '--against', 'origin/nope'], capture_output=True, text=True,
+        encoding='utf-8', cwd=login)
+    assert done.stdout.splitlines() == ['origin/nope: not found. Run git fetch.']
+    assert done.returncode == 1
+
+
 # purlin: links PROOF-20
 def test_a_shallow_clone_with_no_merge_base_is_said_so(login):
     for index in range(3):

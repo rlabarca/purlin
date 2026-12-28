@@ -200,6 +200,11 @@ class Suite(object):
         self.cwd = cwd
         self.lead = lead
 
+    def key(self):
+        """Every field, as a tuple: two suites read alike are equal here."""
+        return (self.name, self.run, self.report, self.format,
+                tuple(self.files), self.cwd, self.lead)
+
     def report_path(self):
         """Where this suite's report lands, `-` for standard output, or None.
 
@@ -1075,7 +1080,7 @@ def scan(project_root, suites=None, tracked_only=False):
     Read once for each set of suites while a `projects.snapshot` call runs."""
     if suites is None:
         suites = read_suites(project_root)[0]
-    question = ('scan', json.dumps(suites, sort_keys=True, default=str),
+    question = ('scan', tuple(suite.key() for suite in suites),
                 bool(tracked_only))
     return dict(projects_module.kept_now(
         question, project_root,

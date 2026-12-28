@@ -194,14 +194,22 @@ def load_signoffs(project_root, version):
     return copy.deepcopy(projects_module.kept_now(
         ('signoffs', version), project_root,
         lambda: _kept(project_root, 'versions', version,
-                      lambda: _load_signoffs(project_root, version))))
+                      lambda: _load_signoffs(project_root, version),
+                      keep=_all_count)))
 
 
-def _kept(project_root, kind, name, ask):
+def _all_count(found):
+    """A sign-off that does not count may count later with nothing in the
+    cache key changed, as when the key that signed it is imported, so a
+    version's sign-offs are kept only while each counts."""
+    return all(signoff.get('counts') for signoff in found)
+
+
+def _kept(project_root, kind, name, ask, keep=None):
     """`ask()`, kept between statuses where the cache is read (`cache`)."""
     from purlin import cache
     kept = cache.signoffs(project_root)
-    return ask() if kept is None else kept.answer(kind, name, ask)
+    return ask() if kept is None else kept.answer(kind, name, ask, keep)
 
 
 def _load_signoffs(project_root, version):
