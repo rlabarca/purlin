@@ -13,7 +13,7 @@
 
 - RULE-35: The skill names the commands and files the agent runs, reads or hands on: `purlin:sign`, `--show`, `--answers`, `--check`, `--version`, `purlin:test --all --commit`, `git push origin`, `scripts/review/sign.py`, `.purlin/runtime/signoff-answers.json`, `.purlin/evidence/package/<version>.json` and `VERSION`
 - RULE-36: The sign skill shows the lines the walk and `--check` print about AI proofs, as they are printed: the models they ran on, the proofs an AI graded, the AI outputs kept, the findings that count graded proofs, one graded run, and the AI outputs that match
-- RULE-37: The sign skill carries, once, the line `Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.`
+- RULE-37: The sign skill carries, once, the line `Where the status shows Projects: or Part of:, or with --project, read references/projects.md, "On every task".`
 
 ## Proof
 
