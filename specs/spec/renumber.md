@@ -10,11 +10,12 @@
 >   the lines this branch added since the merge base with the ref move, whichever side of the
 >   file they are on, to numbers above the highest either side has held; with no ref named it
 >   compares with the branch this checkout's work joins. With `--next` it gives
->   the next free numbers of one spec over every branch this clone holds.
+>   the next free numbers of one spec over every branch this clone holds, as many of each kind as
+>   asked, and claims them for the whole clone, so two worktrees never get the same number.
 > Scope: scripts/spec/renumber.py, scripts/mcp/purlin/collisions.py
 > Stack: python/stdlib (argparse, re, subprocess), git
-> Highest-Rule: 23
-> Highest-Proof: 36
+> Highest-Rule: 29
+> Highest-Proof: 51
 
 ## Rules
 
@@ -37,9 +38,15 @@
 - RULE-18: A run exits 0 when nothing is left for a person, and 1 when a conflict is left, a test comment that is not committed names a moved id, or the answer was not yes; a dry run exits 0
 - RULE-19: `--against` with a ref this clone does not have prints `<ref>: not found. Run git fetch.`, and with no merge base prints `<ref>: no merge base in this clone. Fetch more history: git fetch --deepen 200.`; each changes nothing and exits 1
 - RULE-20: `--yes` with `--against <ref>` moves, without asking, only lines this branch added since the merge base, and still leaves a conflict where both sides changed one line, exiting 1 as RULE-18 says
-- RULE-21: `renumber.py <spec> --next` prints `<spec>: the next rule is RULE-<n> and the next proof is PROOF-<m>.`, each one more than the highest number of its kind the spec holds or names in its `> Highest-` line in the working tree and on every branch this clone holds, local and fetched, and changes nothing
+- RULE-21: `renumber.py <spec> --next` prints `<spec>: the next rule is RULE-<n> and the next proof is PROOF-<m>.`, each one more than the highest number of its kind the spec holds or names in its `> Highest-` line in the working tree and on every branch this clone holds, local and fetched, and changes no file of the checkout
 - RULE-22: `--against` with no ref named compares with the branch this checkout's work joins, the one the status compares with
 - RULE-23: `--against` with no ref named, in a checkout that knows no branch its work joins, prints `No branch to compare with: this checkout has no copy of a default branch. Nothing is changed.`, asks nothing, changes nothing and exits 0
+- RULE-24: `--next` with `--rules <n>` and `--proofs <m>` gives that many numbers of each kind in a row, 1 of a kind not counted and none of a kind counted 0, and prints `<spec>: the next rules are RULE-<a> to RULE-<b> and the next proofs are PROOF-<c> to PROOF-<d>.`
+- RULE-25: A number `--next` gave is claimed for the whole clone: every other `--next` on that spec, in any worktree of the clone, gives numbers above it, two run at the same moment included
+- RULE-26: A claim ends once a branch of the clone holds that number in that spec, and 14 days after the number was given otherwise; a number only a working tree holds stays claimed
+- RULE-27: `--next` keeps its claims in the clone's git folder, so git lists nothing new in any worktree, an ignored file included
+- RULE-28: Claims that cannot be read count as none and are written again, and where claims cannot be kept, as outside a git repository, `--next` answers without them; neither prints a further line
+- RULE-29: Two projects of one repository that each hold a spec of one name have claims of their own
 
 ## Proof
 
@@ -72,8 +79,23 @@
 - PROOF-29 (RULE-19): `--against origin/nope` prints `origin/nope: not found. Run git fetch.`, changes no file and exits 1
 - PROOF-30 (RULE-20): On a branch whose own `login RULE-9: B` and its committed marker clash with `main`'s `RULE-9: A`, not yet merged, `--all --against main --yes` asks nothing, prints `login: RULE-9 at line 14 becomes RULE-10: "B". main holds RULE-9 with other text.` and ends `Renumbered in 1 spec: 1 spec line and 1 test comment. Nothing is committed.`
 - PROOF-31 (RULE-20): A conflict in which both sides reworded `RULE-2` is left with `--all --against main --yes`, and the run exits 1
-- PROOF-32 (RULE-21): `login`'s highest rule and proof are `RULE-8` and `PROOF-8`, as both `> Highest-` lines say; a fetched branch `origin/feature` adds `RULE-9` and `PROOF-14`; `renumber.py login --next` prints `login: the next rule is RULE-10 and the next proof is PROOF-15.` and changes no file
+- PROOF-32 (RULE-21): `login`'s highest rule and proof are `RULE-8` and `PROOF-8`, as both `> Highest-` lines say; a fetched branch `origin/feature` adds `RULE-9` and `PROOF-14`; `renumber.py login --next` prints `login: the next rule is RULE-10 and the next proof is PROOF-15.` and changes no file of the checkout
 - PROOF-33 (RULE-21): In a clone with no remote and no other branch, the same spec gives `login: the next rule is RULE-9 and the next proof is PROOF-9.`
 - PROOF-34 (RULE-22): In a clone, `origin/main` holds `RULE-9: A` and the branch, made before that, holds `RULE-9: B`; `renumber.py --all --against --yes`, naming no ref, prints `login: RULE-9 at line 14 becomes RULE-10: "B". origin/main holds RULE-9 with other text.` and exits 0
 - PROOF-35 (RULE-23): In a checkout with no remote, `renumber.py --all --against --yes` prints `No branch to compare with: this checkout has no copy of a default branch. Nothing is changed.` alone, exits 0, and every file reads as before
 - PROOF-36 (RULE-23): In a checkout with no remote whose `login` writes `PROOF-2` twice, `renumber.py login --against`, with neither `--yes` nor anything to answer from, prints that one line, asks nothing, exits 0 and leaves the spec as it was
+- PROOF-37 (RULE-24): `login`'s highest rule and proof are `RULE-8` and `PROOF-8`; `renumber.py login --next --rules 3 --proofs 5` prints `login: the next rules are RULE-9 to RULE-11 and the next proofs are PROOF-9 to PROOF-13.`
+- PROOF-38 (RULE-24): On the same spec, `renumber.py login --next --rules 0 --proofs 2` prints `login: the next proofs are PROOF-9 to PROOF-10.`, and a plain `--next` after it still gives `RULE-9`
+- PROOF-39 (RULE-24): Each of `login --rules 2` without `--next`, `login --next --rules 0 --proofs 0` and `login --next --rules -1` exits 2, and a plain `--next` after them still gives `RULE-9` and `PROOF-9`
+- PROOF-40 (RULE-25): In one worktree of a clone `--next` gives `RULE-9` and `PROOF-9`, and nothing is written or committed; in a second worktree `--next` prints `login: the next rule is RULE-10 and the next proof is PROOF-10.`
+- PROOF-41 (RULE-25): In two worktrees of one clone, 8 runs of `--next --rules 2 --proofs 3`, 4 in each, are started at the same moment; the 16 rule numbers they print are `RULE-9` to `RULE-24` and the 24 proof numbers `PROOF-9` to `PROOF-32`, each given once
+- PROOF-42 (RULE-25): On Windows, the same 8 runs at the same moment give `RULE-9` to `RULE-24` and `PROOF-9` to `PROOF-32`, each once @env(windows)
+- PROOF-43 (RULE-26): `RULE-9` is taken with `--next` and committed on a branch, `--next` is run for a proof alone, and that branch is then deleted; `--next` gives `RULE-9` again
+- PROOF-44 (RULE-26): One worktree takes `RULE-9`, writes it into its spec without committing it, and asks for one more proof; `--next` in a second worktree gives `RULE-10`
+- PROOF-45 (RULE-26): `RULE-9` was claimed 14 days less one hour ago and no branch holds it; `--next` gives `RULE-10`
+- PROOF-46 (RULE-26): `RULE-9` was claimed 14 days and one hour ago and no branch holds it; `--next` gives `RULE-9`
+- PROOF-47 (RULE-27): In a clone with two worktrees and an ignored file, `git status --porcelain --ignored` prints the same in each worktree before and after `--next` gives a number in one of them
+- PROOF-48 (RULE-28): The claims file of a clone is overwritten with `{"specs`; `--next` prints `login: the next rule is RULE-9 and the next proof is PROOF-9.` alone and exits 0, and the `--next` after it gives `RULE-10`
+- PROOF-49 (RULE-28): In a project folder outside any git repository, `--next` run twice prints `login: the next rule is RULE-9 and the next proof is PROOF-9.` alone each time, and exits 0
+- PROOF-50 (RULE-28): In a clone where a plain file stands in the place of the claims' folder, `--next` prints `login: the next rule is RULE-9 and the next proof is PROOF-9.` alone, nothing else on either output, and exits 0
+- PROOF-51 (RULE-29): `apps/a` and `apps/b` of one repository each hold a `login` whose highest rule is `RULE-8`; `--next` gives `RULE-9` in `apps/a`, `RULE-9` in `apps/b`, and then `RULE-10` in `apps/a`
