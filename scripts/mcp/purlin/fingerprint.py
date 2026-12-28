@@ -950,7 +950,8 @@ def _left_to_test(project_root):
     one, many = next((kind[1], kind[2]) for kind in summary_module.KINDS
                      if kind[0] == 'to_test')
     found = {}
-    for feature in payload_module.build_payload(project_root)['features']:
+    for feature in payload_module.build_payload(
+            project_root, with_projects=False)['features']:
         count = sum(1 for rule in feature.get('rules') or ()
                     if rule.get('left') == 'to_test')
         if count:

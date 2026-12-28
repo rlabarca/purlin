@@ -30,6 +30,8 @@ purlin:test --commit            Commit the work and the evidence the run wrote
 purlin:test --all --commit      The hand-off: cover every feature and commit the results
 purlin:test --arm-timeout <seconds>  Give each suite longer than an hour
 purlin:test --from-report <path>  Record a build's reports, starting no test
+purlin:test --list              What a run would start
+purlin:test --list --against [<ref>]  What the branch changed
 ```
 
 ## Step 1: run the tests
@@ -38,10 +40,8 @@ purlin:test --from-report <path>  Record a build's reports, starting no test
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/run/purlin_run.py" --test --project-root .
 ```
 
-Each option of `purlin:test` goes on that command line, before `--project-root`: `--all` for
-`purlin:test --all`, `--clean` for `purlin:test --clean`, `--feature <name>` for each feature
-named, `--commit` for
-`purlin:test --commit`, `--arm-timeout <seconds>` when the person gave it, and
+Each option of `purlin:test` goes on that command line as typed, before `--project-root`, with
+`--feature <name>` for each feature named, `--list` in place of `--test`, and
 `--from-report <path>` for each report path given (`references/purlin_commands.md`). The hand-off,
 `purlin:test --all --commit`, is:
 
@@ -113,6 +113,7 @@ It writes nothing and names what is missing:
 |----------------|-------------|
 | `No .purlin/config.json here, so nothing ran.` | Run `purlin:init`, then this skill again |
 | `This project was set up by an older Purlin and not upgraded` | Run `purlin:init --update`, then this skill again |
+| `... newer than this plugin, ...` | **Stop and ask** the person to update the plugin |
 | `.purlin/config.json cannot be read:` | `→ Fix the settings file by hand, then run: purlin:test` |
 | `Suggested tests setting: <the entries as one JSON array on one line>` | Show the person each suggested command, with the line after it that says what the tool needs added first, such as jest's `jest-junit`. Compare each suggested command with how the project runs its tests itself, in its CI files, its manifest's scripts, `tox.ini` or `Makefile`: the interpreter and its options; show the person each difference and offer the entry with the project's own. Run the line that says what a tool needs, as printed, once the person agrees. **Stop and ask** once, saying that a yes also commits `.purlin/config.json`. On yes, run Step 1 again with `--write-tests`: it writes the suggested entries, commits `.purlin/config.json` alone and runs. Where the person chose a command of their own, write that array as the `tests` setting with the `purlin_config` tool, commit `.purlin/config.json` alone as `purlin: specs, tests and settings`, then run Step 1 again |
 | `no test tool Purlin knows was found` | Read the project, its manifest, its test folder and its CI files, and propose one entry in the shape `references/formats/marker_format.md` gives. **Stop and ask**, saying that a yes also commits `.purlin/config.json`. On yes, write it as the `tests` setting with the `purlin_config` tool, commit `.purlin/config.json` alone as `purlin: specs, tests and settings`, and run Step 1 again |
