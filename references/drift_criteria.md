@@ -152,12 +152,12 @@ prints them too, and exits 1 on any. The repair is
 run before a commit holding a spec. With no ref named it compares with the branch this
 checkout's work joins; with none to compare with, as in a checkout with no remote, it says so
 and exits 0. Each number this branch added that the target took or
-retired moves above the highest either side has held, with this branch's committed test
-comments, and nothing on the target moves. Where a number moves, the plan names each other
+retired moves above the highest either side has held, with this branch's test comments,
+committed or not, and nothing on the target moves. Where a number moves, the plan names each other
 tracked line that cites it, such as `login RULE-9` in a guide, and leaves that line to you.
-`<spec> --next` prints the next free numbers over
-every branch this clone has fetched and claims them for every worktree of the clone, until a
-branch holds them or for 14 days. The limit: a clone that has not fetched lately can still
+`<spec> --next` fetches, prints the next free numbers over
+every branch this clone holds and claims them for every worktree of the clone, until a
+branch holds them or for 14 days. The limit: a clone that could not fetch can still
 take a number a pushed branch took, and the status or a pull request check running `--links
 --against` names it.
 

@@ -9,8 +9,10 @@ as git stopped it for the helper to resolve.
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -1093,3 +1095,226 @@ class TestCited:
         assert code == 0, lines
         assert lines[-1] == ('Renumbered in login: 1 spec line and 1 test '
                              'comment. Nothing is committed.'), lines
+
+
+# ---------------------------------------------------------------------------
+# The numbers another branch took: its comments, its duplicates and its cost
+# ---------------------------------------------------------------------------
+
+def _named(name, text):
+    return text.replace('# Feature: login', '# Feature: ' + name)
+
+
+A_9 = _spec(EIGHT_RULES + ['RULE-9: A'], EIGHT_PROOFS, 9, 8)
+B_9 = _spec(EIGHT_RULES + ['RULE-9: B'], EIGHT_PROOFS, 9, 8)
+
+
+class TestAgainstComments:
+
+    # purlin: renumber PROOF-62
+    def test_a_comment_not_committed_moves_with_the_number(self, tmp_path):
+        root = _branches(tmp_path, A_9, B_9, feature_marker=False)
+        _write(root, 'tests/test_new.py', _marker('RULE-9'))
+        code, lines = _run(root, '--all', '--against', 'main', '--yes')
+        assert code == 0, lines
+        assert ('tests/test_new.py:1 names login RULE-9 and moves to '
+                'RULE-10.') in lines, lines
+        assert _lines_of(root, 'tests/test_new.py')[0] == \
+            '# purlin: login RULE-10'
+
+    # purlin: renumber PROOF-63
+    def test_a_comment_whose_proof_was_reworded_since_moves(self, tmp_path):
+        def spec(text):
+            return _spec(EIGHT_RULES, EIGHT_PROOFS
+                         + ['PROOF-9 (RULE-1): ' + text], 8, 9)
+        root = _branches(tmp_path, spec('A'), spec('B'), feature_marker=False)
+        _commit(root, {'tests/test_b.py': _marker('PROOF-9')})
+        _commit(root, {SPEC: spec('B2')})
+        code, lines = _run(root, '--all', '--against', 'main', '--yes')
+        assert code == 0, lines
+        assert '- PROOF-10 (RULE-1): B2' in _lines_of(root), lines
+        assert _lines_of(root, 'tests/test_b.py')[0] == \
+            '# purlin: login PROOF-10'
+
+    # purlin: renumber PROOF-64
+    def test_after_a_committed_merge_the_branchs_comments_move(self, tmp_path):
+        root = _branches(tmp_path, A_9, B_9, main_marker=True)
+        _git(['merge', '--no-edit', 'main'], root, check=False)
+        _commit(root, {SPEC: _spec(EIGHT_RULES + ['RULE-9: A', 'RULE-9: B'],
+                                   EIGHT_PROOFS, 9, 8)}, 'merge main')
+        _write(root, 'tests/test_new.py', _marker('RULE-9'))
+        code, lines = _run(root, '--all', '--against', 'main', '--yes')
+        assert code == 0, lines
+        assert '- RULE-10: B' in _lines_of(root)
+        assert [_lines_of(root, 'tests/test_%s.py' % name)[0]
+                for name in ('b', 'new', 'a')] == [
+            '# purlin: login RULE-10', '# purlin: login RULE-10',
+            '# purlin: login RULE-9']
+
+
+class TestAgainstOnlyItsOwn:
+
+    # purlin: renumber PROOF-65
+    def test_a_number_main_writes_twice_stays(self, tmp_path):
+        def signup(*more):
+            return _named('signup', _spec(
+                ['RULE-1: Opens', 'RULE-2: A', 'RULE-2: B'] + list(more),
+                [ONE], 2 + len(more), 1))
+        root = _repo(str(tmp_path / 'repo'),
+                     {SPEC: EIGHT_SPEC, SIGNUP: signup()})
+        _git(['checkout', '-q', '-b', 'feature'], root)
+        _commit(root, {SIGNUP: signup('RULE-3: C')})
+        before = _files(root)
+        assert _run(root, '--all', '--against', 'main', '--yes') == (
+            0, ['Nothing to renumber in 2 specs.'])
+        assert _files(root) == before
+
+    # purlin: renumber PROOF-66
+    def test_the_line_the_merge_base_holds_stays(self, tmp_path):
+        rules = EIGHT_RULES[:-1]
+        root = _branches(
+            tmp_path, _spec(rules + ['RULE-8: X2'], EIGHT_PROOFS, 8, 8),
+            _spec(rules + ['RULE-8: Y', 'RULE-8: X'], EIGHT_PROOFS, 8, 8),
+            base=_spec(rules + ['RULE-8: X'], EIGHT_PROOFS, 8, 8),
+            feature_marker=False)
+        code, lines = _run(root, '--all', '--against', 'main', '--yes')
+        assert code == 0, lines
+        spec = _lines_of(root)
+        assert '- RULE-9: Y' in spec and '- RULE-8: X' in spec, spec
+
+
+def _twelve(tmp_path):
+    """A repository of 12 specs, each with a marked test, `main` having
+    added `RULE-3` to all 12 since the branch `feature`, checked out."""
+    def specs(*more):
+        return {'specs/auth/s%d.md' % n: _named('s%d' % n, _spec(
+            [RULE] + list(more), [ONE], 3 if more else 1, 1))
+            for n in range(12)}
+    root = _repo(str(tmp_path / 'repo'), dict(specs(), **{
+        'tests/test_s%d.py' % n:
+            '# purlin: s%d PROOF-1\ndef test_it():\n    pass\n' % n
+        for n in range(12)}))
+    _git(['branch', 'feature'], root)
+    _commit(root, specs('RULE-3: Main'))
+    _git(['checkout', '-q', 'feature'], root)
+    return root
+
+
+def _git_programs(root, *args):
+    """`(what the run printed, the git subcommands it started)`."""
+    log = root + '.trace'
+    done = subprocess.run(
+        [sys.executable, SCRIPT, '--project-root', root] + list(args),
+        capture_output=True, text=True,
+        env=dict(os.environ, GIT_TRACE2_EVENT=log))
+    with open(log, encoding='utf-8') as handle:
+        events = [json.loads(line) for line in handle]
+    return done.stdout.splitlines(), [
+        event['name'] for event in events if event['event'] == 'cmd_name']
+
+
+class TestAgainstReadsLittle:
+
+    # purlin: renumber PROOF-67
+    def test_a_branch_that_changed_no_spec_reads_none(self, tmp_path):
+        printed, started = _git_programs(
+            _twelve(tmp_path), '--all', '--against', 'main', '--yes')
+        assert printed == ['Nothing to renumber in 12 specs.']
+        assert 'merge-base' in started
+        assert not {'blame', 'show'} & set(started), started
+
+    # purlin: renumber PROOF-68
+    def test_a_spec_with_no_number_taken_starts_no_blame(self, tmp_path):
+        root = _twelve(tmp_path)
+        _commit(root, {'specs/auth/s4.md': _named('s4', _spec(
+            [RULE, 'RULE-4: Mine'], [ONE], 4, 1))})
+        printed, started = _git_programs(root, '--all', '--against', 'main',
+                                         '--yes')
+        assert printed == ['Nothing to renumber in 12 specs.']
+        assert 'merge-base' in started and 'blame' not in started, started
+
+
+# ---------------------------------------------------------------------------
+# The fetch before --next, and the claims a move reads
+# ---------------------------------------------------------------------------
+
+def _behind(tmp_path):
+    """A clone whose remote has since gained a branch adding `RULE-9`."""
+    host = _repo(str(tmp_path / 'host'), {SPEC: EIGHT_SPEC})
+    checkout = _clone(host, str(tmp_path / 'checkout'))
+    _git(['checkout', '-q', '-b', 'feature'], host)
+    _commit(host, {SPEC: B_9})
+    return checkout
+
+
+def _next_alone(root):
+    """`--next`'s exit code and both its outputs."""
+    done = subprocess.run(
+        [sys.executable, SCRIPT, 'login', '--next', '--project-root', root],
+        capture_output=True, text=True)
+    return done.returncode, done.stdout, done.stderr
+
+
+class TestNextFetches:
+
+    # purlin: renumber PROOF-69
+    def test_next_sees_a_branch_nobody_fetched(self, tmp_path):
+        assert _next(_behind(tmp_path)) == _gives(10, 9)
+
+    # purlin: renumber PROOF-70
+    def test_no_fetch_reads_the_branches_held(self, tmp_path):
+        assert _next(_behind(tmp_path), '--no-fetch') == _gives(9, 9)
+
+    # purlin: renumber PROOF-71
+    def test_a_remote_that_is_gone_is_passed_over(self, tmp_path):
+        root = _behind(tmp_path)
+        _git(['remote', 'set-url', 'origin', str(tmp_path / 'gone')], root)
+        assert _next_alone(root) == (0, _gives(9, 9) + '\n', '')
+
+    # purlin: renumber PROOF-72
+    def test_a_remote_that_never_answers_is_given_10_seconds(self, tmp_path):
+        root = _behind(tmp_path)
+        with socket.create_server(('127.0.0.1', 0)) as server:
+            _git(['remote', 'set-url', 'origin', 'git://127.0.0.1:%d/x'
+                  % server.getsockname()[1]], root)
+            started = time.monotonic()
+            assert _next_alone(root) == (0, _gives(9, 9) + '\n', '')
+            took = time.monotonic() - started
+        assert 9 < took < 25, took
+
+
+def _clash_in_one(tmp_path):
+    """Two worktrees, `RULE-9: B` on the first's branch and `RULE-9: A` on
+    `main`."""
+    one, two = _two_worktrees(tmp_path)
+    _commit(str(tmp_path / 'main'), {SPEC: A_9})
+    _commit(one, {SPEC: B_9})
+    return one, two
+
+
+class TestMovesAndClaims:
+
+    # purlin: renumber PROOF-73
+    def test_a_move_goes_above_the_claims(self, tmp_path):
+        one, two = _two_worktrees(tmp_path)
+        assert _next(two, '--rules', '2', '--proofs', '0') == (
+            'login: the next rules are RULE-9 to RULE-10.')
+        _commit(str(tmp_path / 'main'), {SPEC: A_9})
+        _commit(one, {SPEC: B_9})
+        code, lines = _run(one, '--all', '--against', 'main', '--yes')
+        assert code == 0, lines
+        assert '- RULE-11: B' in _lines_of(one), lines
+
+    # purlin: renumber PROOF-74
+    def test_a_number_a_move_took_is_claimed(self, tmp_path):
+        one, two = _clash_in_one(tmp_path)
+        _run(one, '--all', '--against', 'main', '--yes')
+        assert '- RULE-10: B' in _lines_of(one)
+        assert _next(two) == _gives(11, 9)
+
+    # purlin: renumber PROOF-75
+    def test_a_dry_run_claims_nothing(self, tmp_path):
+        one, two = _clash_in_one(tmp_path)
+        _code, lines = _run(one, '--all', '--against', 'main', '--dry-run')
+        assert lines[-1] == DRY_RUN and 'becomes RULE-10' in lines[0], lines
+        assert _next(two) == _gives(10, 9)
