@@ -16,8 +16,9 @@ not. A file's format is read from its content (`sniff`): XML whose root is
 and lines of JSON carrying `Action` are `go test -json`. A path that does
 not exist or holds none of the three stops the run before anything is
 written (`NOT_READ`), and the run exits 1. So does each file of a folder
-that has a report's extension (`REPORT_EXTENSIONS`) and cannot be read: one
-passed over in silence could hold a failure.
+that has a report's extension (`REPORT_EXTENSIONS`) and cannot be parsed:
+one passed over in silence could hold a failure. A file there that parses
+and is no report, such as a `coverage.xml`, is passed over.
 
 **The age.** Each report says when it was taken (`taken_at`). One taken
 before the newest commit of code is not recorded (`code_commit`), and one
@@ -82,13 +83,11 @@ from purlin import projects as projects_module               # noqa: E402
 NOT_READ = '%s: report not read. %s Run purlin:test to run the tests instead.'
 NOT_THERE = 'It does not exist.'
 NOT_A_REPORT = 'It is not JUnit XML, TRX or go test -json output.'
-NOT_A_REPORT_THERE = (NOT_A_REPORT[:-1] + ', so name the report files in '
-                      'place of the folder.')
 NO_REPORT_IN = 'It holds no JUnit XML, TRX or go test -json file.'
 CUT_XML = 'It is XML that cannot be parsed, as a report cut short is.'
 CUT_LINE = 'Its last line is cut short.'
-# The extensions a report has: in a folder given, each such file is a report
-# or is named.
+# The extensions a report has: in a folder given, each such file that cannot
+# be parsed is named.
 REPORT_EXTENSIONS = ('.xml', '.trx', '.json', '.jsonl')
 # A report taken before the newest commit of code: its path, when it was
 # taken, the commit and its time; or the first of several and how many more.
@@ -288,10 +287,37 @@ def _read_one(full):
     return Report(full, fmt, data, cases, taken_at(fmt, text, written)), None
 
 
+def _another_kind(full, why):
+    """True where a file `_read_one` refused for `why` parses all the same:
+    XML with another root, or JSON, whole or line by line, with no
+    `Action`."""
+    if why != NOT_A_REPORT:
+        return False
+    try:
+        with open(full, 'rb') as handle:
+            text = content(handle.read())
+    except (IOError, OSError):
+        return False
+    if not text:
+        return False
+    if text[:1] in ('<', b'<') or isinstance(text, bytes):
+        # `sniff` parsed it: a file it could not parse is `CUT_XML`.
+        return True
+    for parts in ([text], [line for line in text.splitlines()
+                           if line.strip()]):
+        try:
+            for part in parts:
+                json.loads(part)
+            return True
+        except ValueError:
+            continue
+    return False
+
+
 def _read_folder(full, given):
     """`(reports, problems)` for a folder: each file at its top level that
     is a report, and a `NOT_READ` line for each that should be one and
-    cannot be read."""
+    cannot be parsed."""
     reports, problems = [], []
     lead = given.replace(os.sep, '/').rstrip('/') + '/'
     for name in sorted(os.listdir(full)):
@@ -302,9 +328,8 @@ def _read_folder(full, given):
         if report is not None:
             reports.append(report)
         elif why == CUT_LINE or os.path.splitext(name)[1].lower() \
-                in REPORT_EXTENSIONS:
-            problems.append(NOT_READ % (lead + name, NOT_A_REPORT_THERE
-                                        if why == NOT_A_REPORT else why))
+                in REPORT_EXTENSIONS and not _another_kind(path, why):
+            problems.append(NOT_READ % (lead + name, why))
     if not reports and not problems:
         problems.append(NOT_READ % (given, NO_REPORT_IN))
     return reports, problems

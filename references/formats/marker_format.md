@@ -229,8 +229,9 @@ root is `TestRun` is `trx`, and lines of JSON carrying `Action` are
 path that is none of the three stops the run before anything is written:
 `<path>: report not read. <why> Run purlin:test to run the tests instead.`
 So does each `.xml`, `.trx`, `.json` or `.jsonl` file of a folder given that
-is none of the three or is cut short, and any `go test -json` stream whose
-last line is cut short, each named on its own line.
+cannot be parsed, and any `go test -json` stream whose last line is cut
+short, each named on its own line. A file of the folder that parses and is
+none of the three, such as a `coverage.xml`, is passed over.
 
 A report older than the code is not recorded, as
 `references/evidence_and_signoff.md`, "Which evidence counts", says.

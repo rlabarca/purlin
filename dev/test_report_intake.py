@@ -955,20 +955,37 @@ class TestFilesThatCannotBeRead:
         assert _evidence_bytes(root) == before
 
     # purlin: report_intake PROOF-34
-    def test_a_file_of_another_kind_in_a_folder_is_named(self, tmp_path):
+    def test_a_file_of_another_kind_in_a_folder_is_passed_over(self,
+                                                               tmp_path):
         root = _project(tmp_path)
         _pytest(root, 'out/a.xml', ['tests/test_login.py'])
-        _write(root, 'out/notes.txt', 'no report\n')
         _write(root, 'out/coverage.xml', '<coverage/>\n')
+        _write(root, 'out/results.json', '{\n  "passed": 3\n}\n')
+        _write(root, 'out/events.jsonl', '{"a": 1}\n{"a": 2}\n')
+        _write(root, 'out/notes.txt', 'no report\n')
         code, out = _intake(root, 'out')
+        assert code == 0, out
+        assert 'report not read' not in out, out
+        assert [entry['path'] for entry in
+                _section(root, 'login')['reports']] == ['out/a.xml']
+        code, out = _intake(root, 'out/coverage.xml')
         assert out.splitlines() == [
             'out/coverage.xml: report not read. It is not JUnit XML, TRX or '
-            'go test -json output, so name the report files in place of the '
-            'folder. Run purlin:test to run the tests instead.']
+            'go test -json output. Run purlin:test to run the tests instead.']
         assert code == 1
-        os.remove(str(root / 'out' / 'coverage.xml'))
+
+    # purlin: report_intake PROOF-41
+    def test_a_file_that_cannot_be_parsed_is_named(self, tmp_path):
+        root = _project(tmp_path)
+        _pytest(root, 'out/a.xml', ['tests/test_login.py'])
+        _write(root, 'out/empty.xml', '')
+        _write(root, 'out/half.json', '{"a":')
         code, out = _intake(root, 'out')
-        assert code == 0 and 'report not read' not in out, out
+        assert out.splitlines() == [
+            '%s: report not read. It is not JUnit XML, TRX or go test -json '
+            'output. Run purlin:test to run the tests instead.' % path
+            for path in ('out/empty.xml', 'out/half.json')]
+        assert code == 1
 
     # purlin: report_intake PROOF-35
     def test_a_subfolder_is_not_read(self, tmp_path):
