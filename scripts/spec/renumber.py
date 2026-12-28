@@ -3,7 +3,7 @@ twice, and move the test comments that name it.
 
     renumber.py (<feature> | --all) [--against [REF]] [--dry-run | --yes]
                 [--project-root DIR]
-    renumber.py <feature> --next [--rules N] [--proofs M] [--no-fetch]
+    renumber.py <feature> --next [--rules N] [--proofs M]
                 [--project-root DIR]
 
 Run as `sh scripts/purlin_python.sh scripts/spec/renumber.py`. It reads this
@@ -26,9 +26,14 @@ nothing.
    line number printed is the line's number in the file on disk.
 1. A number written twice. The line that moves is the one drift names: the
    line whose text is not on the default branch's copy; where neither is, or
-   there is no default branch, the later line in the file. It takes the next
-   free number of its kind, above every number claimed. A rule that moves takes with it every proof line
-   that names it and is not on the default branch's copy.
+   there is no default branch, the later line in the file. The `base` setting
+   stands for the default branch where one is set. It takes the next free
+   number of its kind, above every number claimed. A rule that moves takes
+   with it every proof line that names it and is not on that copy. A proof
+   line that copy holds word for word is the other side's there, so this
+   branch's proof takes a number of its own and this branch's test comments
+   with it. Where the two sides are merged and one line stands for both, the
+   proof is written again below it, if a comment of this branch names it.
 2. A test comment that names the moved id, where `git blame` says the
    comment was written when that id's text was the moving line's text. A
    comment not yet committed is named, not changed.
@@ -62,21 +67,23 @@ is not taken, and only the specs this branch changed since the merge base are
 read, so a run with nothing to move costs a few git calls. A ref this clone lacks,
 or no merge base, is said so and exits 1. With no ref named it compares with
 the branch this checkout's work joins, as the status does
-(`collisions.compared_with`): with none known it says so in one line and
-changes nothing, exiting 0 in a clone with no remote, since the skills run it
-before every commit holding a spec, and 1 where there is a remote. A plan
-that would leave a proof naming a moved rule, with no line of that number
-left, is refused: one line for each such proof, nothing changed, exit 1.
+(`collisions.compared_with`): with none known it changes nothing and exits 0,
+saying so in one line, or nothing at all with `--yes`, since the skills run
+that before every commit holding a spec.
 
 `--next` prints the next free rule and proof numbers of one spec, over the
 working tree and every branch this clone holds: 1 of each, or as many as
-`--rules` and `--proofs` say, 0 for none. It fetches first, for 10 seconds at
-most and saying nothing where that fails; `--no-fetch` leaves the fetch out.
-It claims each number it gives, as a run claims each number a line moved to, in
-`purlin/numbers.json` under the clone's shared git folder, so the next
-`--next` in any worktree of the clone gives numbers above it. A claim ends
-once a branch of the clone holds the number in that spec, or after 14 days.
-Where the claims cannot be kept, it answers without them and says nothing.
+`--rules` and `--proofs` say, 0 for none. It fetches the remote of the branch
+this checkout's work joins first, for 10 seconds at most and saying nothing
+where that fails, unless that branch was updated, or a fetch tried, in the
+last 5 minutes (`purlin/fetches.json`). It claims each number it gives, as a
+run claims each number a line moved to, in `purlin/numbers.json` under the
+clone's shared git folder, so `--next` in any other worktree of the clone
+gives none of them. Asked again, it first gives the numbers its worktree
+claims and has not written, and ends that worktree's claims past the count
+asked for. A claim ends too once a branch of the clone holds the number in
+that spec, or after 14 days. Where the claims cannot be kept, it answers
+without them and says nothing.
 
 Exit codes: 0 planned or done, or nothing to do; 1 the feature is no spec of
 this checkout, or something is left for a person: a conflict left as it is,
@@ -124,6 +131,10 @@ MOVES_TAKEN = '%s: %s at line %d becomes %s: "%s". %s holds %s with other text.'
 MOVES_RETIRED = ('%s: %s at line %d becomes %s: "%s". %s used %s and removed '
                  'it.')
 PROOF_FOLLOWS = '%s: %s at line %d now names %s.'
+PROOF_MOVES = ('%s: %s at line %d becomes %s and names %s: "%s". %s holds the '
+               'same line, which keeps %s.')
+PROOF_AGAIN = ('%s: %s at line %d is written again below it as %s and names '
+               '%s: "%s". %s holds the same line, which keeps %s.')
 COMMENT_MOVES = '%s:%d names %s %s and moves to %s.'
 COMMENT_FOLLOWS = '%s:%d names %s %s and moves to %s, where its old wording is now.'
 COMMENT_UNCOMMITTED = ('%s:%d names %s %s and is not committed, so it is not '
@@ -140,13 +151,11 @@ DONE = 'Renumbered in %s: %s and %s. Nothing is committed.'
 NOTHING = '%s: nothing to renumber.'
 NOTHING_ALL = 'Nothing to renumber in %s.'
 NEXT = '%s: %s.'
-NEXT_ONE = 'the next %s is %s-%d'
-NEXT_SEVERAL = 'the next %ss are %s-%d to %s-%d'
+NEXT_ONE = 'the next %s is %s'
+NEXT_SEVERAL = 'the next %ss are %s'
+NEXT_ROW = '%s to %s'
 ASK = 'Do it? [y/N] '
 NOT_DONE = 'Nothing is changed.'
-STRANDED = ('%s %s (%s): proof left without its rule. %s moves to %s and %s '
-            'holds the same proof line, so nothing is changed. Give the proof '
-            'a new number, then run purlin:spec %s.')
 KEEPS_BOTH = ('%s: the conflict at line %d keeps both sides: %s from %s and '
               '%s from %s.')
 TAKES_HIGHER = ('%s: the conflict at line %d takes > Highest-%s: %d, the '
@@ -581,7 +590,8 @@ def _collision_moves(project_root, info, ref, found, spec_lines, disk, moved,
 
 class _Run(object):
     """What one run reads once for every spec it plans, each when it is first
-    asked for: `ref`, the ref given or else the default branch; with a ref
+    asked for: `ref`, the ref given or else the branch this checkout's work
+    joins, None where this clone holds no such branch; with a ref
     given, `base`, its merge base with `HEAD`, and `ours` and `theirs`, the
     spec files each side changed since; the test comments; and which of them
     a rewording left on the wrong id."""
@@ -592,7 +602,10 @@ class _Run(object):
         self.features = features
         self.against = against
         self.base = base
-        self.ref = against or drift_module.default_branch(project_root)
+        joins = None if against else drift_module.base_branch(project_root)
+        self.ref = against or (
+            joins if joins and drift_module._names(project_root, joins)
+            else None)
         self.ours = self.theirs = None
         if against:
             self.ours = collisions_module._changed_specs(project_root, base)
@@ -619,30 +632,104 @@ class _Run(object):
     def on_ref(self, sha):
         """True where the ref compared with holds the commit `sha`."""
         if sha not in self._on_ref:
-            self._on_ref[sha] = _in_history(self.root, sha, self.against)
+            self._on_ref[sha] = _in_history(self.root, sha, self.ref)
         return self._on_ref[sha]
 
-
-def _stranded(info, ref, moved, spec_lines, edits):
-    """A line for each proof the plan would leave naming a moved rule no line
-    of the spec holds any more: `ref` holds that proof line too, so it did
-    not follow the rule. A proof whose rule was missing before is not one."""
-    lines = list(spec_lines)
-    for number, edit in edits:
-        lines[number - 1] = edit(lines[number - 1])
-    left = {_line_id(line) for line in lines}
-    found = []
-    for line in lines:
-        proof = specs_module._PROOF_LINE_RE.match(line.strip())
-        found += [STRANDED % (info['name'], proof.group(1), rule, rule,
-                              moved[rule][0], ref, info['name'])
-                  for rule in (specs_module._split_list(proof.group(2))
-                               if proof else ())
-                  if rule in moved and rule not in left]
-    return found
+    def ours_names(self, feature, item):
+        """True where a test comment of this branch names `feature item`: one
+        not committed, or that no commit `ref` holds last wrote."""
+        for path, scanned in self.scanned().items():
+            for marker in scanned.markers:
+                if (marker.feature, marker.id) == (feature, item):
+                    sha = drift_module._blamed_commit(self.root, path,
+                                                      marker.line)
+                    if sha is None or not self.on_ref(sha):
+                        return True
+        return False
 
 
-def _comments(run, info, moved):
+def _own_proofs(run, info, spec_lines, disk, moved, floor):
+    """`(lines, spec edits, ids)`: for each proof line that names a moved
+    rule and that `ref`'s copy holds word for word, so that it is `ref`'s
+    there, a proof of this branch's own that names the rule's new number.
+    `moved` gains each such proof, and `ids` are they: a test comment naming
+    one is told `ref`'s or this branch's by its commit, the text being one.
+
+    Before a merge the line is this branch's and takes the new number. Once
+    merged, the rule written twice, one line stands for both sides, and the
+    proof is written again below it where a comment of this branch names it.
+    A line the merge base holds belongs to neither side and stays."""
+    rules = {item: to for item, (to, _text) in moved.items()
+             if item.startswith('RULE-')}
+    if not rules or not run.ref:
+        return [], [], set()
+    held = (drift_module.default_spec(run.root, run.ref, info) or {})
+    shared = set(drift_module._lines(drift_module._git(run.root, [
+        'show', '--end-of-options',
+        projects_module.show_spec(run.ref, info['spec_path'])])))
+    doubled = info.get('doubled_lines') or {}
+    # Which of two lines is this branch's is known where `ref` has the other.
+    rules = {item: to for item, to in rules.items() if item not in doubled
+             or drift_module.text_of(held, item)
+             in [line['text'] for line in doubled[item]]}
+    before = None
+    lines, edits, ids = [], [], set()
+    taken = {kind: [number] for kind, number in floor.items()}
+    for number, text in enumerate(spec_lines, 1):
+        proof = specs_module._PROOF_LINE_RE.match(text.strip())
+        if not proof or text.strip() not in shared:
+            continue
+        item, words = proof.group(1), proof.group(3)
+        named = [rule for rule in specs_module._split_list(proof.group(2))
+                 if rule in rules]
+        if not named or item in ids:
+            continue
+        if item in doubled:
+            # Written twice with one text: the copy that moves is ours.
+            if item in moved and moved[item][1] == drift_module.text_of(
+                    held, item):
+                last = doubled[item][-1]['line']
+                for rule in named:
+                    lines.append(PROOF_FOLLOWS % (info['name'], item,
+                                                  disk(last), rules[rule]))
+                edits.append((last, _renames(None, None, named, rules)))
+                ids.add(item)
+            continue
+        merged = any(rule in doubled for rule in named)
+        if merged:
+            if not run.ours_names(info['name'], item):
+                continue
+        else:
+            if before is None:
+                before = collisions_module._copy(run.root, run.base,
+                                                 info) or {}
+            if drift_module.text_of(before, item) is not None:
+                continue
+        to = drift_module._next_free(info, 'PROOF', taken)
+        lines.append((PROOF_AGAIN if merged else PROOF_MOVES) % (
+            info['name'], item, disk(number), to,
+            ' and '.join(rules[rule] for rule in named), words, run.ref,
+            item))
+        rename = _renames(item, to, named, rules)
+        edits.append((number, (lambda line, change=rename: _bare(line)
+                               + (line[len(_bare(line)):] or '\n')
+                               + change(line)) if merged else rename))
+        moved[item] = (to, proof.group(3))
+        ids.add(item)
+    return lines, edits, ids
+
+
+def _renames(item, to, named, rules):
+    """The function of a proof line that writes its id `item` as `to`, where
+    given, and each rule of `named` as `rules` has it."""
+    def change(line):
+        for rule in named:
+            line = _set_rule(line, rule, rules[rule])
+        return _set_id(line, item, to) if item else line
+    return change
+
+
+def _comments(run, info, moved, shared=()):
     """Steps 2 and 3: `(lines, file edits, the number of comments changed,
     the number left, the comments read)`. A file edit is `(path, line
     number, function of the line)`; a comment read is `(path, line number)`,
@@ -650,8 +737,9 @@ def _comments(run, info, moved):
 
     Compared with a ref, a comment is the ref's where a commit the ref holds
     last wrote it, and this branch's otherwise, committed or not: this
-    branch's all move. Step 3 is left to a run with no ref, so a run that
-    moves no number reads no comment and starts no blame."""
+    branch's all move. One naming a proof of `shared`, whose text both sides
+    hold, is told apart so in any run. Step 3 is left to a run with no ref,
+    so a run that moves no number reads no comment and starts no blame."""
     if run.against and not moved:
         return [], [], 0, 0, set()
     project_root, name = run.root, info['name']
@@ -677,6 +765,9 @@ def _comments(run, info, moved):
                     uncommitted.append(COMMENT_UNCOMMITTED % (
                         path, marker.line, name, marker.id))
                     continue
+                elif marker.id in shared:
+                    if run.on_ref(sha):
+                        continue
                 elif drift_module.text_of(drift_module.spec_at(
                         project_root, sha, name, info['spec_path'], cache),
                         marker.id) != text:
@@ -861,16 +952,14 @@ def plan(run, feature):
     """The plan for `feature`, one of `run.features`.
 
     `{'lines', 'resolved', 'conflicts', 'spec_edits', 'highest_edits',
-    'comment_edits', 'spec_lines', 'comments', 'cited', 'taken',
-    'stranded'}`: `lines`
+    'comment_edits', 'spec_lines', 'comments', 'cited', 'taken'}`: `lines`
     are the plan's lines in order, the conflicts' first, without the closing
     line; `resolved` is the spec's text, line by line, once its conflicts are
     resolved, which the edits are made over; `conflicts` counts the conflicts
     resolved, `left` those left as they are, `uncommitted` the test comments
     not committed that name a moved id and stay, `cited` holds a line for
     each other line that cites one, which the run prints after every spec's
-    plan, `taken` is each id a line moves to, and `stranded` holds a line
-    for each proof the plan would leave without its rule, which stops the run.
+    plan, and `taken` is each id a line moves to.
 
     Where `run` compares with a ref, that ref stands for the default branch,
     every number moves above the highest that ref's copy holds, each number
@@ -902,7 +991,7 @@ def plan(run, feature):
             project_root, ref, {feature: info}, run.base)
         copies = copies or [collisions_module._copy(project_root, ref, info)
                             or {}]
-    move_lines, spec_edits, moved = [], [], {}
+    move_lines, spec_edits, moved, shared = [], [], {}, set()
     if twice.get('doubled_lines') or collided:
         with _claims(project_root, keep=False) as claims:
             floor = _floor(copies, claims.get(
@@ -913,10 +1002,12 @@ def plan(run, feature):
         more_lines, more_edits = _collision_moves(
             project_root, info, ref, collided, resolved, disk, moved,
             _raised(floor, moved))
-        move_lines += more_lines
-        spec_edits += more_edits
+        own_lines, own_edits, shared = _own_proofs(
+            run, twice, resolved, disk, moved, _raised(floor, moved))
+        move_lines += more_lines + own_lines
+        spec_edits += more_edits + own_edits
     comment_lines, comment_edits, comments, uncommitted, read = _comments(
-        run, info, moved)
+        run, info, moved, shared)
     highest_lines, highest_edits = _highest_lines(info, moved)
     other = _other_branches(project_root, info, moved, ref)
     return {'info': info,
@@ -934,8 +1025,7 @@ def plan(run, feature):
             'cited': _cited(project_root, info, moved, ref, resolved, disk,
                             {number for number, _edit in spec_edits},
                             run.features, read),
-            'taken': [to for to, _text in moved.values()],
-            'stranded': _stranded(info, ref, moved, resolved, spec_edits)}
+            'taken': [to for to, _text in moved.values()]}
 
 
 def apply(project_root, planned):
@@ -1003,10 +1093,6 @@ def run(project_root, feature, dry_run=False, yes=False, out=None,
     shared = _Run(project_root, names, features, against, base)
     plans = [plan(shared, name) for name in names if shared.ours is None
              or features[name]['spec_path'] in shared.ours]
-    stranded = [line for planned in plans for line in planned['stranded']]
-    if stranded:
-        print('\n'.join(stranded), file=out)
-        return EXIT_LEFT
     for planned in plans:
         for line in planned['lines']:
             print(line, file=out)
@@ -1070,10 +1156,18 @@ _LOCK_HELD = (errno.EACCES, errno.EAGAIN, errno.EDEADLK)
 
 
 def _claims_folder(project_root):
-    """The folder of the clone's claims, under the git folder every worktree
-    of it shares, or None outside a git repository."""
-    common = drift_module._git(project_root, ['rev-parse', '--git-common-dir'])
-    return (os.path.join(project_root, common, 'purlin') if common else None)
+    """`(folder, worktree)`: the folder of the clone's claims, under the git
+    folder every worktree of it shares, and what names this worktree among
+    them, its own git folder as seen from the shared one; `(None, None)`
+    outside a git repository."""
+    found = drift_module._git(project_root, [
+        'rev-parse', '--git-common-dir', '--git-dir']).splitlines()
+    if len(found) != 2:
+        return None, None
+    common, own = [os.path.realpath(os.path.join(project_root, path))
+                   for path in found]
+    return (os.path.join(common, 'purlin'),
+            os.path.relpath(own, common).replace(os.sep, '/'))
 
 
 def _lock(handle):
@@ -1104,27 +1198,28 @@ def _unlock(handle):
 
 
 def _read_claims(path):
-    """`{spec's path from the git top folder: {id: when it was given}}`, less
-    each claim 14 days old; `{}` where the file cannot be read as that."""
+    """`{spec's path from the git top folder: {id: {'at': when it was given,
+    'by': the worktree it was given to}}}`, less each claim 14 days old; `{}`
+    where the file cannot be read as that."""
     now = time.time()
     try:
         with open(path, encoding='utf-8') as handle:
-            return {spec: {item: at for item, at in given.items()
+            return {spec: {item: {'at': claim['at'], 'by': claim['by']}
+                           for item, claim in given.items()
                            if _CLAIMED_RE.match(item)
-                           and abs(now - at) < CLAIM_SECONDS}
+                           and abs(now - claim['at']) < CLAIM_SECONDS}
                     for spec, given in json.load(handle).items()}
-    except (OSError, ValueError, TypeError, AttributeError):
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
         return {}
 
 
-def _write_claims(path, claims):
-    """Write the claims beside `path`, then put that file in its place, so no
-    run reads half of one. A file that cannot be written is left out."""
+def _write_beside(path, held):
+    """Write `held` as JSON beside `path`, then put that file in its place, so
+    no run reads half of one. A file that cannot be written is left out."""
     beside = '%s.%d' % (path, os.getpid())
     try:
         with open(beside, 'w', encoding='utf-8') as handle:
-            json.dump({spec: given for spec, given in claims.items() if given},
-                      handle, indent=1, sort_keys=True)
+            json.dump(held, handle, indent=1, sort_keys=True)
         os.replace(beside, path)
     except OSError:
         with contextlib.suppress(OSError):
@@ -1136,7 +1231,7 @@ def _claims(project_root, keep=True):
     """The clone's claims, for one run at a time: what the `with` block
     leaves in them is written at its end, unless `keep` is False. Where they
     cannot be kept the block gets what can be read and nothing is written."""
-    folder = _claims_folder(project_root)
+    folder, _worktree = _claims_folder(project_root)
     path = os.path.join(folder, 'numbers.json') if folder else None
     handle = None
     if folder and (keep or os.path.exists(path)):
@@ -1148,7 +1243,8 @@ def _claims(project_root, keep=True):
         claims = _read_claims(path) if path else {}
         yield claims
         if held and keep:
-            _write_claims(path, claims)
+            _write_beside(path, {spec: given for spec, given in claims.items()
+                                 if given})
     finally:
         if held:
             _unlock(handle)
@@ -1161,26 +1257,70 @@ def _claim(project_root, plans):
     if not any(planned['taken'] for planned in plans):
         return
     prefix = projects_module.git_prefix(project_root)
+    _folder, worktree = _claims_folder(project_root)
+    claim = {'at': int(time.time()), 'by': worktree}
     with _claims(project_root) as claims:
         for planned in plans:
             claims.setdefault(prefix + planned['info']['spec_path'],
                               {}).update(dict.fromkeys(planned['taken'],
-                                                       int(time.time())))
+                                                       claim))
 
 
-# How long `--next` waits for a fetch.
+# How long `--next` waits for a fetch, and how long one it tried, or an update
+# of the branch, saves the next.
 _FETCH_SECONDS = 10
+_FETCHED_SECONDS = 5 * 60
+
+
+def _to_fetch(project_root):
+    """`(remote, branch)`: the remote of the branch this checkout's work joins
+    and that branch, or else `origin`, or else the first remote, with None;
+    `(None, None)` in a clone with no remote."""
+    remotes = drift_module._git(project_root, ['remote']).splitlines()
+    if not remotes:
+        return None, None
+    ref = drift_module.base_branch(project_root) or ''
+    its = [name for name in remotes if ref.startswith(name + '/')]
+    if its:
+        return max(its, key=len), ref
+    return ('origin' if 'origin' in remotes else remotes[0]), None
+
+
+def _read_fetches(path):
+    """`{remote: when --next last tried to fetch it}`, or `{}`."""
+    try:
+        with open(path, encoding='utf-8') as handle:
+            return {remote: at for remote, at in json.load(handle).items()
+                    if isinstance(at, (int, float))}
+    except (OSError, ValueError, AttributeError):
+        return {}
 
 
 def _fetch(project_root):
-    """Fetch from `origin`, or from the first remote where none has that
-    name; nothing in a clone with no remote. It asks for no credential, it
-    is stopped with every program it started after `_FETCH_SECONDS`, and it
-    says nothing, however it ends."""
-    remotes = drift_module._git(project_root, ['remote']).split()
-    if not remotes:
+    """Fetch the remote `_to_fetch` names, unless its branch was updated or a
+    fetch of it tried, whether it worked or not, in the last
+    `_FETCHED_SECONDS`: a machine with no network waits once, not each time.
+    It asks for no credential, it is stopped with every program it started
+    after `_FETCH_SECONDS`, and it says nothing, however it ends."""
+    remote, branch = _to_fetch(project_root)
+    if remote is None:
         return
-    remote = 'origin' if 'origin' in remotes else remotes[0]
+    age = drift_module.fetched_age(project_root, branch)
+    if age is not None and age < _FETCHED_SECONDS:
+        return
+    folder, _worktree = _claims_folder(project_root)
+    path = os.path.join(folder, 'fetches.json')
+    if 0 <= time.time() - _read_fetches(path).get(remote, 0) \
+            < _FETCHED_SECONDS:
+        return
+    _run_fetch(project_root, remote)
+    with contextlib.suppress(OSError):
+        os.makedirs(folder, exist_ok=True)
+    _write_beside(path, dict(_read_fetches(path), **{remote: time.time()}))
+
+
+def _run_fetch(project_root, remote):
+    """`git fetch <remote>`, for `_FETCH_SECONDS` at most."""
     # A session of its own has no terminal to ask at, and is stopped whole.
     apart = hasattr(os, 'killpg')
     try:
@@ -1242,12 +1382,15 @@ def _ids_of(copy):
 
 
 def next_numbers(project_root, feature, rules=1, proofs=1):
-    """`{'RULE': first, 'PROOF': first}`: the first of the `rules` and the
-    `proofs` numbers in a row this run gives, each above the highest number
-    of its kind the spec holds or names in its `> Highest-` line, in the
-    working tree and on every branch this clone holds, local and fetched,
-    and above every number claimed; None where it is no spec of this
-    checkout. Each number given is claimed.
+    """`{'RULE': [number, ...], 'PROOF': [...]}`: the `rules` and the `proofs`
+    numbers this run gives, lowest first; None where it is no spec of this
+    checkout. Each number given is claimed for this worktree.
+
+    First come the numbers this worktree claims and its working tree does not
+    hold; its other such claims of a kind asked for end. The rest are above
+    the highest number of their kind the spec holds or names in its
+    `> Highest-` line, in the working tree and on every branch this clone
+    holds, local and fetched, and above every number claimed.
 
     A claim ends where a branch holds the number, never where a working tree
     alone does: no other worktree reads that one."""
@@ -1255,32 +1398,69 @@ def next_numbers(project_root, feature, rules=1, proofs=1):
     if info is None:
         return None
     spec = projects_module.git_prefix(project_root) + info['spec_path']
+    _folder, worktree = _claims_folder(project_root)
     # The branches are read while the claims are held: a number a branch came
     # to hold in between would be neither claimed nor seen.
     with _claims(project_root) as claims:
         branches = _branch_copies(project_root, feature, info)
+        copies = [info] + branches
         held = set().union(*[_ids_of(copy) for copy in branches])
-        mine = {item: at for item, at in (claims.get(spec) or {}).items()
-                if item not in held}
-        first = {kind: number + 1 for kind, number
-                 in _floor([info] + branches, mine).items()}
+        claimed = {item: claim for item, claim
+                   in (claims.get(spec) or {}).items() if item not in held}
+        given = {}
         for kind, count in (('RULE', rules), ('PROOF', proofs)):
-            for number in range(first[kind], first[kind] + count):
-                mine['%s-%d' % (kind, number)] = int(time.time())
-        claims[spec] = mine
-    return first
+            given[kind] = _given_back(project_root, info, copies, claimed,
+                                      worktree, kind, count)
+            first = _floor(copies, claimed)[kind] + 1
+            given[kind] += range(first, first + count - len(given[kind]))
+            claimed.update({'%s-%d' % (kind, number): {
+                'at': int(time.time()), 'by': worktree}
+                for number in given[kind]})
+        claims[spec] = claimed
+    return given
 
 
-def _next_line(feature, first, rules, proofs):
+def _given_back(project_root, info, copies, claimed, worktree, kind, count):
+    """The first `count` numbers of `kind` that `claimed` holds for
+    `worktree` and the spec there, `info`, does not; where `count` is not 0,
+    `claimed` loses the rest. One a branch once held and removed is not
+    free, and is lost too: only a number a `> Highest-` line has passed can
+    be one."""
+    if not count:
+        return []
+    passed = _floor(copies, ())[kind]
+    written = _ids_of(info)
+    back = []
+    for number in sorted(drift_module._rule_number(item)
+                         for item, claim in claimed.items()
+                         if claim['by'] == worktree and item not in written
+                         and item.startswith(kind + '-')):
+        item = '%s-%d' % (kind, number)
+        if len(back) < count and not (
+                number <= passed and collisions_module.once_held(
+                    project_root, '--all', info['spec_path'], item)):
+            back.append(number)
+        else:
+            del claimed[item]
+    return back
+
+
+def _next_line(feature, given):
     said = []
-    for word, kind, count in (('rule', 'RULE', rules),
-                              ('proof', 'PROOF', proofs)):
-        number = first[kind]
-        if count == 1:
-            said.append(NEXT_ONE % (word, kind, number))
-        elif count:
-            said.append(NEXT_SEVERAL % (word, kind, number, kind,
-                                        number + count - 1))
+    for word, kind in (('rule', 'RULE'), ('proof', 'PROOF')):
+        rows = []
+        for number in given[kind]:
+            if rows and rows[-1][1] == number - 1:
+                rows[-1][1] = number
+            else:
+                rows.append([number, number])
+        ids = ', '.join(
+            '%s-%d' % (kind, first) if first == last else
+            NEXT_ROW % ('%s-%d' % (kind, first), '%s-%d' % (kind, last))
+            for first, last in rows)
+        if ids:
+            said.append((NEXT_ONE if len(given[kind]) == 1 else NEXT_SEVERAL)
+                        % (word, ids))
     return NEXT % (feature, ' and '.join(said))
 
 
@@ -1301,15 +1481,13 @@ def main(argv=None):
                              'checkout\'s work joins')
     parser.add_argument('--next', action='store_true', dest='next_free',
                         help='print the next free rule and proof numbers and '
-                             'claim them for this clone')
+                             'claim them for this worktree')
     parser.add_argument('--rules', type=int, metavar='N',
                         help='how many rule numbers --next gives, 1 unless '
                              'said')
     parser.add_argument('--proofs', type=int, metavar='M',
                         help='how many proof numbers --next gives, 1 unless '
                              'said')
-    parser.add_argument('--no-fetch', action='store_false', dest='fetch',
-                        help='--next fetches nothing first')
     how = parser.add_mutually_exclusive_group()
     how.add_argument('--dry-run', action='store_true',
                      help='print the plan and change nothing')
@@ -1327,23 +1505,23 @@ def main(argv=None):
         if min(rules, proofs) < 0 or not rules + proofs:
             parser.error('--rules and --proofs count the numbers to give: 0 '
                          'or more, and not 0 of both')
-        if args.fetch:
-            _fetch(args.project_root)
-        first = next_numbers(args.project_root, args.feature, rules, proofs)
-        if first is None:
+        _fetch(args.project_root)
+        given = next_numbers(args.project_root, args.feature, rules, proofs)
+        if given is None:
             print(NOT_A_SPEC % args.feature)
             return EXIT_NOT_A_SPEC
-        print(_next_line(args.feature, first, rules, proofs))
+        print(_next_line(args.feature, given))
         return EXIT_OK
-    if args.rules is not None or args.proofs is not None or not args.fetch:
-        parser.error('--rules, --proofs and --no-fetch go with --next')
+    if args.rules is not None or args.proofs is not None:
+        parser.error('--rules and --proofs go with --next')
     against = args.against
     if against == '':
-        against, why, code = collisions_module.compared_with(
-            args.project_root, against)
+        against, why = collisions_module.compared_with(args.project_root,
+                                                       against)
         if why:
-            print(why)
-            return code
+            if not args.yes:
+                print(why)
+            return EXIT_OK
     return run(args.project_root, args.feature, dry_run=args.dry_run,
                yes=args.yes, against=against, every=args.every)
 
