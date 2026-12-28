@@ -1190,11 +1190,13 @@ def slow_lines(plan, selected, given, started=()):
 
 
 def kept_results(project_root, name, os_name, fingerprint, source='local',
-                 keep_stale=False):
+                 keep_stale=False, dirty=False):
     """`({(id, test): entry}, taken)` for the feature's section for this
     system in `source`, where it was taken over `fingerprint`: each proof
     entry it lists, and the `commit`, `at`, `machine` and `email` of the
-    run that wrote it. `({}, {})` where there is no such section.
+    run that wrote it. `({}, {})` where there is no such section, and where
+    it was taken with changes not committed and `dirty`, whether the one
+    asked for is, is false: it did not run on what a commit holds.
 
     With `keep_stale`, as a recording from reports asks (`intake`), a
     section taken over another fingerprint is read too, and each entry it
@@ -1203,7 +1205,8 @@ def kept_results(project_root, name, os_name, fingerprint, source='local',
     not the fingerprint taken now; without `keep_stale` it is left out."""
     data = evidence_writer.read_file(project_root, source, name) or {}
     kept = (data.get('platforms') or {}).get(os_name)
-    if not isinstance(kept, dict) or not (
+    if not isinstance(kept, dict) \
+            or kept.get('dirty') is True and not dirty or not (
             keep_stale or fingerprint_module.same(kept.get('fingerprint'),
                                                   fingerprint)):
         return {}, {}
@@ -1230,7 +1233,7 @@ def kept_results(project_root, name, os_name, fingerprint, source='local',
 
 
 def keep_slow_results(project_root, name, os_name, fingerprint, entries,
-                      source='local', keep_stale=False):
+                      source='local', keep_stale=False, dirty=False):
     """`entries` with each held test given the result the feature's local
     section for this system already holds for it, where that section was
     taken over the same fingerprint.
@@ -1245,13 +1248,14 @@ def keep_slow_results(project_root, name, os_name, fingerprint, entries,
     `source` is the folder whose section is read: `local`, or `ci` for a
     `--ci` run that records reports (`intake`). `keep_stale` is
     `kept_results`': an entry kept from a section over another fingerprint
-    holds it as its own `fingerprint`.
+    holds it as its own `fingerprint`. `dirty` says whether the section
+    being made is taken with changes not committed.
     """
     if not any(entry.get('held') for found in entries.values()
                for entry in found):
         return entries
     known, taken = kept_results(project_root, name, os_name, fingerprint,
-                                source, keep_stale)
+                                source, keep_stale, dirty)
     results = (reports_module.PASS, reports_module.FAIL,
                evidence_reader.NOTHING_TO_CHECK)
     out = {}
@@ -1754,7 +1758,7 @@ def build_sections(project_root, args, features, selected, index, os_name,
                                                      features, markers)
         if args.action != 'ci':
             entries = keep_slow_results(project_root, name, os_name,
-                                        fingerprint, entries)
+                                        fingerprint, entries, dirty=dirty)
         sections[name] = evidence_writer.build_section(
             info, entries, os_name, commit, dirty, runner,
             fingerprint,
@@ -2295,6 +2299,7 @@ def main(argv=None):
         # replaces, is kept; `--clean` and `--ci` start every model.
         kept = {}
         tracked = fingerprint_module.marker_index(project_root)
+        dirty = working_tree_dirty(project_root)
 
         def kept_for(name):
             if args.clean or args.action == 'ci':
@@ -2303,7 +2308,8 @@ def main(argv=None):
                 kept[name] = kept_results(
                     project_root, name, os_name,
                     fingerprint_module.fingerprint(project_root, name,
-                                                   features, tracked))
+                                                   features, tracked),
+                    dirty=dirty)
             return kept[name]
         unseen, ai_files = run_ai_proofs(
             project_root, features, index, ai_started, kept_for,

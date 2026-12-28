@@ -182,7 +182,8 @@ entry reads:
   the Mac proof.
 - **`not run`**, with the test named, where the proof is tagged `@slow` and
   the run left its test out. One case differs: the section the run replaces
-  was taken over the same fingerprint and holds a result for that test. The
+  was taken over the same fingerprint, its `dirty` false unless the new
+  section's is true, and holds a result for that test. The
   entry then keeps that result and holds `carried`: the `commit`, `at`,
   `machine` and `email` of the section the result was taken in, or the
   `carried` that entry already held. The section's own `commit`, `at`,
@@ -355,7 +356,8 @@ disk names.
 run but `purlin:test --all`, `purlin:test --clean`, a settle of the proof's
 rule and a project's own run on another system, keeps the entry the section
 it replaces holds, `models` included, where both sections have the same
-fingerprint. The entry and each model hold `carried`. `purlin:test --all`
+fingerprint and no section with `dirty` true would give one to a section
+without. The entry and each model hold `carried`. `purlin:test --all`
 and a settle keep, the same way, each model that passed every model run asked
 for now, and start the test on the other models alone; each kept model holds
 `carried` and the entry holds none unless every model was kept.
@@ -512,7 +514,8 @@ three differences:
   taken over another fingerprint than the one taken now, the entry also
   holds that fingerprint as its own `fingerprint`, and an entry that held
   one already keeps it. An AI proof's entry is never taken from a report:
-  it is kept the same way.
+  it is kept the same way. Where that section's `dirty` is true and the one
+  written has `dirty` false, no entry of it is kept: each reads `not run`.
 - `commit` is `HEAD` of the checkout, and `dirty` leaves out the report
   files given as well as Purlin's records.
 

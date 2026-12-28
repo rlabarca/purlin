@@ -331,6 +331,30 @@ class Changed(object):
                    and path != projects_module.CONFIG for path in self.inside)
 
 
+def changed_parts(changed, name, info, tested):
+    """`{part: true where it changed}` for one feature: `changed` is a
+    `Changed`, and `tested` the features the changed test files name."""
+    return {'spec': info.get('spec_path') in changed.own,
+            'code': (changed.project() if info.get('is_anchor')
+                     else changed.under(info.get('scope'))),
+            'tests': name in tested}
+
+
+def reaches(project_root, path, name, info, scan):
+    """True where `path`, from the git top folder, is a file of the
+    feature's fingerprint: its spec, a file under its `> Scope:` or a test
+    file carrying one of its markers."""
+    changed = Changed(project_root, [path])
+    return any(changed_parts(changed, name, info,
+                             _tested(scan, changed)).values())
+
+
+def _tested(scan, changed):
+    """The features the changed test files carry a marker of."""
+    return {feature for path in changed.own & set(scan)
+            for feature in scan[path].features()}
+
+
 def _branch_changed(project_root, paths, base):
     """`(entries, how many features the project has)` for one project."""
     features = specs_module.scan_specs(project_root)
@@ -341,17 +365,12 @@ def _branch_changed(project_root, paths, base):
             for entry in info.get('scope') or ()):
         return [], len(features)
     scan = markers_module.scan(project_root)
-    tested = {feature for path, found in scan.items() if path in changed.own
-              for feature in found.features()}
+    tested = _tested(scan, changed)
     ties = _ties(scan)
-    anything = changed.project()
     entries = []
     for name in sorted(features):
         info = features[name]
-        parts = {'spec': info.get('spec_path') in changed.own,
-                 'code': (anything if info.get('is_anchor')
-                          else changed.under(info.get('scope'))),
-                 'tests': name in tested}
+        parts = changed_parts(changed, name, info, tested)
         reasons = [fingerprint_module.CHANGED_SINCE % (part, base[:7])
                    for part in fingerprint_module.PARTS if parts[part]]
         if reasons:

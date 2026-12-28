@@ -6,6 +6,7 @@ and the `go test -json` stream are the ones captured under
 `dev/fixtures/reports/`, each beside the test source it was written for.
 """
 
+import calendar
 import hashlib
 import json
 import os
@@ -13,6 +14,7 @@ import platform
 import shutil
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -72,24 +74,34 @@ def _write(root, rel, text):
     return path
 
 
-def _git(root, *args):
-    done = subprocess.run(['git'] + list(args), cwd=str(root),
+def _git(root, *args, when=None):
+    """git in `root`; `when`, in seconds since 1970, dates a commit."""
+    env = dict(os.environ)
+    if when is not None:
+        env.update(GIT_COMMITTER_DATE='%d +0000' % when,
+                   GIT_AUTHOR_DATE='%d +0000' % when)
+    done = subprocess.run(['git'] + list(args), cwd=str(root), env=env,
                           capture_output=True, encoding='utf-8')
     assert done.returncode == 0, done.stdout + done.stderr
     return done.stdout
 
 
-def _checkout(root):
+def _checkout(root, when=None):
     _git(root, '-c', 'init.defaultBranch=main', 'init', '-q', '.')
     _git(root, 'config', 'user.email', 'dev@example.com')
     _git(root, 'config', 'user.name', 'Dev')
     _git(root, 'config', 'commit.gpgsign', 'false')
-    _commit(root, 'the project')
+    _commit(root, 'the project', when)
 
 
-def _commit(root, message):
+def _commit(root, message, when=None):
     _git(root, 'add', '-A')
-    _git(root, 'commit', '-q', '-m', message)
+    _git(root, 'commit', '-q', '-m', message, when=when)
+
+
+# The second before the captured reports of `dev/fixtures/reports/` were
+# taken: a checkout holding one is committed then.
+BEFORE_THE_CAPTURES = 1790579361
 
 
 def _head(root):
@@ -241,7 +253,7 @@ class TestTheReports:
             {'name': 'go', 'run': 'true', 'report': None,
              'format': 'gotest', 'files': ['**/*_test.go']}])
         _write(root, '.gitignore', '.purlin/runtime/\n__pycache__/\n')
-        _checkout(root)
+        _checkout(root, BEFORE_THE_CAPTURES)
         _pytest(root, 'out/core.xml', ['tests/test_login.py'])
         shutil.copy(os.path.join(FIXTURES, 'dotnet', 'dotnet.trx'),
                     str(root / 'out'))
@@ -378,6 +390,10 @@ class TestWhatIsRecorded:
                                                       claude):
         root = _ai_project(tmp_path)
         _write(root, 'README.md', 'one\n')
+        # The build's folder is ignored: untracked, it would make the run
+        # below one taken with changes not committed.
+        with open(str(root / '.gitignore'), 'a', encoding='utf-8') as handle:
+            handle.write('out/\n')
         _checkout(root)
         _pytest(root, 'out/feat.xml', ['tests/test_feat.py'])
         code, out = _intake(root, 'out/feat.xml')
@@ -438,6 +454,20 @@ class TestWhatIsRecorded:
         assert section['reports'] == [{'path': 'out/core.xml',
                                        'sha256': _sha(report)}]
 
+    # purlin: report_intake PROOF-40
+    @pytest.mark.skipif(os.name == 'nt', reason='a link needs rights there')
+    def test_a_project_reached_through_a_link(self, tmp_path):
+        root = _project(tmp_path)
+        _pytest(root, 'out/core.xml', ['tests/test_login.py'])
+        link = tmp_path / 'link'
+        os.symlink(str(root), str(link))
+        done = subprocess.run(
+            [sys.executable, RUN_SCRIPT, '--project-root', str(link),
+             '--test', '--from-report', 'out/core.xml'],
+            capture_output=True, encoding='utf-8', cwd=str(root))
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert _section(root, 'login')['reports'][0]['path'] == 'out/core.xml'
+
     # purlin: report_intake PROOF-13
     def test_the_status_reads_as_after_a_run(self, tmp_path):
         ran = _project(tmp_path / 'ran')
@@ -459,8 +489,8 @@ class TestWhatIsRecorded:
     # purlin: report_intake PROOF-14
     def test_a_change_not_committed_is_named(self, tmp_path):
         root = _project(tmp_path)
-        _pytest(root, 'out/core.xml', ['tests/test_login.py'])
         _write(root, 'src/login.py', 'VALUE = 3\n')
+        _pytest(root, 'out/core.xml', ['tests/test_login.py'])
         code, out = _intake(root, 'out/core.xml')
         assert code == 0, out
         assert ('1 file is not committed, first src/login.py. A sign-off '
@@ -495,7 +525,7 @@ def _jest_project(tmp_path, report):
     _config(root, [{'name': 'jest', 'run': 'true', 'report': 'out.xml',
                     'format': 'junit', 'files': ['tests/*.test.*']}])
     _write(root, '.gitignore', '.purlin/runtime/\n')
-    _checkout(root)
+    _checkout(root, BEFORE_THE_CAPTURES)
     text = _bytes(os.path.join(FIXTURES, 'jest', 'jest.xml')).decode()
     if report == 'default':
         import re
@@ -647,7 +677,7 @@ def _copying(tmp_path, tool, report, fmt, files, spec, folder):
     _write(root, '.gitignore', '.purlin/runtime/\n')
     os.makedirs(os.path.join(str(root), '.purlin', 'runtime', 'reports'),
                 exist_ok=True)
-    _checkout(root)
+    _checkout(root, BEFORE_THE_CAPTURES)
     return root
 
 
@@ -689,3 +719,321 @@ class TestTheCapturedReports:
         for test in tests:
             assert test['reported']['report'] == {
                 'file': 'out/core.xml', 'sha256': _sha(report)}, test
+
+
+# ---------------------------------------------------------------------------
+# A report older than the code
+# ---------------------------------------------------------------------------
+
+DO_AGAIN = ('Run the tests again and record the report they write, or run '
+            'purlin:test.')
+
+
+def _stamp(seconds):
+    return time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(seconds))
+
+
+def _by_hand(root, report, *names, timestamp=None, feature='login'):
+    """A JUnit report in which each test of `names` passed."""
+    _write(root, report, '<testsuites><testsuite name="s"%s>%s</testsuite>'
+           '</testsuites>' % (
+               '' if timestamp is None else ' timestamp="%s"' % timestamp,
+               ''.join('<testcase classname="tests.test_%s" name="%s" '
+                       'time="0.1"/>' % (feature, name) for name in names)))
+    return os.path.join(str(root), *report.split('/'))
+
+
+def _aged(path, seconds):
+    os.utime(path, (seconds, seconds))
+
+
+# Each captured report: the tool, its file, where a project holds its tests,
+# the spec, the second it was taken in and the second its file was written.
+CAPTURES = {
+    'jest': ('jest.xml', 'junit', ['tests/*.test.*'], ('login', 4),
+             1790579362),
+    'vitest': ('vitest.xml', 'junit', ['tests/*.test.*'], ('login', 4),
+               1790579363),
+    'dotnet': ('dotnet.trx', 'trx', ['**/*.cs'], ('greeting', 5),
+               1790579383),
+    'go': ('report.json', 'gotest', ['**/*_test.go'], ('cart', 2),
+           1790611331),
+}
+
+
+def _captured(tmp_path, tool, when):
+    """The captured project `tool`, committed at the second `when`, and the
+    name of its report, last modified a second after it was taken."""
+    report, fmt, files, spec, taken = CAPTURES[tool]
+    root = tmp_path / tool
+    if root.exists():
+        shutil.rmtree(str(root))
+    root = _copying(tmp_path, tool, report, fmt, files, spec, tool)
+    _git(root, 'commit', '-q', '--amend', '--no-edit', when=when)
+    _aged(str(root / report), taken + 1)
+    return root, report, spec[0]
+
+
+class TestAReportOlderThanTheCode:
+
+    # purlin: report_intake PROOF-25
+    def test_a_report_taken_before_the_code_was_committed(self, tmp_path):
+        root = _project(tmp_path)
+        report = _pytest(root, 'out/core.xml', ['tests/test_login.py'])
+        assert b'timestamp="' in _bytes(report)
+        _write(root, 'src/login.py', 'VALUE = broken\n')
+        _write(root, 'tests/test_login.py',
+               _tests('login', 3) + '\n\nassert False\n')
+        when = int(time.time()) + 60
+        _git(root, 'add', 'src', 'tests')
+        _git(root, 'commit', '-q', '-m', 'break it', when=when)
+        code, out = _intake(root, 'out/core.xml', more=['--commit'])
+        (line,) = [line for line in out.splitlines()
+                   if 'not recorded' in line]
+        taken = line.split('It was taken at ')[1].split(',')[0]
+        assert 0 <= when - 60 - calendar.timegm(time.strptime(
+            taken, '%Y-%m-%dT%H:%M:%SZ')) < 60, line
+        assert line == (
+            'out/core.xml: not recorded. It was taken at %s, before commit '
+            '%s of %s. %s' % (taken, _head(root)[:7], _stamp(when), DO_AGAIN))
+        assert code == 1, out
+        assert _evidence_bytes(root) == {}
+
+    # purlin: report_intake PROOF-26
+    def test_several_such_reports_are_one_line(self, tmp_path):
+        root = _project(tmp_path, (('login', 3), ('signup', 2)))
+        _pytest(root, 'out/login.xml', ['tests/test_login.py'])
+        _pytest(root, 'out/signup.xml', ['tests/test_signup.py'])
+        when = int(time.time()) + 60
+        _write(root, 'src/login.py', 'VALUE = 2\n')
+        _git(root, 'add', 'src')
+        _git(root, 'commit', '-q', '-m', 'change it', when=when)
+        code, out = _intake(root, 'out')
+        assert [line for line in out.splitlines()
+                if 'not recorded' in line] == [
+            'out/login.xml and 1 more: not recorded. They were taken before '
+            'commit %s of %s. %s' % (_head(root)[:7], _stamp(when), DO_AGAIN)]
+        assert code == 1, out
+
+    # purlin: report_intake PROOF-27
+    def test_an_evidence_commit_refuses_no_report(self, tmp_path):
+        root = _project(tmp_path, (('login', 3), ('signup', 2)))
+        _pytest(root, 'out/login.xml', ['tests/test_login.py'])
+        _pytest(root, 'out/signup.xml', ['tests/test_signup.py'])
+        code, out = _intake(root, 'out/login.xml', more=['--commit'])
+        assert code == 0, out
+        # The evidence commit, dated a minute after the second report.
+        _git(root, 'commit', '-q', '--amend', '--no-edit',
+             when=int(time.time()) + 60)
+        code, out = _intake(root, 'out/signup.xml', more=['--commit'])
+        assert code == 0, out
+        assert 'not recorded' not in out
+        assert set(_results(root, 'signup').values()) == {'pass'}
+
+    @pytest.mark.skipif(not hasattr(time, 'tzset'),
+                        reason='TZ sets the zone on POSIX alone')
+    @pytest.mark.parametrize('zone', ['America/New_York', 'Asia/Tokyo', 'UTC'])
+    # purlin: report_intake PROOF-28
+    def test_each_format_says_when_it_was_taken(self, tmp_path, monkeypatch,
+                                                zone):
+        monkeypatch.setenv('TZ', zone)
+        for tool, found in CAPTURES.items():
+            root, report, _name = _captured(tmp_path, tool, found[4] + 60)
+            _code, out = _intake(root, report)
+            assert '%s: not recorded. It was taken at %s, before' % (
+                report, _stamp(found[4])) in out, out
+            assert _evidence_bytes(root) == {}, tool
+            root, report, name = _captured(tmp_path, tool, found[4])
+            _code, out = _intake(root, report)
+            assert 'not recorded' not in out, out
+            assert _entry(root, name, 'PROOF-1')['result'] == 'pass', out
+
+    @pytest.mark.parametrize('timestamp', [None, '0001-01-01T00:00:00Z'])
+    # purlin: report_intake PROOF-29
+    def test_a_report_with_no_time_has_its_file_s(self, tmp_path, timestamp):
+        root = _project(tmp_path)
+        report = _by_hand(root, 'out/core.xml', 'test_proof_1',
+                          timestamp=timestamp)
+        made = int(_git(root, 'log', '-1', '--format=%ct'))
+        _aged(report, made - 60)
+        code, out = _intake(root, 'out/core.xml')
+        assert ('out/core.xml: not recorded. It was taken at %s, before'
+                % _stamp(made - 60)) in out, out
+        assert code == 1, out
+        _aged(report, made)
+        code, out = _intake(root, 'out/core.xml')
+        assert code == 0, out
+        assert _entry(root, 'login', 'PROOF-1')['result'] == 'pass'
+
+    # purlin: report_intake PROOF-30
+    def test_a_file_edited_after_the_report_refuses_its_feature(self,
+                                                               tmp_path):
+        root = _project(tmp_path, (('login', 3), ('signup', 2)))
+        _pytest(root, 'out/core.xml', ['tests/test_login.py',
+                                       'tests/test_signup.py'])
+        _write(root, 'src/login.py', 'VALUE = 2\n')
+        _aged(str(root / 'src' / 'login.py'), int(time.time()) + 60)
+        code, out = _intake(root, 'out/core.xml')
+        (line,) = [line for line in out.splitlines()
+                   if 'not recorded' in line]
+        assert line.startswith(
+            'out/core.xml: not recorded for login. It was taken at '), line
+        assert line.endswith(', before src/login.py was last changed. '
+                             + DO_AGAIN), line
+        assert code == 1, out
+        assert not os.path.exists(_file(root, 'login'))
+        assert set(_results(root, 'signup').values()) == {'pass'}
+
+    # purlin: report_intake PROOF-31
+    def test_a_later_checkout_of_the_same_commit_refuses_nothing(self,
+                                                                 tmp_path):
+        root = _project(tmp_path)
+        _pytest(root, 'out/core.xml', ['tests/test_login.py'])
+        later = int(time.time()) + 3600
+        for folder in ('src', 'tests', 'specs/a'):
+            for name in os.listdir(str(root / folder)):
+                if os.path.isfile(str(root / folder / name)):
+                    _aged(str(root / folder / name), later)
+        code, out = _intake(root, 'out/core.xml')
+        assert code == 0, out
+        assert set(_results(root, 'login').values()) == {'pass'}
+
+    # purlin: report_intake PROOF-32
+    def test_a_result_of_uncommitted_changes_is_not_kept(self, tmp_path):
+        root = _project(tmp_path)
+        _write(root, 'notes.txt', 'one\n')
+        _commit(root, 'docs: a note')
+        _write(root, 'notes.txt', 'two\n')
+        code, out = _run(root, '--all', '--test')
+        assert code == 0 and _section(root, 'login')['dirty'] is True, out
+        _write(root, 'notes.txt', 'one\n')
+        _pytest(root, 'out/core.xml', ['tests/test_login.py', '-k',
+                                       'proof_1'])
+        _code, out = _intake(root, 'out/core.xml')
+        assert _section(root, 'login')['dirty'] is False
+        assert _results(root, 'login') == {
+            'PROOF-1': 'pass', 'PROOF-2': 'not run', 'PROOF-3': 'not run'}
+        assert '  2 rules to test: purlin:test' in out.splitlines(), out
+
+
+# ---------------------------------------------------------------------------
+# Files that cannot be read
+# ---------------------------------------------------------------------------
+
+def _go_project(tmp_path):
+    """The captured go project with a `cart` spec, and its stream's text."""
+    root = tmp_path / 'go'
+    shutil.copytree(os.path.join(FIXTURES, 'go'), str(root))
+    os.remove(str(root / 'report.json'))
+    for name, text in GO_SPECS.items():
+        _write(root, 'specs/a/%s.md' % name, text)
+    _config(root, [{'name': 'go', 'run': 'true', 'report': None,
+                    'format': 'gotest', 'files': ['**/*_test.go']}])
+    _write(root, '.gitignore', '.purlin/runtime/\n')
+    _checkout(root, BEFORE_THE_CAPTURES)
+    return root, _bytes(os.path.join(FIXTURES, 'go', 'report.json')).decode()
+
+
+class TestFilesThatCannotBeRead:
+
+    # purlin: report_intake PROOF-33
+    def test_a_report_cut_short_in_a_folder_stops_the_run(self, tmp_path):
+        root, _taken = _recorded(tmp_path)
+        before = _evidence_bytes(root)
+        _pytest(root, 'out/a.xml', ['tests/test_login.py', '-k', 'proof_1'])
+        cut = _pytest(root, 'out/b.xml', ['tests/test_login.py', '-k',
+                                          'proof_2'], BREAK='2')
+        data = _bytes(cut)
+        with open(cut, 'wb') as handle:
+            handle.write(data[:len(data) // 2])
+        code, out = _intake(root, 'out')
+        assert out.splitlines() == [
+            'out/b.xml: report not read. It is XML that cannot be parsed, as '
+            'a report cut short is. Run purlin:test to run the tests '
+            'instead.']
+        assert code == 1
+        assert _evidence_bytes(root) == before
+
+    # purlin: report_intake PROOF-34
+    def test_a_file_of_another_kind_in_a_folder_is_named(self, tmp_path):
+        root = _project(tmp_path)
+        _pytest(root, 'out/a.xml', ['tests/test_login.py'])
+        _write(root, 'out/notes.txt', 'no report\n')
+        _write(root, 'out/coverage.xml', '<coverage/>\n')
+        code, out = _intake(root, 'out')
+        assert out.splitlines() == [
+            'out/coverage.xml: report not read. It is not JUnit XML, TRX or '
+            'go test -json output, so name the report files in place of the '
+            'folder. Run purlin:test to run the tests instead.']
+        assert code == 1
+        os.remove(str(root / 'out' / 'coverage.xml'))
+        code, out = _intake(root, 'out')
+        assert code == 0 and 'report not read' not in out, out
+
+    # purlin: report_intake PROOF-35
+    def test_a_subfolder_is_not_read(self, tmp_path):
+        root = _project(tmp_path)
+        _pytest(root, 'out/core.xml', ['tests/test_login.py'])
+        _write(root, 'out/old/b.xml', '<testsuites><testsuite name="s">')
+        code, out = _intake(root, 'out')
+        assert code == 0, out
+        assert [entry['path'] for entry in
+                _section(root, 'login')['reports']] == ['out/core.xml']
+
+    # purlin: report_intake PROOF-36
+    def test_a_plain_line_in_a_go_stream_is_passed_over(self, tmp_path):
+        root, text = _go_project(tmp_path)
+        _write(root, 'out/report.json', text)
+        _code, out = _intake(root, 'out/report.json')
+        plain = _results(root, 'cart')
+        assert (plain['PROOF-1'], plain['PROOF-2']) == ('pass', 'fail'), out
+        os.remove(_file(root, 'cart'))
+        lines = text.splitlines()
+        lines.insert(len(lines) // 2,
+                     'FAIL\texample.com/shop/tax [build failed]')
+        _write(root, 'out/report.json', '\n'.join(lines) + '\n')
+        _code, out = _intake(root, 'out/report.json')
+        assert 'report not read' not in out, out
+        assert _results(root, 'cart') == plain
+
+    # purlin: report_intake PROOF-39
+    def test_a_marker_no_spec_has_is_passed_over(self, tmp_path):
+        root, text = _go_project(tmp_path)
+        os.remove(str(root / 'specs' / 'a' / 'tax.md'))
+        _write(root, 'out/report.json', text)
+        _code, out = _intake(root, 'out/report.json')
+        assert 'Traceback' not in out, out
+        assert _entry(root, 'cart', 'PROOF-1')['result'] == 'pass'
+        assert not os.path.exists(_file(root, 'tax'))
+
+    # purlin: report_intake PROOF-37
+    def test_a_go_stream_cut_short_is_not_read(self, tmp_path):
+        root, text = _go_project(tmp_path)
+        _write(root, 'out/report.json', text.rstrip()[:-12])
+        code, out = _intake(root, 'out/report.json')
+        assert out.splitlines() == [
+            'out/report.json: report not read. Its last line is cut short. '
+            'Run purlin:test to run the tests instead.']
+        assert code == 1
+
+    # purlin: report_intake PROOF-38
+    def test_utf_16_is_read(self, tmp_path):
+        root = _project(tmp_path)
+        report = _pytest(root, 'out/core.xml', ['tests/test_login.py'],
+                         BREAK='2')
+        text = _bytes(report).decode('utf-8')
+        assert text.startswith('<?xml version="1.0" encoding="utf-8"?>')
+        with open(report, 'wb') as handle:
+            handle.write(text.replace('utf-8', 'utf-16', 1).encode('utf-16'))
+        _code, out = _intake(root, 'out/core.xml')
+        assert 'report not read' not in out, out
+        assert _results(root, 'login') == {
+            'PROOF-1': 'pass', 'PROOF-2': 'fail', 'PROOF-3': 'pass'}
+        go, text = _go_project(tmp_path)
+        _write(go, 'out/report.json', '')
+        with open(str(go / 'out' / 'report.json'), 'wb') as handle:
+            handle.write(text.encode('utf-16'))
+        _code, out = _intake(go, 'out/report.json')
+        assert 'report not read' not in out, out
+        assert _entry(go, 'cart', 'PROOF-1')['result'] == 'pass'
+        assert _entry(go, 'cart', 'PROOF-2')['result'] == 'fail'

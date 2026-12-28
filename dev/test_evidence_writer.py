@@ -343,6 +343,11 @@ def test_a_section_written_holds_version_2_and_a_carried_one_keeps_its_own(
 # purlin: evidence_writer PROOF-119
 def test_an_entry_kept_over_another_fingerprint_holds_it(tmp_path):
     root = _three(tmp_path)
+    # The report, left untracked, would make the run below one taken with
+    # changes not committed, and nothing of it would be kept.
+    with open(str(root / '.git' / 'info' / 'exclude'), 'a',
+              encoding='utf-8') as handle:
+        handle.write('out/\n')
     code, out = _run(root, '--all', '--test', '--commit')
     assert code == 0, out
     earlier = _evidence(root)['platforms'][HERE]

@@ -184,10 +184,23 @@ build ran in, after it: the section names `HEAD` as its commit and this host as 
 lists each report read, with its sha256, under `reports`. `--from-report` writes this machine's
 section of `local/`, and `--ci --from-report` the section of `ci/`. A proof whose tests the
 reports hold takes their result. Every other proof keeps the result the section held, marked
-`carried`, while that result is current, and reads `not run` once it is not. An AI proof is never
-taken from a report. A change no commit holds, outside the report files given, records the
-section with `dirty` true, and a sign-off refuses it as it refuses any such result. There is no
-way to record a report against another commit: a result counts only for the code it ran on.
+`carried`, and reads `out of date` once its spec, code or tests change. A result taken with
+changes not committed is not kept beside one recorded with none: it reads `not run`. An AI proof
+is never taken from a report. A change no commit holds, outside the report files given, records
+the section with `dirty` true, and a sign-off refuses it as it refuses any such result.
+
+**A report older than the code is refused.** A report says when its tests began: the `timestamp`
+of JUnit, the `Times` of TRX, the `Time` of `go test -json`, or the file's own modification time
+where it carries none. It is not recorded where that second is before the committer time of the
+newest commit that changes more than Purlin's records, nor for a feature one of whose tracked
+files differs from `HEAD` and was changed later. The run names the report, says what to run and
+exits 1. A build that checks out, tests and records passes both checks.
+
+This stops a stale report and no more. It does not catch a report written by hand, a report of
+another checkout or branch taken after the newest commit here, or one taken in the same second as
+the commit. A time with no zone may be read later than it was, by no more than the machine's
+distance from UTC. A project that needs the tests themselves to have run here runs them with
+`purlin:test`.
 `references/formats/evidence_format.md`, "Recorded from reports", holds the fields.
 
 The developer's hand-off is therefore run and commit: `purlin:test --all --commit` here, the

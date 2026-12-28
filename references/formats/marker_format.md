@@ -221,12 +221,19 @@ fields.
 
 `--from-report <path>` reads reports a project's own build already wrote,
 instead of running a suite. Each path is a report file or a folder, whose
-files at its top level are read, and is named from the working folder. Its
-format is read from its content, not from a suite: XML whose root is
-`testsuites` or `testsuite` is `junit`, XML whose root is `TestRun` is
-`trx`, and JSON lines carrying `Action` are `gotest`. A path that is none of
-the three stops the run before anything is written:
+files at its top level are read and whose subfolders are not, and is named
+from the working folder. Its format is read from its content, not from a
+suite: XML whose root is `testsuites` or `testsuite` is `junit`, XML whose
+root is `TestRun` is `trx`, and lines of JSON carrying `Action` are
+`gotest`, a line that is no JSON passed over. UTF-8 and UTF-16 are read. A
+path that is none of the three stops the run before anything is written:
 `<path>: report not read. <why> Run purlin:test to run the tests instead.`
+So does each `.xml`, `.trx`, `.json` or `.jsonl` file of a folder given that
+is none of the three or is cut short, and any `go test -json` stream whose
+last line is cut short, each named on its own line.
+
+A report older than the code is not recorded, as
+`references/evidence_and_signoff.md`, "Which evidence counts", says.
 
 Each report is tied once per suite of the `tests` setting other than an
 `exit` suite, over the marked files that suite's `files` patterns hold, by

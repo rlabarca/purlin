@@ -195,6 +195,12 @@ patterns hold a test file gives the folder its report's names are read from, its
 | go | `go test -json ./... > <file>`; give the file |
 | sql, shell | nothing: an `exit` suite writes no report, so its proofs keep the result `purlin:test` gave them |
 
+Give a folder that holds reports alone: a file with a report's extension that is none, such as a
+`coverage.xml`, stops the run. A folder's subfolders are not read. Run the build and record its
+reports before the next commit of code: a report older than the code is refused.
+Have git ignore the folder: an untracked report makes a later `purlin:test` read as taken with
+changes not committed.
+
 A report none of whose cases ties prints
 `<path>: 0 of <n> cases tie to a marked test. Check its test tool's report settings in references/supported_frameworks.md.`
 and the run goes on.

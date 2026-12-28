@@ -2185,6 +2185,25 @@ class TestSlowProofs:
         assert all('carried' not in entry for entry in section['proofs']
                    if entry['id'] != 'PROOF-2'), section
 
+    # purlin: run_script PROOF-403
+    def test_a_slow_result_of_uncommitted_changes_is_not_carried(
+            self, tmp_path):
+        root = _slow_project(tmp_path)
+        (root / 'README.md').write_text('one\n', encoding='utf-8')
+        (root / '.gitignore').write_text(
+            '.purlin/runtime/\n__pycache__/\n.pytest_cache/\nstarted\n',
+            encoding='utf-8')
+        _git_repo(root)
+        (root / 'README.md').write_text('two\n', encoding='utf-8')
+        code, output = _run(root, '--all', '--test')
+        assert code == 0 and _proof(root, 'PROOF-2')[0] == 'pass', output
+        assert _evidence(root)['platforms'][HERE_OS]['dirty'] is True
+        (root / 'README.md').write_text('one\n', encoding='utf-8')
+        code, output = _run(root, '--feature', 'feat', '--test')
+        assert code == 0, output
+        assert _evidence(root)['platforms'][HERE_OS]['dirty'] is False
+        assert _proof(root, 'PROOF-2')[0] == 'not run'
+
     # purlin: run_script PROOF-286
     def test_a_clean_run_takes_a_carried_result_again(self, tmp_path):
         """A result `--clean` takes itself replaces the carried one, on the
@@ -3779,6 +3798,24 @@ class TestAiProofs:
             "sys.exit(pytest.main(['-q', '-p', 'no:cacheprovider']"
             ' + sys.argv[1:]))\n', encoding='utf-8')
         return root
+
+    # purlin: run_script PROOF-404
+    def test_a_model_that_passed_on_uncommitted_changes_is_started_again(
+            self, tmp_path):
+        root = _ai_project(tmp_path, '@ai(model-a)')
+        (root / 'README.md').write_text('one\n', encoding='utf-8')
+        _git_repo(root)
+        (root / 'README.md').write_text('two\n', encoding='utf-8')
+        code, output = _run(root, '--all', '--test')
+        assert code == 0 and _ai_entry(root)['result'] == 'pass', output
+        first = _ai_starts(root)
+        (root / 'README.md').write_text('one\n', encoding='utf-8')
+        code, output = _run(root, '--all', '--test')
+        assert code == 0, output
+        assert first and _ai_starts(root) == first * 2
+        entry = _ai_entry(root)
+        assert entry['result'] == 'pass' and 'carried' not in entry, entry
+        assert _evidence(root)['platforms'][HERE_OS]['dirty'] is False
 
     # purlin: run_script PROOF-366
     def test_what_the_suites_own_pass_saw_is_no_result_of_the_ai_proof(
