@@ -8,12 +8,12 @@
 > Scope: scripts/run/listing.py, scripts/run/purlin_run.py
 > Stack: python/stdlib (json, posixpath), git (diff, ls-files, merge-base)
 > Highest-Rule: 15
-> Highest-Proof: 32
+> Highest-Proof: 33
 
 ## Rules
 
 - RULE-1: `--list` lists the features the same command line without `--list` would run, and no other: with no feature named, with features named, and with `--all`
-- RULE-2: Each listed feature is one line, `<feature>: <reason>. <PROOF-N>[, <PROOF-M>...] in <file>[, <file>...].`, its reason in the words the run gives, each path from the git top folder, a proof's tags after it as `@slow`, `@ai` or `@env(<os>)`
+- RULE-2: Each listed feature is one line, `<feature>: <reason>. <PROOF-N>[, <PROOF-M>...] in <file>[, <file>...].`, its reason in the words the run gives, each path from the git top folder, a proof's tags after it as `@slow`, `@ai` or `@env(<os>)`, and over 10 proofs of the same files as the first 10 `and <n> more`
 - RULE-3: The last line counts what is listed and says that nothing was run: `Listed <n> of <m> features: <p> proofs in <f> test files. Nothing was run. Run <command> to run them.`, and with nothing listed `Listed 0 of <m> features. Nothing was run.`
 - RULE-4: `--list` starts no test, no AI proof and no audit
 - RULE-5: `--list` writes nothing: no file of the project changes, none under `.purlin/` is made, and no dashboard is built, in this project and in each below it
@@ -34,12 +34,13 @@
 - PROOF-2 (RULE-1): In that checkout with an anchor `house` beside them, `--list --all` names `house` and `login`, and the `--test --all` that follows prints `Ran pytest on 2 features and carried 1 forward.`
 - PROOF-3 (RULE-1): With nothing out of date, `--list --feature export` names `export` alone
 - PROOF-4 (RULE-1): `--list --feature nope` exits 2 with `purlin: no spec named nope under specs/. Run purlin:status to see the specs this project has.`
-- PROOF-5 (RULE-1): In a child project whose commit put its part of the root's anchor `house` out of date, `--list --all` names `house`, and the `--test --all` that follows prints `Ran the tests of house`
+- PROOF-5 (RULE-1): In a child project whose commit put its part of the root's anchor `house` out of date, `--list --all` names `house` with its tests in the root, and the `--test --all` that follows prints `Ran the tests of house, an anchor of the root`
 - PROOF-6 (RULE-2): After `src/login.py` changes, the line reads `login: code changed since <sha7>. PROOF-1, PROOF-2 in tests/test_login.py.`, `<sha7>` the commit its evidence names
 - PROOF-7 (RULE-2): A feature that was never run and has one test, for its slow proof, reads `<feature>: no run on <System> yet. PROOF-2 @slow in tests/test_cart.py.` under `--list --all`
+- PROOF-33 (RULE-2): A feature with 12 proofs in `tests/test_big.py` names PROOF-1 to PROOF-10, then `and 2 more in tests/test_big.py.`
 - PROOF-8 (RULE-3): With `login` of 2 proofs in one test file out of date beside `export`, the last line reads `Listed 1 of 2 features: 2 proofs in 1 test file. Nothing was run. Run purlin:test to run them.`
 - PROOF-9 (RULE-3): With nothing out of date, `--list` prints the line a run prints, opening `Nothing to run:`, then `Listed 0 of 2 features. Nothing was run.`, and exits 0
-- PROOF-10 (RULE-4): In a project whose suite's command writes `ran.txt` and whose spec holds an AI proof, `--list --all` lists the AI proof and creates no `ran.txt`, and the fake `claude` first on `PATH` is never started
+- PROOF-10 (RULE-4): In a project whose suite's command writes `ran.txt` and whose spec holds an AI proof, `--list --all` lists the AI proof and creates no `ran.txt`, and the AI proof's test is never started
 - PROOF-11 (RULE-5): In a root with a child, with `--list`, `--list --all`, `--list --all-projects` and `--list --against main`, `git status --porcelain --ignored` and the bytes of every file outside `.git` are as before
 - PROOF-12 (RULE-6): `cart`, never run, has PROOF-1 and a slow PROOF-2, each with a test; `--list` reads `PROOF-1 in tests/test_cart.py.` on its line and prints `Left out 1 slow proof: cart PROOF-2. purlin:test --all runs it when it is due.`
 - PROOF-13 (RULE-7): For the same `cart`, `--list --json` parses as one object whose one feature has `project`, `name` `cart`, the reason of the plain line, `proofs` holding PROOF-1 with no tag and its test's `file` and `name`, and `left_out` holding PROOF-2 with the tag `slow`
@@ -56,7 +57,7 @@
 - PROOF-24 (RULE-11): In a clone whose `origin/main` is its default branch, `--list --against` answers what `--list --against origin/main` answers
 - PROOF-25 (RULE-11): In a checkout with no remote, `--list --against` prints `No branch to compare with: this checkout knows no default branch. Nothing was listed. Run purlin:test --list --against <ref>.` and exits 0
 - PROOF-26 (RULE-12): `--list --against origin/nope` prints `origin/nope: not found. Run git fetch.` and exits 1
-- PROOF-27 (RULE-13): At a root with the projects `a` and `b`, with a file of `b`'s feature `beta` changed on the branch, `--list --all-projects --against main` names `b:beta` alone, its paths opening with `b`'s folder
+- PROOF-27 (RULE-13): At a root with the projects `a` and `b`, with a file of `b`'s feature `beta` changed on the branch, `--list --all-projects --against main` names `b:beta`, its paths opening with `b`'s folder, and the root's anchor, which covers that file, and nothing else
 - PROOF-28 (RULE-13): For those projects, never run, `--list --all-projects` names the features of `a` and `b` before the root's, and its last line counts the features of all three
 - PROOF-29 (RULE-14): With no `.purlin/config.json`, `--list` prints `No .purlin/config.json here, so nothing ran. Run purlin:init to write it.` and exits 1; with `--json` that line is on stderr and stdout is empty
 - PROOF-30 (RULE-14): With an empty `tests` setting, `--list` prints the suggested setting, asks no question, writes nothing and exits 1
