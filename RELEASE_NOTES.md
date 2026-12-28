@@ -4,8 +4,8 @@
 
 Purlin keeps up with a large repository. A build that already runs the marked tests hands its
 reports to Purlin instead of running them again; two branches no longer collide on a rule number
-at the merge; and the status takes about half the time, with a link check fast enough for a push
-hook.
+at the merge; `purlin:test --list` says what a run would start; and the status takes about half the
+time, with a link check fast enough for a push hook.
 
 ### Your build's reports become evidence
 
@@ -15,53 +15,87 @@ hook.
   setting's `files` and `cwd` say how a report's names are read.
 - **Each proof keeps its latest result.** A report updates the proofs whose tests it holds. Every
   other proof keeps its result while that result is current, and the spec's view shows its age:
-  `kept from bf1cf09 on macOS, 3 days`. An AI proof is never taken from a report.
+  `kept from bf1cf09 on macOS, 3 days`. A result taken with changes not committed is not kept beside
+  one recorded with none. An AI proof is never taken from a report.
 - **The same checkout, now.** The results name `HEAD` and this machine, and list each report with
   its sha256 under `reports`. They count like a run's, for the status and for a sign-off. A change
   that is not committed is recorded as one, the report files given aside, and a sign-off refuses
   those results as it does today.
+- **A report older than the code is refused**: one taken before the newest commit of code, or, for a
+  feature, before an uncommitted change to its files. A report that cannot be parsed stops the run
+  before anything is written, one in a folder given included. A report written by hand is not
+  caught, nor a newer one from another checkout.
 - **On a build server**, `scripts/run/purlin_run.py --ci --from-report <folder> --commit` records
   the `ci/` section after the tests. `--all-projects` records one build's reports in each project;
   a case two projects could both hold is recorded by neither and named.
 - **Each tool's report settings** are in `references/supported_frameworks.md`, "Reports your build
   writes": pytest needs `-o junit_family=xunit1`, and jest the four `JEST_JUNIT_*` variables.
 
+### What a run would start
+
+- **`purlin:test --list`** prints each feature the same run would start, why, and its proofs and
+  test files. It starts nothing and writes nothing.
+- **`--against [<ref>]`** lists what the branch changed instead, uncommitted and untracked files
+  included, and reads no result.
+- **`--json`** prints either listing as one object, for a job runner that starts the tests itself.
+  With `--all-projects` one call covers every project.
+
 ### Number collisions repaired before the merge
 
-- **A safe number when the rule is written.** `purlin:spec` fetches quietly first, skipped
-  offline, and `scripts/spec/renumber.py <spec> --next` gives one more than the highest number the
-  spec has held on any branch this clone knows: `login: the next rule is RULE-10 and the next proof
-  is PROOF-2.`
+- **A safe number when the rule is written.** `scripts/spec/renumber.py <spec> --next`, which
+  `purlin:spec` runs, fetches from `origin` for 10 seconds at most, goes on where it cannot, and
+  gives the number above every one the spec holds on any branch this clone knows:
+  `login: the next rule is RULE-10 and the next proof is PROOF-2.` `--rules <n> --proofs <m>` asks
+  for several.
+- **A number given is claimed** for every worktree of the clone, until a branch holds it or for 14
+  days, so two sessions side by side never get the same one.
+- **The `base` setting names the branch a project's work joins**, as `"base": "origin/integration"`.
+  The status, `purlin:drift` and `--against` with no ref compare with it, else with the remote's
+  default branch. A child project with none takes that of the project above.
 - **A collision shows in the plain status.** On a branch, each number the branch added that the
-  default branch took or retired is named, with no flag:
+  branch its work joins took or retired is named, with no flag:
   `login RULE-9: number taken on origin/main. Run purlin:spec login.` `--against <ref>` names
-  another target. The evidence package leaves these lines out.
+  another target. A rule merged once and then reworded is no collision. The evidence package leaves
+  these lines out.
 - **The branch's own collisions are fixed without a question.** Before a commit holding a spec,
-  `purlin:spec` and `purlin:build` run `renumber.py --all --against <default branch> --yes`. Only
-  lines the branch added move, above the highest number either side has held, with the branch's
-  committed test comments. It still stops and asks where both sides changed the same line.
+  `purlin:spec` and `purlin:build` run `renumber.py --all --against --yes`. Only lines the branch added
+  move, above the highest number either side has held, with the branch's test comments, committed or
+  not. It still stops and asks where both sides changed the same line, and it refuses a move that
+  would leave a proof without its rule.
+- **Lines that still cite a moved number are named**, up to 20, and left to you:
+  `docs/guide.md:3 names login PROOF-4, which is not changed. If it means the line that moves, change it to PROOF-5.`
 - **The backstop** is a pull request check running
-  `scripts/run/purlin_status.py --links --against origin/<target>`, which fails on a collision that
+  `scripts/run/purlin_status.py --links --all-projects --against`, which fails on a collision that
   got through.
+
+### Writing a spec
+
+- **A rule that contradicts another is asked about.** Before `purlin:spec` writes a rule that
+  contradicts another rule of the spec, it names both and asks which holds.
 
 ### A fast status and a link check
 
 - **The status reads git once per checkout** and hashes only changed files; each scope entry, the
   markers, the sign-offs and the pin check are read once per status; a child naming a shared path
   is reused while those files are unchanged. The output is the same.
+  Files git would convert, such as one with other line endings, are hashed too, so a status and a
+  run agree. With `core.checkStat=minimal` or `core.trustctime=false`, every file is hashed.
 - **`git blame` and the sign-off checks are kept between statuses** under
-  `.purlin/runtime/cache/`. Only the status reads them. `PURLIN_NO_CACHE=1` turns the cache off.
+  `.purlin/runtime/cache/`. Only the status reads them. A sign-off signed with a GPG key is verified
+  by every status. `PURLIN_NO_CACHE=1` turns the cache off.
 - **Timings**, warm, the median of 3: Purlin itself 14.3 s to 3.7 s; a generated repository of 16
   projects and 5,300 proofs 3.6 s to 2.2 s at its root, and 31.4 s to 18.2 s cold.
   [monorepos.md](docs/monorepos.md#big-repositories) has the table.
 - **`purlin:status --links`** checks the links between specs and tests alone, with no evidence,
   fingerprint or history: a marker naming nothing, a number written twice, a marker on another
   project's spec, lines left from a merge conflict. It exits 1 on any, in 0.9 s on Purlin's two
-  projects. A proof with no test yet is counted, not failed. With `--against <ref>` only problems
-  the branch added fail. Purlin installs no hook.
+  projects. A proof with no test yet is counted, not failed. With `--against [<ref>]` only problems
+  the branch added fail, over every project with `--all-projects`. It changes no file and nothing in
+  the git folder, so it is safe in a pre-commit hook. Purlin installs no hook.
 - **A settings edit puts no result out of date.** The fingerprint's `tests` part covers the marked
-  test files alone, for the status and for a sign-off, and the notice that a tests setting changed
-  is gone. A section written by 0.10.4 is compared as 0.10.4 compared it.
+  test files alone, and the notice that a tests setting changed is gone. Where the edit changes the
+  command that runs a feature's tests, `purlin:test --all` runs that feature again and a sign-off
+  refuses the old result. A section written by 0.10.4 is compared as 0.10.4 compared it.
 - **A number written twice fails only the rule it touches.** A line left from a merge conflict
   still fails every rule of its spec, and a run still exits 1.
 
@@ -70,16 +104,19 @@ hook.
 - `purlin:test --from-report <path> [...]`, with `--commit` and `--all-projects`;
   `scripts/run/purlin_run.py --ci --from-report <path>`. Refused beside `--audit`, `--clean`,
   `--all`, `--settle` and `--feature`.
-- `purlin:status --links`, `--links --all-projects` and `--links --against <ref>`.
-- `purlin:status --against <ref>`, the collisions against a target other than the default branch.
-- `scripts/spec/renumber.py --all --against <ref>` and `scripts/spec/renumber.py <spec> --next`,
-  run by the skills.
+- `purlin:test --list [feature ... | --all | --against [<ref>]] [--json]`, with `--all-projects`.
+- `purlin:status --links [--all-projects] [--against [<ref>]]`.
+- `purlin:status --against [<ref>]`, the collisions against another target.
+- `scripts/spec/renumber.py --all --against [<ref>]` and
+  `scripts/spec/renumber.py <spec> --next [--rules <n>] [--proofs <m>] [--no-fetch]`, run by the
+  skills.
+- The `base` setting in `.purlin/config.json`, which the `purlin_config` tool writes too.
 
 ### Formats
 
 | File | Format-Version | What changed |
 |---|---|---|
-| `evidence_format.md` | 20 to 21 | `reports` on a section recorded from reports; a `ci/` section holds what its run ran or read; proofs carried within a section; the fingerprint's `tests` part without the `tests` setting, and its `version` |
+| `evidence_format.md` | 20 to 21 | `reports` on a section recorded from reports; a `ci/` section holds what its run ran or read; proofs carried within a section; the fingerprint's `tests` part without the `tests` setting, and its `version`; `command` on a section, the sha256 of how the feature's tests were run |
 | `marker_format.md` | 7 to 8 | reading a report a build wrote: the format from its content, which proofs a report updates, the `cwd` a report's names are read from |
 | `package_format.md` | unchanged | the package already names each report through `reported.report` |
 | `spec_format.md` | unchanged | `> Highest-Rule:` and `> Highest-Proof:` stay |
@@ -89,6 +126,11 @@ hook.
 Nothing is required: run `purlin:init --update`. [Upgrading](docs/upgrading.md#from-0104-to-0110)
 says what to change if your build already runs the tests, if you renumber with a tool of your own,
 or if a hook of yours checks ids.
+
+**Update the plugin on every machine.** A plugin older than the project now says so and records
+nothing:
+`This project was set up by Purlin 0.11.1, newer than this plugin, 0.11.0, so nothing is recorded. Update the plugin.`
+0.10.4 and earlier have no such check.
 
 ## v0.10.4
 
