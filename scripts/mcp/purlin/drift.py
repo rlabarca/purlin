@@ -728,7 +728,8 @@ def _default_of(project_root, remote):
     names = [_REMOTES + '%s/%s' % (remote, name)
              for name in ('HEAD', 'main', 'master')]
     held = dict(line.partition(' ')[::2] for line in _git(project_root, [
-        'for-each-ref', '--format=%(refname) %(symref)'] + names).splitlines())
+        'for-each-ref', '--format=%(refname) %(symref)',
+        '--end-of-options'] + names).splitlines())
     recorded = held.pop(names[0], '')
     if recorded.startswith(_REMOTES):
         return recorded[len(_REMOTES):]
