@@ -128,8 +128,10 @@ def _three_parts(found):
 
 
 # purlin: evidence PROOF-1
-def test_a_fingerprint_is_three_parts_of_64_hex_characters(project):
-    _three_parts(project.fp('login'))
+def test_a_fingerprint_is_three_parts_of_64_hex_characters_and_version_2(project):
+    found = project.fp('login')
+    _three_parts(found)
+    assert found['version'] == 2
 
 
 # purlin: evidence PROOF-71
