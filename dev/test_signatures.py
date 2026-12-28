@@ -43,6 +43,7 @@ for _path in (os.path.join(ROOT, 'scripts', 'mcp'),
         sys.path.insert(0, _path)
 
 import sign as sign_module  # noqa: E402
+from purlin import PURLIN_VERSION  # noqa: E402
 from purlin import evidence as purlin_evidence  # noqa: E402
 from purlin import fingerprint as purlin_fingerprint  # noqa: E402
 from purlin import signatures as purlin_signatures  # noqa: E402
@@ -648,6 +649,25 @@ class TestTheRefusals:
             '.purlin/config.json cannot be read: Expecting property name '
             'enclosed in double quotes at line 1. Fix the file by hand; '
             'nothing ran and nothing was saved.'])
+
+    # purlin: signatures PROOF-341
+    def test_a_plugin_older_than_the_project_signs_nothing(self, monkeypatch,
+                                                           capsys):
+        made = ready()
+        try:
+            made.config(version='99.0.0')
+            commit_all(made)
+            monkeypatch.setattr('builtins.input', lambda *_prompt: pytest.fail(
+                'the sign-off asked a question'))
+            tags = git(made.root, 'tag').stdout
+            assert run_main(made, capsys) == (1, [
+                'This project was set up by Purlin 99.0.0, newer than this '
+                'plugin, %s, so nothing is recorded. Update the plugin.'
+                % PURLIN_VERSION])
+            assert git(made.root, 'tag').stdout == tags
+            assert status(made.root) == ''
+        finally:
+            made.close()
 
     # purlin: signatures PROOF-206
     def test_a_rule_that_fails_is_named(self, capsys):

@@ -26,6 +26,7 @@ sys.path.insert(0, os.path.join(REPO, 'dev'))
 
 import fake_claude  # noqa: E402
 import suites  # noqa: E402
+from purlin import PURLIN_VERSION  # noqa: E402
 from purlin import evidence as purlin_evidence  # noqa: E402
 from purlin import frameworks  # noqa: E402
 from purlin import payload as purlin_payload  # noqa: E402
@@ -1688,6 +1689,92 @@ class TestTheSettingsFile:
             assert list(before) == [os.path.join('.purlin', 'config.json')]
             assert _purlin_tree(root) == before, output
             assert code == 1, output
+
+
+class TestAPluginOlderThanTheProject:
+
+    LINE = ('This project was set up by Purlin 99.0.0, newer than this '
+            'plugin, %s, so nothing is recorded. Update the plugin.'
+            % PURLIN_VERSION)
+
+    @staticmethod
+    def _stamp(root, version='99.0.0'):
+        path = root / '.purlin' / 'config.json'
+        settings = json.loads(path.read_text(encoding='utf-8'))
+        path.write_text(json.dumps(dict(settings, version=version)),
+                        encoding='utf-8')
+
+    def _newer(self, tmp_path):
+        """`feat` in a project at 99.0.0 whose suite leaves `ran.txt`, and
+        a report of its one test."""
+        root = _pytest_project(tmp_path)
+        _spec(root, 'feat', proofs=TAGGED_HERE)
+        suite = suites.pytest_suite()
+        suite['run'] = 'touch ran.txt; ' + suite['run']
+        (root / '.purlin' / 'config.json').write_text(
+            json.dumps({'version': '99.0.0', 'tests': [suite]}),
+            encoding='utf-8')
+        self._report(root, 'tests/test_feat.py')
+        return root
+
+    @staticmethod
+    def _report(root, file):
+        (root / 'out').mkdir()
+        (root / 'out' / 'core.xml').write_text(
+            '<testsuites><testsuite name="s" tests="1"><testcase '
+            'classname="tests.test_feat" name="test_ok" file="%s" '
+            'time="0.1"/></testsuite></testsuites>' % file, encoding='utf-8')
+
+    # purlin: run_script PROOF-399
+    def test_a_test_run_prints_the_line_alone_and_writes_nothing(
+            self, tmp_path):
+        root = self._newer(tmp_path)
+        before = _purlin_tree(root)
+        assert _run(root, '--test', '--all') == (1, self.LINE + '\n')
+        assert not (root / 'ran.txt').exists()
+        assert _purlin_tree(root) == before
+
+    # purlin: run_script PROOF-400
+    def test_an_audit_a_ci_run_and_a_report_record_nothing(self, tmp_path):
+        root = self._newer(tmp_path)
+        before = _purlin_tree(root)
+        for args in (('--audit',), ('--ci',),
+                     ('--test', '--from-report', 'out/core.xml'),
+                     ('--ci', '--from-report', 'out/core.xml')):
+            assert _run(root, *args) == (1, self.LINE + '\n'), args
+            assert _purlin_tree(root) == before, args
+        assert not (root / 'ran.txt').exists()
+
+    # purlin: run_script PROOF-401
+    def test_the_listing_answers_under_the_line(self, tmp_path):
+        code, output = _run(self._newer(tmp_path), '--list')
+        lines = output.splitlines()
+        assert (code, lines[0]) == (0, self.LINE), output
+        assert lines[1].startswith('feat: no run on '), output
+
+    # purlin: run_script PROOF-402
+    def test_a_report_is_recorded_in_no_project_where_one_is_newer(
+            self, tmp_path):
+        root = _pytest_project(tmp_path)
+        _spec(root, 'feat')
+        inner = tmp_path / 'inner'
+        inner.mkdir()
+        child = _pytest_project(inner)
+        _spec(child, 'feat')
+        self._stamp(child)
+        shutil.move(str(child), str(root / 'b'))
+        self._report(root, 'tests/test_feat.py')
+        subprocess.run(['git', 'init', '-q'], cwd=str(root), check=True)
+        before = _purlin_tree(root), _purlin_tree(root / 'b')
+        assert _run(root, '--test', '--all-projects', '--from-report',
+                    'out/core.xml') == (1, self.LINE + '\n')
+        assert (_purlin_tree(root), _purlin_tree(root / 'b')) == before
+        # At the plugin's version the same command records the report.
+        self._stamp(root / 'b', PURLIN_VERSION)
+        code, output = _run(root, '--test', '--all-projects', '--from-report',
+                            'out/core.xml')
+        assert 'Updated ' in output, output
+
 
 class TestEachRuleThatFailsOrHasNoTest:
 

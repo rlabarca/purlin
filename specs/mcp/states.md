@@ -8,8 +8,8 @@
 >   output.
 > Scope: scripts/mcp/purlin/states.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/status.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/project.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/nested.py, scripts/mcp/purlin/report_data.py
 > Stack: python/stdlib, json, hashlib, subprocess (list-only)
-> Highest-Rule: 151
-> Highest-Proof: 363
+> Highest-Rule: 153
+> Highest-Proof: 366
 
 ## Rules
 
@@ -83,6 +83,8 @@
 - RULE-149: The payload of a child carries `inherited`: each anchor of each project above it, nearest first, as that project's own payload gives the feature, with `from`, `{name, path, report}` naming the project; it is left out where there is none or the parent is not in the checkout, and no count, fact, `left` entry or line of the payload reads it
 - RULE-150: The status of a project with projects below it writes each child's dashboard page before its own, so each row's link leads to a page, and each row's `report_exists` in the page's data reads true where the child's page was written
 - RULE-151: A rule one of whose proofs has its result only in a proof entry out of date apart from its section, one kept with a `fingerprint` of its own (`evidence` RULE-49), reads `out of date`, naming each part changed since the commit the entry was carried from
+- RULE-152: Where the plugin's version is lower than the `version` in the project's `.purlin/config.json`, compared as release numbers, the status prints first `This project was set up by Purlin <project version>, newer than this plugin, <plugin version>, so nothing is recorded. Update the plugin.`, then the status as ever, less the line `→ Run: purlin:init --update`, which would write the older version into the project
+- RULE-153: A plugin at the project's version or above it, a project whose settings hold no `version`, and a version that is no release number print no such line
 
 ## Proof
 
@@ -239,3 +241,6 @@
 - PROOF-360 (RULE-147): A child's `next` is `purlin:sign --project a` where it is met with nothing left and not signed, and where it is met with `1 rule to strengthen: purlin:build` left and signed `1.0.0, 2 commits since`; it is `1 rule to strengthen: purlin:build --project a` where that line is left and it is signed at its code, null where it is met with nothing left and signed at its code, and `2 rules to test: purlin:test --project a` where it is not met with that line left, unsigned
 - PROOF-361 (RULE-147): In the repository of `dev/monorepo_project.py`, with two more children set up and committed, `c` at `components/c` holding `src/c.py` and no spec and `d` at `components/d` holding no code and no spec, the root's payload gives `c` the `next` `purlin:spec-from-code --project c` and `d` `purlin:spec <name> --project d`, never `purlin:sign`; each is the command the child's own status names on its line `→ Run:`; and a second status, which reuses both children's summaries, gives the same two `next` values and prints them in the `Next` column of the `Projects` table
 - PROOF-363 (RULE-151): A current `local` section of `login` lists `PROOF-1` passed and `PROOF-2` passed, carried from `<c>`, holding a `fingerprint` whose `code` differs from the one taken now; the rule `PROOF-2` proves reads `out of date` with the reason `code changed since <c7>`, and the rule `PROOF-1` proves reads `passed`
+- PROOF-364 (RULE-152): A plugin at `0.11.0` reads the status of a project whose settings hold `"version": "0.11.1"`; the first line is `This project was set up by Purlin 0.11.1, newer than this plugin, 0.11.0, so nothing is recorded. Update the plugin.`, the second opens `Purlin status:`, and no line holds `purlin:init --update`
+- PROOF-365 (RULE-152): A plugin at `0.9.5` reads the status of a project at `0.10.0`, and prints the line: `9` is below `10`
+- PROOF-366 (RULE-153): A plugin at `0.11.0` reads the status of a project at each of `0.11.0`, `0.11`, `0.9.9` and `next`, and of one with no `version`; no line holds `newer than this plugin`

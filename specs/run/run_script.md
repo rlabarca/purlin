@@ -15,12 +15,12 @@
 >   tool it knows.
 > Scope: scripts/run/purlin_run.py, scripts/mcp/purlin/frameworks.py, references/supported_frameworks.md, scripts/mcp/purlin/projects.py
 > Stack: python/stdlib (subprocess, re, hashlib), bash, pytest, sqlite3
-> Highest-Rule: 149
-> Highest-Proof: 398
+> Highest-Rule: 150
+> Highest-Proof: 402
 
 ## Rules
 
-- RULE-98: The command line names exactly one of `--test`, `--audit` and `--ci`, at most one of `--all` and `--feature`, `--from-report <path>` one or more times only with `--test` or `--ci` and never with `--audit`, `--clean`, `--all`, `--settle` or `--feature`, each refusal reading `purlin: --from-report records reports; it cannot run with <flag>.`, only features a spec under `specs/` has or RULE-148 routes to a project below, and a `--project-root` that is a directory. Each refusal exits 2 and prints one `purlin:` line naming what is wrong and, where there is one, the command to run instead, and a command line of the wrong shape also prints the usage line; `--help` or `-h` prints the usage line and exits 0
+- RULE-98: The command line names exactly one of `--test`, `--audit` and `--ci`, or `--list`, at most one of `--all` and `--feature`, `--from-report <path>` one or more times only with `--test` or `--ci` and never with `--audit`, `--clean`, `--all`, `--settle` or `--feature`, each refusal reading `purlin: --from-report records reports; it cannot run with <flag>.`, only features a spec under `specs/` has or RULE-148 routes to a project below, and a `--project-root` that is a directory. Each refusal exits 2 and prints one `purlin:` line naming what is wrong and, where there is one, the command to run instead, and a command line of the wrong shape also prints the usage line; `--help` or `-h` prints the usage line and exits 0
 - RULE-103: Before any test the run stops, writes nothing and exits 1, printing one line naming the cause and its fix, when the project has no `.purlin/config.json`, when that file cannot be read, and when an older Purlin set the project up and it was not upgraded
 - RULE-102: With the `tests` setting empty the run prints `No test command is set`; for each test tool Purlin knows that it finds in the project it prints `Suggested for <name>: <run>`, then what that tool needs added where it needs something, then `Suggested tests setting: ` and the entries as one JSON array; where it finds none it says so and that the agent proposes a command for the person to confirm; and unless the question of RULE-107 is answered yes it writes nothing and exits 1
 - RULE-107: After a suggested `tests` setting the run asks `Write this tests setting to .purlin/config.json and commit that file? [y/N] `: `y`, `yes` or `--write-tests` writes the suggested entries as the `tests` setting, prints `Wrote the tests setting to .purlin/config.json.` and runs the tests; any other answer, an empty one or the end of input writes nothing
@@ -97,7 +97,7 @@
 - RULE-147: A run at a project with no spec of its own and projects below it runs nothing there, prints its status, the projects' table, and exits 0
 - RULE-148: A `--feature` written `<name>:<spec>` or `<path>:<spec>`, or a spec name this project does not have and exactly one project below holds, runs in that project as `--project` would with the bare spec name, after the line `<spec> is in the project <path>.`; a spec name two or more projects below hold is refused with exit 2 and the line naming each and the qualified form to give, and features that fall in two or more projects are refused with exit 2 and `purlin: the features named are in the projects <paths>. Run the features of each project on their own.`; in each refusal nothing runs and nothing is written
 - RULE-149: A run given `--project`, or a `--feature` that runs in a project below, prints that project's output with each command its lines name ending ` --project <name>`, `<name>` the project's name, unless it names a project already or is followed by `in <project>`; the lines a test tool printed keep their own
-
+- RULE-150: Where the plugin's version is lower than the project's, every run that writes evidence, `--test`, `--audit`, `--ci` and `--from-report`, stops before any test, prints only the line the status opens on there, writes nothing and exits 1; `--list`, which writes nothing, answers under that line
 
 ## Proof
 
@@ -284,3 +284,7 @@
 - PROOF-396 (RULE-149): With `beta`'s PROOF-2 failing, `--test --all --project components/b` at the root exits 1 and prints `  1 rule to fix: purlin:build --project b` and `beta RULE-2: rule to fix. tests/test_beta.py::test_two fails. Run purlin:build beta --project b.`; each command any line names ends ` --project b` or names the project below it, and no line between `--- pytest output (last 60 lines) ---` and `--- end of pytest output ---` holds `--project b`
 - PROOF-397 (RULE-149): With `beta`'s PROOF-2 failing, `--test --feature beta` at the root exits 1, opens on `beta is in the project components/b.`, prints `  1 rule to fix: purlin:build --project b`, and each command any line names ends ` --project b` or names the project below it
 - PROOF-398 (RULE-98): `--audit --from-report out/` exits 2 and prints `purlin: --from-report records reports; it cannot run with --audit.`; `--test --all --from-report out/` prints the same line ending `--all.`
+- PROOF-399 (RULE-150): In a project whose settings hold `"version": "99.0.0"`, `--test --all` prints exactly `This project was set up by Purlin 99.0.0, newer than this plugin, <version>, so nothing is recorded. Update the plugin.`, exits 1, starts no suite, and leaves every file under `.purlin/` as it was
+- PROOF-400 (RULE-150): In that project `--audit`, `--ci` and `--test --from-report out/core.xml` each print that one line, exit 1 and leave every file under `.purlin/` as it was
+- PROOF-401 (RULE-150): In that project `--list` prints that line first, then lists `feat`, and exits 0
+- PROOF-402 (RULE-150): At a root on the plugin's version whose child `b` is at `99.0.0`, `--test --all-projects --from-report out/core.xml` prints that line and leaves every evidence file of both as it was

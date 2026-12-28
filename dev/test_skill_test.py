@@ -70,6 +70,16 @@ FULL_RUN = (
     'never end a reply on a run still in progress.')
 
 
+# purlin: skill_test PROOF-61
+def test_the_skill_shows_the_listing_and_the_stop_of_an_older_plugin():
+    text = read(SKILL)
+    usage = text.split('## Usage', 1)[1].split('```')[1].splitlines()
+    for command in ('purlin:test --list ', 'purlin:test --list --against [<ref>] '):
+        assert [line for line in usage if line.startswith(command)], command
+    assert [line for line in text.splitlines()
+            if line.startswith('|') and 'newer than this plugin' in line]
+
+
 # purlin: skill_test PROOF-60
 def test_the_skill_waits_for_a_full_run_to_end():
     assert FULL_RUN in flat(read(SKILL))

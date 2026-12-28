@@ -292,6 +292,7 @@ command exits 1.
 | `No sign-off: <rule> has no answer` | `→ Ask the person about that stop, then run: purlin:sign --answers <file>` |
 | `No sign-off:` naming `git tag -d` | `→ Ask the person whether to delete the tag, then run: purlin:sign` |
 | `has already signed` | `→ Ask another person to run: purlin:sign` |
+| `newer than this plugin` | `→ Ask the person to update the plugin, then run: purlin:sign` |
 | `No version:` | `→ Write the version the person gives to VERSION, then run: purlin:sign` |
 | `No key to sign with.` | `→ Run the commands it printed, then run: purlin:sign` |
 | `The sign-off commit was not made:` or `The evidence package was not written:` | `→ Fix what it named, then run: purlin:sign` |

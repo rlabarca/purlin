@@ -305,6 +305,11 @@ from each project's own folder, so one report the root's build wrote records eac
 in that child. A case two projects both tie is recorded by neither and named. An anchor of a
 project with children is not recorded from reports: `purlin:test --all` proves its parts.
 
+**Listing across projects.** `purlin:test --list --all-projects` answers for every project in one
+call, deepest first, then this one, with a feature of a project below named
+`<project>:<feature>`. With `--against <ref>` every project is compared with one merge base.
+`references/purlin_commands.md`, "What a run would start", gives the output.
+
 **Links across projects.** `purlin:status --links --all-projects` checks this project and each
 below it, prints every problem, then one line per project and the total:
 

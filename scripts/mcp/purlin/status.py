@@ -90,6 +90,12 @@ NOTHING_LINE = 'It passes: %s.'
 PENDING = ('This project was set up by Purlin 0.9.5. Nothing here counts '
            'until it is brought to %s.')
 
+# The other way round: the plugin is older than the project. The status
+# prints it first, and every run that would write evidence or a sign-off
+# prints it alone and stops. The project's version, then the plugin's.
+OLDER_PLUGIN = ('This project was set up by Purlin %s, newer than this plugin, '
+                '%s, so nothing is recorded. Update the plugin.')
+
 # What the status says while a tracked test file still holds a marker Purlin
 # 0.9.5 wrote, where that release read it. In the terminal: the line, about
 # the count, or about the one test by its file and line, ending on what to
@@ -193,10 +199,39 @@ DASHBOARD_LINE = ('Dashboard: purlin-report.html (purlin:status --open opens '
                   'it)')
 
 
+def release_number(version):
+    """`version` as the numbers of a release, `(0, 11)` for `0.11.0`, zeros
+    at its end left out so `0.11` and `0.11.0` are one release; None where
+    it is no release number."""
+    if not isinstance(version, str) \
+            or not re.fullmatch(r'[0-9]+(?:\.[0-9]+)*', version.strip()):
+        return None
+    numbers = [int(part) for part in version.strip().split('.')]
+    while numbers and not numbers[-1]:
+        numbers.pop()
+    return tuple(numbers)
+
+
+def older_plugin(project_root):
+    """`OLDER_PLUGIN` where this plugin's version is lower than the one the
+    project's settings hold, else None: one line for the status, the runs
+    and the sign-off. A project with no `version`, and a version that is no
+    release number, answer None, as does a plugin whose own `VERSION`
+    cannot be read, which reads as `0.0.0`."""
+    plugin = payload_module.PURLIN_VERSION
+    project = markers_module.load_config(project_root).get('version')
+    mine, theirs = release_number(plugin), release_number(project)
+    if not mine or theirs is None or mine >= theirs:
+        return None
+    return OLDER_PLUGIN % (project.strip(), plugin)
+
+
 @projects_module.snapshot
 @cache_module.using
 def sync_status(project_root, every_project=False, against=None):
     """The whole status report for a project root, as text.
+
+    It opens on `OLDER_PLUGIN` where the plugin is older than the project.
 
     A settings file that cannot be read stops it before anything is read or
     written: the report is that one sentence. `every_project` shows every
@@ -226,10 +261,12 @@ def sync_status(project_root, every_project=False, against=None):
     if projects_module.is_child(project_root):
         # What a parent reads of this project, kept until it changes.
         nested_module.write_summary(project_root, data)
+    older = older_plugin(project_root)
     if not data['features'] and not data.get('projects'):
-        return '\n'.join(no_spec_lines(project_root))
+        return '\n'.join(([older] if older else [])
+                         + no_spec_lines(project_root))
 
-    lines = summary_module.opening(data)
+    lines = ([older] if older else []) + summary_module.opening(data)
     if page:
         # Straight after the two facts, so whoever reads the status learns
         # the board is there and how to show it.
@@ -699,10 +736,14 @@ def not_written_lines(project_root, features):
 def ending_lines(data, project_root):
     """`→ Run: purlin:init --update` where an upgrade is pending, then the summary.
 
-    The lines every command that ends as the status ends prints last.
+    The lines every command that ends as the status ends prints last. A
+    plugin older than the project names no update: the one it would run
+    writes its own, older version into the project's settings.
     """
     lines = []
-    if (any('purlin:init --update' in warning for warning in data['warnings'])
+    if older_plugin(project_root) is None and (
+            any('purlin:init --update' in warning
+                for warning in data['warnings'])
             or _update_pending(project_root)):
         lines.append('%s Run: purlin:init --update' % ARROW)
     lines.append(summary_module.ending(data))

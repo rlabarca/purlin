@@ -11,7 +11,12 @@
                   [--arm-timeout SECONDS] [--project-root DIR]
     purlin_run.py (--test | --ci) --from-report PATH [--from-report PATH ...]
                   [--commit] [--project-root DIR]
+    purlin_run.py --list [--feature NAME ... | --all | --against [REF]]
+                  [--json] [--project-root DIR]
     purlin_run.py --help | -h
+
+`--list` prints what a run would start and starts nothing:
+`scripts/run/listing.py` is what it does.
 
 `--from-report` records the reports a build already wrote and starts no
 test: `scripts/run/intake.py` is what it does.
@@ -20,7 +25,9 @@ test: `scripts/run/intake.py` is what it does.
 names `purlin:init`, writes nothing and exits 1. A settings file that cannot
 be read is named with its cause the same way (`config_problem`). In a
 project Purlin 0.9.5 set up and nobody upgraded (`set_up_by_095`) it names
-`purlin:init --update` the same way. With the `tests` setting empty, where
+`purlin:init --update` the same way. Where the plugin is older than the
+project (`status.older_plugin`) it prints that line alone the same way. With
+the `tests` setting empty, where
 it detects test tools it knows, it prints each tool's command and the whole
 `tests` setting to add (`frameworks.suggest`), then asks on its input whether
 to write that setting. `y` or `yes`, or `--write-tests` in place of the
@@ -195,7 +202,8 @@ Exit codes for `--test`: 0 everything asked happened; 1 a tied test failed
 or did not run, evidence is missing, a marker names nothing a spec has, a
 spec writes a number twice or holds a merge-conflict line, there is no
 settings file or it cannot be read, an older Purlin set the project up and
-it was not upgraded, or no test command is set and none was written; 2 the
+it was not upgraded, the plugin is older than the project, or no test
+command is set and none was written; 2 the
 command line was
 wrong. A test comment to correct sets no code. `--audit` exits as its tests
 do, whatever the audit found, or 1 where the audit stopped because the
@@ -270,6 +278,8 @@ USAGE = (
     '[--arm-timeout SECONDS] [--project-root DIR]\n'
     '       purlin_run.py (--test | --ci) --from-report PATH '
     '[--from-report PATH ...] [--commit] [--project-root DIR]\n'
+    '       purlin_run.py --list [--feature NAME ... | --all | '
+    '--against [REF]] [--json] [--project-root DIR]\n'
     '       purlin_run.py (--project NAME|PATH | --all-projects) '
     '<any form above>')
 
@@ -413,6 +423,11 @@ UNMARKED_MANY = '%d test files carry no marker and were not run.'
 
 # `--from-report` beside a flag it cannot go with: the flag.
 FROM_REPORT_REFUSED = '--from-report records reports; it cannot run with %s'
+# `--list` beside a flag of a run, and `--against` beside a way of naming
+# the features: the flag. Then a flag that only `--list` takes.
+LIST_REFUSED = '--list starts nothing and writes nothing; it cannot run with %s'
+AGAINST_REFUSED = '--against lists what the branch changed; it cannot run with %s'
+GOES_WITH_LIST = '%s goes with --list'
 
 
 class Args(object):
@@ -432,6 +447,11 @@ class Args(object):
         self.project = None         # `--project`: a project below, by name or path
         self.all_projects = False   # `--all-projects`: every project below too
         self.from_report = []       # `--from-report`: report files to record
+        self.list = False           # `--list`: print what a run would start
+        self.json = False           # `--json`, with `--list`
+        # `--against`, with `--list`: the ref, '' where none was given, or
+        # None without the flag.
+        self.against = None
         self.help = False
         self.error = None
 
@@ -496,6 +516,15 @@ def parse_args(argv):
                 args.error = '--from-report needs a report file or folder'
                 return args
             args.from_report.append(argv[index])
+        elif token == '--list':
+            args.list = True
+        elif token == '--json':
+            args.json = True
+        elif token == '--against':
+            args.against = ''
+            if index + 1 < len(argv) and not argv[index + 1].startswith('--'):
+                index += 1
+                args.against = argv[index].strip()
         elif token == '--project-root':
             index += 1
             if index >= len(argv):
@@ -515,10 +544,16 @@ def parse_args(argv):
             return args
         index += 1
 
+    if args.list and not actions:
+        # What it lists is what `--test` would run.
+        actions.append('test')
     if len(actions) != 1:
         args.error = 'name exactly one of --test, --audit and --ci'
         return args
     args.action = actions[0]
+    args.error = _list_refusal(args)
+    if args.error:
+        return args
     if args.all and args.features:
         args.error = 'name features or --all, not both'
         return args
@@ -551,6 +586,32 @@ def parse_args(argv):
                 args.error = FROM_REPORT_REFUSED % flag
                 return args
     return args
+
+
+def _list_refusal(args):
+    """What is wrong with the flags of `--list`, or None."""
+    if not args.list:
+        for flag, given in (('--json', args.json),
+                            ('--against', args.against is not None)):
+            if given:
+                return GOES_WITH_LIST % flag
+        return None
+    for flag, given in (('--audit', args.action == 'audit'),
+                        ('--ci', args.action == 'ci'),
+                        ('--clean', args.clean),
+                        ('--commit', args.commit),
+                        ('--write-tests', args.write_tests),
+                        ('--settle', bool(args.settle)),
+                        ('--sound', bool(args.sound)),
+                        ('--from-report', bool(args.from_report))):
+        if given:
+            return LIST_REFUSED % flag
+    if args.against is not None:
+        for flag, given in (('--all', args.all),
+                            ('--feature', bool(args.features))):
+            if given:
+                return AGAINST_REFUSED % flag
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -2025,25 +2086,29 @@ def main(argv=None):
             print(str(error), file=sys.stderr)
             return 2
         # Its output names each command as this session runs it, with
-        # ` --project <name>`.
+        # ` --project <name>`. The object `--json` prints is left as it is.
         with projects_module.commands_for(
-                projects_module.project_label(project_root)):
+                None if args.json
+                else projects_module.project_label(project_root)):
             return main(project_argv(argv, project_root))
     if args.from_report:
         # The reports a build already wrote, recorded: nothing is started.
-        stopped = settings_stop(project_root)
+        projects = None
+        if args.all_projects:
+            # Deepest first, then here, as `all_projects` runs them.
+            projects = projects_below(project_root) + [project_root]
+        stopped = settings_stop(project_root) or next(
+            filter(None, (status_module.older_plugin(folder)
+                          for folder in projects or [project_root])), None)
         if stopped:
             print(stopped)
             return 1
         import intake
-        projects = None
-        if args.all_projects:
-            # Deepest first, then here, as `all_projects` runs them.
-            projects = sorted(projects_module.descendants(project_root),
-                              key=lambda folder: (-folder.count(os.sep),
-                                                  folder)) + [project_root]
         return intake.run(project_root, args, os.getcwd(), projects)
-    if args.all_projects:
+    if args.list and not args.features:
+        import listing
+        return listing.run(project_root, args)
+    if args.all_projects and not args.list:
         return all_projects(project_root, argv)
     if args.features:
         # A feature `<name>:<spec>`, or a spec name this project lacks and
@@ -2062,14 +2127,21 @@ def main(argv=None):
                     file=sys.stderr)
                 return 2
             for name in dict.fromkeys(name for _folder, name in homes):
+                # Under `--json` stdout holds the one object alone.
                 print(projects_module.routed_line(project_root, folders[0],
-                                                  name))
+                                                  name),
+                      file=sys.stderr if args.json else sys.stdout)
             with projects_module.commands_for(
-                    projects_module.project_label(folders[0])):
+                    None if args.json
+                    else projects_module.project_label(folders[0])):
                 return main(feature_argv(project_argv(argv, folders[0]),
                                          [name for _folder, name in homes]))
+        if args.list:
+            import listing
+            return listing.run(project_root, args)
 
-    stopped = settings_stop(project_root)
+    stopped = settings_stop(project_root) \
+        or status_module.older_plugin(project_root)
     if stopped:
         print(stopped)
         return 1
@@ -2108,18 +2180,12 @@ def main(argv=None):
             return 1
 
     os_name = host_os()
-    # What a run over every feature carries forward, as `carry_plan` rows.
-    carry = []
-    if args.all and args.action != 'ci' and not args.clean:
-        carry = fingerprint_module.carry_plan(project_root, features, os_name)
-        selected = [row['feature'] for row in carry if row['run']]
-    elif args.all or (not args.features and args.action == 'ci'):
-        selected = sorted(features)
-    elif args.features:
-        selected = [name for name in args.features if name in features]
-        unknown = [name for name in args.features if name not in features]
-        for name in unknown:
-            print(NO_SUCH_SPEC % name, file=sys.stderr)
+    selected, carry, rows = run_selection(project_root, args, features,
+                                          os_name)
+    if args.features:
+        unknown = unknown_specs(args, features)
+        for line in unknown:
+            print(line, file=sys.stderr)
         if unknown:
             return 2
         # A rule named with `--settle` that the feature's spec does not have
@@ -2141,9 +2207,8 @@ def main(argv=None):
                 print(line)
             if refusals:
                 return 1
-    else:
-        selected = print_selection(
-            fingerprint_module.selection(project_root, features, os_name))
+    elif rows is not None:
+        print_selection(rows)
         if not selected:
             return _nothing_to_run(project_root, args, features, suites)
 
@@ -2527,6 +2592,12 @@ def keep_project_log(folder, text, started):
         pass
 
 
+def projects_below(project_root):
+    """Each project folder below `project_root`, deepest first."""
+    return sorted(projects_module.descendants(project_root),
+                  key=lambda folder: (-folder.count(os.sep), folder))
+
+
 def all_projects(project_root, argv):
     """`--all-projects`: the run this command line asks for, in each
     project below `project_root`, deepest first, then in `project_root`.
@@ -2539,8 +2610,7 @@ def all_projects(project_root, argv):
     exited non-zero, then this project's own run as it prints.
     """
     import time
-    below = sorted(projects_module.descendants(project_root),
-                   key=lambda folder: (-folder.count(os.sep), folder))
+    below = projects_below(project_root)
     environment = dict(os.environ)
     if '--all' in argv or '--clean' in argv:
         environment[ALL_PROJECTS_ENV] = '1'
@@ -2620,6 +2690,26 @@ def prove_inherited_parts(project_root, os_name, commit, log,
     run. Any other such anchor is named with the run it needs.
     """
     written = []
+    for found in inherited_parts(project_root, os_name):
+        for line in found['lines']:
+            print(line)
+        if found['due']:
+            written += _prove_part(project_root, found['ancestor'],
+                                   found['features'], found['due'],
+                                   found['key'], found['part'], os_name,
+                                   commit, log, timeout)
+    return written
+
+
+def inherited_parts(project_root, os_name):
+    """What `prove_inherited_parts` proves and what it only names, one
+    entry per project above holding an anchor: `ancestor`, its `features`,
+    the `key` and the `part` over this project, `due`, `[(name, stored
+    fingerprint)]`, `commits`, `{name: the commit its results name}`, and
+    `lines`, one per anchor it cannot prove here. An ancestor a newer
+    Purlin set up is not written to: its one line is `status.older_plugin`'s.
+    """
+    entries = []
     for ancestor in projects_module.ancestors(project_root):
         key = _part_of(ancestor, project_root)
         if key is None:
@@ -2633,9 +2723,15 @@ def prove_inherited_parts(project_root, os_name, commit, log,
         parts = fingerprint_module.anchor_parts(ancestor, cache)
         if not parts or key not in parts:
             continue
+        found = {'ancestor': ancestor, 'features': features, 'key': key,
+                 'part': parts[key], 'due': [], 'commits': {}, 'lines': []}
+        entries.append(found)
+        older = status_module.older_plugin(ancestor)
+        if older:
+            found['lines'].append(older)
+            continue
         index = fingerprint_module.marker_index(ancestor)
         place = projects_module.place(ancestor)
-        due = []
         for name in anchors:
             section = ((evidence_reader.load(ancestor, name)['files']
                         .get('local') or {}).get('platforms') or {}).get(
@@ -2652,17 +2748,14 @@ def prove_inherited_parts(project_root, os_name, commit, log,
                     stored, now) if part != 'code'] \
                     or section.get('dirty') is True \
                     or not fingerprint_module._all_pass(section, os_name):
-                print(PART_NEEDS_RUN % (name, place, place))
+                found['lines'].append(PART_NEEDS_RUN % (name, place, place))
                 continue
             # Spec and tests are the ones taken now: the section written
             # holds them as taken now, `version` included.
-            due.append((name, dict(stored, tests=now['tests'],
-                                   version=now['version'])))
-        if due:
-            written += _prove_part(project_root, ancestor, features, due,
-                                   key, parts[key], os_name, commit, log,
-                                   timeout)
-    return written
+            found['due'].append((name, dict(stored, tests=now['tests'],
+                                            version=now['version'])))
+            found['commits'][name] = section.get('commit')
+    return entries
 
 
 def _prove_part(project_root, ancestor, features, due, key, part, os_name,
@@ -2807,6 +2900,32 @@ NOT_TRACKED_LINE = ('%s is %s and is not tracked, so its content is not part '
 
 # How many skipped features the line names before it counts the rest.
 SKIPPED_SHOWN = 10
+
+
+def run_selection(project_root, args, features, os_name):
+    """`(selected, carry, rows)`: the features a run runs, in the order it
+    names them, and why. A run and `--list` both ask here.
+
+    `carry` is `fingerprint.carry_plan`'s rows for a run over every feature
+    that carries results forward, else empty. `rows` is
+    `fingerprint.selection`'s for a run with no feature named, else None. A
+    name no spec has is left out: `unknown_specs` words it.
+    """
+    if args.all and args.action != 'ci' and not args.clean:
+        carry = fingerprint_module.carry_plan(project_root, features, os_name)
+        return [row['feature'] for row in carry if row['run']], carry, None
+    if args.all or (not args.features and args.action == 'ci'):
+        return sorted(features), [], None
+    if args.features:
+        return [name for name in args.features if name in features], [], None
+    rows = fingerprint_module.selection(project_root, features, os_name)
+    return [row['feature'] for row in rows if row['selected']], [], rows
+
+
+def unknown_specs(args, features):
+    """One line per feature named that no spec has."""
+    return [NO_SUCH_SPEC % name for name in args.features
+            if name not in features]
 
 
 def print_selection(rows):
