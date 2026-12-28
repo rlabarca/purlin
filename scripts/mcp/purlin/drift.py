@@ -752,9 +752,11 @@ def base_branch(project_root):
     """The branch this checkout's work joins, as `origin/main`, or None:
     `base_setting`, else `default_branch`, else `local_default`. The one
     place it is asked: the status, drift and a bare `--against` compare with
-    it."""
-    return (base_setting(project_root) or default_branch(project_root)
-            or local_default(project_root))
+    it. What the clone itself says is asked once while a
+    `projects.snapshot` call runs, however many projects it holds."""
+    return base_setting(project_root) or projects_module.kept_now(
+        'joined', projects_module.toplevel(project_root) or project_root,
+        lambda: default_branch(project_root) or local_default(project_root))
 
 
 def local_default(project_root):

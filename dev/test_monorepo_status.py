@@ -639,6 +639,33 @@ def test_a_new_tag_of_the_childs_own_rebuilds_it(monkeypatch, repo):
     assert nested.cache_key(a) == after_a
 
 
+# purlin: projects PROOF-56
+def test_a_number_main_took_since_rebuilds_the_child(repo):
+    alpha = 'components/a', 'specs/core/alpha.md'
+    with open(repo.path(*alpha), encoding='utf-8') as handle:
+        text = handle.read()
+    last = '- RULE-2: alpha answers 2\n'
+    assert last in text
+    git(repo.top, 'checkout', '-q', '-b', 'feature')
+    repo.write(*alpha, text.replace(last, last + '- RULE-3: B\n')
+               + '- PROOF-3 (RULE-3): See B\n')
+    repo.commit('spec(alpha): B')
+    _settle(repo)
+    a, b = (nested.cache_key(repo.path(rel))
+            for rel in ('components/a', 'components/b'))
+    git(repo.top, 'checkout', '-q', 'main')
+    repo.write(*alpha, text.replace(last, last + '- RULE-3: A\n'))
+    repo.commit('spec(alpha): A')
+    git(repo.top, 'checkout', '-q', 'feature')
+    assert nested.cache_key(repo.path('components/b')) == b
+    after = nested.cache_key(repo.path('components/a'))
+    assert after['base_specs'] != a['base_specs']
+    assert dict(after, base_specs=None) == dict(a, base_specs=None)
+    row = next(row for row in repo.payload()['projects']
+               if row['name'] == 'a')
+    assert row['next'] == '1 number to move: purlin:spec --project a', row
+
+
 # purlin: projects PROOF-48
 def test_another_plugin_version_rebuilds_every_child(monkeypatch, repo):
     _settle(repo)

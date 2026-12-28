@@ -37,6 +37,7 @@ that compare, made for every feature at once: it is what a run with no
 feature named runs.
 """
 
+import bisect
 import hashlib
 import json
 import os
@@ -507,9 +508,39 @@ def _entry_files(project_root, entry, prunes):
         return tuple(projects_module.shared_files(project_root, _git_lines(
             project_root, ['ls-files', '-z', '--',
                            pathspec(entry, top=True)]) or []))
-    return tuple(projects_module.keep_own(_git_lines(
-        project_root, ['ls-files', '-z', '--', pathspec(entry)]) or [],
-        prunes))
+    listed = _under(project_root, entry)
+    if listed is None:
+        listed = _git_lines(
+            project_root, ['ls-files', '-z', '--', pathspec(entry)]) or []
+    return tuple(projects_module.keep_own(listed, prunes))
+
+
+def _under(project_root, entry):
+    """What `git ls-files` lists for one entry that is a plain path inside
+    the project's folder, from the index read once (`_index`), or None where
+    git has to be asked: a glob, a path not written plainly, and outside a
+    `projects.snapshot` call."""
+    entry = entry.strip().rstrip('/')
+    if any(char in entry for char in _GLOB_CHARS + ("\\",)) \
+            or posixpath.normpath(entry) != entry \
+            or entry.split('/')[0] in ('', '.', '..'):
+        return None
+    read = _index(project_root)
+    if read is None:
+        return None
+    prefix = projects_module.git_prefix(project_root)
+    paths = projects_module.kept_now(
+        'index_paths', projects_module.toplevel(project_root),
+        lambda: sorted({entry[0] for entry in read[0]}))
+    whole, found = prefix + entry, []
+    at = bisect.bisect_left(paths, whole)
+    if at < len(paths) and paths[at] == whole:
+        found.append(entry)
+    at = bisect.bisect_left(paths, whole + '/')
+    while at < len(paths) and paths[at].startswith(whole + '/'):
+        found.append(paths[at][len(prefix):])
+        at += 1
+    return found
 
 
 def code_hash(project_root, scope):
@@ -684,7 +715,7 @@ def _lines_part(opening, lines, settings=()):
 
 
 class OlderParts(object):
-    """The child parts of an anchor as Purlin 0.10.3 and 0.10.4 took them,
+    """The child parts of an anchor as Purlin 0.10.4 took them,
     each covering the child's settings files, so that an upgrade, which
     writes the new version in each, outdates nothing.
 
@@ -700,19 +731,28 @@ class OlderParts(object):
         self._root = project_root
         # `{folder: (opening, {path: id})}`, the settings files among them.
         self._read = read
-        self._past = None
+        self._now = self._past = None
 
     def now(self):
-        """`{folder: part}`, each child's part as 0.10.4 would take it."""
-        return {folder: _lines_part(opening, lines, self._settings(lines))
-                for folder, (opening, lines) in self._read.items()}
+        """`{folder: part}`, each child's part as 0.10.4 would take it: a
+        folder whose settings file is changed and not committed is hashed
+        file by file."""
+        if self._now is None:
+            changed = changed_folders(self._root, list(self._read), True)
+            self._now = {}
+            for folder, (opening, lines) in self._read.items():
+                if opening and folder in changed:
+                    opening, lines = '', _file_lines(self._root, folder)
+                self._now[folder] = _lines_part(opening, lines,
+                                                self._settings(lines))
+        return self._now
 
     def current(self, folder, stored):
         """True where `stored`, a part of `folder` 0.10.4 took, was taken
         over what the folder holds now, its settings files aside."""
         opening, lines = self._read.get(folder) or ('', {})
-        if not lines or not str(stored).startswith(opening):
-            return False
+        if not lines or self.now()[folder] == stored:
+            return bool(lines)
         held = self._settings(lines)
         if _lines_part(opening, lines, held) == stored:
             return True
@@ -752,16 +792,17 @@ class OlderParts(object):
         return self._past
 
 
-def changed_folders(project_root, folders):
+def changed_folders(project_root, folders, settings=False):
     """The folders of `folders` holding a tracked file git sees changed,
-    staged or not, outside Purlin's records and the settings files."""
+    staged or not, outside Purlin's records and, without `settings`, the
+    settings files."""
     entries = projects_module.status_entries(
         project_root, '--untracked-files=no', '--no-renames',
         paths=[':(literal)' + folder for folder in folders])
     found = set()
     for _code, path in entries or ():
         if projects_module.is_record(path) \
-                or projects_module.is_settings(path):
+                or projects_module.is_settings(path) and not settings:
             continue
         for folder in folders:
             if projects_module.pruned(path, {folder}):
@@ -1168,8 +1209,10 @@ def any_untracked(project_root):
 # ---------------------------------------------------------------------------
 
 @projects_module.held
-def selection(project_root, features=None, os_name=None, index=None):
-    """`[{feature, selected, reasons, untracked}]` for every spec, sorted.
+def selection(project_root, features=None, os_name=None, index=None,
+              only=None):
+    """`[{feature, selected, reasons, untracked}]` for every spec, sorted,
+    or for those `only` names.
 
     A feature is selected when any of these holds, and each that holds adds
     one reason, in this order:
@@ -1195,14 +1238,18 @@ def selection(project_root, features=None, os_name=None, index=None):
     from purlin import evidence as evidence_module
 
     features = _features(project_root, features)
+    names = sorted(features if only is None else set(only) & set(features))
+    if not names:
+        return []
     os_name = os_name or evidence_module.host_os()
     if index is None:
         index = marker_index(project_root)
+    look_ahead(project_root, {name: features[name] for name in names}, index)
     look_for_untracked = any_untracked(project_root)
     cache = {}
     to_test = None
     out = []
-    for name in sorted(features):
+    for name in names:
         reasons = []
         loaded = evidence_module.load(project_root, name)
         mine = [entry for entry in evidence_module.sections(loaded)
@@ -1269,6 +1316,7 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
     os_name = os_name or evidence_module.host_os()
     if index is None:
         index = marker_index(project_root)
+    look_ahead(project_root, features, index)
     look_for_untracked = any_untracked(project_root)
     setting = outputs_module.runs_setting(project_root)
     cache = {}
@@ -1329,12 +1377,19 @@ def _left_to_test(project_root):
     The status decides it, in `summary.rule_kind`, and the payload carries
     its answer as each rule's `left`; the reason is the status's own words
     for the count, so the line `Left to do` prints and what a run selects
-    cannot disagree.
+    cannot disagree. No payload is built where the summary the status kept
+    of this project (`nested.kept_summary`) is current and says its tests
+    are met, which they are not while a rule is to test.
     """
+    from purlin import cache as cache_module
+    from purlin import nested as nested_module
     from purlin import payload as payload_module
     from purlin import summary as summary_module
     one, many = next((kind[1], kind[2]) for kind in summary_module.KINDS
                      if kind[0] == 'to_test')
+    if cache_module.active() and projects_module.is_child(project_root) \
+            and (nested_module.kept_summary(project_root) or {}).get('met'):
+        return {}
     found = {}
     for feature in payload_module.build_payload(
             project_root, with_projects=False)['features']:

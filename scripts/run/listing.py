@@ -53,6 +53,7 @@ import subprocess
 import sys
 
 import purlin_run
+from purlin import cache as cache_module
 from purlin import collisions as collisions_module
 from purlin import drift as drift_module
 from purlin import evidence as evidence_reader
@@ -224,7 +225,8 @@ def _would_run(project_root, args):
                                                       features, os_name)
     if args.all:
         given = {row['feature']: row['reasons'] for row in
-                 fingerprint_module.selection(project_root, features, os_name)}
+                 fingerprint_module.selection(project_root, features, os_name,
+                                              only=selected)}
         reasons = {name: _why_all(project_root, name, features[name],
                                   given.get(name), os_name)
                    for name in selected}
@@ -563,6 +565,7 @@ def _text(here, args, entries, total, lines, ref):
 
 
 @projects_module.snapshot
+@cache_module.reading
 def run(project_root, args):
     """Print the listing the command line asks for. The exit code."""
     def aside(line):

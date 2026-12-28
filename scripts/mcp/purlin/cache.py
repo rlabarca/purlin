@@ -4,7 +4,8 @@ The cache lives under `.purlin/runtime/cache/`, which git ignores, one JSON
 file per kind, each holding the plugin version that wrote it and `SCHEMA`,
 the number of the cache's shape. It is read only
 while `using` runs, which `status.sync_status` and the status script's spec
-view do; nothing else opens it, so the evidence package and `purlin:sign`
+view do, and while `reading` does, as `purlin:test --list` does, which writes
+nothing; nothing else opens it, so the evidence package and `purlin:sign`
 never read it. `PURLIN_NO_CACHE=1` turns it off, and with it a root's reuse of
 its children's summaries (`nested.child_summary`).
 
@@ -44,7 +45,7 @@ FOLDER = os.path.join('.purlin', 'runtime', 'cache')
 # what it is kept under: one a checkout of another build wrote, its VERSION
 # the same, is then never read. Purlin 0.10.4 wrote none.
 SCHEMA = 2
-_ACTIVE = {'depth': 0}
+_ACTIVE = {'depth': 0, 'saves': True}
 
 
 def disabled():
@@ -62,6 +63,18 @@ def using(function):
         finally:
             _ACTIVE['depth'] -= 1
     return caching
+
+
+def reading(function):
+    """`function`, with the cache read and never written while it runs."""
+    @functools.wraps(function)
+    def answering(*args, **kwargs):
+        saves, _ACTIVE['saves'] = _ACTIVE['saves'], False
+        try:
+            return using(function)(*args, **kwargs)
+        finally:
+            _ACTIVE['saves'] = saves
+    return answering
 
 
 def active():
@@ -92,7 +105,10 @@ def load(project_root, name):
 
 
 def save(project_root, name, data):
-    """Write `data` under `name`; a write that fails changes nothing."""
+    """Write `data` under `name`; a write that fails changes nothing.
+    Nothing is written while `reading` runs."""
+    if not _ACTIVE['saves']:
+        return
     write_whole(_path(project_root, name), json.dumps(
         {'version': PURLIN_VERSION, 'schema': SCHEMA, 'data': data},
         separators=(',', ':'), sort_keys=True))
