@@ -971,3 +971,125 @@ class TestClaims:
         assert _next(first) == _gives(9, 9)
         assert _next(second) == _gives(9, 9)
         assert _next(first) == _gives(10, 10)
+
+
+GUIDE = 'docs/guide.md'
+CITED = ('%s:%d names %s, which is not changed. If it means the line that '
+         'moves, change it to %s.')
+
+
+def _cites(root):
+    """The dry run's lines naming a line that cites a moved number."""
+    code, lines = _renumber(root, '--dry-run')
+    assert code == 0, lines
+    return [line for line in lines if 'which is not changed.' in line
+            or 'more line' in line]
+
+
+class TestCited:
+
+    # purlin: renumber PROOF-52
+    def test_a_guide_citing_the_moved_number_is_named(self, tmp_path):
+        root = _merged_twice(tmp_path)
+        _commit(root, {GUIDE: '# Guide\n\nSee login PROOF-4.\n'})
+        before = _read(root, GUIDE)
+        named = CITED % (GUIDE, 3, 'login PROOF-4', 'PROOF-5')
+        assert named == (
+            'docs/guide.md:3 names login PROOF-4, which is not changed. If it '
+            'means the line that moves, change it to PROOF-5.')
+        assert _cites(root) == [named]
+        _code, lines = _renumber(root, '--yes')
+        assert named in lines, lines
+        assert _read(root, GUIDE) == before
+
+    # purlin: renumber PROOF-53
+    def test_another_name_or_number_is_not_named(self, tmp_path):
+        root = _merged_twice(tmp_path)
+        _commit(root, {GUIDE: 'See login PROOF-40.\nSee my-login PROOF-4.\n'
+                              'See signup PROOF-4.\nSee PROOF-4.\n'})
+        assert _cites(root) == []
+
+    # purlin: renumber PROOF-54
+    def test_another_specs_proof_citing_it_is_named(self, tmp_path):
+        root = _merged_twice(tmp_path)
+        _commit(root, {SIGNUP: _spec(
+            [RULE], ['PROOF-1 (RULE-1): Opens as login PROOF-4 says'], 1,
+            1).replace('# Feature: login', '# Feature: signup')})
+        assert _lines_of(root, SIGNUP)[11].endswith('login PROOF-4 says')
+        assert _cites(root) == [CITED % (SIGNUP, 12, 'login PROOF-4',
+                                         'PROOF-5')]
+
+    # purlin: renumber PROOF-55
+    def test_a_test_comment_the_plan_has_read_is_not_named(self, tmp_path):
+        root = _merged_twice(tmp_path)
+        assert [_lines_of(root, path)[0] for path
+                in ('tests/test_a.py', 'tests/test_b.py')] == [
+            '# purlin: login PROOF-4'] * 2
+        _code, lines = _renumber(root, '--dry-run')
+        assert not [line for line in lines
+                    if line.endswith('change it to PROOF-5.')], lines
+
+    # purlin: renumber PROOF-56
+    def test_a_project_below_with_a_login_of_its_own_means_that_one(
+            self, tmp_path):
+        root = _merged_twice(tmp_path)
+        files = {'apps/%s/%s' % (name, path): text for name in ('a', 'b')
+                 for path, text in (
+                     ('.purlin/config.json', json.dumps({'tests': TESTS})),
+                     (GUIDE, 'See login PROOF-4.\n'))}
+        files['apps/a/' + SPEC] = _spec([RULE], [ONE, 'PROOF-4 (RULE-1): C'],
+                                        1, 4)
+        _commit(root, files)
+        assert _cites(root) == [CITED % ('apps/b/' + GUIDE, 1,
+                                         'login PROOF-4', 'PROOF-5')]
+
+    # purlin: renumber PROOF-57
+    def test_the_words_of_the_moved_rules_own_proof_are_named(self, tmp_path):
+        host = _repo(str(tmp_path / 'host'), {SPEC: _spec([RULE], [ONE], 1, 1)})
+        checkout = _clone(host, str(tmp_path / 'checkout'))
+        main = 'PROOF-2 (RULE-2): As RULE-2 says on main'
+        branch = 'PROOF-3 (RULE-2): As RULE-2 says'
+        _commit(host, {SPEC: _spec([RULE, 'RULE-2: Main'], [ONE, main], 2, 2)})
+        _commit(checkout, {SPEC: _spec([RULE, 'RULE-2: Branch'],
+                                       [ONE, branch], 2, 3)})
+        _merge(checkout, _spec([RULE, 'RULE-2: Branch', 'RULE-2: Main'],
+                               [ONE, main, branch], 2, 3))
+        assert _lines_of(checkout)[15] == '- ' + branch
+        assert _cites(checkout) == [CITED % (SPEC, 16, 'RULE-2', 'RULE-3')]
+
+    # purlin: renumber PROOF-58
+    def test_with_no_remote_the_doubled_rules_proof_is_named(self, tmp_path):
+        root = _repo(str(tmp_path / 'repo'), {SIGNUP: _spec(
+            ['RULE-1: Opens', 'RULE-2: A', 'RULE-2: B'],
+            ['PROOF-2 (RULE-2): Two'], 2, 2).replace(
+                '# Feature: login', '# Feature: signup')})
+        assert _lines_of(root, SIGNUP)[13] == '- PROOF-2 (RULE-2): Two'
+        _code, lines = _run(root, 'signup', '--dry-run')
+        assert (CITED % (SIGNUP, 14, 'RULE-2', 'RULE-3')) in lines, lines
+
+    # purlin: renumber PROOF-59
+    def test_20_lines_are_all_named(self, tmp_path):
+        root = _merged_twice(tmp_path)
+        _commit(root, {GUIDE: 'See login PROOF-4.\n' * 20})
+        assert _cites(root) == [
+            CITED % (GUIDE, number, 'login PROOF-4', 'PROOF-5')
+            for number in range(1, 21)]
+
+    # purlin: renumber PROOF-60
+    def test_past_20_lines_the_rest_are_counted(self, tmp_path):
+        root = _merged_twice(tmp_path)
+        _commit(root, {GUIDE: 'See login PROOF-4.\n' * 23})
+        assert _cites(root) == [
+            CITED % (GUIDE, number, 'login PROOF-4', 'PROOF-5')
+            for number in range(1, 21)] + [
+            '3 more lines name a number that moves and are not changed. '
+            'Search the project for each number above.']
+
+    # purlin: renumber PROOF-61
+    def test_a_line_that_cites_it_changes_no_exit_code(self, tmp_path):
+        root = _merged_twice(tmp_path)
+        _commit(root, {GUIDE: '# Guide\n\nSee login PROOF-4.\n'})
+        code, lines = _renumber(root, '--yes')
+        assert code == 0, lines
+        assert lines[-1] == ('Renumbered in login: 1 spec line and 1 test '
+                             'comment. Nothing is committed.'), lines

@@ -40,6 +40,12 @@ nothing.
    touched: every local branch but the current one, and every branch of a
    remote but its `HEAD` and the default branch, as last fetched. A comment
    already in this checkout's history is left to step 2.
+6. Every other tracked line of the project that cites the moved id by its
+   full name, `login RULE-9`, and each line of the spec itself whose words
+   name the id alone, are named, never changed: which of the two lines each
+   means is a person's to say. A line of the spec the default branch's copy
+   also holds means that branch's line and is not named. At most 20 are
+   named, then the rest are counted, and none changes the exit code.
 
 The steps an agent follows live in `skills/spec/SKILL.md`, under
 `Renumbering`.
@@ -114,6 +120,10 @@ COMMENT_UNCOMMITTED = ('%s:%d names %s %s and is not committed, so it is not '
 HIGHEST = '%s: > Highest-%s: %d becomes %d.'
 OTHER_BRANCH = ('%s names %s %s at %s:%d, which this checkout does not change. '
                 'If it means the line that moves, move it to %s on that branch.')
+CITED = ('%s:%d names %s, which is not changed. If it means the line that '
+         'moves, change it to %s.')
+CITED_REST = ('%s a number that moves and %s not changed. Search the project '
+              'for each number above.')
 DRY_RUN = 'Nothing is changed: this is a dry run.'
 DONE = 'Renumbered in %s: %s and %s. Nothing is committed.'
 NOTHING = '%s: nothing to renumber.'
@@ -147,6 +157,9 @@ EXIT_NOT_A_SPEC = 1
 # Something is left for a person: a conflict, a test comment that is not
 # committed naming a moved id, or an answer that was not yes.
 EXIT_LEFT = 1
+
+# How many of the lines that cite a moved number a run names, over every spec.
+CITED_NAMED = 20
 
 _HEADS = 'refs/heads/'
 _REMOTES = 'refs/remotes/'
@@ -542,9 +555,12 @@ def _collision_moves(project_root, info, ref, base, spec_lines, disk, moved,
 
 
 def _comments(project_root, info, moved):
-    """Steps 2 and 3: `(lines, file edits, the number of comments changed)`.
-    A file edit is `(path, line number, function of the line)`."""
+    """Steps 2 and 3: `(lines, file edits, the number of comments changed,
+    the number not committed, the comments read)`. A file edit is `(path,
+    line number, function of the line)`; a comment read is `(path, line
+    number)`, one naming a moved id, whether or not it moves."""
     name = info['name']
+    read = set()
     cache = {}
     moves, follows, uncommitted, edits = [], [], [], []
     doubled = set(info.get('doubled_lines') or {})
@@ -558,6 +574,7 @@ def _comments(project_root, info, moved):
             if marker.feature != name:
                 continue
             if marker.id in moved:
+                read.add((path, marker.line))
                 to, text = moved[marker.id]
                 sha = drift_module._blamed_commit(project_root, path,
                                                   marker.line)
@@ -583,7 +600,8 @@ def _comments(project_root, info, moved):
             edits.append((path, marker.line,
                           lambda text, old=marker.id, new=to:
                           _set_comment(text, name, old, new)))
-    return moves + follows + uncommitted, edits, len(edits), len(uncommitted)
+    return (moves + follows + uncommitted, edits, len(edits),
+            len(uncommitted), read)
 
 
 def _highest_lines(info, moved):
@@ -652,6 +670,88 @@ def _other_branches(project_root, info, moved, ref):
     return lines
 
 
+def _cited_in_spec(project_root, info, moved, ref, spec_lines, disk, edited,
+                   names):
+    """Step 6 in the spec itself: `[(path, line on disk, id, id)]` for each
+    line whose words name a moved id, or a proof line that names a moved rule
+    and is not in `edited`. A line `ref`'s copy also holds means `ref`'s
+    line, and an id after the name of another spec, one of `names`, is that
+    spec's."""
+    on_ref = set(drift_module._lines(drift_module._git(project_root, [
+        'show', '--end-of-options',
+        projects_module.show_spec(ref, info['spec_path'])]))) if ref else ()
+    found = []
+    for number, line in enumerate(spec_lines, 1):
+        words = line.strip()
+        if words in on_ref:
+            continue
+        rule = specs_module._RULE_RE.match(words)
+        proof = specs_module._PROOF_LINE_RE.match(words)
+        if rule:
+            words = rule.group(2)
+        elif proof:
+            words = proof.group(3)
+            if number not in edited:
+                words = '%s: %s' % (proof.group(2), words)
+        for item in moved:
+            if any(before not in names or before == info['name']
+                   for before in re.findall(
+                       r'(?:(?<![\w-])(\w[\w-]*)\s+)?\b%s\b' % item, words)):
+                found.append((info['spec_path'], disk(number), item, item))
+    return found
+
+
+def _cited_elsewhere(project_root, info, moved, read):
+    """Step 6 in every other tracked file under the project folder:
+    `[(path, line, id, "<spec> <id>")]`, in one git call. A comment step 2
+    read, `read`, is not named, nor what a run wrote under `.purlin/`, nor a
+    file of a project below that holds a spec of this name."""
+    name = info['name']
+    out = drift_module._git(project_root, [
+        '-c', 'grep.fullName=false', '-c', 'grep.column=false', 'grep',
+        '--no-color', '-n', '-I', '-z', '-E',
+        '%s[[:space:]]+(%s)' % (name, '|'.join(sorted(moved))), '--', '.',
+        ':(exclude,literal)%s' % info['spec_path'], ':(exclude,glob)**/.purlin/**'],
+        timeout=60)
+    found, below, own = [], None, {}
+    for hit in out.split('\n'):
+        parts = hit.split('\0')
+        if len(parts) < 3 or not parts[1].isdigit():
+            continue
+        path, number = parts[0], int(parts[1])
+        if (path, number) in read:
+            continue
+        if below is None:
+            below = projects_module.prune_dirs(project_root)
+        folder = projects_module._nearest(path, below)
+        if folder is not None:
+            if folder not in own:
+                own[folder] = name in specs_module.scan_specs(
+                    os.path.join(project_root, *folder.split('/')))
+            if own[folder]:
+                continue
+        found += [(path, number, item, '%s %s' % (name, item))
+                  for item in moved
+                  if re.search(r'(?<![\w-])%s\s+%s\b' % (name, item),
+                               parts[2])]
+    return found
+
+
+def _cited(project_root, info, moved, ref, spec_lines, disk, edited, names,
+           read):
+    """Step 6: one plan line per line that cites a moved id, by file, line
+    and id, each once; none, and no git call, where nothing moves."""
+    if not moved:
+        return []
+    found = (_cited_in_spec(project_root, info, moved, ref, spec_lines, disk,
+                            edited, names)
+             + _cited_elsewhere(project_root, info, moved, read))
+    order = lambda entry: entry[:2] + (entry[2].split('-')[0] != 'RULE',
+                                       drift_module._rule_number(entry[2]))
+    return [CITED % (path, number, cited, moved[item][0])
+            for path, number, item, cited in sorted(set(found), key=order)]
+
+
 def _in_history(project_root, sha):
     """True when the commit `sha` is in HEAD's history."""
     try:
@@ -667,12 +767,13 @@ def plan(project_root, feature, against=None, base=None):
     """The plan for `feature`, or None where it is no spec of this checkout.
 
     `{'lines', 'resolved', 'conflicts', 'spec_edits', 'highest_edits',
-    'comment_edits', 'spec_lines', 'comments'}`: `lines` are the plan's lines
+    'comment_edits', 'spec_lines', 'comments', 'cited'}`: `lines` are the plan's lines
     in order, the conflicts' first, without the closing line; `resolved` is
     the spec's text, line by line, once its conflicts are resolved, which
     the edits are made over; `conflicts` counts the conflicts resolved,
-    `left` those left as they are, and `uncommitted` the test comments not
-    committed that name a moved id.
+    `left` those left as they are, `uncommitted` the test comments not
+    committed that name a moved id, and `cited` holds a line for each other
+    line that cites one, which the run prints after every spec's plan.
 
     With `against`, a ref, and `base`, its merge base with `HEAD`
     (`collisions.against`), that ref stands for the default branch, every
@@ -680,7 +781,8 @@ def plan(project_root, feature, against=None, base=None):
     this branch added that the ref holds with other text or has retired
     moves too (`collisions.collisions`).
     """
-    on_disk = specs_module.scan_specs(project_root).get(feature)
+    features = specs_module.scan_specs(project_root)
+    on_disk = features.get(feature)
     if on_disk is None:
         return None
     path = on_disk['spec_path']
@@ -701,7 +803,7 @@ def plan(project_root, feature, against=None, base=None):
             _raised(floor, moved))
         move_lines += more_lines
         spec_edits += more_edits
-    comment_lines, comment_edits, comments, uncommitted = _comments(
+    comment_lines, comment_edits, comments, uncommitted, read = _comments(
         project_root, info, moved)
     highest_lines, highest_edits = _highest_lines(info, moved)
     other = _other_branches(project_root, info, moved, ref)
@@ -716,7 +818,10 @@ def plan(project_root, feature, against=None, base=None):
             'uncommitted': uncommitted,
             'spec_edits': spec_edits, 'highest_edits': highest_edits,
             'comment_edits': comment_edits, 'spec_lines': len(spec_edits),
-            'comments': comments}
+            'comments': comments,
+            'cited': _cited(project_root, info, moved, ref, resolved, disk,
+                            {number for number, _edit in spec_edits},
+                            features, read)}
 
 
 def apply(project_root, planned):
@@ -791,6 +896,13 @@ def run(project_root, feature, dry_run=False, yes=False, out=None,
     for planned in plans:
         for line in planned['lines']:
             print(line, file=out)
+    cited = [line for planned in plans for line in planned['cited']]
+    for line in cited[:CITED_NAMED]:
+        print(line, file=out)
+    rest = len(cited) - CITED_NAMED
+    if rest > 0:
+        print(CITED_REST % (('1 more line names', 'is') if rest == 1 else
+                            ('%d more lines name' % rest, 'are')), file=out)
     doing = [planned for planned in plans
              if planned['spec_edits'] or planned['comment_edits']
              or planned['conflicts']]
