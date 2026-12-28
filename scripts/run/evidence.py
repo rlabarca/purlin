@@ -341,6 +341,44 @@ def carried_models(models, taken):
     return out
 
 
+def earlier_sets(model, taken):
+    """What a set of runs that takes the place of `model`, one entry of a
+    proof's `models`, keeps under `earlier`: the sets `model` itself keeps
+    there, oldest first, then `model`'s own where it is a complete result
+    (`evidence.complete`), as `{passed, of, at, commit}` with `bar` where
+    it had one. `taken` is the run that wrote its section, which
+    `model`'s own `carried` wins over. `[]` for None."""
+    if not isinstance(model, dict):
+        return []
+    sets = json.loads(json.dumps(
+        [one for one in model.get('earlier') or () if isinstance(one, dict)]))
+    if reader.complete(model):
+        where = (model['carried'] if isinstance(model.get('carried'), dict)
+                 else taken or {})
+        one = {'passed': sum(1 for run in model['runs']
+                             if run.get('result') == 'pass'),
+               'of': len(model['runs']), 'at': where.get('at') or '',
+               'commit': where.get('commit') or ''}
+        if reader.bar_of(model) is not None:
+            one['bar'] = model['bar']
+        sets.append(one)
+    return sets
+
+
+def history_alone(models, taken):
+    """A proof entry's `models` where none of their runs can be kept: each
+    that holds or makes an `earlier` (`earlier_sets`), with no run of its
+    own. `[]` where none does."""
+    out = []
+    for model in models or ():
+        sets = earlier_sets(model, taken)
+        if sets:
+            out.append(dict(
+                {key: model[key] for key in ('model', 'of', 'graded', 'bar')
+                 if key in model}, passed=0, runs=[], earlier=sets))
+    return out
+
+
 def taken_by(section):
     """What `carried` names of the run that took a section's results."""
     return {key: (section or {}).get(key) or '' for key in CARRIED_KEYS}
@@ -437,16 +475,25 @@ def _reported_seen(entry):
         for case in reported.get('cases') or ()]}
 
 
+# What says when a model ran, what it took or what it replaced, not what the
+# run saw.
+_HOW_LONG = ('earlier', 'tokens', 'seconds')
+
+
 def _entry_seen(entry):
     """What `_same_observation` compares of one proof entry: all of it but
     `carried`, and of `reported` the cases without their durations. Each
-    model under `models` is compared the same way, without its `carried`,
-    and so is each of its runs."""
+    model under `models` is compared the same way, without its `carried`
+    and its `earlier`, and so is each of its runs, without the `tokens` and
+    the `seconds` it took, its grade's included."""
     if not isinstance(entry, dict):
         return entry
     seen = dict({key: value for key, value in entry.items()
-                 if key not in ('carried', 'reported')},
+                 if key not in ('carried', 'reported') + _HOW_LONG},
                 **_reported_seen(entry))
+    if isinstance(seen.get('grade'), dict):
+        seen['grade'] = {key: value for key, value in seen['grade'].items()
+                         if key not in _HOW_LONG}
     for key in ('models', 'runs'):
         if isinstance(seen.get(key), list):
             seen[key] = [_entry_seen(item) for item in seen[key]]
@@ -494,9 +541,10 @@ def _same_observation(one, other):
     each case took and which report file it was read from are left out as
     well: they say when the run happened. The cases, their outcomes and
     their texts are compared. An AI proof's `models` are compared the same
-    way: each model without its `carried`, each run without the durations
-    and the report file of its `reported`, and everything else of it, its
-    `result`, `output`, `made`, `why` and `grade` included. A model the new
+    way: each model without its `carried` and `earlier`, each run without
+    the durations and the report file of its `reported`, its `tokens` and
+    its `seconds`, and everything else of it, its `result`, `output`,
+    `made`, `why`, `answered_by` and `grade` included. A model the new
     run took itself replaces one the section on disk holds as carried.
     """
     def seen(section):
@@ -792,6 +840,44 @@ def write_audit(project_root, source, feature, info, entries):
                          feature, info.get('spec_path', ''), entries,
                          info.get('rule_order') or ())
     return write_file(project_root, source, feature, merged)
+
+
+def write_grader(project_root, feature, info, proof_id, entry):
+    """Write one check of a proof's grader against a person into the
+    feature's own file, as `graders.<proof_id>`, with when, at which commit
+    and by whom. The path. The rest of the file stays as it is, and a file
+    the feature does not have yet is begun."""
+    data = read_file(project_root, 'local', feature) or empty_file(
+        'local', feature, info.get('spec_path', ''))
+    graders = data.get('graders')
+    data['graders'] = dict(graders if isinstance(graders, dict) else {})
+    data['graders'][proof_id] = dict(
+        entry, at=now_iso(), email=git_email(project_root),
+        commit=(_git(project_root, ['rev-parse', 'HEAD']) or '').strip())
+    return write_file(project_root, 'local', feature, data)
+
+
+def kept_graders(sides):
+    """The `graders` a write over a conflicted file keeps, `sides` being its
+    parsed sides: each proof's check, the newer `at` where both hold one."""
+    kept = {}
+    for side in sides:
+        graders = side.get('graders')
+        for proof_id, entry in (graders.items() if isinstance(graders, dict)
+                                else ()):
+            if isinstance(entry, dict) and (
+                    proof_id not in kept or str(entry.get('at') or '')
+                    > str(kept[proof_id].get('at') or '')):
+                kept[proof_id] = entry
+    return kept
+
+
+def restore_graders(project_root, source, feature, graders):
+    """Put `graders` back into the file written over a conflicted one."""
+    data = read_file(project_root, source, feature)
+    if data and graders:
+        data['graders'] = graders
+        write_file(project_root, source, feature, data)
 
 
 # ---------------------------------------------------------------------------

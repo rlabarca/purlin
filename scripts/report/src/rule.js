@@ -251,7 +251,8 @@ function runLines(model, of, graded) {
    `purlin:status <name>`: the model's word, how many of its runs passed of
    how many, and the model, `graded 3 of 3 on claude-opus-5-5`, the count
    out of the runs asked now where they are more than the runs held
-   (`states.runs_of`). Under it, the runs `runLines` opens. Before the
+   (`states.runs_of`), and with its pass bar after the count where it has
+   one, `passed 19 of 24, bar 18, on <model>`. Under it, the runs `runLines` opens. Before the
    models, for a graded proof, the model that grades. A proof with no
    `@ai(...)` tag draws neither row. */
 function modelRows(proof) {
@@ -264,7 +265,8 @@ function modelRows(proof) {
       return '<p class="mono"><span class="nowrap" style="color:var(--state-'
         + tone(model.word) + ')">' + esc(model.word) + '</span> '
         + '<span class="nowrap">' + (model.passed || 0) + ' ' + WORDS.of + ' '
-        + of + '</span> <span class="nowrap">on ' + esc(model.model)
+        + of + (model.bar ? ', bar ' + model.bar + ',' : '')
+        + '</span> <span class="nowrap">on ' + esc(model.model)
         + '</span></p>' + runLines(model, of, !!proof.graded);
     }).join('') + '</dd>';
 }

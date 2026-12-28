@@ -1604,12 +1604,15 @@ AI_DIFFERS = ('An AI output beside the package does not match it: %s gives '
               'the sha256 %s, and the package records %s.')
 
 
-def ai_project(keep=True, models=None, strong=(), report=False):
+def ai_project(keep=True, models=None, strong=(), report=False,
+               spec=AI_SPEC, more=None):
     """`login` with two AI proofs beside its two, every rule passing on
     Dana's laptop: `PROOF-3` on 3 runs on one model, `PROOF-4` on 2 runs on
     each of two, graded. `models` is `{PROOF-N: its models}` in place of
-    those. With `report` the first run of `PROOF-3` names one report."""
-    made = Project(spec=AI_SPEC)
+    those. With `report` the first run of `PROOF-3` names one report. `spec`
+    stands in for the spec, and `more` is further keys of its evidence
+    file."""
+    made = Project(spec=spec)
     made.edit_test(AI_TEST_FILE)
     write(os.path.join(made.root, 'VERSION'), '2.1.0\n')
     commit_all(made, 'chore: version')
@@ -1626,6 +1629,12 @@ def ai_project(keep=True, models=None, strong=(), report=False):
         name_the_models(made, proof_id, found)
     for rule in strong:
         made.audit(rule)
+    if more:
+        path = os.path.join(made.root, '.purlin', 'evidence', 'local',
+                            'login.json')
+        with open(path, encoding='utf-8') as handle:
+            data = dict(json.load(handle), **more)
+        write(path, json.dumps(data, indent=2, sort_keys=True))
     commit_all(made)
     key(made.root)
     made.models = held
@@ -1746,6 +1755,72 @@ class TestTheModelsOfAnAIProof:
             assert rule_of(package, 'RULE-4')['left'] == 'to_test_model'
         finally:
             made.close()
+
+
+class TestAPassBarInThePackage:
+
+    @staticmethod
+    def _built(tags, *results, **more):
+        """`(package, RULE-4)` where `PROOF-4` ends `tags` and one model
+        holds a run per word of `results`."""
+        old = '@ai(%s, %s, runs=2) @graded(%s)\n' % (OPUS, SONNET, GRADER)
+        assert AI_SPEC.count(old) == 1
+        made = Project(spec=SPEC)
+        try:
+            model = ai_runs(made, 'PROOF-4', OPUS, len(results))
+        finally:
+            made.close()
+        for run, result in zip(model['runs'], results):
+            run['result'] = result
+        model.update(passed=results.count('pass'), **more)
+        made = ai_project(spec=AI_SPEC.replace(old, tags + '\n'),
+                          models={'PROOF-4': [model]})
+        try:
+            package = signed_package(made)
+        finally:
+            made.close()
+        return package, rule_of(package, 'RULE-4')
+
+    # purlin: package PROOF-138
+    def test_the_bar_stands_beside_the_count_wherever_it_is(self):
+        package, rule = self._built(
+            '@ai(%s, runs=4, pass=3)' % OPUS, 'pass', 'fail', 'pass', 'pass',
+            bar=3)
+        [proof] = rule['proofs']
+        [model] = proof['models']
+        assert (proof['bar'], model['bar']) == (3, 3), proof
+        assert (model['word'], model['passed'], model['of']) == (
+            'passed', 3, 4), model
+        [result] = rule['results']
+        assert result['tests'][0]['models'][0]['bar'] == 3, result
+        assert package['steps'] == {'passed': 4, 'graded': 0, 'at_bar': 1}
+
+    # purlin: package PROOF-139
+    def test_a_package_with_no_bar_names_none(self):
+        package, _rule = self._built('@ai(%s)' % OPUS, *['pass'] * 3)
+        assert '"bar"' not in json.dumps(package)
+        assert package['steps'] == {'passed': 4, 'graded': 0}
+
+    # purlin: package PROOF-140
+    def test_the_check_of_the_grader_goes_with_its_proof(self):
+        from purlin import specs
+        check = {'model': GRADER, 'answered_by': GRADER,
+                 'instructions': 'a' * 64,
+                 'proof_hash': specs.proof_text_hash(
+                     'With the sample lockout, the reply blames no one'),
+                 'passes': {'accepted': 9, 'of': 10},
+                 'fails': {'rejected': 9, 'of': 10}, 'outputs': 'b' * 64,
+                 'at': '2026-09-01T00:00:00Z', 'commit': 'c' * 40,
+                 'email': 'qa@example.com'}
+        found = []
+        for more in ({'graders': {'PROOF-4': check}}, None):
+            made = ai_project(more=more)
+            try:
+                [proof] = rule_of(signed_package(made), 'RULE-4')['proofs']
+            finally:
+                made.close()
+            found.append(proof.get('grader_check'))
+        assert found == [check, None], found
 
 
 class TestTheAIOutputsListed:

@@ -200,10 +200,12 @@ function statStrip() {
   var passing = (summary.steps || {}).passed || 0;
   var byHand = (summary.steps || {}).by_hand || 0;
   var graded = (summary.steps || {}).graded || 0;
+  var atBar = (summary.steps || {}).at_bar || 0;
   boxes.push(box(PASSING, passing, passing + byHand === total ? 'pass' : 'warn',
                  platformLines(project),
                  [total + (total === 1 ? ' rule total' : ' rules total')]
-                   .concat(graded ? [graded + GRADED_BY_AI] : [])));
+                   .concat(graded ? [graded + GRADED_BY_AI] : [])
+                   .concat(atBar ? [atBar + AT_A_BAR] : [])));
   var failing = ruleCounts(function (rule) {
     return cellWord(rule, 'passed') === 'failed';
   });
@@ -689,7 +691,8 @@ function modelRows(proof) {
       return '<p class="mono"><span class="nowrap" style="color:var(--state-'
         + tone(model.word) + ')">' + esc(model.word) + '</span> '
         + '<span class="nowrap">' + (model.passed || 0) + ' ' + WORDS.of + ' '
-        + of + '</span> <span class="nowrap">on ' + esc(model.model)
+        + of + (model.bar ? ', bar ' + model.bar + ',' : '')
+        + '</span> <span class="nowrap">on ' + esc(model.model)
         + '</span></p>' + runLines(model, of, !!proof.graded);
     }).join('') + '</dd>';
 }
@@ -773,6 +776,7 @@ var FAILING = 'Failing';
 var STRONG = 'Strong';
 var NO_PROOF = 'No proof';
 var GRADED_BY_AI = ' graded by an AI';
+var AT_A_BAR = ' at a pass bar';
 var COLUMNS = ['Spec', 'Rules', 'Proofs', 'Tests', 'Strong'];
 var DOT = ' \u00b7 ';
 var WORDS = {of: 'of', no_test: 'no test', by_hand: 'by hand',

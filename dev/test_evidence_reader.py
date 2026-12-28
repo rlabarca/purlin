@@ -438,6 +438,51 @@ def test_a_model_with_fewer_runs_than_are_asked_now_reads_not_run():
     assert evidence.model_word(held, 5) == 'not run'
 
 
+def _barred(*results, **more):
+    """The same entry under `@ai(model-a, runs=24, pass=18)`."""
+    return _model(*results, **dict({'of': 24, 'bar': 18}, **more))
+
+
+# purlin: evidence PROOF-132
+def test_a_count_at_the_bar_passes():
+    assert evidence.model_word(
+        _barred(*['pass'] * 18 + ['fail'] * 6), 24) == 'passed'
+
+
+# purlin: evidence PROOF-133
+def test_a_count_one_under_the_bar_fails():
+    assert evidence.model_word(
+        _barred(*['pass'] * 17 + ['fail'] * 7), 24) == 'failed'
+
+
+# purlin: evidence PROOF-134
+def test_an_unfinished_set_never_passes_a_bar():
+    assert evidence.model_word(
+        _barred(*['pass'] * 23 + ['not run']), 24) == 'not run'
+    assert evidence.model_word(_barred(*['pass'] * 23), 24) == 'not run'
+
+
+def _kept(*results):
+    return dict(_model(*results), runs=[
+        {'result': result, 'output': 'a' * 64} for result in results])
+
+
+# purlin: evidence PROOF-135
+def test_a_set_with_every_run_answered_is_a_complete_result():
+    assert evidence.complete(_kept('pass', 'fail', 'pass'))
+    assert not evidence.complete(_kept('pass', 'fail'))
+    assert not evidence.complete(_kept('pass', 'fail', 'not run'))
+
+
+# purlin: evidence PROOF-136
+def test_a_failure_no_model_answered_in_leaves_the_set_unfinished():
+    stopped = _kept('pass', 'fail', 'pass')
+    del stopped['runs'][1]['output']
+    assert not evidence.complete(stopped)
+    stopped['runs'][1]['made'] = 'helper'
+    assert evidence.complete(stopped)
+
+
 def _ai_section(*models):
     return {'proofs': [{'id': 'PROOF-1', 'rule': 'RULE-1', 'result': 'pass',
                         'env': None, 'manual': False,

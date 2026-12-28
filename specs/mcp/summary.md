@@ -10,8 +10,8 @@
 >   package read these words from the payload and write none of their own.
 > Scope: scripts/mcp/purlin/summary.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/status.py, scripts/mcp/purlin/board.py, scripts/mcp/purlin/nested.py, scripts/run/purlin_status.py, scripts/mcp/purlin/payload.py
 > Stack: python/stdlib
-> Highest-Rule: 40
-> Highest-Proof: 93
+> Highest-Rule: 41
+> Highest-Proof: 96
 
 ## Rules
 
@@ -39,6 +39,7 @@
 - RULE-38: A project with projects below it and no rule of its own leaves the sentence out, its payload's `summary.sentence` empty, and keeps `Tests:` its own fact; its last line, and the payload's `last_line`, reads `<n> projects not met: purlin:test --all-projects`, `1 project` for one, while a direct child is not met, else `<n> projects with no spec: <commands>` while a direct child with no project below it has no rule, `<commands>` the `next` of each joined with `, ` and ` and `, else `<n> projects not signed at their code: purlin:sign`, `1 project not signed at its code: purlin:sign` for one, while a direct child is not signed at its code, else the line its own facts give
 - RULE-39: Where the last line would name `purlin:sign` and what a sign-off refuses is only that another command of the `tests` setting now runs the tests, the last line reads `Every rule passes its tests on the committed evidence. Before a sign-off, run <command>: the test command changed since these results were taken.`, `<command>` as RULE-27 names it
 - RULE-40: Where the last line would name `purlin:sign` and what a sign-off refuses is a result from a report whose environment the evidence does not name in full (`signatures` RULE-165), the last line reads `Every rule passes its tests on the committed evidence. Before a sign-off, run <command>: a sign-off counts no result from a report whose time, machine or person is not recorded.`, `<command>` as RULE-27 names it
+- RULE-41: Where a rule that passes its tests has a proof with a pass bar, the sentence's second part ends `, <b> of them at a pass bar.`, `, 1 of them at a pass bar.` for one and `, at a pass bar.` where the one rule that passes is it, after the part on rules graded by an AI, and `summary.steps` counts them as `at_bar`; where there is none the sentence and the counts hold nothing of it
 
 ## Proof
 
@@ -97,3 +98,6 @@
 - PROOF-91 (RULE-34): `components/a`'s settings naming the version `99.0.0`, newer than the plugin, the root's row for `a` names no `purlin:init --update` and its payload row carries `stamp_drift` false
 - PROOF-92 (RULE-39): Two rules pass their tests on committed evidence; a commit then changes the suite's `run` and nothing else; the status reads `Tests: met` and ends on `Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test --all --commit: the test command changed since these results were taken.`; with a commit of `notes.txt` too, it ends on the line of RULE-27
 - PROOF-93 (RULE-40): Two rules pass on evidence committed at `HEAD` whose entries hold `from_report` with a time and a report's path and sha256: under `local/` and under `ci/` the status ends on `Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign`; with the time empty it ends on `Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test --all --commit: a sign-off counts no result from a report whose time, machine or person is not recorded.` and `Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test on <System>: a sign-off counts no result from a report whose time, machine or person is not recorded.`
+- PROOF-94 (RULE-41): 40 rules pass their tests, 6 of them graded and 2 with a proof carrying `bar` 18; the sentence reads `40 rules. 40 pass their tests, 6 of them graded by an AI, 2 of them at a pass bar.` and `steps` holds `at_bar` 2
+- PROOF-95 (RULE-41): A project of one passing rule whose proof carries a bar reads `1 rule. 1 passes its tests, at a pass bar.`; beside a second passing rule with none it reads `2 rules. 2 pass their tests, 1 of them at a pass bar.`
+- PROOF-96 (RULE-41): A rule whose proof carries a bar reads `failed`, beside one that passes with none; the sentence reads `2 rules. 1 passes its tests.` and `steps` holds no `at_bar`

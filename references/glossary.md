@@ -18,13 +18,17 @@ behaves.
 | `@manual` | The tag of a proof a person carries out by hand, with no test | `formats/spec_format.md`, "The manual tag" |
 | `@env(<os>)` | The tag of a proof that can only be shown on `windows`, `macos` or `linux` | `formats/spec_format.md`, "Operating system tags" |
 | slow proof | A proof tagged `@slow`, or an AI proof: `purlin:test` never starts its test and `purlin:test --all` does. An anchor's proof may be one | `formats/spec_format.md`, "The slow tag"; `purlin_commands.md` |
-| AI proof | A proof tagged `@ai(<model>, ...)`, about what an AI does with a prompt or a skill. It is a slow proof, and it passes on a model when every model run passed | `formats/spec_format.md`, "The AI tags"; `spec_quality_guide.md`, "A proof about what an AI does" |
+| AI proof | A proof tagged `@ai(<model>, ...)`, about what an AI does with a prompt or a skill. It is a slow proof, and it passes on a model when every model run passed, or enough of them under a pass bar | `formats/spec_format.md`, "The AI tags"; `spec_quality_guide.md`, "A proof about what an AI does" |
 | model | An AI model, by the name a proof's tag gives it, such as `claude-opus-5-5`. A proof names its own; no setting names one | `formats/spec_format.md`, "The AI tags" |
 | model run | One start of an AI proof's test on one model. It is not a run | `formats/spec_format.md`, "The AI tags" |
+| pass bar | How many of an AI proof's model runs must pass on each model, `pass=<k>` beside `runs=<n>` in its tag. A count, never a percentage. Without one, every model run must pass | `formats/spec_format.md`, "The AI tags" |
+| complete result | What a model's runs under one proof gave when every run asked happened and the model answered in each, pass or fail. It is kept until the spec, the code or the tests change | `formats/evidence_format.md`, "The models of an AI proof" |
+| earlier result | A complete result a later one replaced on the same spec, code and tests. The evidence keeps it, and the sign-off walk shows it | `formats/evidence_format.md`, "The models of an AI proof" |
 | output | What the AI produced in one model run, kept as one folder | `purlin_commands.md`, "The helper" |
 | helper | `scripts/ai/purlin_ai.py`, the program an AI proof's test starts to make an output, to hand one over, or to have one graded | `purlin_commands.md`, "The helper" |
 | graded | Said of an AI proof with `@graded(<grader>)` beside its `@ai`. Also the word such a proof reads where it passes, and its rule's passed cell in place of `passed`; it counts as passing | `formats/spec_format.md`, "The AI tags" |
 | grader | The second model, which judges an output by the proof's sentence alone | `purlin_commands.md`, "The helper" |
+| grader check | How often a grader agreed with a person on outputs the person judged, taken by the helper's `check-grader` for one grader and one set of instructions | `purlin_commands.md`, "The helper" |
 | anchor | A set of rules for the whole project, kept under `specs/_anchors/` or opening `# Anchor:` | `formats/anchor_format.md` |
 | remote anchor | A local copy of an anchor another repository owns, pinned to the commit `> Pinned:` names | `formats/anchor_format.md`, "Part 2: consumer tracking fields" |
 | anchor repo | A repository that holds anchors for one or more projects | `formats/anchor_format.md` |

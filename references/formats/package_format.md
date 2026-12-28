@@ -136,7 +136,7 @@ Whether the tests are met is the first thing a reader sees after the schema.
 | `schema` | string | `purlin-package/5` |
 | `met` | bool | true when no line of `left` is of a kind that stops the tests being met. See "Met" |
 | `rules` | int | the rules of the project, each counted once under the feature that owns it |
-| `steps` | object | `{"passed": p, "graded": g}`: `p` the rules that pass their tests, whose `passed` status reads `passed` or `graded`, and `g` those of them that read `graded` |
+| `steps` | object | `{"passed": p, "graded": g}`: `p` the rules that pass their tests, whose `passed` status reads `passed` or `graded`, and `g` those of them that read `graded`. With a rule among them that has a proof at a pass bar it also holds `at_bar`, how many do |
 | `audit` | object | `{"strong", "weak", "spot_checked", "out_of_date", "not_audited"}`, as `purlin:status` counts them: the rules that pass their tests and have a tested proof, each counted once under the word its `strong` status reads, `strong`, `weak`, `spot-checked`, `out of date` or `not audited`. A rule whose `passed` status reads neither `passed` nor `graded` is in none of the five, and neither is a rule checked by hand, whose `strong` status reads `checked at sign-off` |
 | `left` | array | the lines of `Left to do`, in the order the work is done: `{kind, count, text, command}` each, and `model` on a `to_test_model` line. See "What is left" |
 | `purlin_version` | string | the version of Purlin that wrote the package |
@@ -220,13 +220,15 @@ Each `results` entry:
 
 An AI proof is one tagged `@ai(<model>, ...)`: its test is run several times
 on each model it names. Four fields of a proof say what the status reads for
-it at the package's `commit`:
+it at the package's `commit`, and two more stand where there is something to say:
 
 | Field | Type | What it holds |
 |---|---|---|
 | `ai` | array of strings | the models the `@ai` tag names, in its order; `[]` for any other proof |
 | `graded` | string or null | the model the `@graded` tag names, which grades each output; null where no model grades |
 | `runs` | int or null | how many model runs the proof asks of each model: its own `runs=`, else the `runs` setting, else 3; null for a proof that is not an AI proof |
+| `bar` | int | optional: the pass bar, `pass=` in the tag, how many model runs must pass on each model. Present only where the tag sets one |
+| `grader_check` | object | optional: the check of the proof's grader against a person, as `evidence_format.md`, "The check of a grader", gives it. Present only where the evidence holds one that counts |
 | `models` | array | one entry per model of `ai`, in its order; `[]` for a proof that is not an AI proof |
 
 Each `models` entry:
@@ -236,7 +238,8 @@ Each `models` entry:
 | `model` | string | the model |
 | `word` | string | `passed`, `failed` or `not run` on that model; `graded` in place of `passed` for a graded proof. `not run` where the evidence holds no entry for the model, a model run that is `not run`, or fewer model runs than `runs` |
 | `passed`, `of` | int, int | how many runs passed, of how many were asked when they were taken |
-| `runs` | array | one entry per model run, in order: `result`, `pass`, `fail` or `not run`; `output`, the sha256 of the folder holding what the AI produced, which `outputs` lists; `made`, `helper` or `project`; `why`, on a `not run` model run; and `grade`, `{model, accepted, reason}`, the grader, whether it accepted the output and its one reason, on a graded model run. Each as `evidence_format.md` gives it, a key left out where the evidence holds none |
+| `bar`, `earlier`, `at` | int, array, string | each optional: the pass bar; the complete results a later one replaced on the same inputs; and when the model runs were taken, present where one names the model that answered |
+| `runs` | array | one entry per model run, in order: `result`, `pass`, `fail` or `not run`; `output`, the sha256 of the folder holding what the AI produced, which `outputs` lists; `made`, `helper` or `project`; `why`, on a `not run` model run; and `grade`, `{model, accepted, reason}`, the grader, whether it accepted the output and its one reason, on a graded model run; and `input`, `answered_by`, `claude`, `tokens` and `seconds`, what ran. Each as `evidence_format.md` gives it, a key left out where the evidence holds none |
 
 These are read from the one section that decides the proof's word. Every
 section's own runs, with what the test tool reported for each, are under

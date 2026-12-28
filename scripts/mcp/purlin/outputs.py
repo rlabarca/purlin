@@ -79,10 +79,19 @@ INPUT = 'input'
 # `model` is the model asked; `reached` is false where the model gave no
 # answer, `why` then saying so in one sentence. `grade`, written by
 # `purlin_ai.py grade`, holds the grader's `model`, `accepted` (true, false,
-# or None where the grader gave no answer) and its one `reason`.
+# or None where the grader gave no answer) and its one `reason`. The record
+# and its grade also hold what ran, as far as the program said it:
+# `answered_by`, `claude`, `tokens`, `seconds` and a grader's `instructions`.
 RECORD = 'purlin.json'
 MADE_BY_HELPER = 'helper'
 MADE_BY_PROJECT = 'project'
+
+# The outputs a person read themselves, which `purlin_ai.py check-grader`
+# asks a grader about: `<feature>/<PROOF-N>/<verdict>/<any name>/`, each
+# holding an output's `reply.md` and, where wanted, its `files/` and `input/`.
+GRADER_CHECK_DIR = '.purlin/grader-check'
+PASSED_BY_HAND = 'pass'
+FAILED_BY_HAND = 'fail'
 
 # What the run sets for an AI proof's test. A test reads `AI_HELPER`, the
 # path of `scripts/ai/purlin_ai.py`, to start it; the helper reads the other

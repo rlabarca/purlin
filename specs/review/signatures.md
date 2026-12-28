@@ -9,8 +9,8 @@
 >   package with it and writes the tag `signed/<version>`, `signed/<name>/<version>` in a child project; later ones are added beside it.
 > Scope: scripts/mcp/purlin/signatures.py, scripts/review/sign.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/projects.py
 > Stack: python/stdlib (json, subprocess), git signed commits, SSH keys
-> Highest-Rule: 166
-> Highest-Proof: 349
+> Highest-Rule: 170
+> Highest-Proof: 358
 
 ## Rules
 
@@ -75,6 +75,10 @@
 - RULE-164: The status keeps a version's sign-off checks for the next status only while each sign-off counts and is signed with an SSH key; a signature of any other kind is verified again by every status of the project, so a sign-off stops counting in the first status after its GPG key is revoked or removed
 - RULE-165: A result recorded from a report a build wrote counts for a sign-off as a run's does, in `local/` and in `ci/` alike, only where the evidence names its whole environment: the time the report itself holds, the report's path and sha256, the commit, the machine and the git email of whoever recorded it, and whether files were changed and not committed; else the command refuses in the way it refuses a result not recorded on this version of the code, with `No sign-off: these results were recorded from a report with no <what is missing>: <feature> on <System>. Run <command>, then purlin:sign.`, `time of its own`, `path and sha256`, `commit`, `machine`, `git email` or `word on uncommitted changes` for what is missing
 - RULE-166: The walk's opening line for results a report gave says so, and names who recorded them, on which machine, when, on which commit, and when the report says its tests ran: `Taken from a report, not from a run by Purlin: recorded by <who> on <machine> at <time> on <sha7>, its tests run at <time>: <n> rules on <System>.`; for such results a run carried forward it opens `Carried forward, taken from a report, not from a run by Purlin: recorded by <who> on <machine>, the newest at <time> on <sha7>`
+- RULE-167: After the lines on the graders the walk names each proof with a pass bar, once per model: `  <feature> <RULE-N>: <PROOF-N> <word> <p> of <n>, bar <k>, on <model>. <f> of <n> model runs failed, which fits a true pass rate from <low>% to <high>%.`, the two the ends of the 95% Wilson interval of `<p>` in `<n>`, rounded outward to whole percentages
+- RULE-168: Where the package keeps results a later set of runs replaced on the same inputs, the walk names them: the line of RULE-167 ends ` Earlier on the same inputs: <p> of <n>[, <p> of <n>...].`, and a proof with no bar gets the line `  <feature> <RULE-N>: <PROOF-N> <word> <p> of <n> on <model>. Earlier on the same inputs: <p> of <n>.` on that account alone
+- RULE-169: For each graded proof the walk then prints `  <feature> <RULE-N>: <PROOF-N>, grader not checked against a person.`, or, where the package holds a check, `  <feature> <RULE-N>: <PROOF-N>, grader agreed with a person on <a> of <n> outputs: <p> of <n> passes, <f> of <n> fails.`; it stops nothing
+- RULE-170: Where the package holds results two provider-reported models gave under one name, the walk prints, indented two spaces, the line the status prints; and the sign-off records every line of RULE-167 to RULE-170 it printed, in order and without the indent, as `shown.ai_proofs`, a key it holds only where there was one
 
 ## Proof
 
@@ -228,3 +232,12 @@
 - PROOF-347 (RULE-165): The same with the report's `timestamp` taken out: `--show` prints only `No sign-off: these results were recorded from a report with no time of its own: login on <System>. Run purlin:test --all --commit, then purlin:sign.` for `--test`, `Run purlin:test on <System>, then purlin:sign.` for `--ci`, and exits 1; for `--test`, after that run `--show` exits 0
 - PROOF-348 (RULE-165): The same evidence with a time, one thing taken out of it at a time and committed: the entries' report file, the section's `commit`, `machine`, `email` or `dirty`, and `email` reading `unknown`; `report_gaps` names each as `path and sha256`, `commit`, `machine`, `git email`, `word on uncommitted changes` and `git email`, and `--show` with no `machine` exits 1 on the line that names `no machine`
 - PROOF-349 (RULE-166): For the evidence of PROOF-346, `--show` holds the line `Taken from a report, not from a run by Purlin: recorded by dev@example.com on <host> at <time> on <sha7>, its tests run at <the report's time>: 3 rules on <System>.` and no line opening `Tests run by`; after a commit of `README.md` and `purlin:test --all --commit`, it opens a line `Carried forward, taken from a report, not from a run by Purlin: recorded by dev@example.com on <host>`
+- PROOF-350 (RULE-167): `login RULE-4`'s `PROOF-4` passed 19 of 24 at a bar of 18 on `claude-opus-5-5`; the walk prints `  login RULE-4: PROOF-4 passed 19 of 24, bar 18, on claude-opus-5-5. 5 of 24 model runs failed, which fits a true pass rate from 59% to 91%.`
+- PROOF-351 (RULE-167): The interval of 24 in 24 is 86% to 100%, of 0 in 24 0% to 14%, and of 18 in 24 55% to 89%
+- PROOF-352 (RULE-167): The package's AI proofs hold no bar, no grader and nothing earlier; the walk's lines and the keys of `shown` are the ones it prints and records without this rule
+- PROOF-353 (RULE-168): The barred proof also keeps an earlier 16 of 24; its line ends ` Earlier on the same inputs: 16 of 24.`
+- PROOF-354 (RULE-168): A proof with no bar passed 3 of 3 and keeps an earlier 2 of 3 and 1 of 3; the walk prints `  login RULE-4: PROOF-4 passed 3 of 3 on claude-opus-5-5. Earlier on the same inputs: 2 of 3, 1 of 3.`
+- PROOF-355 (RULE-169): `PROOF-4` is graded and the package holds no check; the walk prints `  login RULE-4: PROOF-4, grader not checked against a person.` and the sign-off is made
+- PROOF-356 (RULE-169): The package's check holds 9 of 10 passes and 9 of 10 fails; the walk prints `  login RULE-4: PROOF-4, grader agreed with a person on 18 of 20 outputs: 9 of 10 passes, 9 of 10 fails.`
+- PROOF-357 (RULE-170): Two proofs hold results `m-1` and `m-2` gave under `claude-opus-5-5`; the walk prints `  claude-opus-5-5: model changed. The newest run was answered by m-2; login PROOF-3 holds results m-1 gave. purlin:test --clean starts them again.`
+- PROOF-358 (RULE-170): A version whose one graded proof is not checked is signed; the sign-off's `shown` holds `ai_proofs` with that one line, without its indent

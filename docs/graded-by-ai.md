@@ -113,6 +113,33 @@ A spot test also flags a graded proof whose test never asks for the grade.
 [The audit](audit.md#for-an-ai-proof-the-audit-plants-a-wrong-output) says what a wrong
 output shows.
 
+## Check the grader against a person
+
+How often is the grader right? Judge some outputs yourself, then let Purlin compare.
+
+1. Put each output in a folder of its own, as `reply.md`, with `files/` and `input/` where the
+   sentence needs them. Outputs of earlier runs are under `.purlin/runtime/ai/`.
+
+   ```
+   .purlin/grader-check/refund_skill/PROOF-6/pass/<any name>/reply.md
+   .purlin/grader-check/refund_skill/PROOF-6/fail/<any name>/reply.md
+   ```
+
+2. Commit them.
+3. Ask your agent to check the grader of `refund_skill PROOF-6`. It runs the helper's
+   `check-grader` command, which prints each one the grader read otherwise, then:
+
+   ```
+   grader agreed with a person on 18 of 20 outputs: 9 of 10 passes, 9 of 10 fails.
+   ```
+
+The sign-off shows that line beside the proof. Until there is a check it reads
+`grader not checked against a person`. It stops nothing.
+
+**The check is of one grader with one set of instructions.** Another grader, another sentence,
+or a Purlin release that changes what the grader is told, and it reads `not checked` again.
+Include outputs that fail: a grader that accepts everything agrees with every pass.
+
 ## A person can check by hand, on top or in its place
 
 - **On top:** give the rule a second proof tagged `@manual`. The sign-off walk stops there,
@@ -133,7 +160,7 @@ output shows.
 - **The skill or the plugin itself is not shown to the grader**, and it is not kept with the
   output.
 - **A caught wrong output shows the grader rejected one bad output.** It does not show the
-  grader is right every time.
+  grader is right every time. A check against a person says how often it was.
 
 ## Read next
 

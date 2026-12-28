@@ -310,19 +310,37 @@ def _run(result, grader=None):
 
 def _model(name, *results, **kwargs):
     """One model's entry under an AI proof: a run per word of `results`,
-    each graded by `grader` where one is named."""
+    each graded by `grader` where one is named. `bar` is the pass bar, and
+    `more` what else the entry holds."""
     grader = kwargs.get('grader')
-    return {'model': name, 'passed': results.count('pass'),
+    made = {'model': name, 'passed': results.count('pass'),
             'of': len(results), 'graded': bool(grader),
             'runs': [_run(result, grader) for result in results]}
+    if kwargs.get('bar'):
+        made['bar'] = kwargs['bar']
+    return dict(made, **kwargs.get('more') or {})
+
+
+def _answered(model, by=None, grader=None, instructions=None):
+    """`model`, an entry `_model` made, its runs naming the model that
+    answered, `by`, and its grades the reported grader and the sha256 of
+    its instructions."""
+    for run in model['runs']:
+        if by:
+            run['answered_by'] = by
+        if grader:
+            run['grade']['answered_by'] = grader
+        if instructions:
+            run['grade']['instructions'] = instructions
+    return model
 
 
 def _ai_entry(proof_id, rule_id, *models, **kwargs):
     """An AI proof's entry, its own result the one its models give: `fail`
     where a run failed, else `status`, which a test names where a model of
     the tag has no counting result, else `pass`."""
-    failed = any(run['result'] == 'fail'
-                 for model in models for run in model['runs'])
+    failed = any(purlin_evidence.model_word(model) == 'failed'
+                 for model in models)
     waits = any(run['result'] == 'not run'
                 for model in models for run in model['runs'])
     status = ('fail' if failed else kwargs.get('status')

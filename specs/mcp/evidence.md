@@ -11,8 +11,8 @@
 >   system it runs on. The reader never writes.
 > Scope: scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/evidence.py
 > Stack: python/stdlib, hashlib, json, subprocess (list-only)
-> Highest-Rule: 53
-> Highest-Proof: 129
+> Highest-Rule: 56
+> Highest-Proof: 136
 
 ## Rules
 
@@ -37,8 +37,11 @@
 - RULE-27: The machine the reader runs on is `windows` on Windows, `macos` on macOS, and `linux` on any other system
 - RULE-36: The `spec` part covers the models a proof's `@ai` tag names, its `runs=` and the grader its `@graded` tag names: a proof's line ends `@ai(<models>)`, the models joined by `,` with `runs=<n>` after them where the proof sets it, then `@graded(<grader>)` where it names one, so naming another model, another `runs=` or another grader changes `spec` and no other part
 - RULE-37: The `runs` setting of `.purlin/config.json` is in no part of a fingerprint, so changing it leaves every section current, one with no `version` included
-- RULE-38: A model's entry under a proof's `models` reads `failed` where one of its runs reads `fail`; else `not run` where one of its runs reads `not run` or it holds fewer runs than are asked for now; else `passed`
+- RULE-38: A model's entry under a proof's `models` that holds no pass bar reads `failed` where one of its runs reads `fail`; else `not run` where one of its runs reads `not run` or it holds fewer runs than are asked for now; else `passed`
 - RULE-39: Read against the runs asked for now, a proof entry that holds `models` gives `fail` where one model reads `failed`, else `not run` where one reads `not run` or the entry names no model, else `pass`, whatever `result` it stores
+- RULE-54: The `spec` part covers a proof's pass bar: its line holds `pass=<k>` after `runs=<n>`, so adding, moving or removing the bar changes `spec` and no other part, and a proof with no bar keeps the line it has without one
+- RULE-55: A model's entry that holds a pass bar, `bar`, reads `not run` where one of its runs is neither `pass` nor `fail` or it holds fewer runs than are asked for now; else `passed` where at least `bar` of its runs passed; else `failed`
+- RULE-56: A model's entry is a complete result where it holds as many runs as its `of` says, each `pass` or `fail`, and a model answered in every one: a failed run that kept neither an output nor the helper's record is one no model answered in
 - RULE-40: A feature's `code` part leaves out the files in every descendant project's folder, so a commit there leaves it as it was; an anchor's `code` part covers every descendant's files too, less Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` at any depth
 - RULE-41: A `> Scope:` entry written from the git top folder, `/<path>`, adds the files there that lie in no project, or in this project's or an ancestor's own files, to the `code` part, so a commit changing one puts the feature's evidence out of date
 - RULE-42: An untracked file in a descendant project's folder is none of the parent's untracked files, and selects none of its features
@@ -139,3 +142,10 @@
 - PROOF-127 (RULE-53): `feat`'s 3 proofs passed under `--test`; a report holding the tests of all three writes a section with no `command`, and after another `--test` a report holding two of them writes a section whose `command` is the one that run wrote
 - PROOF-128 (RULE-50): The `command` of `feat`, taken with its suite's `run`, `cwd`, `report` or `format` changed one at a time, differs each time from the one taken before
 - PROOF-129 (RULE-50): The `command` of `feat` is the same for the `run` ` pytest   {files} ` as for `pytest {files}`, and differs between `pytest -k "a  b" {files}` and `pytest -k "a b" {files}`
+- PROOF-130 (RULE-54): Two copies of one project differ only in a proof's tag, `@ai(m, runs=24, pass=18)` and `@ai(m, runs=24, pass=17)`; the `spec` parts of their fingerprints differ, and the `code` and `tests` parts are equal
+- PROOF-131 (RULE-54): The line a proof tagged `@ai(m, runs=24, pass=18)` gives the fingerprint ends `@slow @ai(m,runs=24,pass=18)`, and the one tagged `@ai(m, runs=24)` ends `@slow @ai(m,runs=24)`
+- PROOF-132 (RULE-55): A model asked for 24 runs with the bar 18 holds 24 runs of which 18 passed and 6 failed; it reads `passed`
+- PROOF-133 (RULE-55): A model asked for 24 runs with the bar 18 holds 24 runs of which 17 passed and 7 failed; it reads `failed`
+- PROOF-134 (RULE-55): A model asked for 24 runs with the bar 18 holds 23 runs that passed and one that reads `not run`; it reads `not run`, and so does one that holds 23 runs, all passed
+- PROOF-135 (RULE-56): A model of 3 runs, `pass`, `fail`, `pass`, each with an output, is a complete result; the same entry with its last run left out, or with one run reading `not run`, is not
+- PROOF-136 (RULE-56): A model of 3 runs of which one failed and kept neither an output nor a record is not a complete result

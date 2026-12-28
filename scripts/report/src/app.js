@@ -41,7 +41,8 @@ var NO_ANCHOR_BUG = 'No bug is planted for an anchor\'s rule.';
    `summary.audit.strong`, drawn only where a rule has an audit entry;
    under `Passing`'s total, where a rule passes with a proof a model graded,
    `<g> graded by an AI`, the payload's `summary.steps.graded`, as the
-   terminal's sentence counts them;
+   terminal's sentence counts them, then, where one passes with a proof at a
+   pass bar, `<b> at a pass bar`, its `summary.steps.at_bar`;
    `Failing` counts the rules whose passed cell reads `failed`, and is drawn
    only where there is one. */
 var PASSING = 'Passing';
@@ -49,6 +50,7 @@ var FAILING = 'Failing';
 var STRONG = 'Strong';
 var NO_PROOF = 'No proof';
 var GRADED_BY_AI = ' graded by an AI';
+var AT_A_BAR = ' at a pass bar';
 
 /* The board's five column headings and the words its cells append, in one
    place. `scripts/mcp/purlin/board.py` renders the same columns for

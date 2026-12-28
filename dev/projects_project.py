@@ -210,7 +210,10 @@ def _volatile(root):
     for folder in {root, os.path.realpath(root)}:
         pairs.append((folder, '<root>'))
         pairs.append((json.dumps(folder)[1:-1], '<root>'))
-    shas = git(root, 'rev-list', '--all').split()
+    # The commits this checkout reaches, not every branch's: a worktree shares
+    # its repository's, and among enough of them the 7 characters of one stand
+    # inside a hash of the data by chance.
+    shas = git(root, 'rev-list', 'HEAD').split()
     for sha in shas:
         pairs.append((sha, '<sha>'))
     for sha in shas:

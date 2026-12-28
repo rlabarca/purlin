@@ -7,8 +7,8 @@
 >   dashboard and the evidence file.
 > Scope: scripts/mcp/purlin/specs.py, scripts/mcp/purlin/fingerprint.py, references/formats/spec_format.md, references/formats/anchor_format.md
 > Stack: python/stdlib, one regex parser in scripts/mcp/purlin/specs.py
-> Highest-Rule: 47
-> Highest-Proof: 102
+> Highest-Rule: 49
+> Highest-Proof: 107
 
 ## Rules
 
@@ -32,6 +32,8 @@
 - RULE-45: An `@ai` naming no model, a `@graded` naming no model or standing with no `@ai`, and a model's name holding any other character are each warned of as `spec to repair`, naming the proof and `purlin:spec`, and every rule of the spec reads `failed` until the tag is corrected
 - RULE-46: `@ai` or `@graded` beside `@manual` is warned of as `tags that conflict`, and the proof is read as `@manual` alone: no model, no grader, not slow
 - RULE-47: A `runs=` in `@ai(...)` that is not a whole number from 1 up is warned of as `tag not read`, naming the proof and `purlin:spec`, and the proof is read with its models and no count of its own
+- RULE-48: `pass=<k>` beside `runs=<n>` in one `@ai(...)` is the proof's pass bar, a count of model runs: the proof passes on a model when at least `<k>` of its `<n>` model runs there pass; a proof whose tag holds no `pass=` is read with no bar
+- RULE-49: A `pass=` with no `runs=` read in the same tag, and one that is not a whole number from 1 to that `runs=`, are each warned of in one line as `spec to repair`, naming the proof and `purlin:spec`, and every rule of the spec reads `failed` until the tag is corrected
 - RULE-27: The spec format page opens with the line `> Format-Version: <n>`, `<n>` a whole number
 
 ## Proof
@@ -79,4 +81,9 @@
 - PROOF-102 (RULE-45): A spec `login` whose `PROOF-1 (RULE-1)` ends `@ai(claude opus)` is reported with `login PROOF-1 (RULE-1): spec to repair. A model's name holds letters, digits, ., _, -, : and /. Run purlin:spec login.`, and the reasons its every rule reads `failed` are exactly `PROOF-1 carries a model's name that cannot be read`
 - PROOF-100 (RULE-46): A spec `checkout` whose `PROOF-2 (RULE-2)` ends `@manual @ai(claude-opus-5-5) @graded(claude-haiku-4-5-20251001)` is reported with `checkout PROOF-2 (RULE-2): tags that conflict. It is read as @manual, not @ai or @graded. Run purlin:spec checkout.`; its `PROOF-2` is read as `@manual`, with no model, no grader and not slow, and no rule of the spec is given a reason to read `failed`
 - PROOF-101 (RULE-47): A spec `login` whose `PROOF-1 (RULE-1)` ends `@ai(claude-opus-5-5, runs=0)` is reported with `login PROOF-1 (RULE-1): tag not read. runs=0 is not a whole number from 1 up. Run purlin:spec login.`; its `PROOF-1` is read with the models exactly `claude-opus-5-5` and no count of runs, and no rule of the spec is given a reason to read `failed`
+- PROOF-103 (RULE-48): A proof line ending `@ai(claude-opus-5-5, runs=24, pass=18)` is read with the models exactly `claude-opus-5-5`, the count of runs `24` and the bar `18`, with no mistake
+- PROOF-104 (RULE-48): A proof line ending `@ai(claude-opus-5-5, runs=24)` is read with the count of runs `24` and holds no bar
+- PROOF-105 (RULE-49): A spec `login` whose `PROOF-1 (RULE-1)` ends `@ai(claude-opus-5-5, pass=18)` is reported with `login PROOF-1 (RULE-1): spec to repair. pass=18 stands with no runs= in the same tag. Run purlin:spec login.`, and the reasons its every rule reads `failed` are exactly `PROOF-1 carries pass= with no runs=`
+- PROOF-106 (RULE-49): A spec `login` whose `PROOF-1 (RULE-1)` ends `@ai(claude-opus-5-5, runs=24, pass=0)` is reported with `login PROOF-1 (RULE-1): spec to repair. pass=0 is not a whole number from 1 to 24. Run purlin:spec login.`, and the reasons its every rule reads `failed` are exactly `PROOF-1 carries a pass= outside 1 to its runs=`
+- PROOF-107 (RULE-49): A spec `login` whose `PROOF-1 (RULE-1)` ends `@ai(claude-opus-5-5, runs=24, pass=25)` is reported with `login PROOF-1 (RULE-1): spec to repair. pass=25 is not a whole number from 1 to 24. Run purlin:spec login.`, while `pass=24` is read as the bar `24` with no line
 - PROOF-64 (RULE-27): The first line of the spec format page reads `> Format-Version: ` followed by a whole number and nothing else

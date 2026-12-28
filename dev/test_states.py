@@ -17,9 +17,9 @@ import pytest
 
 from mcp_project import (GRADER, NO_PROOF_SPEC, NOT_REACHED, OPUS, OUTPUT,
                          PROJECT_ROOT, Project, SONNET, SPEC, _ai_entry,
-                         _commit_tests, _entry, _git, _listed, _marked_tests,
-                         _model, _report_held, _write, ai_spec, project,
-                         spec_with_a_hand_check)
+                         _answered, _commit_tests, _entry, _git, _listed,
+                         _marked_tests, _model, _report_held, _write, ai_spec,
+                         project, spec_with_a_hand_check)
 from sign_project import _Out, signing_key
 # `mcp_project` puts `scripts/mcp` on the path, `sign_project` `scripts/review`.
 import sign as sign_module
@@ -2372,7 +2372,186 @@ def _warned(made):
         line for line in lines if ': model not reached.' in line]
 
 
+class TestThePassBar:
+
+    TAG = '@ai(%s, runs=24, pass=18)' % OPUS
+
+    def _read(self, *results):
+        return _read_ai(self.TAG, _model(OPUS, *results, bar=18),
+                        status=None)
+
+    # purlin: states PROOF-367
+    def test_a_count_at_the_bar_passes_and_carries_it(self):
+        _data, rule, proof = self._read(*['pass'] * 19 + ['fail'] * 5)
+        assert proof['result'] == 'passed', proof
+        assert rule['cells']['passed']['word'] == 'passed', rule
+        (model,) = proof['models']
+        assert (proof['bar'], model['bar'], model['passed']) == (18, 18, 19)
+
+    # purlin: states PROOF-368
+    def test_a_count_under_the_bar_fails_and_its_reason_names_it(self):
+        _data, rule, proof = self._read(*['pass'] * 16 + ['fail'] * 8)
+        assert proof['result'] == 'failed', proof
+        assert rule['cells']['passed']['reasons'] == [
+            'failing: %s, local' % purlin_evidence.os_word(
+                purlin_evidence.host_os()),
+            'claude-opus-5-5: 16 of 24 passed, bar 18'], rule
+
+    # purlin: states PROOF-369
+    def test_a_set_with_a_run_not_answered_meets_no_bar(self):
+        _data, rule, proof = self._read(*['pass'] * 23 + ['not run'])
+        assert proof['result'] == 'not run', proof
+        assert rule['cells']['passed']['reasons'][1] == (
+            'claude-opus-5-5: 23 of 24 run'), rule
+
+
+class TestWhatAModelCarries:
+
+    # purlin: states PROOF-370
+    def test_the_sets_a_later_one_replaced_are_carried(self):
+        earlier = [{'passed': 1, 'of': 3, 'at': '2026-09-01T00:00:00Z',
+                    'commit': 'c' * 40}]
+        found = []
+        for more in ({'earlier': earlier}, {}):
+            _data, _rule, proof = _read_ai(
+                '@ai(%s)' % OPUS,
+                _model(OPUS, 'pass', 'pass', 'pass', more=more))
+            found.append(proof['models'][0].get('earlier'))
+        assert found == [earlier, None], found
+
+    # purlin: states PROOF-371
+    def test_what_ran_is_carried_with_when(self):
+        ran = {'answered_by': 'claude-opus-5-5-20260901',
+               'claude': '2.1.289', 'tokens': {'in': 120, 'out': 40},
+               'seconds': 3.5, 'input': 'd' * 64}
+        model = _model(OPUS, 'pass', 'pass', 'pass')
+        for run in model['runs']:
+            run.update(ran)
+        _data, _rule, proof = _read_ai('@ai(%s)' % OPUS, model)
+        (entry,) = proof['models']
+        assert entry['runs'] == [dict(PASSED_RUN, **ran)] * 3, entry
+        assert entry['at'] == '2026-09-13T12:00:00Z', entry
+
+
+def _taken(at):
+    return {'carried': {'commit': 'c' * 40, 'at': at, 'machine': 'mac',
+                        'email': 'dev@example.com'}}
+
+
+def _two_answers(first, second, tags='@ai(%s)' % OPUS):
+    """The payload where `PROOF-1` and `PROOF-2`, both ending `tags`, hold
+    the entries `first`, taken on 1 September, and `second`, on the 20th."""
+    made = Project(spec=TWO_AI_PROOFS_SPEC.replace(TWO_MODELS, tags))
+    try:
+        _commit_tests(made, 'PROOF-1', 'PROOF-2')
+        made.evidence([
+            _ai_entry('PROOF-1', 'RULE-1',
+                      dict(first, **_taken('2026-09-01T00:00:00Z'))),
+            _ai_entry('PROOF-2', 'RULE-2',
+                      dict(second, **_taken('2026-09-20T00:00:00Z')))])
+        return made.payload()
+    finally:
+        made.close()
+
+
+def _three(**kwargs):
+    return _model(OPUS, 'pass', 'pass', 'pass', **kwargs)
+
+
+class TestAModelThatChanged:
+
+    # purlin: states PROOF-372
+    def test_a_name_another_model_answers_now_is_said_in_one_line(self):
+        data = _two_answers(_answered(_three(), 'm-1'),
+                            _answered(_three(), 'm-2'))
+        line = ('claude-opus-5-5: model changed. The newest run was answered '
+                'by m-2; login PROOF-1 holds results m-1 gave. '
+                'purlin:test --clean starts them again.')
+        assert data['information'] == [line], data['information']
+        assert [entry['kind'] for entry in data['notices']] == [
+            'model_changed'], data['notices']
+        assert data['left'] == [] and data['warnings'] == [], data['left']
+
+    # purlin: states PROOF-373
+    def test_one_model_or_an_unnamed_one_says_nothing(self):
+        for first in (_answered(_three(), 'm-2'), _three()):
+            data = _two_answers(first, _answered(_three(), 'm-2'))
+            assert data['information'] == [], data['information']
+
+    # purlin: states PROOF-374
+    def test_a_grader_that_changed_is_said_too(self):
+        data = _two_answers(
+            _answered(_three(grader=GRADER), grader='g-1'),
+            _answered(_three(grader=GRADER), grader='g-2'), GRADED_TAGS)
+        (line,) = data['information']
+        assert line.startswith(
+            'claude-haiku-4-5-20251001: model changed. The newest run was '
+            'answered by g-2; login PROOF-1 holds results g-1 gave.'), line
+
+
+class TestTheGraderCheck:
+
+    TEXT = 'POST /login with a bad password; verify 401 and the body "denied"'
+    CHECK = {'model': GRADER, 'answered_by': 'g-1', 'instructions': 'a' * 64,
+             'passes': {'accepted': 9, 'of': 10},
+             'fails': {'rejected': 9, 'of': 10}, 'outputs': 'b' * 64,
+             'at': '2026-09-12T00:00:00Z', 'commit': 'c' * 40,
+             'email': 'qa@example.com'}
+
+    def _held(self, model, text=TEXT):
+        """`(what the proof holds, the entry in the file)`, the check made
+        of a proof whose text was `text`."""
+        from purlin import specs
+        entry = dict(self.CHECK, proof_hash=specs.proof_text_hash(text))
+        made = _ai_project(GRADED_TAGS, model)
+        try:
+            path = os.path.join(made.root, '.purlin', 'evidence', 'local',
+                                'login.json')
+            with open(path, encoding='utf-8') as handle:
+                data = json.load(handle)
+            data['graders'] = {'PROOF-2': entry}
+            with open(path, 'w', encoding='utf-8') as handle:
+                json.dump(data, handle)
+            rule = _listed(made.payload(), 'RULE-2')
+        finally:
+            made.close()
+        return rule['proofs'][0].get('grader_check'), entry
+
+    def _graded(self, *answer):
+        return _answered(_three(grader=GRADER), None, *answer)
+
+    # purlin: states PROOF-376
+    def test_a_check_of_the_grader_that_graded_is_carried(self):
+        for model in (self._graded('g-1', 'a' * 64), self._graded()):
+            held, entry = self._held(model)
+            assert held == entry, held
+
+    # purlin: states PROOF-377
+    def test_other_instructions_leave_the_grader_not_checked(self):
+        assert self._held(self._graded('g-1', 'e' * 64))[0] is None
+
+    # purlin: states PROOF-378
+    def test_another_grader_behind_the_name_is_not_checked(self):
+        assert self._held(self._graded('g-2', 'a' * 64))[0] is None
+
+    # purlin: states PROOF-379
+    def test_another_text_leaves_the_grader_not_checked(self):
+        assert self._held(self._graded('g-1', 'a' * 64),
+                          self.TEXT + ' again')[0] is None
+
+
 class TestAModelNotReached:
+
+    # purlin: states PROOF-375
+    def test_a_test_that_stopped_first_says_nothing_of_the_model(self):
+        made = _ai_project(
+            '@ai(%s, runs=1, pass=1)' % OPUS,
+            _silent(OPUS, purlin_evidence.STOPPED % ('tests/test_login.py', 6)))
+        try:
+            warnings, lines = _warned(made)
+        finally:
+            made.close()
+        assert (warnings, lines) == ([], []), (warnings, lines)
 
     # purlin: states PROOF-345
     def test_the_warning_the_run_printed_stays_in_the_status(self):

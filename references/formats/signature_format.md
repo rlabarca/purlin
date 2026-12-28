@@ -1,4 +1,4 @@
-> Format-Version: 19
+> Format-Version: 20
 
 # Signature Format
 
@@ -64,7 +64,7 @@ same version writes over it.
 }
 ```
 
-Every field is REQUIRED, in this order.
+Every field is REQUIRED, in this order, but for `shown.ai_proofs`.
 
 | Field | Type | What it holds |
 |---|---|---|
@@ -86,8 +86,21 @@ Every field is REQUIRED, in this order.
 | `overview` | object | the overview's numbers: `systems`, one `{os, rules, passing, hand_checks}` per operating system the package holds results for, in the order `linux`, `macos`, `windows`, `passing` counting the rules that pass their tests, a rule checked by hand alone not among them; and `audit`, `{strong, weak, spot_checked, out_of_date, not_audited}` as the package counts them, or null where the audit read no rule. The walk prints them as `  The audit: 34 strong, 4 weak, 2 spot-checked.`, a count of zero left out but `strong`; and `co_authors`, `{rules, proofs, tests}`, how many rules, proofs and tests the package's `authors` give a co-author for on the last change, a test counted once, printed as `  A co-author is named on the last change of 2 rules, 5 proofs and 14 tests.`; and `reports`, `{named, kept}`, how many test reports the package lists and how many are committed with it, printed as `  Test reports kept with the package: 2 of 3.`; and `graded`, one `{grader, proofs}` per model that grades a proof, in the order the package first names them, printed after the systems as `  Graded by an AI: 6 proofs, by claude-haiku-4-5-20251001.`, `[]` where no proof is graded; and `ai_outputs`, `{named, kept}`, how many folders of what an AI produced the package lists and how many are committed with it, printed last, where the package lists one, as `  AI outputs kept with the package: 36 of 36.` |
 | `runs` | array | the package's `runs`, as the walk's opening lines named them |
 | `models` | array | one `{model, proofs, runs}` per model the package's AI proofs name, in the order it first names them: how many proofs ran on it, and `runs`, the least and the most model runs one of them holds on it. The walk prints each after the run lines, as `AI proofs run on claude-opus-5-5: 12 proofs, 3 runs each.`, or `3 to 10 runs each` where the two differ. `[]` where the package holds no AI proof |
+| `ai_proofs` | array of strings | optional: what the walk said of the AI proofs by themselves, one string per line as printed, without its indent. Present only where it printed one. See below |
 | `hand_checks` | array | every hand check walked, in the order walked: `{feature, rule}` |
 | `audit_list_opened` | bool | whether the signer opened the list to read before signing: the audit's findings, each proof settled with its test unchanged and each graded proof's model runs, with the grader and its reason |
+
+**The lines on the AI proofs**, printed after the overview's line on graders:
+
+| The line | When |
+|---|---|
+| `review RULE-4: PROOF-4 passed 19 of 24, bar 18, on claude-opus-5-5. 5 of 24 model runs failed, which fits a true pass rate from 59% to 91%.` | for each proof with a pass bar, once per model |
+| the same, or `review RULE-4: PROOF-4 passed 3 of 3 on claude-opus-5-5.`, then ` Earlier on the same inputs: 2 of 3.` | where the evidence keeps a result a later one replaced |
+| `review RULE-5: PROOF-5, grader not checked against a person.` or `review RULE-5: PROOF-5, grader agreed with a person on 18 of 20 outputs: 9 of 10 passes, 9 of 10 fails.` | for each graded proof |
+| `claude-opus-5-5: model changed. The newest run was answered by <new>; review PROOF-4 holds results <old> gave. purlin:test --clean starts them again.` | where two provider-reported models answered under one name |
+
+The two rates are the ends of the 95% Wilson score interval of the count, the low one rounded
+down to a whole percentage and the high one up. None of these lines stops the walk.
 
 The file records what was shown and what was typed, and no answer word: it
 holds no judgment.

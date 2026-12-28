@@ -173,9 +173,7 @@ suite that catches more planted bugs tends to catch more real ones
 ([Just et al., FSE 2014](https://homes.cs.washington.edu/~mernst/pubs/mutation-effectiveness-fse2014.pdf)).
 In one study a bug aimed past the tests found a real gap 87.7% of the time, against 12.2% for
 a bug written without seeing them ([Kiele et al., ESEM 2026](https://arxiv.org/pdf/2609.35841)).
-A model can give the same verdict every time and still be wrong
-([Norman, Rivera and Hughes, 2026](https://arxiv.org/pdf/2606.19544)), so the AI writes the
-bug and the test run decides.
+So the AI writes the bug and the test run decides.
 
 [The research behind the audit](audit-research.md) has every source, the quotes, a trial on a
 sample project and what Purlin does not claim.

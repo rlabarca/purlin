@@ -773,7 +773,8 @@ def rule_line(spec_path, rule_id, text):
 def proof_line(spec_path, proof_id, proof):
     """`<spec> <PROOF-N> <rules> <text>`, then `@manual`, `@slow` and
     `@env(<os>)`, then, for an AI proof, `@ai(<models>)`, the models joined
-    by `,` with `runs=<n>` after them where the proof sets it, and
+    by `,` with `runs=<n>` after them where the proof sets it and
+    `pass=<k>` after that where it sets a pass bar, and
     `@graded(<grader>)` where it names one."""
     parts = [spec_path, proof_id, ','.join(proof.get('rules') or ()),
              _normalise(proof.get('text'))]
@@ -787,6 +788,8 @@ def proof_line(spec_path, proof_id, proof):
         named = list(proof['ai'])
         if proof.get('runs'):
             named.append('runs=%d' % proof['runs'])
+        if proof.get('bar'):
+            named.append('pass=%d' % proof['bar'])
         parts.append('@ai(%s)' % ','.join(named))
         if proof.get('graded'):
             parts.append('@graded(%s)' % proof['graded'])

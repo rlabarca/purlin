@@ -188,7 +188,8 @@ specs/auth/login.md: 2 rules
     PROOF-2  not run  0 of 3 on claude-sonnet-5-5  tests/test_login.py::test_proof_2
 ```
 
-A rule passes only where its AI proof passed on every model it names.
+A rule passes only where its AI proof passed on every model it names. A pass bar stands beside its
+count: give both with the word.
 `references/spec_quality_guide.md`, "When a rule is stuck", has each reason.
 
 The script prints first every line the status has about the spec, its warnings and then its

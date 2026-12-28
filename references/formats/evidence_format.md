@@ -114,6 +114,7 @@ present only once an audit has run.
 | `spec` | string | the spec's path, `/` separated |
 | `platforms` | object | one section per operating system, keyed `windows`, `macos` or `linux`; a system that is neither Windows nor macOS writes under `linux`. Any other key is skipped. A person reads the three as `Windows`, `macOS` and `Linux/Unix` |
 | `audit` | object | the audit's findings, per rule |
+| `graders` | object | optional: per graded proof, the last check of its grader against a person. See "The check of a grader" |
 
 ### A platform section
 
@@ -307,10 +308,12 @@ Each `models` entry:
 |---|---|---|
 | `model` | string | the model, as the proof's `@ai` tag names it |
 | `passed` | int | how many of `runs` read `pass` |
+| `bar` | int | optional: the pass bar, how many of the model runs had to pass. Present only where the proof's tag sets one with `pass=` |
 | `of` | int | how many model runs were asked for when they were taken: the proof's own `runs=`, else the `runs` setting, else 3 |
 | `graded` | bool | whether the proof is tagged `@graded` |
 | `runs` | array | one entry per model run that happened, in order, pass or fail. A failure stops none of the model runs after it. A model no test was started on holds `[]` |
 | `carried` | object | optional: present only on a model whose model runs the run that wrote the section's `commit` did not take, with the same four values an entry's `carried` holds |
+| `earlier` | array | optional: the complete results a later set of model runs replaced over the same spec, code and tests, the oldest first, each `{"passed", "of", "at", "commit"}` with `bar` where it had one. Present only where there is one |
 
 Each `runs` entry:
 
@@ -319,21 +322,34 @@ Each `runs` entry:
 | `result` | string | `pass`, `fail` or `not run` |
 | `output` | string | the sha256 of the folder the model run wrote, taken over every file in it but `purlin.json`. Left out of a `not run` model run, and of one that wrote no file |
 | `made` | string | `helper` where `purlin_ai.py run` made the output, `project` where the project's own test handed it over with `purlin_ai.py record`. Left out where the folder holds no record |
-| `why` | string | present only on a `not run` model run: one sentence, the reason the helper's record gave, or `The test at <file>:<line> has no result.` where the test itself did not run |
+| `input` | string | optional: the sha256 of the files under the folder's `input/` alone, what the AI was given |
+| `answered_by` | string | optional: the model the provider reported, which one name may move to another |
+| `claude` | string | optional: the version of the `claude` program, where it ran a session |
+| `tokens` | object | optional: `in`, cached ones included, and `out` |
+| `seconds` | number | optional: how long the model took |
+| `why` | string | present only on a `not run` model run: one sentence, the reason the helper's record gave, or `The test at <file>:<line> has no result.` where the test itself did not run, or, under a pass bar, `The test at <file>:<line> stopped before the model answered.` |
 | `reported` | object | optional: what the suite's report holds for that model run, as "What the report held" gives it |
-| `grade` | object | present only where the helper's record holds one: `model`, the grader, `accepted`, true, false, or null where the grader gave no answer, and `reason`, its one sentence |
+| `grade` | object | present only where the helper's record holds one: `model`, the grader, `accepted`, true, false, or null where the grader gave no answer, and `reason`, its one sentence; and, where known, the grader's own `answered_by`, `tokens` and `seconds`, and `instructions`, the sha256 of the system prompt it was sent |
+
+What a model run does not name is unknown: a file an earlier release wrote, or
+an output the project's own test made, names less, and nothing waits on it.
 
 A model run reads `not run`, whatever its test did, where the helper's record
 reads `reached` false or holds a `grade` whose `accepted` is null: a model
 gave no answer. The run starts no further test on that model, or graded by
 that grader, so the models it would have asked hold fewer model runs than `of`.
+Under a pass bar the same goes for a test that failed leaving neither an
+output nor a record: no model answered, so it uses up nothing of the bar, and
+that model is started no further.
 
 A reader works out three words from these fields, each against the model
 runs asked for now, which a changed `runs` setting changes:
 
 - **A model** reads `failed` where one of its model runs reads `fail`;
   else `not run` where one reads `not run` or it holds fewer than are asked
-  now; else `passed`.
+  now; else `passed`. Under a `bar` it reads `not run` until every model run
+  asked has passed or failed, then `passed` where at least `bar` of them
+  passed, else `failed`.
 - **The entry** reads `fail` where a model reads `failed`, else `not run`
   where a model reads `not run`, else `pass`. The run writes that as the
   entry's `result`, against the model runs asked when it ran.
@@ -362,11 +378,43 @@ rule and a project's own run on another system, keeps the entry the section
 it replaces holds, `models` included, where both sections have the same
 fingerprint and no section with `dirty` true would give one to a section
 without. The entry and each model hold `carried`. `purlin:test --all`
-and a settle keep, the same way, each model that passed every model run asked
-for now, and start the test on the other models alone; each kept model holds
-`carried` and the entry holds none unless every model was kept.
-`purlin:test --clean` and a project's own run on another system start every
-model.
+and a settle keep, the same way, each model that holds a complete result,
+pass or fail, and start the test on the other models alone; each kept model
+holds `carried` and the entry holds none unless every model was kept. A
+complete result is one where every model run asked happened and a model
+answered in each. One that passed fewer model runs than are asked now is
+started again. `purlin:test --clean` and a project's own run on another
+system start every model.
+
+**What a run never drops.** A model started again keeps under `earlier` the
+complete result it held, where that one was taken over the same spec, code
+and tests, whatever command took it and with uncommitted changes or without.
+A run that can keep no result of a proof it does not start still keeps this:
+the model then holds `runs` `[]` and its `earlier`.
+
+### The check of a grader
+
+`purlin_ai.py check-grader` asks a proof's grader about outputs a person
+judged, the folders under `.purlin/grader-check/<feature>/<PROOF-N>/pass/` and
+`fail/`, and writes one entry per proof into the feature's `local` file:
+
+```json
+"graders": {
+  "PROOF-5": {"model": "claude-haiku-4-5-20251001",
+              "answered_by": "claude-haiku-4-5-20251001",
+              "instructions": "<sha256>", "proof_hash": "<sha256>",
+              "passes": {"accepted": 9, "of": 10},
+              "fails": {"rejected": 9, "of": 10},
+              "outputs": "<sha256>", "at": "2026-09-27T12:10:00Z",
+              "commit": "4f1c2ab9e1d4e8c9b5f2a7d3c6e0b8a1d9f4c2e7",
+              "email": "jane@example.com"}}
+```
+
+`outputs` is the sha256 of the proof's folder of samples. A reader counts the
+entry while `model` is the grader the tag names, `proof_hash` is the hash of
+the proof's text, and no grade among the proof's results names another
+`answered_by` or `instructions`. Otherwise the grader reads as not checked. No
+result waits on it.
 
 ### The audit
 
@@ -554,7 +602,7 @@ line-ending settings, attributes or filters would now write differently.
 
 | Part | What it covers |
 |---|---|
-| `spec` | the spec's own rule and proof lines. A rule line is `<spec> <RULE-N> <text>`; a proof line is `<spec> <PROOF-N> <rules> <text>`, then `@manual`, `@slow` and `@env(<os>)` where the proof carries them; an AI proof's line reads `@slow` and ends `@ai(<models>)`, the models joined by `,` with `runs=<n>` after them where the proof sets it, then `@graded(<grader>)` where it names one, so another model, another count or another grader puts the section out of date. `> Description:` and the other metadata fields are not covered |
+| `spec` | the spec's own rule and proof lines. A rule line is `<spec> <RULE-N> <text>`; a proof line is `<spec> <PROOF-N> <rules> <text>`, then `@manual`, `@slow` and `@env(<os>)` where the proof carries them; an AI proof's line reads `@slow` and ends `@ai(<models>)`, the models joined by `,` with `runs=<n>` after them where the proof sets it and `pass=<k>` after that where it sets a pass bar, then `@graded(<grader>)` where it names one, so another model, another count, another bar or another grader puts the section out of date. `> Description:` and the other metadata fields are not covered |
 | `code` | for a feature, the tracked files the `> Scope:` entries reach, each as `<path> <blob>`. A file names itself, a directory names every tracked file under it, and an entry holding `*`, `?` or `[` is a git glob, so `scripts/**/*.py` reaches every Python file under `scripts/`. For an anchor, every tracked file but the records Purlin writes, `.purlin/evidence/` whole, the results, the evidence package and its sign-offs, and but the settings file `.purlin/config.json`. Any other change to the project changes it; writing a record does not, and neither does changing the settings file |
 | `tests` | every tracked test file carrying a marker for the feature, each as `<path> <blob>`. A test file is one a suite of the `tests` setting names. The setting itself is not covered: changing a suite's command puts no section out of date. What the command was is kept apart, as `command`: see "The command" |
 
@@ -655,7 +703,9 @@ projects").
 - A test run over a file a merge left conflicted, which is not JSON, writes it
   afresh and keeps from both sides each `audit.rules` entry whose `rule_hash`,
   `proof_hash` and `test_hash` equal the rule's current ones, the newer `at`
+  where both hold one, and the `graders` entry of each proof, the newer `at`
   where both hold one.
+- Every write of a section or an audit leaves `graders` as it is.
 - Every run deletes the files under `local/` and `ci/` whose feature has no
   spec, and prints `Removed <path>: no spec defines <feature>.` No other
   file is deleted: the history is the file's `git log`.
@@ -671,7 +721,7 @@ was, `at`, `commit` and `email` included, where every commit from the one
 the section names to the run's own changes only Purlin's records under
 `.purlin/evidence/` and `.purlin/runtime/`, so
 a second run finds nothing new to commit. Any other section replaces it,
-with its own `at`, `commit`, `dirty` and `email`. Two things are left out
+with its own `at`, `commit`, `dirty` and `email`. Three things are left out
 of that comparison:
 
 - `carried`, on an entry or a model, where the run carried the result
@@ -681,9 +731,11 @@ of that comparison:
   included: they say when a run happened, not what it saw. A section left
   as it was keeps the durations and the report of the run that wrote it,
   and that report stays kept.
+- A model's `earlier`, and the `tokens` and `seconds` of a model run and of
+  its `grade`.
 
 Everything else is compared: the cases' names, outcomes and texts, and each
-model run's `result`, `output`, `made`, `why` and `grade`. A test that fails
+model run's `result`, `output`, `made`, `why`, `answered_by` and `grade`. A test that fails
 with another text, or a model run that wrote another output, replaces the
 section.
 

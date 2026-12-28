@@ -137,6 +137,11 @@ AUDIT_FOUND = 'The audit found %s.'
 GRADED_ALONE = ', graded by an AI'
 GRADED_ONE = ', 1 of them graded by an AI'
 GRADED_MANY = ', %d of them graded by an AI'
+# The same after it for the rules one of whose proofs holds a pass bar, so a
+# count that passed with some of its runs failed is never read as clean.
+AT_BAR_ALONE = ', at a pass bar'
+AT_BAR_ONE = ', 1 of them at a pass bar'
+AT_BAR_MANY = ', %d of them at a pass bar'
 # The sentence's third part, where a passed cell reads `checked at sign-off`.
 BY_HAND_ONE = '1 is checked at sign-off.'
 BY_HAND_MANY = '%d are checked at sign-off.'
@@ -290,12 +295,19 @@ def steps(own_rules):
     `p` counts the rules that pass their tests, whose passed cell reads
     `passed` or `graded`; `g` those of them whose cell reads `graded`; and
     `h` the rules whose passed cell reads `checked at sign-off`: a rule is
-    in `p` or in `h` or in neither.
+    in `p` or in `h` or in neither. `at_bar` counts the rules in `p` with a
+    proof that holds a pass bar, and is there only where one does.
     """
     words = [_word(rule) for rule in own_rules or ()]
-    return {'passed': sum(1 for word in words if states.passes(word)),
-            'graded': words.count(states.GRADED),
-            'by_hand': words.count(states.CHECKED_AT_SIGNOFF)}
+    counts = {'passed': sum(1 for word in words if states.passes(word)),
+              'graded': words.count(states.GRADED),
+              'by_hand': words.count(states.CHECKED_AT_SIGNOFF)}
+    at_bar = sum(1 for rule in own_rules or () if _passes(rule)
+                 and any(proof.get('bar') for proof in rule.get('proofs')
+                         or ()))
+    if at_bar:
+        counts['at_bar'] = at_bar
+    return counts
 
 
 def audit_counts(own_rules):
@@ -383,7 +395,8 @@ def sentence(summary, anchors=None):
     """`<N> rules. <p> pass their tests.`, its second part ending
     `, <g> of them graded by an AI.` where a passed cell reads `graded`
     (`GRADED_ONE` for one, `GRADED_ALONE` where one rule passes and it is
-    the graded one), then `BY_HAND_ONE` or
+    the graded one) and `, <b> of them at a pass bar.` where a rule that
+    passes holds one, in the same three shapes, then `BY_HAND_ONE` or
     `BY_HAND_MANY` where a passed cell reads `checked at sign-off`, then
     `audit_line` where a rule that passes has an audit entry: one read
     `strong`, `weak`, `spot-checked` or `out of date`. `anchors` is
@@ -392,13 +405,18 @@ def sentence(summary, anchors=None):
     count = (summary.get('steps') or {}).get('passed') or 0
     by_hand = (summary.get('steps') or {}).get('by_hand') or 0
     graded = (summary.get('steps') or {}).get('graded') or 0
+    at_bar = (summary.get('steps') or {}).get('at_bar') or 0
     parts = ['%d %s.' % (total, _words('rule', 'rules', total)),
-             '%d %s%s.' % (count, _words('passes its tests',
-                                          'pass their tests', count),
-                           '' if not graded
-                           else GRADED_ALONE if count == 1
-                           else GRADED_ONE if graded == 1
-                           else GRADED_MANY % graded)]
+             '%d %s%s%s.' % (count, _words('passes its tests',
+                                            'pass their tests', count),
+                             '' if not graded
+                             else GRADED_ALONE if count == 1
+                             else GRADED_ONE if graded == 1
+                             else GRADED_MANY % graded,
+                             '' if not at_bar
+                             else AT_BAR_ALONE if count == 1
+                             else AT_BAR_ONE if at_bar == 1
+                             else AT_BAR_MANY % at_bar)]
     if by_hand:
         parts.append(BY_HAND_ONE if by_hand == 1 else BY_HAND_MANY % by_hand)
     audit = summary.get('audit') or {}

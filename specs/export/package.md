@@ -11,8 +11,8 @@
 >   system of record; Purlin makes no claim of compliance.
 > Scope: scripts/export/package.py, scripts/mcp/purlin/outputs.py
 > Stack: python/stdlib (json, hashlib, subprocess), git worktree
-> Highest-Rule: 60
-> Highest-Proof: 137
+> Highest-Rule: 62
+> Highest-Proof: 140
 
 ## Rules
 
@@ -62,6 +62,8 @@
 - RULE-58: In a project below the git top folder, the step back to the commit the evidence was taken at also passes over each commit that changed files elsewhere in the checkout and none in the project's folder, the folders of the projects below it included, so `commit`, and the `Signing <version> at <sha7>.` line, never name a commit that changed only another project's files
 - RULE-59: In a project below the git top folder whose spec names a shared path, `/<path>` in its `> Scope:`, a commit changing a file that entry reaches is a change to the project's code though the file lies outside its folder: its sign-off reads `signed <version>, <n> commits since`, counting that commit, a result taken before it is not on this version of the code, the step back to the commit the evidence was taken at stops at it, and the parent's walk refuses the project as not signed at its code
 - RULE-60: The package says which results a report a build wrote gave: each such test under a result's `tests` carries `from_report`, whose `at` is the time that report holds, null where it holds none, beside the report's path and sha256 under `reported`; and they are a group of their own under `runs`, which carries `from_report`, the newest of those times; a result a run took carries no such key in either
+- RULE-61: A proof with a pass bar carries it in the package as `bar`, beside `runs`, on each of its `models` and on each model a result's test holds, and `steps` counts the rules at one as `at_bar`; a package with no such proof holds neither key
+- RULE-62: A graded proof whose grader was checked against a person carries the check in the package as `grader_check`, as the evidence holds it; one whose grader was not carries none
 
 ## Proof
 
@@ -164,3 +166,6 @@
 - PROOF-135 (RULE-59): `beta`'s spec adds the shared entry `/lib/shared.py`, a file of the root's own, and `alpha` and `beta` are signed `1.0.0`; one commit changes only `lib/shared.py`; `beta`'s status reads `signed 1.0.0, 1 commit since`, its results to retake are `code` for `ci`, the step back to the evidence commit stops at that commit, `alpha`'s status still reads `signed 1.0.0 at <sha7>`, and the root's walk prints only `No sign-off: the project at components/b is not signed at this code. Run purlin:sign --project beta.` and exits 1
 - PROOF-136 (RULE-33): The tests run and are committed at `<c>`, their section holding the `command` they ran by, then a commit changes that suite's `run`; every result of the package built reads `same_code` `false`, and `true` once a commit puts the `run` back
 - PROOF-137 (RULE-60): `login`'s 3 rules are recorded from pytest's report and `signup`'s 2 by `purlin:test`, both committed; the package built holds two entries under `runs`, one of 2 `rules` with no `from_report` and one of 3 whose `from_report` is the report's own time in UTC, both naming this host and the checkout's git email; each `login` test carries `from_report` with that time and `reported.report` naming `out/core.xml` and its sha256, and no `signup` test carries the key
+- PROOF-138 (RULE-61): `PROOF-4` ends `@ai(claude-opus-5-5, runs=4, pass=3)` and passed 3 of 4; the package's proof and its model hold `bar` 3, the result's test's model holds `bar` 3, and `steps` holds `at_bar` 1
+- PROOF-139 (RULE-61): `PROOF-4` ends `@ai(claude-opus-5-5)` and passed 3 of 3; no object of the package holds the key `bar`, and `steps` holds `passed` and `graded` alone
+- PROOF-140 (RULE-62): `PROOF-4` is graded and its evidence holds a check of its grader; the package's proof holds the same entry as `grader_check`, and with no check in the evidence it holds no such key

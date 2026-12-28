@@ -117,7 +117,9 @@ def claude(tmp_path, monkeypatch):
 # one line to `starts.log`, `<model> <run folder's name>`. `ai.json` in the
 # project root says what it does: `fail`, the starts that fail, each as
 # `<model> <run>`; `unreached`, `{model: why}` for the models that give no
-# answer; `grade`, what a grader said, written into the record. Started with
+# answer; `grade`, what a grader said, written into the record; `stop`, the
+# starts that stop before a model answers, leaving the folder empty; `names`,
+# more of the record, what ran, with `input/message.md` beside it. Started with
 # no folder named, it writes the line `bare` and passes.
 AI_BODY = '''import json
 import os
@@ -139,9 +141,17 @@ def _reply():
     (ROOT / 'seen.json').write_text(json.dumps(
         {'out': str(out), 'helper': os.environ['PURLIN_AI'],
          'held': sorted(os.listdir(str(out)))}), encoding='utf-8')
+    if '%s %s' % (model, out.name) in plan.get('stop', []):
+        raise RuntimeError('the sample is not there')
     record = {'made': 'helper', 'model': model, 'reached': True, 'why': None}
-    if model in plan.get('unreached', {}):
-        record.update(reached=False, why=plan['unreached'][model])
+    if 'names' in plan:
+        record.update(plan['names'])
+        (out / 'input').mkdir()
+        (out / 'input' / 'message.md').write_bytes(b'Summarise it.')
+    if model in plan.get('unreached', {}) or '%s %s' % (
+            model, out.name) in plan.get('unreached', {}):
+        record.update(reached=False, why=plan['unreached'].get(
+            model, 'The login expired'))
     else:
         (out / 'reply.md').write_bytes(('reply of %s\\n' % model).encode())
         if 'grade' in plan:

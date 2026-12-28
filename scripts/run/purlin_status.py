@@ -37,6 +37,11 @@ how many of its runs passed, of how many, and the model:
         PROOF-4  passed  3 of 3 on claude-opus-5-5  tests/test_report.py::test_names_findings
         PROOF-5  graded  3 of 3 on claude-opus-5-5  tests/test_report.py::test_states_no_fact
         PROOF-6  not run  0 of 3 on claude-sonnet-5-5  tests/test_report.py::test_refuses
+        PROOF-7  passed  19 of 24, bar 18, on claude-opus-5-5  tests/test_report.py::test_asks
+
+The last has a pass bar, which stands beside its count wherever it is shown.
+A failure on a model that is kept until something it was taken over changes
+says so under it, with the command that starts it again.
 
 Under
 a proof whose results a run carried forward, one line per system names the
@@ -211,9 +216,13 @@ RULE_LINE = '  %s  %s  %s'                  # RULE-1, passed, not audited
 REASON_LINE = '    %s: %s'                  # not audited, no audit has ...
 PROOF_LINE = '    %s  %s'                   # PROOF-1, passed
 # What stands for an AI proof's result on the line of one model: its word
-# there, how many runs passed, of how many, the model. The second count is
-# the runs asked now where the model holds fewer.
-MODEL_RESULT = '%s  %d of %d on %s'         # passed, 3, 3, claude-opus-5-5
+# there, then `states.count_on`: how many runs passed, of how many, its pass
+# bar where it has one, and the model. The second count is the runs asked
+# now where the model holds fewer.
+MODEL_RESULT = '%s  %s'              # passed, 3 of 3 on claude-opus-5-5
+# Under a model that failed on a complete set of runs, which `--all` keeps.
+FAILURE_KEPT = ('      kept until the spec, the code or the tests change; '
+                'purlin:test --clean starts it again')
 # Under a proof a run carried forward: the commit, the system and how long
 # ago the results were taken, `today`, `1 day` or `<n> days`.
 CARRIED_LINE = '      kept from %s on %s, %s'      # 4f1c2ab, macOS, 3 days
@@ -243,10 +252,11 @@ def view_lines(feature):
                          for reason in (cells.get(name) or {}).get('reasons')
                          or ())
         for proof in rule.get('proofs') or ():
-            for result in _model_results(proof) or [proof.get('result')
-                                                    or '']:
+            for result, kept in _model_results(proof) or [
+                    (proof.get('result') or '', False)]:
                 lines.extend(_proof_lines(proof['id'], result,
                                           proof.get('tests')))
+                lines.extend([FAILURE_KEPT] if kept else [])
             lines.extend(_failure_lines(proof.get('tests')))
             lines.extend(_carried_lines(proof.get('carried'),
                                         proof.get('carried_at')))
@@ -259,11 +269,14 @@ def view_lines(feature):
 
 
 def _model_results(proof):
-    """`MODEL_RESULT` for each model of an AI proof, in its tag's order,
-    the payload's `models`; `[]` for any other proof."""
-    return [MODEL_RESULT % (entry.get('word'), entry.get('passed') or 0,
-                            states_module.runs_of(entry, proof.get('runs')),
-                            entry.get('model'))
+    """`[(result, kept)]` for each model of an AI proof, in its tag's order,
+    the payload's `models`: its `MODEL_RESULT`, and whether it is a failure
+    `--all` keeps; `[]` for any other proof."""
+    return [(MODEL_RESULT % (
+                entry.get('word'),
+                states_module.count_on(entry, proof.get('runs'))),
+             entry.get('word') == 'failed'
+             and evidence_module.complete(entry))
             for entry in proof.get('models') or ()]
 
 

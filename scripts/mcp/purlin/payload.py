@@ -184,7 +184,8 @@ conflict every rule. Each such rule has the `left` `to_repair`, and `Left to
 do` counts broken specs, not their rules.
 
 `information` holds one line per spec whose `> Scope:` names files git does
-not have yet, as `status.not_written_lines` words it. `warnings` holds every
+not have yet, as `status.not_written_lines` words it, then one per name whose
+newest result another model answered (`states.changed_models`). `warnings` holds every
 other line: an evidence file left out, a spec mistake, each test comment to
 correct as `wording.stale_comments` words it, and each model that gave no
 answer on the run that last tried it (`states.not_reached`), as
@@ -333,7 +334,10 @@ def build_payload(project_root, generated_by='sync_status', config=None,
                             'short': evidence_module.os_short(name)}
                      for name in evidence_module.PLATFORMS},
         'evidence': _evidence_map(evidence),
-        'information': status_module.not_written_lines(project_root, features),
+        'information': (
+            status_module.not_written_lines(project_root, features)
+            + [notices_module.model_changed(*changed)
+               for changed in states.changed_models(feature_entries)]),
         'warnings': warnings,
     }
     payload['notices'] = notice_entries(payload)
@@ -688,7 +692,13 @@ def _rule_entry(project_root, owner, owner_info, rule_id, owner_evidence,
             'carried': _carried_from(sections, proof_id, proof['env']),
         }
         _with_carried_at(entry, sections, proof_id, proof['env'])
+        if proof.get('bar'):
+            entry['bar'] = proof['bar']
         entry['models'] = states.model_results(entry, sections, anchor)
+        check = evidence_module.grader_check(owner_evidence['loaded'], entry,
+                                             entry['models'])
+        if check:
+            entry['grader_check'] = check
         entry['result'] = states.proof_result(entry, sections, marked, anchor)
         proof_dicts.append(entry)
 

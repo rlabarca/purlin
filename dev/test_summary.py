@@ -565,6 +565,38 @@ class TestAGradedRuleInTheSentence:
             '1 is checked at sign-off.')
 
 
+def barred(passed='passed'):
+    """A rule whose one proof holds a pass bar."""
+    made = rule(passed, strong='not audited' if passed == 'passed' else None)
+    made['proofs'][0]['bar'] = 18
+    return made
+
+
+class TestARuleAtAPassBar:
+
+    # purlin: summary PROOF-94
+    def test_two_at_a_bar_come_after_the_graded(self):
+        rules = ([rule()] * 32 + [barred()] * 2
+                 + [rule('graded', strong='not audited')] * 6)
+        assert ending(rules)[0] == (
+            '40 rules. 40 pass their tests, 6 of them graded by an AI, '
+            '2 of them at a pass bar.')
+        assert summary.steps(rules)['at_bar'] == 2
+
+    # purlin: summary PROOF-95
+    def test_one_at_a_bar_alone_and_beside_another(self):
+        assert ending([barred()])[0] == (
+            '1 rule. 1 passes its tests, at a pass bar.')
+        assert ending([barred(), rule()])[0] == (
+            '2 rules. 2 pass their tests, 1 of them at a pass bar.')
+
+    # purlin: summary PROOF-96
+    def test_one_under_its_bar_is_not_counted(self):
+        rules = [barred('failed'), rule()]
+        assert ending(rules)[0] == '2 rules. 1 passes its tests.'
+        assert 'at_bar' not in summary.steps(rules)
+
+
 class TestRulesToTestOnAModel:
 
     # purlin: summary PROOF-74

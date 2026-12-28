@@ -80,8 +80,10 @@ ENVIRONMENTS = ('windows', 'macos', 'linux')
 # What a model's name holds, in `@ai(...)` and `@graded(...)`.
 MODEL = r'[A-Za-z0-9._:/-]+'
 _MODEL_RE = re.compile(MODEL)
-# What opens the count of runs inside `@ai(...)`, and what the count holds.
+# What opens the count of runs inside `@ai(...)`, what opens the pass bar
+# beside it, and what each count holds.
 RUNS_PREFIX = 'runs='
+BAR_PREFIX = 'pass='
 _RUNS_RE = re.compile(r'[0-9]+')
 
 # A tag standing between a proof's id and its rule ids, where no tag is read.
@@ -140,7 +142,8 @@ def proof_tags(desc):
     `linux`; `@manual` says no test settles the rule; `@slow` says the
     proof's test takes a long time. `@ai(<model>, ...)` names the models
     the proof is shown on, in order, as `ai`, with `runs=<n>` among them
-    the proof's own count, `runs`; `@graded(<model>)` names the model that
+    the proof's own count, `runs`, and `pass=<k>` beside it the pass bar,
+    how many of those runs must pass; `@graded(<model>)` names the model that
     grades, `graded`. A proof that names a model is slow. Any other trailing
     `@<name>` is not a tag: reading stops there and it stays in the text.
     `unknown` lists the tags this release does not read, so the caller can
@@ -153,6 +156,8 @@ def proof_tags(desc):
     the spec one to repair, a `broken_reasons` phrase to fill with the
     proof's id. A `@graded` with no model named beside it by `@ai` reads no
     grader, and a `runs=` that is not a whole number from 1 up no count.
+    The answer holds `bar` only where the tag sets one that can be met: a
+    `pass=` with no `runs=` read, or outside 1 to that count, is a mistake.
     """
     desc = desc.rstrip()
     manual = False
@@ -162,6 +167,7 @@ def proof_tags(desc):
     ai = None
     graded = None
     runs = None
+    bar = None
     grader_tag = False
     mistakes = []
     while True:
@@ -185,7 +191,9 @@ def proof_tags(desc):
             ai = []
             parts = [part.strip() for part in (args or '').split(',')]
             for part in [part for part in parts if part]:
-                if part.startswith(RUNS_PREFIX):
+                if part.startswith(BAR_PREFIX):
+                    bar = part
+                elif part.startswith(RUNS_PREFIX):
                     count = part[len(RUNS_PREFIX):].strip()
                     if _RUNS_RE.fullmatch(count) and int(count) >= 1:
                         runs = int(count)
@@ -198,6 +206,18 @@ def proof_tags(desc):
                     ai.append(part)
             if not ai and MODEL_NAME_MISTAKE not in mistakes:
                 mistakes.append(('to_repair', AI_NO_MODEL, AI_NO_MODEL_REASON))
+            if bar is not None:
+                count = bar[len(BAR_PREFIX):].strip()
+                if runs is None:
+                    mistakes.append(('to_repair', BAR_NO_RUNS % bar,
+                                     BAR_NO_RUNS_REASON))
+                    bar = None
+                elif _RUNS_RE.fullmatch(count) and 1 <= int(count) <= runs:
+                    bar = int(count)
+                else:
+                    mistakes.append(('to_repair', BAR_OUTSIDE % (bar, runs),
+                                     BAR_OUTSIDE_REASON))
+                    bar = None
         elif name == 'graded' and grader_tag:
             unknown.append('@graded(...)')
         elif name == 'graded':
@@ -228,10 +248,13 @@ def proof_tags(desc):
     written = [tag for tag, there in (('@slow', slow), ('@ai', ai is not None),
                                       ('@graded', grader_tag)) if there]
     ai = ai or []
-    return {'text': desc, 'manual': manual, 'env': env, 'unknown': unknown,
+    read = {'text': desc, 'manual': manual, 'env': env, 'unknown': unknown,
             'slow': slow or bool(ai), 'ai': ai,
             'graded': graded if ai else None, 'runs': runs if ai else None,
             'written': written, 'mistakes': mistakes}
+    if ai and bar is not None:
+        read['bar'] = bar
+    return read
 
 
 # ---------------------------------------------------------------------------
@@ -376,7 +399,8 @@ def scan_specs(project_root):
     the spec carries and Purlin does not read), `rules` (`{RULE-N: text}`),
     `rule_order`,
     `proofs` (`{PROOF-N: {rules, text, manual, env, slow, ai, graded,
-    runs}}`, the last five as `proof_tags` reads them, and a proof tagged
+    runs}}`, the last five as `proof_tags` reads them, with `bar` beside
+    them where the tag sets a pass bar, and a proof tagged
     `@manual` beside `@slow`, `@ai` or `@graded` as `@manual` alone),
     `tag_mistakes` (`[{proof, kind, wrong, reason}]`, one per mistake in a
     proof's tags, in the order written), `proof_env`,
@@ -467,6 +491,7 @@ def _parse_spec(name, rel_path, content):
                 # A hand check has no test to leave out of a run, and none
                 # to show on a model.
                 read.update(slow=False, ai=[], graded=None, runs=None)
+                read.pop('bar', None)
                 mistakes = [('tags_conflict', READ_AS_MANUAL % _either(
                     read['written']), None)]
             for kind, wrong, reason in mistakes:
@@ -483,6 +508,8 @@ def _parse_spec(name, rel_path, content):
                                 'slow': read['slow'], 'ai': read['ai'],
                                 'graded': read['graded'],
                                 'runs': read['runs']}
+            if 'bar' in read:
+                proofs[proof_id]['bar'] = read['bar']
             proof_env[proof_id] = env
             for rule_id in rule_ids:
                 proofs_by_rule.setdefault(rule_id, []).append(proof_id)
@@ -616,6 +643,8 @@ GRADED_NO_MODEL = '@graded names no model.'
 GRADED_NO_AI = '@graded stands with no @ai.'
 MODEL_NAME_REFUSED = "A model's name holds letters, digits, ., _, -, : and /."
 RUNS_NOT_READ = '%s is not a whole number from 1 up.'
+BAR_NO_RUNS = '%s stands with no runs= in the same tag.'
+BAR_OUTSIDE = '%s is not a whole number from 1 to %d.'
 UNREAD_FIELD = 'Every anchor covers the whole project, so %s is not read.'
 REMOTE_UNREAD = 'Its source carries %s.'
 REMOTE_UNREAD_DO = 'Ask its owners to take %s out, then run purlin:anchor sync %s.'
@@ -632,6 +661,8 @@ CONFLICT_REASON = 'the spec holds a line left from a merge conflict'
 AI_NO_MODEL_REASON = '%s carries @ai naming no model'
 GRADED_NO_MODEL_REASON = '%s carries @graded naming no model'
 GRADED_NO_AI_REASON = '%s carries @graded with no @ai'
+BAR_NO_RUNS_REASON = '%s carries pass= with no runs='
+BAR_OUTSIDE_REASON = '%s carries a pass= outside 1 to its runs='
 MODEL_NAME_REASON = "%s carries a model's name that cannot be read"
 # A name in `@ai(...)` or `@graded(...)` holding a character a model's name
 # cannot, as `proof_tags` lists it: once per proof line.
@@ -657,7 +688,8 @@ def spec_mistakes(project_root, features):
     naming another feature, each mistake in a proof's tags
     (`tag_mistakes`: `@manual` beside `@slow`, `@ai` or `@graded`, an `@ai`
     or a `@graded` naming no model, a `@graded` with no `@ai`, a `runs=`
-    that is no whole number from 1 up), then
+    that is no whole number from 1 up, a `pass=` with no `runs=` beside it
+    or outside 1 to that count), then
     the fields Purlin does not read: every `> Requires:`, then every `> Global:`, then every
     anchor's `> Scope:`. A remote anchor carrying any of the three has one
     line naming them all and its source, sorted with the `> Scope:` lines.
@@ -796,7 +828,7 @@ def broken_reasons(info, rule_id=None):
     One `DOUBLED_REASON` per id of `doubled_rules`, then one per id of
     `doubled_proofs`, each in the order first written, then the reason of
     each of `tag_mistakes` that has one, an `@ai` or a `@graded` naming no
-    model, then `CONFLICT_REASON` once where `conflict_lines` is not empty.
+    model or a pass bar that cannot be met, then `CONFLICT_REASON` once where `conflict_lines` is not empty.
 
     With `rule_id`, a number written twice counts only where it is that
     rule's own or a proof naming it on either line: one doubled number fails
