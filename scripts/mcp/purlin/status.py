@@ -230,6 +230,34 @@ def older_plugin(project_root, stopped=False):
         NOTHING_RECORDED if stopped else '')
 
 
+PUT_BACK = '%s changed it from %s to %s, as an older plugin does.'
+_VERSION_LINE_RE = re.compile(r'^([+-])[{\s]*"version"\s*:\s*"([^"]*)"',
+                              re.MULTILINE)
+
+
+def version_put_back(project_root):
+    """The notice that the newest commit to change the settings' `version`
+    lowered it, as `purlin:init --update` of a plugin older than the project
+    does, or None. git is asked only where the version there is lower than
+    this plugin's."""
+    held = markers_module.load_config(project_root).get('version')
+    stamp = release_number(held)
+    if stamp is None or stamp >= (release_number(
+            payload_module.PURLIN_VERSION) or ()):
+        return None
+    found = drift_module._git(project_root, [
+        'log', '-1', '--format=%h', '--abbrev=7', '-p', '-U0',
+        '--no-color', '--no-ext-diff', '-G', '"version"', '--',
+        projects_module.CONFIG])
+    was = dict(_VERSION_LINE_RE.findall(found)).get('-')
+    if (release_number(was) or ()) <= stamp:
+        return None
+    return notices.line(
+        'version_back', projects_module.CONFIG,
+        PUT_BACK % (found.split(None, 1)[0], was, held),
+        notices.run('purlin:init --update'))
+
+
 @projects_module.snapshot
 @cache_module.using
 def sync_status(project_root, every_project=False, against=None):

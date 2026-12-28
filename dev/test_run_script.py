@@ -2872,6 +2872,121 @@ class TestWhatCommitLeftUncommitted:
 
 
 # ---------------------------------------------------------------------------
+# A number the branch this one joins took too, moved before the commit
+# ---------------------------------------------------------------------------
+
+def _two_rules(root, name, first, second=None):
+    """The spec and the marked tests of `name`: `RULE-1`, and `RULE-2`
+    reading `second` with a proof and a test, where given."""
+    rules, proofs, tests = ['- RULE-1: %s' % first], [
+        '- PROOF-1 (RULE-1): see one'], ''
+    for number in (1, 2) if second else (1,):
+        tests += ('# purlin: %s PROOF-%d\ndef test_%d():\n    pass\n\n\n'
+                  % (name, number, number))
+    if second:
+        rules.append('- RULE-2: %s' % second)
+        proofs.append('- PROOF-2 (RULE-2): see %s' % second)
+    (root / 'specs' / 'a').mkdir(parents=True, exist_ok=True)
+    (root / 'tests').mkdir(exist_ok=True)
+    (root / 'specs' / 'a' / ('%s.md' % name)).write_text('\n'.join(
+        ['# Feature: %s' % name, '', '> Scope: src/%s.py' % name, '',
+         '## Rules', ''] + rules + ['', '## Proof', ''] + proofs) + '\n',
+        encoding='utf-8')
+    (root / 'tests' / ('test_%s.py' % name)).write_text(
+        tests, encoding='utf-8')
+
+
+def _numbers_taken(tmp_path, names=('feat',), first=('one', 'one')):
+    """A clone whose branch `feature` added and committed `RULE-2: B` to each
+    of `names`, whose `origin/main`, fetched, has since given `RULE-2` to
+    `A`. `first` is what `RULE-1` then reads on each side."""
+    def write(root, rule, second, message):
+        for name in names:
+            _two_rules(root, name, rule, second)
+        _git(root, 'add', '-A')
+        _git(root, 'commit', '-q', '-m', message)
+
+    host = _project(tmp_path)
+    (host / '.gitignore').write_text('.purlin/runtime/\n__pycache__/\n'
+                                     '.pytest_cache/\n', encoding='utf-8')
+    (host / 'src').mkdir()
+    for name in names:
+        (host / 'src' / ('%s.py' % name)).write_text('x = 1\n',
+                                                     encoding='utf-8')
+        _two_rules(host, name, 'one')
+    _git_repo(host)
+    root = tmp_path / 'checkout'
+    _git(tmp_path, 'clone', '-q', str(host), str(root))
+    for key, value in (('user.email', 'dev@example.com'),
+                       ('user.name', 'Dev'), ('commit.gpgsign', 'false')):
+        _git(root, 'config', key, value)
+    _git(root, 'checkout', '-q', '-b', 'feature')
+    write(root, first[0], 'B', 'the branch takes RULE-2')
+    write(host, first[1], 'A', 'main takes RULE-2')
+    _git(root, 'fetch', '-q')
+    return root
+
+
+NUMBERS_LEFT = ('Nothing was run and nothing was committed. Do what the '
+                'lines above say, then run purlin:test --commit again.')
+
+
+class TestTheNumbersMovedBeforeACommit:
+
+    # purlin: run_script PROOF-421
+    def test_a_number_taken_moves_before_the_tests_run(self, tmp_path):
+        root = _numbers_taken(tmp_path)
+        code, output = _run(root, '--all', '--test', '--commit')
+        lines = output.splitlines()
+        assert code == 0, output
+        moved = lines.index('feat: RULE-2 at line 8 becomes RULE-3: "B". '
+                            'origin/main holds RULE-2 with other text.')
+        ran = [at for at, line in enumerate(lines)
+               if line.startswith('Running ')]
+        assert ran and moved < ran[0], output
+        assert 'Nothing is committed.' not in output, output
+        assert '- RULE-3: B' in _git(
+            root, 'show', 'HEAD:specs/a/feat.md').splitlines(), output
+        assert 'Nothing to run' in _run(root, '--test')[1]
+
+    # purlin: run_script PROOF-422
+    def test_with_no_branch_to_compare_with_nothing_is_said(self, tmp_path):
+        root = _pytest_project(tmp_path)
+        _spec(root, 'feat')
+        _git_repo(root)
+        code, output = _run(root, '--all', '--test', '--commit')
+        assert code == 0, output
+        assert 'Evidence committed.' in output, output
+        for said in ('renumber', 'Renumbered', 'was not reached'):
+            assert said not in output, output
+
+    # purlin: run_script PROOF-423
+    def test_what_is_left_for_a_person_stops_the_run(self, tmp_path):
+        root = _numbers_taken(tmp_path, first=('one of ours', 'one of theirs'))
+        spec = root / 'specs' / 'a' / 'feat.md'
+        subprocess.run(['git', 'merge', '-q', 'origin/main'], cwd=str(root),
+                       capture_output=True)
+        head = _head(root)
+        assert b'<<<<<<<' in spec.read_bytes()
+        code, output = _run(root, '--all', '--test', '--commit')
+        assert code == 1, output
+        assert output.splitlines()[-1] == NUMBERS_LEFT, output
+        assert 'Running ' not in output, output
+        assert b'- RULE-1: one of ours\n' in spec.read_bytes()
+        assert _head(root) == head
+
+    # purlin: run_script PROOF-424
+    def test_a_run_of_one_feature_moves_its_numbers_alone(self, tmp_path):
+        root = _numbers_taken(tmp_path, names=('feat', 'other'))
+        feat = (root / 'specs' / 'a' / 'feat.md').read_bytes()
+        code, output = _run(root, '--feature', 'other', '--test', '--commit')
+        assert code == 0, output
+        assert '- RULE-3: B' in (root / 'specs' / 'a' / 'other.md').read_text(
+            encoding='utf-8'), output
+        assert (root / 'specs' / 'a' / 'feat.md').read_bytes() == feat
+
+
+# ---------------------------------------------------------------------------
 # The test files a full run leaves out
 # ---------------------------------------------------------------------------
 

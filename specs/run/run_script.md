@@ -15,8 +15,8 @@
 >   tool it knows.
 > Scope: scripts/run/purlin_run.py, scripts/mcp/purlin/frameworks.py, references/supported_frameworks.md, scripts/mcp/purlin/projects.py
 > Stack: python/stdlib (subprocess, re, hashlib), bash, pytest, sqlite3
-> Highest-Rule: 158
-> Highest-Proof: 419
+> Highest-Rule: 160
+> Highest-Proof: 424
 
 ## Rules
 
@@ -106,6 +106,8 @@
 - RULE-150: Where the plugin's version is lower than the project's, every run that writes evidence, `--test`, `--audit`, `--ci` and `--from-report`, stops before any test, prints only the line the status opens on there followed by ` Nothing was recorded.`, writes nothing and exits 1; `--list`, which writes nothing, answers under the status's own line
 - RULE-151: A result a run took with changes not committed is never carried into a section taken with nothing uncommitted: a slow proof's then reads `not run`, and a model of an AI proof is started again
 - RULE-152: `--all` carries no section holding a report's result that a sign-off does not count (`signatures` RULE-165), one from a report with no time of its own among them; one from a report that holds its time is carried as a run's is, in `local/` and in `ci/`
+- RULE-159: Before a `--test` or `--audit` run with `--commit` starts any test, it moves each number this branch added that the branch it joins took, as `scripts/spec/renumber.py --all --against --yes` does (`renumber`), in the features named or in every spec, and prints that run's lines less `Nothing is committed.`; it then tests and commits the specs as moved, so a run after it finds every result current. It prints nothing where no number moves, and changes nothing where there is no branch to compare with
+- RULE-160: Where that repair leaves something for a person, the run prints the repair's lines and `Nothing was run and nothing was committed. Do what the lines above say, then run purlin:test --commit again.`, `purlin:audit` in an audit, starts no test, commits nothing and exits 1
 
 ## Proof
 
@@ -313,3 +315,7 @@
 - PROOF-404 (RULE-151): In a git checkout, `--all --test` passes the AI proof `PROOF-2` on `model-a` while `README.md` is edited and not committed; the edit is undone and `--all --test` runs again; its test is started on `model-a` once per model run again, and `PROOF-2` reads `pass` with no `carried`
 - PROOF-405 (RULE-114): In a git checkout, `login`'s passing results are recorded with `--test --from-report` from a report with no `timestamp` and committed, and `README.md` is then changed and committed; `--all --test --commit` runs `login`, and its section then holds no `reports` and no entry with `from_report`; after another commit of `README.md`, `--all --test` carries them
 - PROOF-406 (RULE-152): In a git checkout, `login`'s results of this system are recorded from a report with a `timestamp`, once with `--test` and once with `--ci`, and committed, and a commit changes `README.md`; after `--all --test`, which starts no test of `login` for the first, the section names the new `HEAD`, each entry `carried` from the commit it was recorded on and still holding `from_report`; with `--ci` and no `timestamp` the section is left byte for byte as it was
+- PROOF-421 (RULE-159): `feat` holds `RULE-2: B` and `PROOF-2`, added and committed on a branch with a marked test, and `origin/main` gave `RULE-2` to `A` since; `--all --test --commit` prints `feat: RULE-2 at line 8 becomes RULE-3: "B". origin/main holds RULE-2 with other text.` before the first `Running ` line and no `Nothing is committed.`; the spec at `HEAD` holds `- RULE-3: B`, and `--test` after it prints `Nothing to run`
+- PROOF-422 (RULE-159): In a checkout with no remote, on `main`, `--all --test --commit` runs and commits, and its output holds none of `renumber`, `Renumbered` and `was not reached`
+- PROOF-423 (RULE-160): In the checkout of PROOF-421, a merge of `origin/main` stopped where both sides reworded `RULE-1`; `--all --test --commit` ends on `Nothing was run and nothing was committed. Do what the lines above say, then run purlin:test --commit again.`, exits 1, prints no `Running ` line, leaves `HEAD` where it was and the spec holding `- RULE-1: one of ours`
+- PROOF-424 (RULE-159): With the same clash in `feat` and in `other`, `--feature other --test --commit` moves `other`'s number and leaves the text of `feat`'s spec as it was

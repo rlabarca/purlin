@@ -8,8 +8,8 @@
 >   output.
 > Scope: scripts/mcp/purlin/states.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/status.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/project.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/nested.py, scripts/mcp/purlin/report_data.py
 > Stack: python/stdlib, json, hashlib, subprocess (list-only)
-> Highest-Rule: 158
-> Highest-Proof: 379
+> Highest-Rule: 159
+> Highest-Proof: 382
 
 ## Rules
 
@@ -90,6 +90,7 @@
 - RULE-156: Each run of a model in the payload carries `input`, `answered_by`, `claude`, `tokens` and `seconds` where the evidence holds them, and none it does not; the model's entry carries `at`, when its runs were taken, only where one of its runs or its grade names the model that answered
 - RULE-157: Where current results hold two provider-reported models for one name a tag gives, tested model or grader, the payload's `information`, and so the status and the dashboard, holds one line for that name: `<model>: model changed. The newest run was answered by <new>; <spec> PROOF-N holds results <old> gave. purlin:test --clean starts them again.`, or `<n> proofs, <spec> PROOF-N first, hold results` where several do; a result that names no model is compared with nothing, and the line adds nothing to `left` or to `warnings`
 - RULE-158: A graded proof in the payload carries `grader_check`, the check of its grader against a person its evidence file holds, where that check is of the grader the tag names, the proof's text as it stands, and, as far as the grades of its results name them, the same reported model and the same instructions; else it carries none
+- RULE-159: Where the project's `version` is lower than the plugin's and the newest commit that changed it lowered it, as an older plugin's `purlin:init --update` does, the status warns `.purlin/config.json: version put back. <sha7> changed it from <version> to <version>, as an older plugin does. Run purlin:init --update.`; a project no commit lowered gets no such line, and git is asked only where the version is lower
 
 ## Proof
 
@@ -262,3 +263,5 @@
 - PROOF-377 (RULE-158): The grades name the instructions `<i2>` and the check `<i1>`; the proof holds no `grader_check`
 - PROOF-378 (RULE-158): The grades name the reported grader `g-2` and the check `g-1`; the proof holds no `grader_check`
 - PROOF-379 (RULE-158): The proof's text changes by one word after the check; it holds no `grader_check`
+- PROOF-381 (RULE-159): A plugin at `0.11.0` reads a project whose settings one commit moved to `0.11.0` and the next, `<sha7>`, back to `0.10.4`; the status holds `.purlin/config.json: version put back. <sha7> changed it from 0.11.0 to 0.10.4, as an older plugin does. Run purlin:init --update.` and `→ Run: purlin:init --update`
+- PROOF-382 (RULE-159): The same plugin reads a project whose commits moved the version from `0.10.3` to `0.10.4`, and one at `0.11.0`; no line of either holds `version put back`, and the second starts no `git log` of the settings file

@@ -712,6 +712,77 @@ def test_a_part_with_a_change_never_matches_a_tree(repo):
     assert committed.startswith('tree:') and committed not in (clean, dirty)
 
 
+def _stamp(repo, rel, version):
+    config = _config(repo, rel)
+    config['version'] = version
+    repo.write(rel, '.purlin/config.json', json.dumps(config, indent=2)
+               + '\n')
+
+
+# purlin: evidence PROOF-139
+def test_a_childs_version_changes_no_part(repo):
+    before = repo.fingerprint('', 'security')['parts']
+    for rel in ('components/a', 'components/b/sub'):
+        _stamp(repo, rel, '0.9.9')
+    assert repo.fingerprint('', 'security')['parts'] == before
+    repo.commit('chore: the version')
+    assert repo.fingerprint('', 'security')['parts'] == before
+
+
+def _upgraded(ran):
+    """`ran`, whose `security` section holds the parts 0.10.4 took and no
+    `version`, committed, and whose four projects' settings then changed
+    `version` in a commit."""
+    path = '.purlin/evidence/local/security.json'
+    data = json.loads(open(ran.path('', path), encoding='utf-8').read())
+    section = data['platforms'][HOST]
+    section['fingerprint'] = fingerprint.unversioned(
+        ran.fingerprint('', 'security'))
+    entries = [line.split('\t') for rel in ('', '.purlin/') for line in git(
+        ran.top, 'ls-tree', 'HEAD', 'components/a/' + rel).splitlines()]
+    lines = sorted('%s %s' % (name, head.split()[2]) for head, name in entries
+                   if name not in ('components/a/.purlin',
+                                   'components/a/.purlin/evidence'))
+    assert lines[0].startswith('components/a/.purlin/config.json '), lines
+    assert section['fingerprint']['parts']['components/a'] == (
+        'tree:' + hashlib.sha256('\n'.join(lines).encode()).hexdigest())
+    ran.write('', path, json.dumps(data, indent=2) + '\n')
+    ran.commit('purlin: evidence')
+    for rel in ('', 'components/a', 'components/b', 'components/b/sub'):
+        _stamp(ran, rel, '0.9.9')
+    ran.commit('chore: the version')
+    return ran
+
+
+# purlin: evidence PROOF-140
+def test_an_upgrade_leaves_the_parts_0_10_4_took_current(ran):
+    _upgraded(ran)
+    cell = _cell(ran, '', 'security')
+    assert (cell['word'], cell['reasons']) == ('passed', []), cell
+    ran.write('components/a', 'src/alpha.py', CHANGED % 'a')
+    ran.commit('feat: a')
+    cell = _cell(ran, '', 'security')
+    assert (cell['word'], cell['reasons']) == ('out of date',
+                                               ['out of date in a']), cell
+
+
+# purlin: evidence PROOF-141
+def test_a_child_proves_its_part_of_an_anchor_0_10_4_ran(ran):
+    _upgraded(ran)
+    for rel in ('', 'components/a', 'components/b', 'components/b/sub'):
+        _stamp(ran, rel, PURLIN_VERSION)
+    ran.write('components/a', 'src/alpha.py', CHANGED % 'a')
+    ran.commit('feat: a')
+    done = ran.run('components/a', '--all', '--test', '--commit')
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert ('Ran the tests of security, an anchor of the root, over '
+            'components/a: passed.') in done.stdout, done.stdout
+    held = _section(ran, '', 'security')['fingerprint']
+    now = ran.fingerprint('', 'security')
+    assert held['version'] == 2 and held['parts'] == now['parts'], held
+    assert _cell(ran, '', 'security')['word'] == 'passed'
+
+
 # purlin: evidence PROOF-110
 def test_the_cell_names_the_children_out_of_date(ran):
     ran.write('components/a', 'src/alpha.py', CHANGED % 'a')

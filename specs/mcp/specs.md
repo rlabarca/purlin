@@ -8,7 +8,7 @@
 > Scope: scripts/mcp/purlin/specs.py, scripts/mcp/purlin/collisions.py
 > Stack: python/stdlib, re, hashlib
 > Highest-Rule: 28
-> Highest-Proof: 56
+> Highest-Proof: 57
 
 ## Rules
 
@@ -20,7 +20,7 @@
 - RULE-20: A spec file that cannot be read or decoded is skipped while the rest of the scan still answers
 - RULE-23: A feature's `> Scope:` entry reaching into another project is warned of, naming the entry and that project, and the fingerprint leaves it out: an entry from the project folder whose path lies in a descendant's folder, and an entry written from the git top folder, `/<path>`, whose nearest project is a sibling, a sibling's descendant or this project's own descendant; a `/<path>` entry in no project, or in this project's or an ancestor's own files, is no mistake
 - RULE-24: A folder under `specs/` holding `.purlin/config.json` is another project, and none of its specs is read as the parent's
-- RULE-25: On a branch, the status names each rule or proof number the branch added since its merge base with the branch it joins, the `base` setting or else the default branch, that that branch holds with other text, `<spec> <id>: number taken on <ref>. Run purlin:spec <spec>.`, or has retired, `<spec> <id>: number retired on <ref>. Run purlin:spec <spec>.`; with no default branch, on the default branch's commit, or with no merge base it names nothing
+- RULE-25: On a branch, the status names each rule or proof number the branch added since its merge base with the branch it joins, the one `drift` RULE-51 names, that that branch holds with other text, `<spec> <id>: number taken on <ref>. Run purlin:spec <spec>.`, or has retired, `<spec> <id>: number retired on <ref>. Run purlin:spec <spec>.`; with no such branch, on that branch's commit, or with no merge base it names nothing
 - RULE-26: That comparison reads git's objects alone: it fetches nothing and makes no network call
 - RULE-27: Where `base` names a ref this clone lacks, the status prints `<base>: not found. Run git fetch.` among its warnings and compares no number
 - RULE-28: A number is not taken where the ref, since the merge base, has held under that number a text this branch has held under it since then: the two are one rule or proof, reworded on one side
@@ -45,6 +45,7 @@
 - PROOF-47 (RULE-24): `specs/vendor/lib/` holds `.purlin/config.json` and a spec `vendored`; the root reads no spec `vendored` and still reads `integration`
 - PROOF-48 (RULE-25): In a clone of the `login` project, on `feature`, which added `RULE-3: B` while `origin/main`, fetched, added `RULE-3: A`, `purlin:status` prints `login RULE-3: number taken on origin/main. Run purlin:spec login.`, and a branch that added `RULE-3: A` too gets no such line
 - PROOF-49 (RULE-25): In the `login` project with no remote, after a commit adding `RULE-3`, the status prints no such line
+- PROOF-57 (RULE-25): In a repository with no remote, `main` added `RULE-3: A` and a worktree on `feature`, made before that, added `RULE-3: B`; the worktree's status prints `login RULE-3: number taken on main. Run purlin:spec login.` and `main`'s names no number
 - PROOF-50 (RULE-26): Run under a `PATH` whose `git` logs each subcommand, the status of the branch of PROOF-48 logs no `fetch`, `ls-remote`, `pull` or `push`
 - PROOF-51 (RULE-25): In a clone of the `login` project whose settings hold `"base": "origin/integration"`, on `feature`, which added `RULE-3: B` while `origin/integration`, fetched, added `RULE-3: A` and `origin/main` added nothing, the status prints `login RULE-3: number taken on origin/integration. Run purlin:spec login.`
 - PROOF-52 (RULE-27): The `login` project with no remote and `"base": "origin/nope"` in its settings prints the line `origin/nope: not found. Run git fetch.`, and with `base` taken out the status names no ref

@@ -7,8 +7,8 @@
 >   the agent definition and the references tell an agent to run.
 > Scope: agents/purlin.md, skills/, references/
 > Stack: markdown, Claude Code agent definition
-> Highest-Rule: 30
-> Highest-Proof: 65
+> Highest-Rule: 31
+> Highest-Proof: 67
 
 ## Rules
 
@@ -22,9 +22,10 @@
 - RULE-25: `references/purlin_commands.md` and `references/glossary.md` each name the command that settles a weak rule, `purlin:audit <feature> RULE-N --settle`
 - RULE-26: The agent definition says a proof about what an AI does is an AI proof, and names the two references that say how one is written and how its test makes the output
 - RULE-27: `references/purlin_commands.md` gives the helper's command line, and no skill and no agent definition restates it
-- RULE-28: Each `SKILL.md` holds once the line `Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.`, holds at most 40 words more than it held at Purlin 0.10.4, commit `b0f401334`, and names a child, a parent or `--all-projects` on no line but that one and the command lines of its usage block
-- RULE-29: The agent definition says, in two sentences, that before it edits a file the agent finds the project that owns it with `scripts/mcp/purlin/projects.py --owner` and, where that is another project, names the owner and stops; and that before building in a project with a project above it the agent reads the `## Rules` section of each anchor it inherits, and its proofs only where a test it writes or changes cites one
+- RULE-28: Each `SKILL.md` holds once the line `Where the status shows Projects: or Part of:, or with --project, read references/projects.md, "On every task".`, holds at most 40 words more than it held at Purlin 0.10.4, commit `b0f401334`, and names a child, a parent or `--all-projects` on no line but that one and the command lines of its usage block
+- RULE-29: The agent definition says, in two sentences, that before it edits a file the agent finds the project that owns it with `scripts/mcp/purlin/projects.py --owner` and, where that is another project, names the owner and stops; and that before building in a project with a project above it the agent reads the `## Rules` section of each anchor it inherits, and its proofs only where a test it writes or changes cites one; both hold only where the status shows `Projects:` or `Part of:`, so an agent in a repository of one project takes neither step
 - RULE-30: The agent definition, every `SKILL.md` that says what to pass as `project_root`, `references/purlin_commands.md`, `references/drift_criteria.md` and the server's refusals call it the project folder, the nearest folder at or above the files you work on that holds `.purlin/config.json`, and none of them names the top folder of the git checkout
+- RULE-31: `references/projects.md` opens on the section "On every task", at most 400 words, which alone gives the command that finds a file's owner, what `--project` sets for a skill, and where a project's specs, tests and evidence are, and ends on a table naming the later sections, each of which exists
 
 ## Proof
 
@@ -45,3 +46,5 @@
 - PROOF-63 (RULE-28): No line of the ten `SKILL.md` files but the cue line and the lines opening `purlin:` inside the fenced block under `## Usage` holds `child`, `children`, `parent`, `parents` or `--all-projects` as a word; the same check on a copy of the build skill holding `Edit the parent's files.` lists that line
 - PROOF-64 (RULE-29): The text of `agents/purlin.md` holds one sentence naming `scripts/mcp/purlin/projects.py --owner` and `stop`, and the sentence after it names `## Rules`, `inherited` and `proofs`
 - PROOF-65 (RULE-30): No file among `agents/purlin.md`, `skills/*/SKILL.md`, `references/**/*.md`, `scripts/mcp/purlin/server.py` and `scripts/mcp/purlin/project.py` holds `top folder of the git checkout`, with each line break read as a space, and `agents/purlin.md`, `references/purlin_commands.md` and each `SKILL.md` naming `project_root` hold `the nearest folder at or above the files you work on that holds`
+- PROOF-66 (RULE-29): The paragraph of `agents/purlin.md` naming `--owner` opens `Where the status shows` and names `Projects:` and `Part of:`, and the paragraph opening `The status returns the two facts` holds `out of date` and names no `--owner`
+- PROOF-67 (RULE-31): The first `##` heading of `references/projects.md` is `On every task`; its section holds at most 400 words, `projects.py" --owner <path>`, `--project <name|path>`, `specs/`, `tests` and `.purlin/evidence/`; the file holds `--owner <path>` in no other section, and each section name quoted in the section's table is a `##` heading of the file

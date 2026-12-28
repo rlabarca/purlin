@@ -13,7 +13,7 @@ skill.
 **Paths.** Every `references/` and `scripts/` path below is inside the plugin and is reached
 through `${CLAUDE_PLUGIN_ROOT}`. A project carries none of them.
 
-Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.
+Where the status shows Projects: or Part of:, or with --project, read references/projects.md, "On every task".
 
 A line marked **Stop and ask** is a question for the person: print it, end your turn, and act
 only on their answer. Never answer it yourself.
@@ -237,7 +237,7 @@ test comment whose proof's old wording now stands under another id, run the dry 
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/spec/renumber.py" <name> --dry-run
 ```
 
-It reads this checkout alone, fetches nothing and changes nothing. Show every line it prints: the
+It reads this checkout alone and changes nothing. Show every line it prints: the
 spec line that moves to the next free number, the side not already on the default branch; each
 proof line that follows a moved rule; each test comment in this checkout that moves; the raised
 `> Highest-` line; and each comment on another branch that names the moved id. Where it prints

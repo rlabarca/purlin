@@ -76,6 +76,7 @@ behaves.
 | summary | The sentence every run, every audit and `purlin:status` end on, such as `40 rules. 35 pass their tests.` | `evidence_and_signoff.md`, "What is left to do" |
 | Left to do | The list under the summary: one line per kind of remaining work, with its count and the command that does it. The first line is the next step | `evidence_and_signoff.md`, "What is left to do" |
 | to repair | The kind of `Left to do` for a spec Purlin cannot count as written, `<n> specs to repair: purlin:spec` | `formats/spec_format.md`, "Rules format" and "The AI tags" |
+| to move | The kind of `Left to do` for a number this branch added that the branch it joins took too, `<n> numbers to move: purlin:spec` | `drift_criteria.md`, "Numbers another branch took" |
 | information | A line the status and the dashboard print that asks for nothing to be fixed | `writing_style.md`, "A warning's shape" |
 
 ## Audit

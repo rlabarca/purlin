@@ -450,6 +450,18 @@ def test_a_child_met_and_not_signed_at_its_code_is_next_to_sign():
         '2 rules to test: purlin:test --project a'
 
 
+# purlin: summary PROOF-99
+def test_a_number_to_move_is_a_childs_next_step_before_a_sign_off():
+    unsigned = {'word': 'not signed', 'version': None, 'commit': None,
+                'since': None}
+    move = [{'kind': 'to_move', 'count': 1, 'text': '1 number to move',
+             'command': 'purlin:spec'}]
+    assert nested.next_line('a', True, move, unsigned) == \
+        '1 number to move: purlin:spec --project a'
+    assert nested.next_line('a', True, [], unsigned) == \
+        'purlin:sign --project a'
+
+
 # purlin: states PROOF-361
 def test_a_child_with_no_spec_is_next_to_write_one(repo):
     from monorepo_project import config
@@ -627,6 +639,33 @@ def test_a_new_tag_of_the_childs_own_rebuilds_it(monkeypatch, repo):
     assert nested.cache_key(a) == after_a
 
 
+# purlin: projects PROOF-56
+def test_a_number_main_took_since_rebuilds_the_child(repo):
+    alpha = 'components/a', 'specs/core/alpha.md'
+    with open(repo.path(*alpha), encoding='utf-8') as handle:
+        text = handle.read()
+    last = '- RULE-2: alpha answers 2\n'
+    assert last in text
+    git(repo.top, 'checkout', '-q', '-b', 'feature')
+    repo.write(*alpha, text.replace(last, last + '- RULE-3: B\n')
+               + '- PROOF-3 (RULE-3): See B\n')
+    repo.commit('spec(alpha): B')
+    _settle(repo)
+    a, b = (nested.cache_key(repo.path(rel))
+            for rel in ('components/a', 'components/b'))
+    git(repo.top, 'checkout', '-q', 'main')
+    repo.write(*alpha, text.replace(last, last + '- RULE-3: A\n'))
+    repo.commit('spec(alpha): A')
+    git(repo.top, 'checkout', '-q', 'feature')
+    assert nested.cache_key(repo.path('components/b')) == b
+    after = nested.cache_key(repo.path('components/a'))
+    assert after['base_specs'] != a['base_specs']
+    assert dict(after, base_specs=None) == dict(a, base_specs=None)
+    row = next(row for row in repo.payload()['projects']
+               if row['name'] == 'a')
+    assert row['next'] == '1 number to move: purlin:spec --project a', row
+
+
 # purlin: projects PROOF-48
 def test_another_plugin_version_rebuilds_every_child(monkeypatch, repo):
     _settle(repo)
@@ -755,8 +794,8 @@ def test_sign_of_no_project_below_is_refused(built):
 # ---------------------------------------------------------------------------
 
 SKILL = os.path.join(ROOT, 'skills', 'status', 'SKILL.md')
-CUE = ('Where the status shows Projects: or Part of:, or you pass --project, '
-       'read references/projects.md.')
+CUE = ('Where the status shows Projects: or Part of:, or with --project, read '
+       'references/projects.md, "On every task".')
 
 
 def _skill():

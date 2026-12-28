@@ -750,9 +750,27 @@ def base_setting(project_root):
 
 def base_branch(project_root):
     """The branch this checkout's work joins, as `origin/main`, or None:
-    `base_setting`, else `default_branch`. The one place it is asked: the
-    status, drift and a bare `--against` compare with it."""
-    return base_setting(project_root) or default_branch(project_root)
+    `base_setting`, else `default_branch`, else `local_default`. The one
+    place it is asked: the status, drift and a bare `--against` compare with
+    it. What the clone itself says is asked once while a
+    `projects.snapshot` call runs, however many projects it holds."""
+    return base_setting(project_root) or projects_module.kept_now(
+        'joined', projects_module.toplevel(project_root) or project_root,
+        lambda: default_branch(project_root) or local_default(project_root))
+
+
+def local_default(project_root):
+    """This clone's own `main`, or its `master` where it has no `main`: the
+    branch the work joins where no remote says which. None where it has
+    neither, and where that branch is the one checked out, which has nothing
+    to compare with. One git call."""
+    held = dict(line.partition(' ')[::2] for line in _git(project_root, [
+        'for-each-ref', '--format=%(refname) %(HEAD)',
+        'refs/heads/main', 'refs/heads/master']).splitlines())
+    for name in ('main', 'master'):
+        if 'refs/heads/' + name in held:
+            return None if held['refs/heads/' + name] == '*' else name
+    return None
 
 
 def _names(project_root, ref):
@@ -765,7 +783,8 @@ def fetched_age(project_root, ref):
     """Seconds since this checkout last updated `ref`, or None.
 
     The newest entry of the ref's own log, else the time `FETCH_HEAD` was
-    written, else unknown.
+    written, else unknown, as for a branch of this clone's own, which is
+    never fetched.
     """
     if not ref:
         return None
@@ -777,6 +796,8 @@ def fetched_age(project_root, ref):
     when = entry[entry.rfind('{') + 1:-1] if entry.endswith('}') else ''
     if when.isdigit():
         return max(0, int(time.time()) - int(when))
+    if not _names(project_root, _REMOTES + ref):
+        return None
     path = _git(project_root, ['rev-parse', '--git-path', 'FETCH_HEAD'])
     if path:
         try:

@@ -273,8 +273,8 @@ def test_no_skill_and_no_agent_definition_restates_the_helpers_line():
 
 # --- projects in one repository ------------------------------------------------
 
-CUE = ('Where the status shows Projects: or Part of:, or you pass --project, '
-       'read references/projects.md.')
+CUE = ('Where the status shows Projects: or Part of:, or with --project, read '
+       'references/projects.md, "On every task".')
 # The commit Purlin 0.10.3 was released at, each skill's words then the base
 # its growth is counted from.
 RELEASED = 'b0f401334'
@@ -339,6 +339,36 @@ def test_the_agent_says_the_boundary_and_what_it_reads_of_an_inherited_anchor():
     assert len(found) == 1, found
     after = sentences[found[0] + 1]
     assert all(name in after for name in ('## Rules', 'inherited', 'proofs')), after
+
+
+# purlin: purlin_agent PROOF-66
+def test_a_repository_of_one_project_is_asked_for_no_owner():
+    parts = [flat(part) for part in read(AGENT).split('\n\n')]
+    owner = [part for part in parts if '--owner' in part]
+    assert len(owner) == 1, owner
+    assert owner[0].startswith(
+        'Where the status shows `Projects:` or `Part of:`'), owner
+    facts = [part for part in parts
+             if part.startswith('The status returns the two facts')]
+    assert len(facts) == 1 and '`out of date`' in facts[0], facts
+
+
+# purlin: purlin_agent PROOF-67
+def test_the_projects_page_opens_on_what_every_task_needs():
+    text = read('references/projects.md')
+    headings = re.findall(r'^## (.+)$', text, re.M)
+    assert headings[0] == 'On every task'
+    section = under_heading(text, 'On every task')
+    assert len(section.split()) <= 400, len(section.split())
+    owner = 'projects.py" --owner <path>'
+    for held in (owner, '--project <name|path>', '`specs/`', '`tests`',
+                 '`.purlin/evidence/`'):
+        assert held in section, held
+    assert text.count(owner) == section.count(owner) == 1
+    rows = [line for line in section.splitlines()
+            if line.startswith('| ') and '"' in line]
+    named = [name for row in rows for name in re.findall(r'"([^"]+)"', row)]
+    assert len(rows) >= 4 and set(named) <= set(headings), named
 
 
 ROOT_WORDING = 'the nearest folder at or above the files you work on that holds'

@@ -232,6 +232,12 @@ def is_record(path, folders=RECORD_DIRS):
     return any('/' + folder in path for folder in folders)
 
 
+def is_settings(path):
+    """True for the settings file of a project, `path` being from any
+    folder."""
+    return ('/' + path).endswith('/' + CONFIG)
+
+
 def _configs(root):
     """Every `.purlin/config.json` below `root`, tracked or untracked and
     not ignored, as paths from `root`, `root`'s own left out, and those

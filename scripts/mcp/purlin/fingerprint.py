@@ -6,7 +6,7 @@ A fingerprint has three parts, each a sha256 hex string:
     code   the files its `> Scope:` names, less those of the projects below
            it; for an anchor, the project: every tracked file but `RECORDS`,
            Purlin's records and the settings file, the projects below it
-           included less their records. In a project with children an
+           included less their own of both. In a project with children an
            anchor's code is split in parts, one per child's folder and one
            for the project's own files (`anchor_parts`), which its
            fingerprint holds as `parts`
@@ -15,8 +15,9 @@ A fingerprint has three parts, each a sha256 hex string:
 A fingerprint taken now also holds `version`, `VERSION`. One stored with no
 `version` was written by Purlin 0.10.4 or earlier, whose `tests` part also
 covered the `tests` setting of `.purlin/config.json`: it is compared with
-that part as 0.10.4 took it (`legacy_tests`), so the upgrade outdates
-nothing. A settings edit changes no part of a fingerprint taken now. How the
+that part as 0.10.4 took it (`legacy_tests`), and its `parts` as 0.10.4
+took them, each child's settings file covered (`OlderParts`), so the upgrade
+outdates nothing. A settings edit changes no part of a fingerprint taken now. How the
 feature's tests are run is kept beside the fingerprint, as the section's
 `command` (`command_hash`): `carry_plan` and a sign-off read it, and no cell
 does.
@@ -36,6 +37,7 @@ that compare, made for every feature at once: it is what a run with no
 feature named runs.
 """
 
+import bisect
 import hashlib
 import json
 import os
@@ -55,17 +57,20 @@ from purlin import specs as specs_module                      # noqa: E402
 PARTS = ('spec', 'code', 'tests')
 
 # The `version` of a fingerprint taken now: its `tests` part covers the
-# marked test files alone. A stored fingerprint with no `version` is 0.10.4's.
+# marked test files alone and its `parts` no settings file. A stored
+# fingerprint with no `version` is 0.10.4's.
 VERSION = 2
 
 
 class Fingerprint(dict):
-    """A fingerprint taken now: a dict, and two values `dict(found)` drops.
+    """A fingerprint taken now: a dict, and three values `dict(found)` drops.
     `legacy_tests` is the `tests` part as Purlin 0.10.4 took it, which a
     stored fingerprint with no `version` is compared with; it is never
-    written. `command` is `command_hash`'s answer, which a run writes in the
+    written; `older_parts` says the same of its `parts` (`OlderParts`), None
+    where it holds none. `command` is `command_hash`'s answer, which a run writes in the
     section beside the fingerprint."""
     legacy_tests = None
+    older_parts = None
     command = None
 
 
@@ -503,9 +508,39 @@ def _entry_files(project_root, entry, prunes):
         return tuple(projects_module.shared_files(project_root, _git_lines(
             project_root, ['ls-files', '-z', '--',
                            pathspec(entry, top=True)]) or []))
-    return tuple(projects_module.keep_own(_git_lines(
-        project_root, ['ls-files', '-z', '--', pathspec(entry)]) or [],
-        prunes))
+    listed = _under(project_root, entry)
+    if listed is None:
+        listed = _git_lines(
+            project_root, ['ls-files', '-z', '--', pathspec(entry)]) or []
+    return tuple(projects_module.keep_own(listed, prunes))
+
+
+def _under(project_root, entry):
+    """What `git ls-files` lists for one entry that is a plain path inside
+    the project's folder, from the index read once (`_index`), or None where
+    git has to be asked: a glob, a path not written plainly, and outside a
+    `projects.snapshot` call."""
+    entry = entry.strip().rstrip('/')
+    if any(char in entry for char in _GLOB_CHARS + ("\\",)) \
+            or posixpath.normpath(entry) != entry \
+            or entry.split('/')[0] in ('', '.', '..'):
+        return None
+    read = _index(project_root)
+    if read is None:
+        return None
+    prefix = projects_module.git_prefix(project_root)
+    paths = projects_module.kept_now(
+        'index_paths', projects_module.toplevel(project_root),
+        lambda: sorted({entry[0] for entry in read[0]}))
+    whole, found = prefix + entry, []
+    at = bisect.bisect_left(paths, whole)
+    if at < len(paths) and paths[at] == whole:
+        found.append(entry)
+    at = bisect.bisect_left(paths, whole + '/')
+    while at < len(paths) and paths[at].startswith(whole + '/'):
+        found.append(paths[at][len(prefix):])
+        at += 1
+    return found
 
 
 def code_hash(project_root, scope):
@@ -632,16 +667,18 @@ def anchor_parts(project_root, cache=None):
     One part is the project's own files, under `OWN_PART`: every tracked
     file but `RECORDS` outside the children's folders, hashed file by
     file. Each direct child's folder, its own descendants included, is one
-    more, keyed by its path from the project folder, Purlin's records at
-    any depth left out of each:
+    more, keyed by its path from the project folder, Purlin's records and
+    the settings files at any depth left out of each:
 
-    - a folder with no change git sees outside those records is read from
-      git's trees at HEAD (`tree_part`), `tree:<sha256>`;
+    - a folder with no change git sees outside those files is read from
+      git's trees at HEAD (`tree_lines`), `tree:<sha256>`;
     - a folder with such a change, or a checkout with no commit, is hashed
       file by file from the working tree, a bare sha256, which no `tree:`
       part ever equals.
 
-    So a commit in one child changes that child's part alone.
+    So a commit in one child changes that child's part alone, and one that
+    changes only its settings, as `purlin:init --update` makes, changes none.
+    `cache` also takes what `OlderParts` reads.
     """
     if cache is not None and 'parts' in cache:
         return cache['parts']
@@ -654,24 +691,118 @@ def anchor_parts(project_root, cache=None):
         found = {OWN_PART: project_hash(project_root, folders)}
         holders = projects_module.prune_dirs(project_root)
         changed = changed_folders(project_root, folders)
+        read = {}
         for folder in folders:
-            tree = None if folder in changed else tree_part(
+            lines = None if folder in changed else tree_lines(
                 project_root, folder, holders)
-            found[folder] = tree or folder_hash(project_root, folder)
+            read[folder] = (TREE, lines) if lines else (
+                '', _file_lines(project_root, folder))
+            found[folder] = _lines_part(*read[folder])
+        if cache is not None:
+            cache['older_parts'] = OlderParts(project_root, read)
     if cache is not None:
         cache['parts'] = found
     return found
 
 
-def changed_folders(project_root, folders):
+def _lines_part(opening, lines, settings=()):
+    """A part: `opening`, then the sha256 over `lines`, `{path: id}`, the
+    settings files left out, with `settings`, another such dict, added."""
+    kept = [(path, held) for path, held in lines.items()
+            if not projects_module.is_settings(path)]
+    return opening + _hash_lines('%s %s' % pair for pair in
+                                 kept + list(dict(settings).items()))
+
+
+class OlderParts(object):
+    """The child parts of an anchor as Purlin 0.10.4 took them,
+    each covering the child's settings files, so that an upgrade, which
+    writes the new version in each, outdates nothing.
+
+    A part stored then is current where it is the part taken now with the
+    settings files of some commit on this branch added: everything else it
+    covers is as it is now. Nothing is asked of git until such a part is
+    compared."""
+
+    # How many commits that changed a settings file are read back.
+    COMMITS = 200
+
+    def __init__(self, project_root, read):
+        self._root = project_root
+        # `{folder: (opening, {path: id})}`, the settings files among them.
+        self._read = read
+        self._now = self._past = None
+
+    def now(self):
+        """`{folder: part}`, each child's part as 0.10.4 would take it: a
+        folder whose settings file is changed and not committed is hashed
+        file by file."""
+        if self._now is None:
+            changed = changed_folders(self._root, list(self._read), True)
+            self._now = {}
+            for folder, (opening, lines) in self._read.items():
+                if opening and folder in changed:
+                    opening, lines = '', _file_lines(self._root, folder)
+                self._now[folder] = _lines_part(opening, lines,
+                                                self._settings(lines))
+        return self._now
+
+    def current(self, folder, stored):
+        """True where `stored`, a part of `folder` 0.10.4 took, was taken
+        over what the folder holds now, its settings files aside."""
+        opening, lines = self._read.get(folder) or ('', {})
+        if not lines or self.now()[folder] == stored:
+            return bool(lines)
+        held = self._settings(lines)
+        if _lines_part(opening, lines, held) == stored:
+            return True
+        for changes in self._changes():
+            mine = {path: old for path, old in changes.items()
+                    if path.startswith(folder + '/')}
+            if not mine:
+                continue
+            held.update(mine)
+            if _lines_part(opening, lines, {
+                    path: old for path, old in held.items()
+                    if old.strip('0')}) == stored:
+                return True
+        return False
+
+    @staticmethod
+    def _settings(lines):
+        return {path: held for path, held in lines.items()
+                if projects_module.is_settings(path)}
+
+    def _changes(self):
+        """`[{path: the id it held before}]`, one per commit of this branch
+        that changed a settings file of a child, newest first; an id of
+        zeros where that commit added the file."""
+        if self._past is None:
+            paths = sorted(path for _opening, lines in self._read.values()
+                           for path in self._settings(lines))
+            said = _git_text(self._root, [
+                '-c', 'core.quotePath=false', 'log', '--first-parent', '-m', '--raw', '--no-abbrev',
+                '--no-renames', '--relative', '--format=%x01',
+                '-n', str(self.COMMITS), 'HEAD', '--']
+                + [':(literal)' + path for path in paths]) if paths else ''
+            self._past = [{
+                line.split('\t', 1)[1]: line.split()[2]
+                for line in entry.splitlines() if line.startswith(':')}
+                for entry in (said or '').split('\x01')]
+        return self._past
+
+
+def changed_folders(project_root, folders, settings=False):
     """The folders of `folders` holding a tracked file git sees changed,
-    staged or not, outside Purlin's records."""
+    staged or not, outside Purlin's records and, without `settings`, the
+    settings files."""
     entries = projects_module.status_entries(
         project_root, '--untracked-files=no', '--no-renames',
         paths=[':(literal)' + folder for folder in folders])
     found = set()
     for _code, path in entries or ():
-        if projects_module.is_record(path):
+        if projects_module.is_record(path) \
+                or projects_module.is_settings(path) and not settings:
             continue
         for folder in folders:
             if projects_module.pruned(path, {folder}):
@@ -679,18 +810,19 @@ def changed_folders(project_root, folders):
     return found
 
 
-def folder_hash(project_root, folder):
-    """A part hashed file by file: `_files_part` over the tracked files
+def _file_lines(project_root, folder):
+    """`{path: blob id}`, read from the working tree, for the tracked files
     under `folder`, Purlin's records left out."""
     listed = _git_lines(project_root,
                         ['ls-files', '-z', '--', ':(literal)' + folder])
-    return _files_part(project_root, [
-        path for path in listed or () if not projects_module.is_record(path)])
+    return blob_ids(project_root, sorted(
+        path for path in listed or ()
+        if not projects_module.is_record(path)))
 
 
-def tree_part(project_root, folder, holders=None):
-    """`tree:<sha256>` for a folder read from git's trees at HEAD, or None
-    where HEAD holds none.
+def tree_lines(project_root, folder, holders):
+    """`{path: object id}` for a folder read from git's trees at HEAD, or
+    None where HEAD holds none.
 
     The folder's entries are listed with `git ls-tree`, and so are those of
     each folder between it and a project folder inside it, and of that
@@ -699,8 +831,6 @@ def tree_part(project_root, folder, holders=None):
     folder by its tree's: one git call, whatever the size of the folder.
     `holders` is `projects.prune_dirs(project_root)`.
     """
-    holders = projects_module.prune_dirs(project_root) \
-        if holders is None else holders
     inside = sorted(holder for holder in set(holders) | {folder}
                     if holder == folder or holder.startswith(folder + '/'))
     opened = set()
@@ -713,26 +843,31 @@ def tree_part(project_root, folder, holders=None):
                         + [path + '/' for path in sorted(opened)])
     if not listed:
         return None
-    lines = []
+    lines = {}
     for entry in listed:
         head, _, path = entry.partition('\t')
         fields = head.split()
         if len(fields) != 3 or path in opened \
                 or projects_module.is_record(path + '/'):
             continue
-        lines.append('%s %s' % (path, fields[2]))
-    return TREE + _hash_lines(lines)
+        lines[path] = fields[2]
+    return lines
 
 
 def stale_parts(stored, now):
     """The folders, sorted, whose part differs between a stored fingerprint
-    and one taken now, where both hold `parts`; else `[]`."""
+    and one taken now, where both hold `parts`; else `[]`. A part stored
+    with no `version` is read as `OlderParts` says."""
+    older = getattr(now, 'older_parts', None) \
+        if isinstance(stored, dict) and stored.get('version') is None else None
     stored = stored.get('parts') if isinstance(stored, dict) else None
     now = now.get('parts') if isinstance(now, dict) else None
     if not isinstance(stored, dict) or not isinstance(now, dict):
         return []
     return sorted(folder for folder in set(stored) | set(now)
-                  if stored.get(folder) != now.get(folder))
+                  if stored.get(folder) != now.get(folder) and not (
+                      older is not None and folder in stored
+                      and older.current(folder, stored[folder])))
 
 
 # The two reasons a feature spec is incomplete.
@@ -929,7 +1064,7 @@ def fingerprint(project_root, feature, features=None, index=None, cache=None):
     """`{spec, code, tests, version}` for one feature, taken from the
     working tree now, and `parts` beside them for an anchor of a project
     with children (`anchor_parts`). A `Fingerprint`, carrying
-    `legacy_tests` and `command`.
+    `legacy_tests`, `older_parts` and `command`.
 
     `features` is `specs.scan_specs`'s answer, `index` is `marker_index`'s
     and `cache` is `code_part`'s; a caller taking many fingerprints passes
@@ -952,6 +1087,7 @@ def fingerprint(project_root, feature, features=None, index=None, cache=None):
     if info.get('is_anchor') and cache.get('parts') is not None:
         # An anchor of a project with children: its code, part by part.
         found['parts'] = dict(cache['parts'])
+        found.older_parts = cache.get('older_parts')
     return found
 
 
@@ -960,8 +1096,9 @@ def differing_parts(stored, now):
 
     A stored fingerprint that is missing or is not an object differs on all
     three. One with no `version` is 0.10.4's: its `tests` is compared with
-    `now`'s `legacy_tests` where `now` carries one. An empty answer means
-    the evidence is current.
+    `now`'s `legacy_tests` where `now` carries one, and the `code` of an
+    anchor split in parts part by part (`stale_parts`). An empty answer
+    means the evidence is current.
     """
     if not isinstance(stored, dict):
         return list(PARTS)
@@ -970,6 +1107,12 @@ def differing_parts(stored, now):
     if stored.get('version') is None \
             and getattr(now, 'legacy_tests', None) is not None:
         seen['tests'] = now.legacy_tests
+    if stored.get('version') is None \
+            and getattr(now, 'older_parts', None) is not None \
+            and isinstance(stored.get('parts'), dict) \
+            and stored.get('code') == parts_hash(stored['parts']) \
+            and not stale_parts(stored, now):
+        seen['code'] = stored['code']
     return [part for part in PARTS if stored.get(part) != seen.get(part)]
 
 
@@ -977,17 +1120,24 @@ def same(stored, now):
     """True where a stored fingerprint was taken over the one taken now:
     no part differs (`differing_parts`) and `parts`, an anchor's code part
     by part, is the same."""
-    return isinstance(stored, dict) and not differing_parts(stored, now) \
-        and stored.get('parts') == (now or {}).get('parts')
+    if not isinstance(stored, dict) or differing_parts(stored, now):
+        return False
+    mine, taken = stored.get('parts'), (now or {}).get('parts')
+    return mine == taken or isinstance(mine, dict) \
+        and isinstance(taken, dict) and not stale_parts(stored, now)
 
 
 def unversioned(now):
-    """`now` as a section 0.10.4 wrote would store it: no `version`, and its
-    `tests` part covering the `tests` setting too."""
+    """`now` as a section 0.10.4 wrote would store it: no `version`, its
+    `tests` part covering the `tests` setting too, and each child's part its
+    settings files."""
     out = {key: value for key, value in dict(now).items()
            if key != 'version'}
     if getattr(now, 'legacy_tests', None) is not None:
         out['tests'] = now.legacy_tests
+    if getattr(now, 'older_parts', None) is not None:
+        out['parts'] = dict(out['parts'], **now.older_parts.now())
+        out['code'] = parts_hash(out['parts'])
     return out
 
 
@@ -1062,8 +1212,10 @@ def any_untracked(project_root):
 # ---------------------------------------------------------------------------
 
 @projects_module.held
-def selection(project_root, features=None, os_name=None, index=None):
-    """`[{feature, selected, reasons, untracked}]` for every spec, sorted.
+def selection(project_root, features=None, os_name=None, index=None,
+              only=None):
+    """`[{feature, selected, reasons, untracked}]` for every spec, sorted,
+    or for those `only` names.
 
     A feature is selected when any of these holds, and each that holds adds
     one reason, in this order:
@@ -1089,14 +1241,18 @@ def selection(project_root, features=None, os_name=None, index=None):
     from purlin import evidence as evidence_module
 
     features = _features(project_root, features)
+    names = sorted(features if only is None else set(only) & set(features))
+    if not names:
+        return []
     os_name = os_name or evidence_module.host_os()
     if index is None:
         index = marker_index(project_root)
+    look_ahead(project_root, {name: features[name] for name in names}, index)
     look_for_untracked = any_untracked(project_root)
     cache = {}
     to_test = None
     out = []
-    for name in sorted(features):
+    for name in names:
         reasons = []
         loaded = evidence_module.load(project_root, name)
         mine = [entry for entry in evidence_module.sections(loaded)
@@ -1163,6 +1319,7 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
     os_name = os_name or evidence_module.host_os()
     if index is None:
         index = marker_index(project_root)
+    look_ahead(project_root, features, index)
     look_for_untracked = any_untracked(project_root)
     setting = outputs_module.runs_setting(project_root)
     cache = {}
@@ -1223,12 +1380,19 @@ def _left_to_test(project_root):
     The status decides it, in `summary.rule_kind`, and the payload carries
     its answer as each rule's `left`; the reason is the status's own words
     for the count, so the line `Left to do` prints and what a run selects
-    cannot disagree.
+    cannot disagree. No payload is built where the summary the status kept
+    of this project (`nested.kept_summary`) is current and says its tests
+    are met, which they are not while a rule is to test.
     """
+    from purlin import cache as cache_module
+    from purlin import nested as nested_module
     from purlin import payload as payload_module
     from purlin import summary as summary_module
     one, many = next((kind[1], kind[2]) for kind in summary_module.KINDS
                      if kind[0] == 'to_test')
+    if cache_module.active() and projects_module.is_child(project_root) \
+            and (nested_module.kept_summary(project_root) or {}).get('met'):
+        return {}
     found = {}
     for feature in payload_module.build_payload(
             project_root, with_projects=False)['features']:

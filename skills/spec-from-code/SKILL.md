@@ -11,7 +11,7 @@ optional: run it once, on the way in. Afterwards every new rule comes from `purl
 **Paths.** Every `references/` and `scripts/` path below is inside the plugin and is reached
 through `${CLAUDE_PLUGIN_ROOT}`. A project carries none of them.
 
-Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.
+Where the status shows Projects: or Part of:, or with --project, read references/projects.md, "On every task".
 
 A line marked **Stop and ask** is a question for the person: print it, end your turn, and act
 only on their answer. Never answer it yourself.

@@ -11,7 +11,7 @@ while its upgrade is pending, it writes nothing.
 **Paths in this skill:** every `references/`, `templates/`, `scripts/` and `agents/` path below
 is relative to the plugin root; see `references/purlin_commands.md#path-resolution`.
 
-Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.
+Where the status shows Projects: or Part of:, or with --project, read references/projects.md, "On every task".
 
 ## Usage
 
@@ -203,7 +203,7 @@ The next step is the first line of `Left to do`. Add no line of your own; a
 
 | The first line after the sentence | Next step |
 |-----------------------------------|-----------|
-| `<n> specs to repair` or `<n> rules to write a proof for` | `→ Run: purlin:spec` |
+| `<n> specs to repair`, `<n> numbers to move` or `<n> rules to write a proof for` | `→ Run: purlin:spec` |
 | `<n> test comments to correct` | `→ Run: purlin:build` |
 | `<n> rules to fix`, `to write a test for` or `to strengthen` | `→ Run: purlin:build` |
 | `<n> rules to test` | `→ Run: purlin:test` |

@@ -644,15 +644,17 @@ script the command calls, is not covered: after changing one, run
 | Key | What it covers |
 |---|---|
 | `.` | the project's own files: every tracked file but the records and the settings file outside its children's folders, each as `<path> <blob>` |
-| `<folder>` | one direct child's folder, its path from the project folder, the child's own children included, Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` left out at any depth |
+| `<folder>` | one direct child's folder, its path from the project folder, the child's own children included, Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` and each project's `.purlin/config.json` left out at any depth |
 
-A child's part over a folder where git sees no change outside those records
+A child's part over a folder where git sees no change outside those files
 reads `tree:` and a sha256 over the folder's entries in git's trees at
 `HEAD`, each `<path> <object id>`, read with one `git ls-tree`. A part over a
 folder with a change, staged or not, is hashed file by file from the working
 tree, a bare sha256, which never equals a `tree:` part. `code` is then the
 sha256 over the lines `<folder> <part>`. A commit in one child changes that
-child's part alone; writing a record changes none. A project with no project
+child's part alone; writing a record or a settings file changes none. A part
+stored with no `version` covers the settings files too, and is current where
+everything else it covers is as it was. A project with no project
 below holds no `parts`, and its anchors' `code` is taken as the table says.
 
 A file git does not track is in no part: it would change the fingerprint on

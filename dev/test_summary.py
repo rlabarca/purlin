@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.join(ROOT, 'scripts', 'mcp'))
 
 from purlin import PURLIN_VERSION  # noqa: E402
 from purlin import evidence as purlin_evidence  # noqa: E402
+from purlin import payload as purlin_payload  # noqa: E402
 from purlin import status as purlin_status  # noqa: E402
 from purlin import summary  # noqa: E402
 from mcp_project import (NO_PROOF_SPEC, ONE_RULE_SPEC, OPUS,  # noqa: E402
@@ -693,6 +694,55 @@ class TestWhatLetsTheTestsBeMet:
             made.close()
         assert lines[-1] == SIGN_OPTIONAL, lines
         assert lines[-2] == '2 rules. 2 pass their tests.', lines
+
+
+# ---------------------------------------------------------------------------
+# A number the branch this one joins took too
+# ---------------------------------------------------------------------------
+
+ONE_RULE = SPEC.replace(
+    '- RULE-2: Invalid credentials return 401 and the body "denied"\n', ''
+).replace('- PROOF-2 (RULE-2): POST /login with a bad password; verify 401 '
+          'and the body "denied"\n', '')
+
+
+def _with_a_number_taken(theirs):
+    """The payload and the status's lines of `login`, its two rules passing
+    on committed evidence, on a branch that added `RULE-2` and `PROOF-2` to
+    `ONE_RULE`, where `origin/main` has since added `theirs` to it."""
+    made = Project(spec=ONE_RULE)
+    try:
+        base = made.head()
+        made.spec(theirs)
+        _git(made.root, 'commit', '-q', '-a', '-m', 'spec(login): theirs')
+        _git(made.root, 'update-ref', 'refs/remotes/origin/main', 'HEAD')
+        _git(made.root, 'reset', '-q', '--hard', base)
+        made.spec(SPEC)
+        _git(made.root, 'commit', '-q', '-a', '-m', 'spec(login): ours')
+        made.evidence(PASSING)
+        return purlin_payload.build_payload(made.root), _status(made)
+    finally:
+        made.close()
+
+
+class TestANumberToMove:
+
+    # purlin: summary PROOF-97
+    def test_a_number_taken_is_counted_and_no_sign_off_is_named(self):
+        data, lines = _with_a_number_taken(ONE_RULE.replace(
+            '\n\n## Proof', '\n- RULE-2: Three wrong tries lock the account'
+            '\n\n## Proof'))
+        assert lines[1] == 'Tests: met', lines
+        assert lines[-3:] == ['2 rules. 2 pass their tests.', 'Left to do:',
+                              '  1 number to move: purlin:spec'], lines
+        assert data['last_line'] is None, data['last_line']
+
+    # purlin: summary PROOF-98
+    def test_two_numbers_taken_are_counted_on_one_line(self):
+        _data, lines = _with_a_number_taken(ONE_RULE.replace(
+            '\n\n## Proof', '\n- RULE-2: Three wrong tries lock the account'
+            '\n\n## Proof') + '- PROOF-2 (RULE-2): Try three times\n')
+        assert lines[-1] == '  2 numbers to move: purlin:spec', lines
 
 
 # ---------------------------------------------------------------------------

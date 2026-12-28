@@ -63,13 +63,17 @@ Get the status, with the tool `mcp__plugin_purlin_purlin__sync_status` or the sc
 on every Purlin tool call: the project folder, the nearest folder at or above the files you work on
 that holds `.purlin/config.json`. A call that names none is refused.
 
-One repository may hold several projects, and `references/projects.md` is the one home of how
-they nest. Before you edit a file, run `scripts/mcp/purlin/projects.py --owner <path>`: where it
-names another project, print the boundary line naming that owner and stop. Before building in a
-project with a project above it, read the `## Rules` section of each inherited anchor the status
-lists, and read its proofs only where a test you write or change cites one. It returns the two facts and the two cells of every rule, `passed` and `strong`, each
+The status returns the two facts and the two cells of every rule, `passed` and `strong`, each
 cell carrying the reasons behind its word. `out of date` means the spec, the code or the tests
 moved since the run, and the next run clears it.
+
+Where the status shows `Projects:` or `Part of:`, the repository holds several projects, and
+`references/projects.md`, "On every task", says how to work in one. In such a repository, before
+you edit a file, run `scripts/mcp/purlin/projects.py --owner <path>`: where it names another
+project, print the boundary line naming that owner and stop. Before building in a project with a
+project above it, read the `## Rules` section of each inherited anchor the status lists, and read
+its proofs only where a test you write or change cites one. Where the status shows neither line,
+there is one project and you skip both steps.
 
 Every run ends on the summary,
 `40 rules. 35 pass their tests. The audit found 30 of 35 rules strong (85%): 30 strong, 2 weak, 3 spot-checked.`,

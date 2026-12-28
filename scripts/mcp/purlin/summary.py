@@ -31,13 +31,14 @@ share counts no rule of an anchor and the counts after it count every rule:
 `Left to do` follows it: one line per kind of work, in the order the work is
 done, each with its count and the command that clears it. A kind at zero is
 left out, and each rule is counted under one kind, the first that applies;
-`specs to repair` counts specs, `test comments to correct` comments above
+`specs to repair` counts specs, `numbers to move` the numbers the branch
+this one joins took too, `test comments to correct` comments above
 tests, `slow proofs to run` the slow proofs that no run has
 answered for, and `features whose results are not committed` features, not
 rules. `rules to test on <model>` has one line per model: the rules an AI
 proof of which a run has tried and that hold no counting result on it.
-`rules to write a proof for` and `rules to strengthen` are not blocking: the
-tests read `met` beside them.
+`numbers to move`, `rules to write a proof for` and `rules to strengthen` are
+not blocking: the tests read `met` beside them.
 
     Left to do:
       1 rule to fix: purlin:build
@@ -81,12 +82,14 @@ from purlin import facts, states                               # noqa: E402
 # words and the command of `to_test_remote` is the systems it waits for, and
 # in the words of `to_test_model` the one model its line is about. `to_repair` counts
 # the specs that write a number twice or hold a line left from a merge
-# conflict, `to_correct` the comments above tests, `to_run_slow` the proofs
+# conflict, `to_move` the numbers this branch added that the branch it joins
+# took too, `to_correct` the comments above tests, `to_run_slow` the proofs
 # that are slow and read `not run`, an AI proof among them until a run has
 # tried it, `to_commit` the features whose results are written and not
 # committed; every other kind counts rules.
 KINDS = (
     ('to_repair', 'spec to repair', 'specs to repair', 'purlin:spec'),
+    ('to_move', 'number to move', 'numbers to move', 'purlin:spec'),
     ('no_proof', 'rule to write a proof for', 'rules to write a proof for',
      'purlin:spec'),
     ('to_correct', 'test comment to correct', 'test comments to correct',
@@ -111,6 +114,10 @@ KINDS = (
 # the audit found weak, still lets them read `met`.
 BLOCKING = ('to_repair', 'to_correct', 'to_fix', 'no_test', 'to_test',
             'to_run_slow', 'to_test_model', 'to_test_remote', 'to_commit')
+# The kinds under which no sign-off is offered: a number to move changes the
+# spec, which would end what was signed. It is the state of this clone's
+# branches and not of the code, so the tests still read `met` beside it.
+BEFORE_SIGNOFF = BLOCKING + ('to_move',)
 
 OPENING = 'Purlin status: %s, plugin %s'
 TESTS_LINE = 'Tests: %s'
@@ -434,7 +441,7 @@ def systems_text(systems):
     return states.systems_text(systems)
 
 
-def left(features, here_os, corrections=0, uncommitted=()):
+def left(features, here_os, corrections=0, uncommitted=(), to_move=0):
     """`[{kind, count, text, command}]`: the work left, in the order it is done.
 
     `features` is the payload's feature entries; each rule is counted once,
@@ -442,7 +449,8 @@ def left(features, here_os, corrections=0, uncommitted=()):
     comments above tests name something no spec has, a rule that has
     proofs, or a proof reworded since the test last changed. `uncommitted`
     names the features whose results are written and not committed, counted
-    once no other work stops the tests being met. `to_run_slow` counts the
+    once no other work stops the tests being met. `to_move` is how many
+    numbers `collisions.status_lines` names. `to_run_slow` counts the
     slow proofs `slow_to_run` names. `to_test_model` has one entry per
     model, by name, each counting the rules that wait for it and carrying
     `model`. A kind at zero is left out.
@@ -450,6 +458,8 @@ def left(features, here_os, corrections=0, uncommitted=()):
     counts = {}
     if corrections:
         counts['to_correct'] = corrections
+    if to_move:
+        counts['to_move'] = to_move
     slow = slow_to_run(features, here_os)
     if slow:
         counts['to_run_slow'] = len(slow)
@@ -503,12 +513,13 @@ def left(features, here_os, corrections=0, uncommitted=()):
 
 
 def last_line(left_items, signoff):
-    """`LAST_LINE` where the tests are met and this code is not signed, else None.
+    """`LAST_LINE` where the tests are met, no number is left to move and this
+    code is not signed, else None.
 
     `signoff` is `facts.signoff_fact`'s answer: the line is left out where it
     reads `signed <version> at <sha7>`.
     """
-    if any(item.get('kind') in BLOCKING for item in left_items or ()):
+    if any(item.get('kind') in BEFORE_SIGNOFF for item in left_items or ()):
         return None
     if facts.is_signed_here(signoff):
         return None

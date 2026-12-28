@@ -7,8 +7,8 @@
 >   results, so a checkout with no evidence can ask it too.
 > Scope: scripts/run/listing.py, scripts/run/purlin_run.py
 > Stack: python/stdlib (json, posixpath), git (diff, ls-files, merge-base)
-> Highest-Rule: 18
-> Highest-Proof: 40
+> Highest-Rule: 19
+> Highest-Proof: 43
 
 ## Rules
 
@@ -30,6 +30,7 @@
 - RULE-16: The reason of a feature whose spec, code and tests are as its results saw them says what else makes the run start it: `test command changed since <sha7>` where another command took them, `its results are from a report with no <what is missing>` where `signatures` RULE-165 does not count them, and `its results are not all passes` only where one is no pass
 - RULE-17: With `--against`, a feature whose tests the `tests` setting runs by another command than the setting of the merge base gives is listed with the reason `test command changed since <sha7>`, and no other feature is listed for a change to the settings file
 - RULE-18: With `--against`, the merge base's copy of each changed test file is read too: a feature it carries a marker of is listed with `a test file was removed since <sha7>` where the branch deleted or renamed the file, and with `tests changed since <sha7>` where the file is there without the marker
+- RULE-19: `--list` with no `--against` reads what the last status kept (`status_speed`) and writes none of it: it builds no payload for a project below whose kept summary is current and says its tests are met, nor, with `--all`, for one that would run nothing, and asks git the same number of questions however many features a project holds. With `PURLIN_NO_CACHE=1` it lists the same
 
 ## Proof
 
@@ -73,3 +74,6 @@
 - PROOF-38 (RULE-18): On a branch that took the comment of `login PROOF-2` out of `tests/test_shared.py`, a file it leaves in place carrying `export`'s markers, `--list --against main` lists `login` with the reason `tests changed since <sha7>`
 - PROOF-39 (RULE-8): On a branch that changed only `tests/conftest.py`, outside every scope and carrying no marker, `--list --against main` lists nothing
 - PROOF-40 (RULE-3): With five features changed on the branch, the last line's command names all five, and that command given to the run is accepted; at a root with a feature changed in `a` and in `b`, it holds `purlin:test a:alpha and purlin:test b:beta`
+- PROOF-41 (RULE-19): In a repository of four projects, every one run and committed, after a status of each `--list --all-projects` builds a payload for the root alone, and so does `--list --all --all-projects`, whose root has an anchor to run; with `components/a/notes.txt` written the first builds one for `components/a` too, and each prints what it prints with `PURLIN_NO_CACHE=1`
+- PROOF-42 (RULE-19): `--list --all` starts as many git programs in a project of 12 features, each with a scope and a marked test of its own, as in one of 3
+- PROOF-43 (RULE-19): For the scope entries `src`, `src/`, `src/login.py`, `src/lo`, `./src`, `src/*.py` and `gone.py`, a tracked file deleted from the disk, the files a listing reads are the ones `git ls-files` names, in a project at the git top folder and in one below it

@@ -715,3 +715,91 @@ def test_against_names_the_features_itself_and_json_needs_list(two):
     done = run(two, '--test', '--json')
     assert done.returncode == 2
     assert done.stderr.splitlines()[0] == 'purlin: --json goes with --list.'
+
+
+# ---------------------------------------------------------------------------
+# What a listing reads of the last status
+# ---------------------------------------------------------------------------
+
+def _listing_here(root, *args):
+    """`(what --list prints, the folders it built a payload for)`, asked in
+    this process."""
+    import contextlib
+    import io
+    import purlin_run
+    from purlin import payload
+    built, out, real = [], io.StringIO(), payload.build_payload
+
+    def counting(folder, *more, **named):
+        built.append(os.path.relpath(os.path.realpath(folder),
+                                     os.path.realpath(root)))
+        return real(folder, *more, **named)
+    payload.build_payload = counting
+    try:
+        with contextlib.redirect_stdout(out):
+            code = purlin_run.main(['--project-root', root, '--list']
+                                   + list(args))
+    finally:
+        payload.build_payload = real
+    assert code == 0, out.getvalue()
+    return out.getvalue(), sorted(path.replace(os.sep, '/')
+                                  for path in built)
+
+
+# purlin: listing PROOF-41
+def test_a_project_the_last_status_found_met_is_not_built(mono, monkeypatch):
+    done = mono.run('', '--test', '--all', '--commit', '--all-projects')
+    assert done.returncode == 0, done.stdout + done.stderr
+    for rel in ('components/b/sub', 'components/b', 'components/a', ''):
+        assert mono.status(rel).returncode == 0
+    plain, every = ('--all-projects',), ('--all', '--all-projects')
+    kept = [_listing_here(mono.top, *args) for args in (plain, every)]
+    assert [built for _said, built in kept] == [['.'], ['.']]
+    mono.write('components/a', 'notes.txt', 'x\n')
+    changed = _listing_here(mono.top, *plain)
+    assert changed[1] == ['.', 'components/a']
+    monkeypatch.setenv('PURLIN_NO_CACHE', '1')
+    assert _listing_here(mono.top, *plain)[0] == changed[0]
+    mono.remove('components/a', 'notes.txt')
+    assert [_listing_here(mono.top, *args)[0] for args in (plain, every)] \
+        == [said for said, _built in kept]
+
+
+# purlin: listing PROOF-42
+def test_the_questions_asked_of_git_do_not_grow_with_the_features(tmp_path):
+    started = []
+    for count in (3, 12):
+        root = project(tmp_path / str(count),
+                       ['feat%02d' % n for n in range(count)])
+        ran(root, '--all', '--commit')
+        log = str(tmp_path / ('%d.trace' % count))
+        lines_of(root, '--all', env=dict(os.environ, GIT_TRACE2_EVENT=log))
+        with open(log, encoding='utf-8') as handle:
+            started.append(sum(json.loads(line)['event'] == 'cmd_name'
+                               for line in handle))
+    assert started[0] == started[1], started
+
+
+# purlin: listing PROOF-43
+def test_a_scope_entry_reaches_what_git_lists(mono):
+    from purlin import fingerprint, projects
+    entries = ('src', 'src/', 'src/login.py', 'src/lo', './src', 'src/*.py',
+               'gone.py')
+    for rel in ('', 'components/a'):
+        for path in ('src/login.py', 'src/deep/x.py', 'src-more/y.py',
+                     'gone.py'):
+            mono.write(rel, path, 'x = 1\n')
+    mono.commit('feat: files')
+    for rel in ('', 'components/a'):
+        mono.remove(rel, 'gone.py')
+        root = mono.path(rel)
+        prunes = projects.prune_dirs(root)
+        read = projects.snapshot(lambda: {
+            entry: sorted(fingerprint._entry_files(root, entry, prunes))
+            for entry in entries})()
+        assert read == {entry: sorted(projects.keep_own(git(
+            root, 'ls-files', '-z', '--', fingerprint.pathspec(entry)
+            ).split('\0')[:-1], prunes))
+            for entry in entries}, rel
+        assert read['src/lo'] == [] and read['gone.py'] == ['gone.py']
+        assert len(read['src']) == 3, read

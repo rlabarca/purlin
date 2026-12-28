@@ -45,6 +45,8 @@ time, with a link check fast enough for a push hook.
 - **`--against [<ref>]`** lists what the branch changed instead, uncommitted and untracked files
   included, and reads no result. A helper no `> Scope:` names, such as a `conftest.py`, is not seen,
   so the listing is not a guarantee.
+- **It costs about what a status does.** On the generated repository of 16 projects below, every
+  project listed takes 2.6 s after a status.
 - **`--json`** prints either listing as one object, for a job runner that starts the tests itself.
   With `--all-projects` one call covers every project.
 
@@ -52,8 +54,8 @@ time, with a link check fast enough for a push hook.
 
 - **A safe number when the rule is written.** `scripts/spec/renumber.py <spec> --next`, which
   `purlin:spec` runs, fetches the remote the work joins, for 10 seconds at most and at most once in
-  5 minutes, goes on where it cannot, and gives the number above every one the spec holds on any
-  branch this clone knows:
+  5 minutes, goes on where it cannot, saying so where the remote does not answer, and gives the
+  number above every one the spec holds on any branch this clone knows:
   `login: the next rule is RULE-10 and the next proof is PROOF-2.` `--rules <n> --proofs <m>` asks
   for several.
 - **A number given is claimed** for the worktree that asked, until a branch holds it or for 14 days,
@@ -61,16 +63,20 @@ time, with a link check fast enough for a push hook.
   same number back.
 - **The `base` setting names the branch a project's work joins**, as `"base": "origin/integration"`.
   The status, `purlin:drift` and `--against` with no ref compare with it, else with the remote's
-  default branch. A child project with none takes that of the project above.
+  default branch, else, with no remote, with the clone's own `main` or `master`. A child project
+  with no `base` takes that of the project above.
 - **A collision shows in the plain status.** On a branch, each number the branch added that the
   branch its work joins took or retired is named, with no flag:
   `login RULE-9: number taken on origin/main. Run purlin:spec login.` `--against <ref>` names
   another target. A rule merged once and then reworded is no collision. The evidence package leaves
   these lines out.
 - **The branch's own collisions are fixed without a question.** Before a commit holding a spec,
-  `purlin:spec` and `purlin:build` run `renumber.py --all --against --yes`. Only lines the branch added
-  move, above the highest number either side has held, with the branch's test comments, committed or
-  not. It still stops and asks where both sides changed the same line. Where
+  `purlin:spec` and `purlin:build` run `renumber.py --all --against --yes`, and
+  `purlin:test --commit` does the same before it starts a test. It fetches first, as `--next` does.
+  A number still to move is work left, `1 number to move: purlin:spec`, and the status then offers no
+  sign-off. Only lines the branch added move, above the highest number either side has held, with
+  the branch's test comments, committed or not. Another branch is named only where a test comment it
+  wrote itself has to follow. It still stops and asks where both sides changed the same line. Where
   both sides wrote the same proof line for a rule that moves, the branch's takes a number of its own.
   With no branch to compare with, it changes nothing and exits 0.
 - **Lines that still cite a moved number are named**, up to 20, and left to you:
@@ -92,8 +98,8 @@ time, with a link check fast enough for a push hook.
   Files git would convert, such as one with other line endings, are hashed too, so a status and a
   run agree. With `core.checkStat=minimal` or `core.trustctime=false`, every file is hashed.
 - **`git blame` and the sign-off checks are kept between statuses** under
-  `.purlin/runtime/cache/`. Only the status reads them. A sign-off signed with a GPG key is verified
-  by every status. `PURLIN_NO_CACHE=1` turns the cache off.
+  `.purlin/runtime/cache/`. Only the status and `purlin:test --list` read them. A sign-off signed
+  with a GPG key is verified by every status. `PURLIN_NO_CACHE=1` turns the cache off.
 - **Timings**, warm, the median of 3: Purlin itself 14.3 s to 3.7 s; a generated repository of 16
   projects and 5,300 proofs 3.6 s to 2.2 s at its root, and 31.4 s to 18.2 s cold.
   [monorepos.md](docs/monorepos.md#big-repositories) has the table.
@@ -137,10 +143,16 @@ Nothing is required: run `purlin:init --update`. [Upgrading](docs/upgrading.md#f
 says what to change if your build already runs the tests, if you renumber with a tool of your own,
 or if a hook of yours checks ids.
 
-**Update the plugin on every machine.** A plugin older than the project now says so and records
-nothing:
+**Coming from 0.10.0 to 0.10.3**, run the same command;
+[its section](docs/upgrading.md#from-0100-to-0103) says what changes at once. An existing sign-off
+reads `1 commit since` after the update: `purlin:test --all --commit` carries the unchanged results
+without running them, then sign again if you sign.
+
+**Update the plugin on every machine, together.** A plugin older than the project now says so and
+records nothing:
 `This project was set up by Purlin 0.11.1, newer than this plugin, 0.11.0. Run claude plugin update purlin@purlin --scope project.`
-0.10.4 and earlier have no such check.
+0.10.4 and earlier have no such check: their `purlin:init --update` writes the older version back.
+The status then names the commit that did, and `purlin:init --update` puts it right.
 
 ## v0.10.4
 

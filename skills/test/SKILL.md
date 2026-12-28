@@ -14,7 +14,7 @@ relative to the plugin root; see `references/purlin_commands.md#path-resolution`
 **Pending migrations:** when the status opens with a pending-migrations advisory, stop and
 follow `references/purlin_commands.md#pending-migrations` before doing this skill's work.
 
-Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.
+Where the status shows Projects: or Part of:, or with --project, read references/projects.md, "On every task".
 
 A line marked **Stop and ask** is a question for the person: print it, end your turn, and act
 only on their answer. Never answer it yourself.
@@ -49,7 +49,7 @@ Each option of `purlin:test` goes on that command line as typed, before `--proje
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/run/purlin_run.py" --test --all --commit --project-root .
 ```
 
-`--all` covers every feature. It runs each feature whose spec, code, tests or test
+`--all` covers every feature. It runs each whose spec, code, tests or test
 command changed since its results were taken, each whose results here are not all passes, and
 every anchor. It carries the others forward: no test of one runs, and its results are
 recorded again on this commit, each marked `carried` with the commit, the time, the machine and
@@ -136,9 +136,9 @@ The run also keeps each report file it read under `.purlin/runtime/kept/`, which
 It prints `Evidence written to .purlin/evidence/local/<feature>.json.`, or the folder and a count
 for several features. It does not commit the evidence.
 
-With `--commit` it makes two commits under your own git identity: the work, then the evidence
-that names it. Where it then prints `<n> files are still not committed:`, show the person the
-files, and once they are committed run `purlin:test --all --commit` again: a sign-off refuses
+With `--commit` it first moves each number another branch took, then commits the work, then the
+evidence that names it, as you. Where it prints `<n> files are still not committed:`, show the
+person the files, and once committed run `purlin:test --all --commit` again: a sign-off refuses
 results taken with anything uncommitted. It never pushes. `references/commit_conventions.md`, "The two commits of a run",
 says what each commit holds. `references/formats/evidence_format.md` is the contract for the file
 and for the lines the run prints.

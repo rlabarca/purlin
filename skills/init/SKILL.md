@@ -9,7 +9,7 @@ Set a project up for spec-driven development. **Paths.** Every `references/`, `t
 `scripts/` path below is inside the plugin and is reached through `${CLAUDE_PLUGIN_ROOT}`; a
 project carries none of them. Pass `project_root` on every Purlin tool call: the project folder, the nearest folder at or above the files you work on that holds `.purlin/config.json`.
 
-Where the status shows Projects: or Part of:, or you pass --project, read references/projects.md.
+Where the status shows Projects: or Part of:, or with --project, read references/projects.md, "On every task".
 
 A line marked **Stop and ask** is a question for the person: print it, end your turn, and act
 only on their answer. Never answer it yourself.

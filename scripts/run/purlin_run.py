@@ -2120,6 +2120,25 @@ def commit_the_setting(project_root):
     return sha
 
 
+# What a `--commit` run stops on where the repair leaves something for a
+# person, after the repair's own lines: `test` or `audit`.
+NUMBERS_LEFT = ('Nothing was run and nothing was committed. Do what the lines '
+                'above say, then run purlin:%s --commit again.')
+
+
+def repair_numbers(project_root, names):
+    """What `scripts/spec/renumber.py --all --against --yes` does, before a
+    `--commit` run starts any test: the specs it then runs, and commits, are
+    the ones its results describe. `names` are the features named, every spec
+    where none is. `(its output, True where the run stops)`, `('', False)`
+    where no number moves (`renumber.before_commit`)."""
+    folder = os.path.join(os.path.dirname(_HERE), 'spec')
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    import renumber
+    return renumber.before_commit(project_root, names)
+
+
 def changed_paths(project_root, paths):
     """Those of `paths` git sees a change in, sorted; none outside git."""
     if not paths:
@@ -2280,6 +2299,16 @@ def main(argv=None):
         for line in status_module.no_spec_lines(project_root):
             print(line)
         return 1
+    if args.commit and args.action != 'ci' \
+            and not unknown_specs(args, features):
+        said, stopped = repair_numbers(project_root, args.features)
+        if said:
+            print(said, end='')
+        if stopped:
+            print(NUMBERS_LEFT % args.action)
+            return 1
+        if said:
+            features = specs_module.scan_specs(project_root)
     suites, suite_problems = markers_module.read_suites(project_root, config)
     for problem in suite_problems:
         print(SUITE_PROBLEM % problem)
@@ -2878,6 +2907,9 @@ def inherited_parts(project_root, os_name):
                 continue
             now = fingerprint_module.fingerprint(ancestor, name, features,
                                                  index, cache)
+            stale = fingerprint_module.stale_parts(stored, now)
+            if key not in stale:
+                continue
             if [part for part in fingerprint_module.differing_parts(
                     stored, now) if part != 'code'] \
                     or not fingerprint_module.same_command(
@@ -2886,11 +2918,14 @@ def inherited_parts(project_root, os_name):
                     or not fingerprint_module._all_pass(section, os_name):
                 found['lines'].append(PART_NEEDS_RUN % (name, place, place))
                 continue
-            # Spec and tests are the ones taken now: the section written
-            # holds them as taken now, `version` included.
-            found['due'].append((name, dict(stored, tests=now['tests'],
-                                            version=now['version']),
-                                 now.command))
+            # Spec and tests, and each part that is current, are the ones
+            # taken now: the section written holds them as taken now,
+            # `version` included.
+            found['due'].append((name, dict(
+                stored, tests=now['tests'], version=now['version'],
+                parts=dict(stored['parts'], **{
+                    folder: value for folder, value in now['parts'].items()
+                    if folder not in stale})), now.command))
             found['commits'][name] = section.get('commit')
     return entries
 

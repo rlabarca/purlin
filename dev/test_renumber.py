@@ -20,6 +20,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, 'scripts', 'spec', 'renumber.py')
 
 DRY_RUN = 'Nothing is changed: this is a dry run.'
+NOT_REACHED = ('origin was not reached, so numbers come from what this clone '
+               'already holds.')
 NO_BRANCH = ('--against: no branch to compare with, so nothing was compared. '
              'To name one, set base in .purlin/config.json.')
 TESTS = [{'name': 'pytest', 'run': 'pytest {files}', 'report': None,
@@ -114,14 +116,16 @@ def _merged_twice(tmp_path):
     """A checkout whose merge left `login` writing `PROOF-4` twice: its own
     `B` on line 13 above `origin/main`'s `A` on line 14. `tests/test_b.py`
     names `PROOF-4` from the branch, `tests/test_a.py` from `origin/main`,
-    and the host's `qa/age-proofs` adds `tests/test_qa.py` naming it too."""
+    and the host's `qa/age-proofs`, cut before `A`, holds `B` too and adds
+    `tests/test_qa.py` naming it."""
     host = _repo(str(tmp_path / 'host'),
                  {SPEC: _spec([RULE], [ONE], 1, 1)})
     checkout = _clone(host, str(tmp_path / 'checkout'))
     _commit(host, {SPEC: _spec([RULE], [ONE, 'PROOF-4 (RULE-1): A'], 1, 4),
                    'tests/test_a.py': _marker('PROOF-4')})
-    _git(['checkout', '-q', '-b', 'qa/age-proofs'], host)
-    _commit(host, {'tests/test_qa.py': _marker('PROOF-4')})
+    _git(['checkout', '-q', '-b', 'qa/age-proofs', 'HEAD~1'], host)
+    _commit(host, {SPEC: _spec([RULE], [ONE, 'PROOF-4 (RULE-1): B'], 1, 4),
+                   'tests/test_qa.py': _marker('PROOF-4')})
     _git(['checkout', '-q', 'main'], host)
     _commit(checkout, {SPEC: _spec([RULE], [ONE, 'PROOF-4 (RULE-1): B'], 1, 4),
                        'tests/test_b.py': _marker('PROOF-4')})
@@ -710,6 +714,18 @@ class TestAgainst:
                             'origin/main holds RULE-9 with other text.'), lines
         assert '- RULE-10: B' in _lines_of(checkout)
 
+    # purlin: renumber PROOF-97
+    def test_two_worktrees_with_no_remote_compare_with_main(self, tmp_path):
+        one, two = _two_worktrees(tmp_path)
+        _commit(one, {SPEC: A_9})
+        _commit(two, {SPEC: B_9})
+        _git(['merge', '-q', 'one'], str(tmp_path / 'main'))
+        code, lines = _run(two, '--all', '--against', '--yes')
+        assert code == 0, lines
+        assert lines[0] == ('login: RULE-9 at line 14 becomes RULE-10: "B". '
+                            'main holds RULE-9 with other text.'), lines
+        assert '- RULE-10: B' in _lines_of(two)
+
     # purlin: renumber PROOF-35
     def test_no_ref_named_and_no_remote_prints_nothing(self, tmp_path):
         root = _repo(str(tmp_path / 'repo'),
@@ -1074,6 +1090,7 @@ class TestCited:
     # purlin: renumber PROOF-59
     def test_20_lines_are_all_named(self, tmp_path):
         root = _merged_twice(tmp_path)
+        _git(['branch', '-q', '-r', '-D', 'origin/qa/age-proofs'], root)
         _commit(root, {GUIDE: 'See login PROOF-4.\n' * 20})
         assert _cites(root) == [
             CITED % (GUIDE, number, 'login PROOF-4', 'PROOF-5')
@@ -1082,10 +1099,29 @@ class TestCited:
     # purlin: renumber PROOF-60
     def test_past_20_lines_the_rest_are_counted(self, tmp_path):
         root = _merged_twice(tmp_path)
+        _git(['branch', '-q', '-r', '-D', 'origin/qa/age-proofs'], root)
         _commit(root, {GUIDE: 'See login PROOF-4.\n' * 23})
         assert _cites(root) == [
             CITED % (GUIDE, number, 'login PROOF-4', 'PROOF-5')
             for number in range(1, 21)] + [
+            '3 more lines name a number that moves and are not changed. '
+            'Search the project for each number above.']
+
+    # purlin: renumber PROOF-89
+    def test_the_comments_of_other_branches_count_among_the_20(
+            self, tmp_path):
+        root = _branches(tmp_path, A_9, B_9)
+        _commit(root, {GUIDE: 'See login RULE-9.\n' * 18})
+        _on(root, 'stacked', 'feature', {
+            'tests/test_%d.py' % n: _marker('RULE-9') for n in range(5)})
+        lines = [line for line in _run(
+            root, '--all', '--against', 'main', '--dry-run')[1]
+            if 'login RULE-9' in line and 'moves to' not in line
+            or 'more line' in line]
+        assert lines == [
+            CITED % (GUIDE, number, 'login RULE-9', 'RULE-10')
+            for number in range(1, 19)] + [
+            _elsewhere('stacked', 'tests/test_%d.py' % n) for n in (0, 1)] + [
             '3 more lines name a number that moves and are not changed. '
             'Search the project for each number above.']
 
@@ -1237,6 +1273,86 @@ class TestAgainstReadsLittle:
 
 
 # ---------------------------------------------------------------------------
+# The comments of other branches
+# ---------------------------------------------------------------------------
+
+def _elsewhere(branch, path, item='RULE-9', to='RULE-10'):
+    return ('%s names login %s at %s:1, which this checkout does not change. '
+            'If it means the line that moves, move it to %s on that branch.'
+            % (branch, item, path, to))
+
+
+def _on(root, branch, start, files):
+    """The commit of `files` on the new `branch`, cut from `start`; the
+    branch checked out before is checked out again."""
+    here = _git(['symbolic-ref', '--short', 'HEAD'], root).stdout.strip()
+    _git(['checkout', '-q', '-b', branch, start], root)
+    _commit(root, files)
+    _git(['checkout', '-q', here], root)
+
+
+def _of_branches(root):
+    """The lines of the plan against `main` that name a branch's comment."""
+    code, lines = _run(root, '--all', '--against', 'main', '--dry-run')
+    assert code == 0 and lines[0] == TAKEN_9, lines
+    return [line for line in lines if 'on that branch' in line]
+
+
+TAKEN_9 = ('login: RULE-9 at line 14 becomes RULE-10: "B". main holds RULE-9 '
+           'with other text.')
+
+
+class TestOtherBranches:
+
+    # purlin: renumber PROOF-90
+    def test_a_branch_cut_from_main_is_not_named(self, tmp_path):
+        root = _branches(tmp_path, A_9, B_9, main_marker=True)
+        _git(['branch', 'agent-1', 'main'], root)
+        _on(root, 'agent-2', 'main', {'notes.txt': 'x\n'})
+        _on(root, 'agent-3', 'main', {'tests/test_3.py': _marker('RULE-9')})
+        assert _of_branches(root) == []
+
+    # purlin: renumber PROOF-91
+    def test_a_branch_with_a_rule_of_its_own_there_is_not_named(
+            self, tmp_path):
+        root = _branches(tmp_path, A_9, B_9)
+        _on(root, 'agent-1', 'main~1', {
+            SPEC: _spec(EIGHT_RULES + ['RULE-9: C'], EIGHT_PROOFS, 9, 8),
+            'tests/test_c.py': _marker('RULE-9')})
+        assert _of_branches(root) == []
+
+    # purlin: renumber PROOF-92
+    def test_a_branch_stacked_on_this_one_is_named(self, tmp_path):
+        root = _branches(tmp_path, A_9, B_9, main_marker=True)
+        _on(root, 'stacked', 'feature', {
+            'tests/test_more.py': _marker('RULE-9')})
+        assert _of_branches(root) == [
+            _elsewhere('stacked', 'tests/test_more.py')]
+
+    # purlin: renumber PROOF-93
+    def test_a_rule_reworded_since_the_branch_was_cut_is_named(
+            self, tmp_path):
+        root = _branches(tmp_path, A_9, _spec(
+            EIGHT_RULES + ['RULE-9: First'], EIGHT_PROOFS, 9, 8))
+        _on(root, 'stacked', 'feature', {
+            'tests/test_more.py': _marker('RULE-9')})
+        _commit(root, {SPEC: B_9})
+        assert _of_branches(root) == [
+            _elsewhere('stacked', 'tests/test_more.py')]
+
+    # purlin: renumber PROOF-94
+    def test_30_branches_of_main_start_no_more_git(self, tmp_path):
+        root = _branches(tmp_path, A_9, B_9, main_marker=True)
+        asked = ('--all', '--against', 'main', '--dry-run')
+        printed, started = _git_programs(root, *asked)
+        assert printed[0] == TAKEN_9
+        for number in range(30):
+            _on(root, 'agent-%d' % number, 'main', {'notes.txt': 'x\n'})
+        os.remove(root + '.trace')
+        assert _git_programs(root, *asked) == (printed, started)
+
+
+# ---------------------------------------------------------------------------
 # The fetch before --next, and the claims a move reads
 # ---------------------------------------------------------------------------
 
@@ -1263,19 +1379,23 @@ def _behind(tmp_path, seconds=6 * MINUTE):
     return checkout
 
 
-def _next_fetching(root):
-    """`(what `--next` printed, how many fetches it started)`."""
+def _fetching(root, *args):
+    """`(what the helper printed, how many fetches it started)`."""
     log = root + '.trace'
     if os.path.exists(log):
         os.remove(log)
     done = subprocess.run(
-        [sys.executable, SCRIPT, 'login', '--next', '--project-root', root],
+        [sys.executable, SCRIPT] + list(args) + ['--project-root', root],
         capture_output=True, text=True,
         env=dict(os.environ, GIT_TRACE2_EVENT=log))
     with open(log, encoding='utf-8') as handle:
         started = [event['name'] for event in map(json.loads, handle)
                    if event['event'] == 'cmd_name']
     return done.stdout, started.count('fetch')
+
+
+def _next_fetching(root):
+    return _fetching(root, 'login', '--next')
 
 
 def _never_answers(root, server):
@@ -1315,9 +1435,50 @@ class TestNextFetches:
         with socket.create_server(('127.0.0.1', 0)) as server:
             _never_answers(root, server)
             started = time.monotonic()
-            assert _next_alone(root) == (0, _gives(9, 9) + '\n', '')
+            assert _next_alone(root) == (
+                0, '%s\n%s\n' % (NOT_REACHED, _gives(9, 9)), '')
             took = time.monotonic() - started
         assert 9 < took < 25, took
+
+
+def _taken_since(tmp_path, seconds):
+    """A clone last updated `seconds` ago whose branch `feature` added
+    `RULE-9: B`, and whose remote's `main` has since added `RULE-9: A`."""
+    host = _repo(str(tmp_path / 'host'), {SPEC: EIGHT_SPEC})
+    checkout = _clone(host, str(tmp_path / 'checkout'))
+    _git(['checkout', '-q', '-b', 'feature'], checkout)
+    _commit(checkout, {SPEC: B_9})
+    _commit(host, {SPEC: A_9})
+    _updated(checkout, 'origin/main', seconds)
+    return checkout
+
+
+class TestABareAgainstFetches:
+
+    # purlin: renumber PROOF-95
+    def test_a_base_that_moved_since_is_seen(self, tmp_path):
+        os.makedirs(str(tmp_path / 'late'))
+        os.makedirs(str(tmp_path / 'fresh'))
+        late = _taken_since(tmp_path / 'late', 6 * MINUTE)
+        code, lines = _run(late, '--all', '--against', '--yes')
+        assert code == 0, lines
+        assert '- RULE-10: B' in _lines_of(late), lines
+        fresh = _taken_since(tmp_path / 'fresh', MINUTE)
+        assert _run(fresh, '--all', '--against', '--yes') == (
+            0, ['Nothing to renumber in 1 spec.'])
+
+    # purlin: renumber PROOF-96
+    def test_only_a_branch_that_changed_a_spec_fetches(self, tmp_path):
+        host = _repo(str(tmp_path / 'host'), {SPEC: EIGHT_SPEC})
+        asked = ('--all', '--against', '--yes')
+        named = ('--all', '--against', 'origin/main', '--yes')
+        for name, files, fetches in (('notes', {'notes.txt': 'x\n'}, 0),
+                                     ('login', {SPEC: B_9}, 1)):
+            root = _clone(host, str(tmp_path / name))
+            _commit(root, files)
+            _updated(root, 'origin/main', 6 * MINUTE)
+            assert _fetching(root, *named)[1] == 0, name
+            assert _fetching(root, *asked)[1] == fetches, name
 
 
 def _clash_in_one(tmp_path):
@@ -1369,6 +1530,7 @@ class TestAgainstStopsNothing:
         _git(['branch', '-q', '-m', 'trunk'], host)
         trunk = _clone(host, str(tmp_path / 'clone'))
         _git(['remote', 'set-head', 'origin', '-d'], trunk)
+        _git(['remote', 'set-url', 'origin', str(tmp_path / 'gone')], trunk)
         for root in (never, trunk):
             before = _files(root)
             assert _run(root, '--all', '--against', '--yes') == (0, []), root
@@ -1481,7 +1643,8 @@ class TestWhatNextFetches:
         root = _behind(tmp_path)
         with socket.create_server(('127.0.0.1', 0)) as server:
             _never_answers(root, server)
-            assert _next_fetching(root) == (_gives(9, 9) + '\n', 1)
+            assert _next_fetching(root) == (
+                '%s\n%s\n' % (NOT_REACHED, _gives(9, 9)), 1)
             started = time.monotonic()
             assert _next_fetching(root) == (_gives(9, 9) + '\n', 0)
             took = time.monotonic() - started

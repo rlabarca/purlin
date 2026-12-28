@@ -160,13 +160,39 @@ This project was set up by Purlin 0.11.1, newer than this plugin, 0.11.0. Run cl
 ```
 
 `purlin:status` prints that line first and still answers. `purlin:test`, `purlin:audit`,
-`purlin:sign` and `purlin:init --update` print it, ending `Nothing was recorded.`, and exit 1. Purlin 0.10.4 and
-earlier have no such check: 0.10.4 reads results recorded by 0.11.0 as `out of date`.
+`purlin:sign` and `purlin:init --update` print it, ending `Nothing was recorded.`, and exit 1.
+
+**Purlin 0.10.4 and earlier have no such check, and can undo the upgrade.** They read results
+0.11.0 recorded as `out of date`, and tell their user to run `purlin:init --update`, which writes
+the older version back and commits it. So everyone updates the plugin together. Where it happened,
+a 0.11.0 status names the commit:
+
+```
+.purlin/config.json: version put back. 4f1c2ab changed it from 0.11.0 to 0.10.4, as an older plugin does. Run purlin:init --update.
+```
+
+## From 0.10.0 to 0.10.3
+
+For a project set up with 0.10.0, 0.10.1, 0.10.2 or 0.10.3. Run `purlin:init --update` once.
+
+- **What changes at once:** the `version` in `.purlin/config.json`, in one commit, and the page.
+  No spec, test or result changes, and the results you have stay current.
+- **Everyone updates the plugin together**, as the section above says.
+- **A sign-off you have reads `1 commit since`**, because the update is a commit. To bring it
+  current, run `purlin:test --all --commit`, which carries each unchanged result forward without
+  running its tests, then `purlin:sign`. A project that does not sign does neither.
+- **Folders set up one by one become one tree.** Where one holds another, the outer is the parent,
+  and its anchors now cover the inner ones: they read `out of date` until its next
+  `purlin:test --all`. [monorepos.md](monorepos.md) shows what else a parent does.
+
+Then read the next section.
 
 ## From 0.10.4 to 0.11.0
 
 **Nothing is required.** Run `purlin:init --update` as for any release. Evidence written by
-0.10.4 stays current, and the status is faster and reads the same.
+0.10.4 stays current, a parent's anchors over its child projects included, and the status is
+faster and reads the same. A sign-off reads `1 commit since` until you run
+`purlin:test --all --commit`, which carries the results, and sign again.
 
 - **A settings edit puts no result out of date.** Where it changes the command that runs a
   feature's tests, `purlin:test --all` runs that feature again, and a sign-off refuses the old
@@ -183,7 +209,8 @@ earlier have no such check: 0.10.4 reads results recorded by 0.11.0 as `out of d
   `"base": "origin/integration"`.
 - **If you renumber by hand or with your own tool**, add
   `scripts/run/purlin_status.py --links --all-projects --against` to your pull request check,
-  and drop the tool: `purlin:spec <spec>` and `purlin:build` repair the branch's numbers before
-  each commit holding a spec, running `scripts/spec/renumber.py --all --against --yes`.
+  and drop the tool: `purlin:spec <spec>`, `purlin:build` and `purlin:test --commit` repair the
+  branch's numbers before each commit holding a spec, as
+  `scripts/spec/renumber.py --all --against --yes` does.
 - **If you had a push hook of your own that checks ids**, replace its body with
   `scripts/run/purlin_status.py --links`.

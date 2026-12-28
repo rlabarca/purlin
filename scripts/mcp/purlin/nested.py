@@ -30,8 +30,8 @@ A row is read from the child's summary, `.purlin/runtime/summary.json`:
 the row's fields and `key`. The key is the folder's git tree at HEAD
 (`HEAD:./`), its uncommitted changes, each with its content's hash,
 Purlin's runtime records left out, the hash of its `.purlin/config.json`,
-its own `signed/<name>/*` tags with what each points at, the plugin's
-version, and `schema`, the number of the cache's shape (`cache.SCHEMA`), so a
+its own `signed/<name>/*` tags with what each points at, the tree of its
+`specs/` on the branch its work joins, the plugin's version, and `schema`, the number of the cache's shape (`cache.SCHEMA`), so a
 summary another build of the same version wrote is never read. While the key a child's summary holds is the key taken now, the
 row is that summary and no payload is built for the child; otherwise the
 child's payload is built, its summary written, and the payload kept in
@@ -220,6 +220,17 @@ def shared_hash(root):
                           for path in files).encode('utf-8'))
 
 
+def _base_specs(root):
+    """The git tree of the project's `specs/` on the branch its work joins
+    (`drift.base_branch`), or `''` where there is none: a number that branch
+    took since is work left here, which no change of this folder says."""
+    from purlin import drift
+    ref = drift.base_branch(root)
+    tree = _git(root, 'rev-parse', '-q', '--verify', '--end-of-options',
+                projects_module.show_spec(ref, 'specs')) if ref else None
+    return (tree or b'').decode('ascii', 'replace').strip()
+
+
 def cache_key(root):
     """The key a project's summary is kept under, or None where git cannot
     give one part of it. A project whose specs name a shared path also
@@ -230,6 +241,7 @@ def cache_key(root):
            'porcelain_sha': _changes(root),
            'config_sha': _config_hash(root),
            'tags_sha': _own_tags(root),
+           'base_specs': _base_specs(root),
            'plugin': PURLIN_VERSION,
            'schema': cache.SCHEMA}
     if shares_files(root):
@@ -274,13 +286,13 @@ def next_line(name, met, left, signoff, no_spec=None):
     """A child's `next`: `no_spec`, the command that writes its first spec,
     ending ` --project <name>`, where it has no spec; else
     `summary.SIGN_NEXT` where its tests are met, no line of `left` is of a
-    blocking kind and its sign-off is not at its code; else its first line
+    kind in `summary.BEFORE_SIGNOFF` and its sign-off is not at its code; else its first line
     of `left`, its command ending ` --project <name>`; else None."""
     from purlin import facts
     from purlin import summary as summary_module
     if no_spec:
         return summary_module.PROJECT_COMMAND % (no_spec, name)
-    blocking = any(item.get('kind') in summary_module.BLOCKING
+    blocking = any(item.get('kind') in summary_module.BEFORE_SIGNOFF
                    for item in left or ())
     if met and not blocking and not facts.is_signed_here(signoff):
         return summary_module.SIGN_NEXT % name
@@ -342,13 +354,24 @@ def write_summary(root, payload, key=None):
     return summary
 
 
+def kept_summary(root, key=None):
+    """The summary the project at `root` holds while its key is `key`, the
+    key taken now where none is given; else None, as where the cache is
+    turned off."""
+    from purlin import cache
+    held = None if cache.disabled() else read_summary(root)
+    if not held:
+        return None
+    key = cache_key(root) if key is None else key
+    return held if key is not None and held.get('key') == key else None
+
+
 def child_summary(child):
     """The summary of the project at `child`: the one it holds while its key
     is the key taken now, else one written from a payload built now."""
-    from purlin import cache
     key = cache_key(child)
-    held = None if cache.disabled() else read_summary(child)
-    if key is not None and held and held.get('key') == key:
+    held = kept_summary(child, key)
+    if held:
         COUNTS['reused'] += 1
         return held
     from purlin import payload as payload_module

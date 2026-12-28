@@ -105,8 +105,8 @@ def test_the_sign_skill_shows_the_check_line_and_one_graded_run():
         'The reply refuses, gives the limit as the reason and blames nobody.')
 
 
-CUE = ('Where the status shows Projects: or Part of:, or you pass --project, '
-       'read references/projects.md.')
+CUE = ('Where the status shows Projects: or Part of:, or with --project, read '
+       'references/projects.md, "On every task".')
 
 
 # purlin: skill_sign PROOF-68
