@@ -5,7 +5,7 @@
 >   id. It first resolves a conflict git left in the spec where both sides only added lines, then
 >   plans the edits to the spec and to the test comments of this checkout, the line not already
 >   on the default branch moving, prints the plan, asks, and makes it only on a yes. It reads
->   this checkout alone, names comments on other branches, and each other line of the project that cites a number that
+>   this checkout alone, less the fetch `--next` makes first, names comments on other branches, and each other line of the project that cites a number that
 >   moves, without touching them, and commits nothing. With `--all` it plans every spec of the project in one run. With `--against <ref>`
 >   the lines this branch added since the merge base with the ref move, whichever side of the
 >   file they are on, to numbers above the highest either side has held; with no ref named it
@@ -14,17 +14,17 @@
 >   asked, and claims them for the whole clone, so two worktrees never get the same number.
 > Scope: scripts/spec/renumber.py, scripts/mcp/purlin/collisions.py
 > Stack: python/stdlib (argparse, re, subprocess), git
-> Highest-Rule: 33
-> Highest-Proof: 61
+> Highest-Rule: 37
+> Highest-Proof: 75
 
 ## Rules
 
 - RULE-1: A dry run prints the plan and changes no file, ending on `Nothing is changed: this is a dry run.`
 - RULE-2: Of a number written twice, the line not on the default branch's copy moves to the next free number of its kind
 - RULE-3: Where neither line is on the default branch's copy, or this checkout has no default branch, the later line in the file moves
-- RULE-4: A committed test comment naming the moved id moves with it when it was written while the id read the moving line's text, and stays when it was written for the other line's text
-- RULE-5: A test comment naming the moved id that is not committed is named in the plan and left as written
-- RULE-6: A test comment whose proof's wording changed after its test was last changed moves to the id of the same spec that now holds the wording the proof had at that change
+- RULE-4: Without `--against`, a committed test comment naming the moved id moves with it when it was written while the id read the moving line's text, and stays when it was written for the other line's text
+- RULE-5: Without `--against`, a test comment naming the moved id that is not committed is named in the plan and left as written
+- RULE-6: Without `--against`, a test comment whose proof's wording changed after its test was last changed moves to the id of the same spec that now holds the wording the proof had at that change
 - RULE-7: The spec's `> Highest-Rule:` or `> Highest-Proof:` line is raised to the new number
 - RULE-8: A comment on another branch that names the moved id is named with that branch, the file and the line, and that branch is not changed
 - RULE-9: A rule that moves takes with it each proof line naming it that is not on the default branch's copy, and a run answered yes makes the edits in the working tree and commits nothing
@@ -33,11 +33,11 @@
 - RULE-13: A conflict in which a side changes or removes a line of the version both sides started from, or holds any other kind of line, or for which git holds no such version, is left as it is and named with its line and why
 - RULE-14: `--all` plans every spec of the project in one plan and one question, and with `--yes` makes every edit, ending `Renumbered in <n> specs: <l> spec lines and <c> test comments. Nothing is committed.`
 - RULE-15: With `--against <ref>`, of a number this branch and `<ref>` both took, the line this branch added since the merge base moves, wherever it stands in the file, and the line `<ref>` holds keeps the number
-- RULE-16: With `--against <ref>`, a moved line takes one more than the highest of this spec's `> Highest-` line, `<ref>`'s `> Highest-` line and every number either side's copy holds
+- RULE-16: With `--against <ref>`, a moved line takes one more than the highest of this spec's `> Highest-` line, `<ref>`'s `> Highest-` line, every number either side's copy holds and every number claimed in this spec
 - RULE-17: With `--against <ref>`, a number this branch added that `<ref>` has retired moves as RULE-16 says
-- RULE-18: A run exits 0 when nothing is left for a person, and 1 when a conflict is left, a test comment that is not committed names a moved id, or the answer was not yes; a dry run exits 0
+- RULE-18: A run exits 0 when nothing is left for a person, and 1 when a conflict is left, a test comment is left as RULE-5 says, or the answer was not yes; a dry run exits 0
 - RULE-19: `--against` with a ref this clone does not have prints `<ref>: not found. Run git fetch.`, and with no merge base prints `<ref>: no merge base in this clone. Fetch more history: git fetch --deepen 200.`; each changes nothing and exits 1
-- RULE-20: `--yes` with `--against <ref>` moves, without asking, only lines this branch added since the merge base, and still leaves a conflict where both sides changed one line, exiting 1 as RULE-18 says
+- RULE-20: `--yes` with `--against <ref>` moves, without asking, only lines this branch added since the merge base, so a number the merge base or `<ref>` itself writes twice stays, and still leaves a conflict where both sides changed one line, exiting 1 as RULE-18 says
 - RULE-21: `renumber.py <spec> --next` prints `<spec>: the next rule is RULE-<n> and the next proof is PROOF-<m>.`, each one more than the highest number of its kind the spec holds or names in its `> Highest-` line in the working tree and on every branch this clone holds, local and fetched, and changes no file of the checkout
 - RULE-22: `--against` with no ref named compares with the branch this checkout's work joins, the one the status compares with
 - RULE-23: `--against` with no ref named, in a checkout that knows no branch its work joins, prints `No branch to compare with: this checkout has no copy of a default branch. Nothing is changed.`, asks nothing, changes nothing and exits 0
@@ -51,6 +51,10 @@
 - RULE-31: In the spec whose number moves, a line whose words name the old number alone, or a proof line that names the moved rule and stays as it is, is named the same way, less a line the copy on the default branch, or on the ref of `--against`, also holds
 - RULE-32: A plan names at most 20 such lines and then prints one line counting the rest
 - RULE-33: Such lines change neither the question, the edits nor the exit code of a run
+- RULE-34: With `--against <ref>`, a test comment naming a number that moves moves with it, committed or not and whatever the proof read when the comment was written, unless a commit `<ref>` holds last wrote it: that one names `<ref>`'s line and stays
+- RULE-35: With `--against <ref>`, a run compares only the specs this branch changed since the merge base, and starts no `git blame` where no number moves
+- RULE-36: `--next` first fetches from the remote for at most 10 seconds; with `--no-fetch`, or in a clone with no remote, it fetches nothing, and where the fetch fails or runs out of time it answers from the branches the clone holds and prints no further line
+- RULE-37: A line that moves takes a number above every number claimed in its spec, and once the edits are made that number is claimed in turn
 
 ## Proof
 
@@ -113,3 +117,17 @@
 - PROOF-59 (RULE-32): After the merge of PROOF-2, 20 lines of a committed guide cite `login PROOF-4`; the plan names all 20 and counts none
 - PROOF-60 (RULE-32): After the merge of PROOF-2, 23 lines of a committed guide cite `login PROOF-4`; the plan names the first 20 and then prints `3 more lines name a number that moves and are not changed. Search the project for each number above.`
 - PROOF-61 (RULE-33): With the guide of PROOF-52, a run with `--yes` exits 0 and ends `Renumbered in login: 1 spec line and 1 test comment. Nothing is committed.`
+- PROOF-62 (RULE-34): The branch's `login RULE-9: B` clashes with `main`'s `RULE-9: A`, and a test file not yet committed names `login RULE-9`; `--all --against main --yes` prints `tests/test_new.py:1 names login RULE-9 and moves to RULE-10.`, exits 0, and the file names `RULE-10`
+- PROOF-63 (RULE-34): The branch commits `PROOF-9: B` with its test comment, rewords it to `B2` in a later commit, and `main` holds `PROOF-9: A`; `--all --against main --yes` exits 0 and the comment names `PROOF-10`
+- PROOF-64 (RULE-34): A merge of `main` that keeps both `RULE-9: A` and the branch's `RULE-9: B` is committed; `--all --against main --yes` moves the branch's committed comment and one not committed to `RULE-10`, `main`'s comment still names `RULE-9`, and the run exits 0
+- PROOF-65 (RULE-20): The merge base and `main` both hold a `signup` that writes `RULE-2` twice, and the branch adds `RULE-3` to it; `--all --against main --yes` prints `Nothing to renumber in 2 specs.`, exits 0 and leaves `signup` as it was
+- PROOF-66 (RULE-20): The merge base holds `RULE-8: X`, `main` rewords it to `X2`, and the branch writes `RULE-8: Y` on the line above `RULE-8: X`; `--against main --yes` makes the branch's line `RULE-9: Y` and leaves `RULE-8: X`
+- PROOF-67 (RULE-35): In a repository of 12 specs, each with a marked test, a branch changes no spec and `main` changes all 12; `--all --against main --yes` prints `Nothing to renumber in 12 specs.` and starts no `git blame` and no `git show`
+- PROOF-68 (RULE-35): In the same repository a branch adds `RULE-2` to one spec, a number `main` does not hold; `--all --against main --yes` prints `Nothing to renumber in 12 specs.` and starts no `git blame`
+- PROOF-69 (RULE-36): After a clone is made, a branch of its remote adds `RULE-9`; `renumber.py login --next` in the clone, with nothing fetched by hand, gives `RULE-10`
+- PROOF-70 (RULE-36): In the clone of PROOF-69, `renumber.py login --next --no-fetch` gives `RULE-9`
+- PROOF-71 (RULE-36): In a clone whose remote is a folder that is gone, `--next` prints `login: the next rule is RULE-9 and the next proof is PROOF-9.` alone, nothing else on either output, and exits 0
+- PROOF-72 (RULE-36): In a clone whose remote takes the connection and never answers, `--next` prints `login: the next rule is RULE-9 and the next proof is PROOF-9.` alone within 25 seconds and exits 0
+- PROOF-73 (RULE-37): `--next --rules 2` in one worktree of a clone gives `RULE-9` and `RULE-10`; in a second worktree the branch's `RULE-9: B` clashes with `main`'s `RULE-9: A`, and `--against main --yes` makes it `RULE-11: B`
+- PROOF-74 (RULE-37): After a run with `--against main --yes` moves the branch's `RULE-9: B` to `RULE-10` in one worktree, not committed, `--next` in a second worktree gives `RULE-11`
+- PROOF-75 (RULE-37): After the same run with `--dry-run`, `--next` in a second worktree gives `RULE-10`
