@@ -315,7 +315,7 @@ Links: no problems in 2 projects.
 ```
 
 A marker in a parent naming a spec of a project below is a problem there, as in the status.
-With `--against` beside it, every project is read against one merge base, checked out once, so one
+With `--against` beside it, every project is read against one merge base, read once, so one
 call checks a pull request. Each line counts what the branch added in that project:
 
 ```
