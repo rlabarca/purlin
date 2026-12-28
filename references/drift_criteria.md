@@ -142,7 +142,9 @@ A number counts as added on this branch where the merge base of `HEAD` and the t
 hold it. Only the specs both sides changed since the merge base are read. Such a number is a
 collision where the target holds it with other text, `taken`, or where the target's copy no
 longer holds it but its `> Highest-` line of that kind is at or above it, `retired`. A number
-both sides added with the same text is none. On the default branch itself, or with no default
+both sides added with the same text is none, and neither is one the target has held, since the
+merge base, with a text this branch has held under it: a rule squash-merged and then reworded on
+either side is one rule. On the default branch itself, or with no default
 branch, the plain status names nothing.
 
 A bare `--against`, with no ref after it, takes the target the plain status takes.

@@ -1,5 +1,5 @@
 """The status naming a number this branch added that the branch it joins
-took too: the proofs of `specs` RULE-25, RULE-26 and RULE-27."""
+took too: the proofs of `specs` RULE-25 to RULE-28."""
 
 import json
 import os
@@ -28,15 +28,20 @@ def _git(cwd, *args, check=True):
                           text=True, check=check)
 
 
-def _with_rule(root, text):
-    """Commit `login` with a third rule reading `text` after its second."""
+def _with_rule(root, text, proof=None):
+    """Commit `login` with a third rule reading `text` after its second,
+    and a third proof, of that rule, reading `proof` where given."""
     path = os.path.join(root, *SPEC.split('/'))
+    spec = mcp_project.SPEC.replace(LAST_RULE,
+                                    LAST_RULE + '- RULE-3: %s\n' % text)
+    if proof:
+        spec = spec.rstrip('\n') + '\n- PROOF-3 (RULE-3): %s\n' % proof
     with open(path, 'w', encoding='utf-8', newline='\n') as handle:
-        handle.write(mcp_project.SPEC.replace(
-            LAST_RULE, LAST_RULE + '- RULE-3: %s\n' % text))
+        handle.write(spec)
     _git(root, 'add', '-A')
     _git(root, '-c', 'user.email=dana.dev@example.com', '-c', 'user.name=Dana',
-         '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'spec(login)')
+         '-c', 'commit.gpgsign=false', 'commit', '-q', '-m',
+         'spec(login): %s' % os.path.basename(root))
 
 
 def _host(tmp_path):
@@ -142,3 +147,57 @@ def test_a_base_this_clone_lacks_is_named(tmp_path):
         in _status(root).splitlines()
     _set_base(root, None)
     assert 'not found' not in _status(root)
+
+
+def _cloned(tmp_path, branch='feature'):
+    """`(host, checkout)`, the checkout a clone of the `login` project on
+    `branch`."""
+    os.makedirs(str(tmp_path), exist_ok=True)
+    host = _host(tmp_path)
+    checkout = str(tmp_path / 'checkout')
+    _git(str(tmp_path), 'clone', '-q', host, checkout)
+    _git(checkout, 'checkout', '-q', '-b', branch)
+    return host, checkout
+
+
+def _taken(checkout):
+    _git(checkout, 'fetch', '-q')
+    return [line for line in _status(checkout).splitlines()
+            if 'number taken' in line]
+
+
+# purlin: specs PROOF-53
+def test_a_squash_merged_rule_reworded_on_its_branch_is_not_taken(tmp_path):
+    host, checkout = _cloned(tmp_path)
+    _with_rule(checkout, 'A', proof='X')
+    _with_rule(host, 'A', proof='X')
+    _with_rule(checkout, 'A better', proof='X')
+    assert _taken(checkout) == []
+
+
+# purlin: specs PROOF-54
+def test_a_squash_merged_rule_reworded_on_the_ref_is_not_taken(tmp_path):
+    host, checkout = _cloned(tmp_path)
+    _with_rule(checkout, 'A')
+    _with_rule(host, 'A')
+    _with_rule(host, 'A better')
+    assert _taken(checkout) == []
+
+
+# purlin: specs PROOF-55
+def test_a_rule_of_the_branch_below_is_not_taken(tmp_path):
+    host, checkout = _cloned(tmp_path, 'first')
+    _with_rule(checkout, 'A')
+    _git(checkout, 'checkout', '-q', '-b', 'second')
+    _with_rule(host, 'A')
+    _with_rule(checkout, 'A better')
+    assert _taken(checkout) == []
+
+
+# purlin: specs PROOF-56
+def test_a_reworded_rule_the_ref_never_held_is_still_taken(tmp_path):
+    host, checkout = _cloned(tmp_path)
+    _with_rule(checkout, 'B')
+    _with_rule(host, 'A')
+    _with_rule(checkout, 'B better')
+    assert _taken(checkout) == [TAKEN]

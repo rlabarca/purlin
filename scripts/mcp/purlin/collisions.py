@@ -13,7 +13,10 @@ of the spec does not hold it. Such a number is
 - `retired` where `<ref>`'s copy does not hold it but its `> Highest-` line
   of that kind is at or above it: `<ref>` used the number and removed it.
 
-A number both sides added with the same text is no collision. A spec this
+A number both sides added with the same text is no collision, and neither is
+one rule reworded on one side: where a text `<ref>` has held under the number
+since the merge base is one this branch has held there too, as after a squash
+merge, the two are one (`_same_origin`). A spec this
 branch and `<ref>` both added under one path is compared number by number,
 as any other. A number the working tree writes twice is left to the
 renumbering, which `drift.numbers_twice` plans.
@@ -95,7 +98,9 @@ def _changed_specs(project_root, rev_a, rev_b=None):
     """The spec files, paths from the project folder, that differ between
     `rev_a` and `rev_b`, or between `rev_a` and the working tree where
     `rev_b` is None, untracked spec files included in that case."""
-    args = ['diff', '--name-only', '--relative', '-z', '--no-renames', rev_a]
+    # Without the setting, `git diff` may write the index it was given.
+    args = ['-c', 'diff.autoRefreshIndex=false', 'diff', '--name-only', '--relative',
+            '-z', '--no-renames', rev_a]
     if rev_b:
         args.append(rev_b)
     args += ['--', 'specs']
@@ -136,6 +141,26 @@ def _ids(parsed):
     return rules + proofs
 
 
+def _texts_since(project_root, base, rev, info, item):
+    """Every text the spec `info` has held under the number `item` in the
+    commits of `rev` since `base`, each stripped."""
+    commits = _git(project_root, 'rev-list', '--end-of-options',
+                   '%s..%s' % (base, rev), '--', info['spec_path'])
+    copies = (_copy(project_root, sha, info) or {}
+              for sha in (commits or '').split())
+    return {text.strip() for text in (_text(copy, item) for copy in copies)
+            if text is not None}
+
+
+def _same_origin(project_root, base, ref, info, item):
+    """True where this branch and `ref` have both held one text under the
+    number `item` since the merge base `base`: the rule or proof is one,
+    merged once already or shared by two branches, and reworded since."""
+    ours = _texts_since(project_root, base, 'HEAD', info, item)
+    ours.add((_text(info, item) or '').strip())
+    return bool(ours & _texts_since(project_root, base, ref, info, item))
+
+
 def collisions(project_root, ref, features=None, base=None):
     """`[{feature, id, kind, text, ref_text}]`, one per number this branch
     added since its merge base with `ref` that `ref` holds with other text
@@ -170,7 +195,9 @@ def collisions(project_root, ref, features=None, base=None):
                 continue
             mine, held = _text(info, item), _text(other, item)
             if held is not None:
-                if held.strip() != (mine or '').strip():
+                if held.strip() != (mine or '').strip() \
+                        and not _same_origin(project_root, base, ref, info,
+                                             item):
                     found.append({'feature': name, 'id': item,
                                   'kind': 'taken', 'text': mine,
                                   'ref_text': held})
