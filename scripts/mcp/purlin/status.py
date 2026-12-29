@@ -740,7 +740,7 @@ def nothing_lines(data):
 
 
 def not_written_lines(project_root, features):
-    """One line per feature spec whose `> Scope:` names files git does not have.
+    """One line per feature spec whose `> Scope:` names files that do not exist.
 
     Writing a spec before its code is the normal order, so the line is
     information: it names the files, `purlin:build` to write them, then

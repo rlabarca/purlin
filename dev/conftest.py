@@ -1,12 +1,51 @@
-"""Keep every test off the model."""
+"""Keep every test off the model, and pick one system's tests on request.
+
+With `PURLIN_TESTS_FOR=windows`, or `macos` or `linux`, a session runs only the
+tests tied to a proof tagged `@env` for that system. The Windows runs set it:
+`purlin_run.py --ci` starts a test file whole, and the files holding the tagged
+tests take 40 minutes there.
+"""
 import os
 import sys
 import tempfile
 
 import pytest  # noqa: E402
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+DEV = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(DEV)
+for _path in (os.path.join(ROOT, 'scripts', 'mcp'), DEV):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 import fake_claude  # noqa: E402
+
+TESTS_FOR = 'PURLIN_TESTS_FOR'
+
+
+def tagged_tests(system):
+    """`{(file, test)}`: each test under a marker of a proof tagged `@env` for
+    `system`, the file from the top folder, the test as `Class::test_name`."""
+    from purlin import markers, specs
+    tagged = {(name, proof_id) for name, info in specs.scan_specs(ROOT).items()
+              for proof_id, proof in info['proofs'].items()
+              if proof.get('env') == system}
+    return {(path, test.qualified('::'))
+            for path, found in markers.scan(ROOT).items()
+            for test in found.tests
+            if tagged & {marker.key() for marker in test.markers}}
+
+
+def pytest_collection_modifyitems(config, items):
+    system = os.environ.get(TESTS_FOR)
+    if not system:
+        return
+    wanted = tagged_tests(system)
+    kept, left = [], []
+    for item in items:
+        path = os.path.relpath(str(item.path), ROOT).replace(os.sep, '/')
+        test = item.nodeid.split('::', 1)[-1].split('[', 1)[0]
+        (kept if (path, test) in wanted else left).append(item)
+    config.hook.pytest_deselected(items=left)
+    items[:] = kept
 
 
 @pytest.fixture(scope='session', autouse=True)

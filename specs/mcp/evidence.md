@@ -12,7 +12,7 @@
 > Scope: scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/evidence.py
 > Stack: python/stdlib, hashlib, json, subprocess (list-only)
 > Highest-Rule: 58
-> Highest-Proof: 141
+> Highest-Proof: 150
 
 ## Rules
 
@@ -22,8 +22,8 @@
 - RULE-5: A scope entry that reaches no tracked file, because the path does not exist or the glob matches nothing, is listed as unmatched, and the fingerprint is still taken
 - RULE-6: A spec with no `> Scope:` line is reported incomplete with the reason `no > Scope: line`, and its fingerprint is still taken, with a `code` part that is the sha256 of the empty string
 - RULE-7: The `tests` part covers every tracked test file, one a suite of the `tests` setting names, carrying a marker for the feature; editing such a file changes `tests` and no other part; a marker for another feature is not counted, and neither is any key of the settings file, the `tests` setting included
-- RULE-8: An untracked file changes no part of the fingerprint; an untracked file under the feature's scope or in the directory of one of its marker files is listed as untracked, and a file git ignores is not listed
-- RULE-30: An anchor's `code` part covers every file git tracks but the records Purlin writes and the settings file `.purlin/config.json`, so an edit to any other tracked file changes it and an edit to the settings file or an untracked file does not
+- RULE-8: A file git neither tracks nor ignores counts by its content on the disk like a tracked one: under a feature's scope in its `code` part and, where it carries one of its markers, in its `tests` part, so committing it as it is changes neither; a file git ignores and the report a suite writes are in no part, and an untracked file no part covers in the directory of a marker file is listed
+- RULE-30: An anchor's `code` part covers every file git tracks but the records Purlin writes and the settings file `.purlin/config.json`, and every file of code git neither tracks nor ignores; an edit to the settings file or a new untracked file that is not code changes no part
 - RULE-31: Writing Purlin's records, the evidence under `.purlin/evidence/`, the evidence package and its sign-offs, leaves an anchor's `code` part as it was
 - RULE-32: An anchor's `code` part is taken the same on Windows, where git writes each text file out with CRLF, as the blob ids the commit holds
 - RULE-11: The reader loads `.purlin/evidence/local/<feature>.json` and `.purlin/evidence/ci/<feature>.json`; a source with no file reads as no evidence and adds no warning
@@ -44,7 +44,7 @@
 - RULE-56: A model's entry is a complete result where it holds as many runs as its `of` says, each `pass` or `fail`, and a model answered in every one: a failed run that kept neither an output nor the helper's record is one no model answered in
 - RULE-40: A feature's `code` part leaves out the files in every descendant project's folder, so a commit there leaves it as it was; an anchor's `code` part covers every descendant's files too, less Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` at any depth
 - RULE-41: A `> Scope:` entry written from the git top folder, `/<path>`, adds the files there that lie in no project, or in this project's or an ancestor's own files, to the `code` part, so a commit changing one puts the feature's evidence out of date
-- RULE-42: An untracked file in a descendant project's folder is none of the parent's untracked files, and selects none of its features
+- RULE-42: An untracked file in a descendant project's folder changes no part of a parent's feature and is listed for none
 - RULE-43: In a project with children an anchor's fingerprint also holds `parts`: `.` for the project's own files, every tracked file but Purlin's records and the settings file outside the children's folders, and one part per direct child's folder, its own descendants included and the settings file of each left out, keyed by its path from the project folder; its `code` is the sha256 over `<folder> <part>` for each part; a project with no project below holds no `parts`, and its anchors' `code` is taken as before
 - RULE-44: A child's part over a folder in which git sees no change outside Purlin's records and the settings files reads `tree:` and a sha256 over the folder's git trees at HEAD, both left out at any depth; a commit in that child changes that part and no other, and a commit writing only records or settings in it, as `purlin:init --update` makes, changes none
 - RULE-45: A child's part over a folder in which git sees a change, staged or not, is hashed file by file from the working tree, a bare sha256, so it never equals a `tree:` part a section recorded
@@ -75,11 +75,11 @@
 - PROOF-43 (RULE-7): The committed file `tests/test_other.py`, named by a suite of the `tests` setting, carries a marker for `billing` and none for `login`; rewriting it leaves the fingerprint of `login` as it was
 - PROOF-88 (RULE-7): A `local` section of `login` stores the fingerprint taken now; the `run` command of the `tests` setting in `.purlin/config.json` is then changed to another of the same length; checked against a fingerprint taken again, the section reads current, its three parts as they were
 - PROOF-89 (RULE-7): A `local` section of `login` stores the fingerprint taken now; the `version` in `.purlin/config.json` is then changed from `0.10.0` to `0.10.1`; checked against a fingerprint taken again, the section reads current
-- PROOF-13 (RULE-8): `login` covers `src` and its marker file is `tests/test_login.py`; `src/new_token.py` and `tests/helper.py` are written and not added to git, and the fingerprint of `login` equals the one taken before
-- PROOF-46 (RULE-8): `login` covers `src` and its marker file is `tests/test_login.py`; `src/new_token.py`, `tests/helper.py` and `docs/notes.md` are written and not added to git; the files listed as untracked are exactly `src/new_token.py` and `tests/helper.py`
-- PROOF-47 (RULE-8): `login` covers `src`, `.gitignore` lists `src/*.log`, and `src/debug.log` and `src/new_token.py` are written and not added to git; the one file listed as untracked is `src/new_token.py`
+- PROOF-13 (RULE-8): `login` covers `src`; `src/new_token.py` is written and not added to git, and the fingerprint of `login` differs from the one taken before in `code` alone; with the file committed as it is, the fingerprint is the one taken while it was untracked
+- PROOF-46 (RULE-8): `login` covers `src` and its marker file is `tests/test_login.py`; `src/new_token.py`, `tests/helper.py` and `docs/notes.md` are written and not added to git; the one file listed as beside its tests is `tests/helper.py`
+- PROOF-47 (RULE-8): `login` covers `src`, `.gitignore` lists `src/*.log`, and the suite's report is `src/out.xml`; `src/debug.log` and `src/out.xml` are written, and the fingerprint of `login` is the one taken before
 - PROOF-78 (RULE-30): The anchor `security` stands beside `login`, which covers `src/login.py`; `docs/guide.md`, a tracked file no `> Scope:` names, is edited and not committed; the fingerprint of `security` differs from the one taken before in `code` alone
-- PROOF-79 (RULE-30): Beside the anchor `security`, `docs/draft.md` is written and not added to git; all three parts of the fingerprint of `security` are as they were
+- PROOF-79 (RULE-30): Beside the anchor `security`, `docs/draft.md` is written and not added to git, and the fingerprint of `security` is as it was; with `src/extra.py` written and not added, it differs in `code` alone
 - PROOF-90 (RULE-30): Beside the anchor `security`, the `version` in `.purlin/config.json` is changed from `0.10.0` to `0.10.1` and nothing else; all three parts of the fingerprint of `security` are as they were
 - PROOF-91 (RULE-30): Beside the anchor `security`, the `run` command of the `tests` setting in `.purlin/config.json` is changed; all three parts of the fingerprint of `security` are as they were
 - PROOF-80 (RULE-31): A new evidence file `.purlin/evidence/local/login.json` is written and committed; the fingerprint of the anchor `security` is the same as before
@@ -118,7 +118,7 @@
 - PROOF-102 (RULE-40): A root feature scoped to `**/*.py` reaches no file under `components/`, and a commit changing `components/b/sub/src/gamma.py` leaves its `code` part as it was
 - PROOF-103 (RULE-40): The root anchor's files hold `components/b/sub/src/gamma.py` and no file under a `.purlin/evidence/`; a commit changing `components/a/.purlin/evidence/local/alpha.json` leaves its `code` part as it was, and an edit to `components/a/src/alpha.py` changes it
 - PROOF-104 (RULE-41): `components/a`'s feature `alpha` is scoped to `src/alpha.py, /libs/common/**`; a commit changing `libs/common/util.py` at the top changes its `code` part
-- PROOF-105 (RULE-42): With a root feature scoped to `**/*.py`, an untracked `components/a/src/new.py` makes the root hold no untracked file and lists none for the feature, and an untracked `src/new.py` at the root is listed under its scope
+- PROOF-105 (RULE-42): With a root feature scoped to `**/*.py`, an untracked `components/a/src/new.py` leaves the feature's fingerprint as it was and is listed for nothing, and an untracked `src/new.py` at the root changes its `code` alone
 - PROOF-106 (RULE-43): At the root of a repository of four projects `security`'s fingerprint holds `parts` keyed `.`, `components/a` and `components/b`, and its `code` equals the sha256 over those three lines; a project of one folder with an anchor holds no `parts`, and its anchor's `code` equals `fingerprint.project_hash`
 - PROOF-107 (RULE-44): A commit changing `components/a/src/alpha.py` changes the part `components/a` and leaves `.` and `components/b` as they were; a commit adding `components/b/sub/.purlin/evidence/local/x.json` changes no part
 - PROOF-108 (RULE-44): The part `components/b` of a clean tree reads `tree:` and 64 hex characters, and a commit changing `components/b/sub/src/gamma.py` changes it
@@ -153,3 +153,5 @@
 - PROOF-139 (RULE-44): The `version` in `components/a/.purlin/config.json` and in `components/b/sub/.purlin/config.json` is changed; `security`'s `parts` equal the ones taken before, with the changes uncommitted and with them committed
 - PROOF-140 (RULE-58): `security`'s committed section holds the parts 0.10.4 took, `components/a`'s being `tree:` and the sha256 over that folder's git entries with `.purlin/config.json` among them, and no `version`; once a commit changes the `version` in the settings of the root and of the three projects below it, the rule's passed cell reads `passed`, and after a commit changing `components/a/src/alpha.py` it reads `out of date` with the reason `out of date in a`
 - PROOF-141 (RULE-58): After both commits of PROOF-140, `purlin:test --all --commit` in `components/a` prints `Ran the tests of security, an anchor of the root, over components/a: passed.`, the section holds `version` 2 and the parts taken now, and the cell reads `passed`
+- PROOF-149 (RULE-8): `tests/test_more.py`, holding a test marked `login PROOF-1`, is written and not added to git; the fingerprint of `login` differs from the one taken before in `tests` alone, and is the same once the file is committed as it is
+- PROOF-150 (RULE-30): In a root with the child `components/a`, an untracked `components/a/notes.txt` leaves the fingerprint of the root anchor `security` as it was, and an untracked `components/a/src/new.py` puts the part `components/a` alone out of date

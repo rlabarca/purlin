@@ -145,6 +145,12 @@ def fetch_source(project_root, url, cache=None):
     return target, head, ''
 
 
+# The source gave two commits for its head: nothing is copied under a pin it
+# may not hold.
+MOVED = ('its source moved while it was read, from %s to %s, so nothing was '
+         'written')
+
+
 def leads_out(path):
     """True for a path into a source that is absolute or holds `..`."""
     path = (path or '').replace('\\', '/')
@@ -427,8 +433,9 @@ def _sync_one(project_root, name, info, cache, fetched, check):
         row['status'] = 'behind' if pinned else 'unpinned'
         return row
 
-    checkout, _head, error = fetch_source(project_root, info['source'],
-                                          fetched)
+    checkout, at, error = fetch_source(project_root, info['source'], fetched)
+    if not error and at != head:
+        error = MOVED % (head[:7], at[:7])
     if error:
         row.update({'status': 'error', 'error': error})
         return row

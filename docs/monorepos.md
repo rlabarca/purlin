@@ -548,7 +548,8 @@ Anchors from the root: 1, all pass
   its sign-off.
 - **`purlin:test --all` in a child brings its part current.** It runs the root's suites from the
   root's `cwd`, for the child's folder alone, and writes the root's evidence for that anchor in
-  the child's evidence commit. It prints one line for it:
+  the child's evidence commit. The root's own result stays: a violation in the child fails the
+  rule, and a child with nothing to check changes nothing. It prints one line for it:
 
 ```text
 Ran the tests of security, an anchor of the root, over components/a: passed.

@@ -1,4 +1,4 @@
-> Format-Version: 21
+> Format-Version: 24
 
 # Evidence format
 
@@ -121,7 +121,7 @@ present only once an audit has run.
 | Field | Type | What it holds |
 |---|---|---|
 | `commit` | string | the full sha of the code the section describes: `HEAD` after the run's own commit of the specs, tests and settings where `--commit` made one, else `HEAD` when the run started. A run that carries the section forward writes its own here |
-| `dirty` | bool | whether the working tree had changes that were not committed in the project's own folder, outside Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`; an uncommitted change to `.purlin/config.json` makes it true. It decides no cell: the fingerprint does. A run over a tree whose `dirty` differs replaces the section |
+| `dirty` | bool | whether the working tree had, as the run started or as it ended, changes that were not committed in the project's own folder, outside Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`; an uncommitted change to `.purlin/config.json` makes it true. It decides no cell: the fingerprint does. A run over a tree whose `dirty` differs replaces the section |
 | `at` | string | ISO 8601 UTC with `Z`, when the run finished |
 | `runner` | string | the slug of `email`, made from its part before the `@`; `unknown` where there is none |
 | `email` | string | the `git config user.email` of the checkout the run was made in, or `unknown` where git has none. Kept and never compared |
@@ -166,8 +166,9 @@ Each `proofs` entry:
 | `reason` | string | present only where `result` is `nothing to check`: the text after `nothing to check: ` in the reason the test's tool gave for its skip |
 | `reported` | object | optional: what the suite's report holds for the test, `{cases, report}`. See "What the report held" |
 | `carried` | object | optional: present only on an entry whose result the run that wrote the section's `commit` did not take. It names the run that took the result: `commit`, the full sha, `at`, `machine` and `email`, as that run's section held them. An entry with no `carried` was taken by the run the section names. See "Carried forward" |
+| `part` | string | optional: present only on an entry a child's run added to an inherited anchor's section. The child's folder, as `parts` names it. See "The fingerprint" |
 | `models` | array | present only on an entry of an AI proof, one tagged `@ai`, whose test a run has started: one entry per model the tag names, in the tag's order. See "The models of an AI proof" |
-| `from_report` | object | optional: present only on an entry whose result a recording from reports took. `at` is when the report was taken, in UTC, the earliest where its tests were read from several, and `""` where one holds no time of its own. A run that keeps or carries the entry keeps it, in a section with no `reports` too |
+| `from_report` | object | optional: present only on an entry whose result a recording from reports took. `at` is when the report was taken, in UTC, the earliest where its tests were read from several, and `""` where one holds no time of its own; `machine` is where its tests ran, every such machine joined by `, `, and an entry written before version 22 has none. A run that keeps or carries the entry keeps it, in a section with no `reports` too |
 | `fingerprint` | object | optional: present only on a `carried` entry a recording from reports kept from a section taken over another fingerprint than the section's own. It is that fingerprint, and the entry's result is read against it apart from the section. See "Recorded from reports" |
 
 A test is tied to its proof by the marker comment above it, as
@@ -546,17 +547,24 @@ This system's `local` section is carried only where the feature does not
 run. A feature runs, and its section is replaced, where that section is
 missing, was taken over another fingerprint, by another command or with
 `dirty` true, or holds a result from a report that names no time or one other
-than `pass` for a proof this system can run; where an untracked file sits
-under its scope or beside its tests; where its spec names no files; and where
+than `pass` for a proof this system can run; where an untracked file no part
+covers sits beside its tests; where its spec names no files; and where
 it is an anchor. An AI proof's result is read there against the model runs
 asked for now, so a feature runs again once the `runs` setting asks for more
 than a model holds.
 
+A suite that exits non-zero and leaves no result for a test file it was given
+could not load its tests. Every feature that suite proves, run or not, then
+gets a `local` section whose results are `missing`, and none of its earlier
+results is carried.
+
 ## Recorded from reports
 
-`purlin:test --from-report <path>` writes this system's section under
-`local/`, and `purlin_run.py --ci --from-report <path>` the one under `ci/`,
-from the test reports a project's own build already wrote. No test runs.
+`purlin:test --from-report <path>` writes a section under `local/`, and
+`purlin_run.py --ci --from-report <path>` one under `ci/`, from the test
+reports a project's own build already wrote. The section is that of the
+system the reports ran on, this machine's unless `--system` names another.
+No test runs.
 `references/formats/marker_format.md`, "Reports a build wrote", says how
 the reports are read and tied. The section is written as a run's is, with
 four differences:
@@ -578,7 +586,9 @@ four differences:
 
 Each entry the reports updated holds `reported`, whose `report.file` names
 the report file the cases were read from, as a run's does, and
-`from_report`, when that report was taken. An entry holding `from_report`
+`from_report`: `at`, when that report was taken, and `machine`, the machine
+it ran on. The section's `machine` names every machine of its reports, joined
+by `, `. An entry holding `from_report`
 is carried forward and counts for a sign-off only where the evidence names
 the whole environment it was taken in, its `at` among it:
 `references/evidence_and_signoff.md`, "Which evidence counts", lists it.
@@ -593,8 +603,9 @@ test again writes an entry without it.
 
 ## The fingerprint
 
-A fingerprint says what a section was taken over. Each part is a sha256 hex
-string, and every `<blob>` is what `git hash-object <path>` gives for the file
+A fingerprint says what a section was taken over. A run takes it before its
+first test starts, so a file changed while the tests ran leaves the section
+out of date. Each part is a sha256 hex string, and every `<blob>` is what `git hash-object <path>` gives for the file
 in the working tree, so an edit counts before it is committed. A reader may
 take the blob git's index holds only where it is that same id. It is not for
 a file with an uncommitted change, nor for one whose committed content git's
@@ -603,8 +614,8 @@ line-ending settings, attributes or filters would now write differently.
 | Part | What it covers |
 |---|---|
 | `spec` | the spec's own rule and proof lines. A rule line is `<spec> <RULE-N> <text>`; a proof line is `<spec> <PROOF-N> <rules> <text>`, then `@manual`, `@slow` and `@env(<os>)` where the proof carries them; an AI proof's line reads `@slow` and ends `@ai(<models>)`, the models joined by `,` with `runs=<n>` after them where the proof sets it and `pass=<k>` after that where it sets a pass bar, then `@graded(<grader>)` where it names one, so another model, another count, another bar or another grader puts the section out of date. `> Description:` and the other metadata fields are not covered |
-| `code` | for a feature, the tracked files the `> Scope:` entries reach, each as `<path> <blob>`. A file names itself, a directory names every tracked file under it, and an entry holding `*`, `?` or `[` is a git glob, so `scripts/**/*.py` reaches every Python file under `scripts/`. For an anchor, every tracked file but the records Purlin writes, `.purlin/evidence/` whole, the results, the evidence package and its sign-offs, and but the settings file `.purlin/config.json`. Any other change to the project changes it; writing a record does not, and neither does changing the settings file |
-| `tests` | every tracked test file carrying a marker for the feature, each as `<path> <blob>`. A test file is one a suite of the `tests` setting names. The setting itself is not covered: changing a suite's command puts no section out of date. What the command was is kept apart, as `command`: see "The command" |
+| `code` | for a feature, the files the `> Scope:` entries reach, each as `<path> <blob>`. A file names itself, a directory names every file under it, and an entry holding `*`, `?` or `[` is a git glob, so `scripts/**/*.py` reaches every Python file under `scripts/`. For an anchor, every tracked file, and each file of code git does not track yet, but the records Purlin writes, `.purlin/evidence/` whole, the results, the evidence package and its sign-offs, and but the settings file `.purlin/config.json`. Any other change to the project changes it; writing a record does not, and neither does changing the settings file |
+| `tests` | every test file carrying a marker for the feature, each as `<path> <blob>`. A test file is one a suite of the `tests` setting names. The setting itself is not covered: changing a suite's command puts no section out of date. What the command was is kept apart, as `command`: see "The command" |
 
 `version` is `2` in every fingerprint a writer of this format takes. A
 stored fingerprint with no `version` was written by Purlin 0.10.4 or
@@ -657,14 +668,30 @@ stored with no `version` covers the settings files too, and is current where
 everything else it covers is as it was. A project with no project
 below holds no `parts`, and its anchors' `code` is taken as the table says.
 
-A file git does not track is in no part: it would change the fingerprint on
-the one machine that holds it and nowhere else. It joins the fingerprint once
-`git add` tracks it, and until then Purlin names it when it sits under the
-feature's scope or in the directory of one of its marker files.
+**After a child's run proved its part** (`references/projects.md`), the
+section keeps every entry of the project that owns the anchor, `carried` from
+the run that took it, and `parts` holds that one part as it is now. Each test
+that neither passed nor found nothing to check over the child has one more
+entry, beside the first, holding `part`, the child's folder as `parts` names
+it. The child's next run replaces its own entries, and the owning project's
+next run leaves none. A reader takes the worst entry of a proof, as for any
+other, so a reader of version 22 reads `failed` too.
+
+**A file git does not track.** Under a feature's `> Scope:`, or as a test file
+carrying a marker, it counts as a tracked one, by its content on the disk: a
+result never stands for code it was not taken over, and committing the file
+as it is changes neither part. An anchor's `code` counts it where it is a file
+of code, by its extension and outside `specs/`, `docs/`, `.github/` and
+`.purlin/`; any other joins once `git add` tracks it, so a note beside the
+code ends no anchor's result. The files git ignores, `.pyc` files and the
+report files the `tests` setting names are never counted. An untracked file
+beside a marker file that no part covers is named by the run. A result taken
+over an untracked file is `dirty`, and reads `out of date` in a checkout
+without that file.
 
 A feature spec with no `> Scope:` line names no files. Its `code` part is
 the sha256 of the empty string, and its sections are compared on `spec` and
-`tests` alone. A scope entry that reaches no tracked file, a path that does not exist
+`tests` alone. A scope entry that reaches no file, a path that does not exist
 or a glob that matches nothing, is named and adds nothing.
 
 A section is **current** when all three of its stored parts equal a

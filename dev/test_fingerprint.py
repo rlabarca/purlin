@@ -17,6 +17,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'mcp'))
 
 from purlin import fingerprint  # noqa: E402
+from monorepo_project import Monorepo  # noqa: E402
 
 EMPTY = hashlib.sha256(b'').hexdigest()
 
@@ -279,31 +280,46 @@ def folder_scoped(project):
 
 
 # purlin: evidence PROOF-13
-def test_an_untracked_file_changes_no_part(folder_scoped):
+def test_an_untracked_file_in_the_scope_counts_as_a_tracked_one(folder_scoped):
     first = folder_scoped.fp('login')
     folder_scoped.write('src/new_token.py', 'NEW = 1\n')
-    folder_scoped.write('tests/helper.py', 'HELP = 1\n')
-    assert folder_scoped.fp('login') == first
+    untracked = folder_scoped.fp('login')
+    assert _changed(first, untracked) == ['code']
+    folder_scoped.commit()
+    assert folder_scoped.fp('login') == untracked
+
+
+# purlin: evidence PROOF-149
+def test_an_untracked_test_file_counts_as_a_tracked_one(folder_scoped):
+    first = folder_scoped.fp('login')
+    folder_scoped.write('tests/test_more.py', '# purlin: login PROOF-1\n'
+                                              'def test_more():\n    pass\n')
+    untracked = folder_scoped.fp('login')
+    assert _changed(first, untracked) == ['tests']
+    folder_scoped.commit()
+    assert folder_scoped.fp('login') == untracked
 
 
 # purlin: evidence PROOF-46
-def test_untracked_files_in_the_scope_or_beside_a_marker_file_are_listed(
-        folder_scoped):
+def test_an_untracked_file_beside_a_marker_file_is_listed(folder_scoped):
     folder_scoped.write('src/new_token.py', 'NEW = 1\n')
     folder_scoped.write('tests/helper.py', 'HELP = 1\n')
     folder_scoped.write('docs/notes.md', 'Notes.\n')
-    assert fingerprint.untracked(folder_scoped.root, 'login') == [
-        'src/new_token.py', 'tests/helper.py']
+    assert fingerprint.beside_tests(folder_scoped.root, 'login') == [
+        'tests/helper.py']
 
 
 # purlin: evidence PROOF-47
-def test_a_file_git_ignores_is_not_listed(folder_scoped):
+def test_an_ignored_file_and_a_report_change_no_part(folder_scoped):
     folder_scoped.write('.gitignore', 'src/*.log\n')
+    _settings(folder_scoped, tests=[
+        {'name': 'pytest', 'run': 'pytest {files}', 'report': 'src/out.xml',
+         'format': 'junit', 'files': ['tests/test_*.py']}])
     folder_scoped.commit()
+    first = folder_scoped.fp('login')
     folder_scoped.write('src/debug.log', 'noise\n')
-    folder_scoped.write('src/new_token.py', 'NEW = 1\n')
-    assert fingerprint.untracked(folder_scoped.root, 'login') == [
-        'src/new_token.py']
+    folder_scoped.write('src/out.xml', '<testsuites/>\n')
+    assert folder_scoped.fp('login') == first
 
 
 # --- RULE-30 to RULE-32: an anchor's code part is the project ---------------
@@ -329,10 +345,24 @@ def test_an_edit_to_a_file_no_scope_names_changes_an_anchors_code(anchored):
 
 
 # purlin: evidence PROOF-79
-def test_an_untracked_file_leaves_an_anchor_as_it_was(anchored):
+def test_an_untracked_file_of_code_alone_changes_an_anchor(anchored):
     first = anchored.fp('security')
     anchored.write('docs/draft.md', 'Not added.\n')
     assert anchored.fp('security') == first
+    anchored.write('src/extra.py', 'EXTRA = 1\n')
+    assert _changed(first, anchored.fp('security')) == ['code']
+
+
+# purlin: evidence PROOF-150
+def test_untracked_code_in_a_child_changes_its_part_of_an_anchor(tmp_path):
+    repo = Monorepo(str(tmp_path / 'repo'))
+    first = fingerprint.fingerprint(repo.top, 'security')
+    repo.write('components/a', 'notes.txt', 'Not added.\n')
+    assert fingerprint.fingerprint(repo.top, 'security') == first
+    repo.write('components/a', 'src/new.py', 'NEW = 1\n')
+    assert fingerprint.stale_parts(
+        first, fingerprint.fingerprint(repo.top, 'security')) == [
+            'components/a']
 
 
 def _settings(project, **changed):

@@ -1130,9 +1130,10 @@ def _answered_yes(out, source):
     return answer.strip().lower() in ('y', 'yes')
 
 
-def _exit(plans, yes_given=True):
-    """`EXIT_LEFT` where something is left for a person, else `EXIT_OK`."""
-    if not yes_given:
+def _exit(plans, unread=(), yes_given=True):
+    """`EXIT_LEFT` where something is left for a person, else `EXIT_OK`:
+    `unread` names the specs that could not be read."""
+    if unread or not yes_given:
         return EXIT_LEFT
     if any(planned['left'] or planned['uncommitted'] for planned in plans):
         return EXIT_LEFT
@@ -1160,6 +1161,14 @@ def run(project_root, feature, dry_run=False, yes=False, out=None,
         return EXIT_NOT_A_SPEC
     names = (sorted(set(only) & set(features) if only else features) if every
              else [feature])
+    # A spec that cannot be read is left as it is, and named, but by a run
+    # about to commit, which names it itself and carries on.
+    unread = [name for name in names if features[name].get('unread')]
+    names = [name for name in names if name not in unread]
+    if committing:
+        unread = []
+    for name in unread:
+        print(specs_module.unread_line(name, features[name]), file=out)
     ending = '' if committing else NOT_COMMITTED
     shared = _Run(project_root, names, features, against, base)
     plans = [plan(shared, name) for name in names if shared.ours is None
@@ -1184,9 +1193,9 @@ def run(project_root, feature, dry_run=False, yes=False, out=None,
             pass
         elif every:
             print(NOTHING_ALL % _plural(len(names), 'spec'), file=out)
-        else:
+        elif not unread:
             print(NOTHING % feature, file=out)
-        return _exit(plans)
+        return _exit(plans, unread)
     if dry_run:
         print(DRY_RUN, file=out)
         return EXIT_OK
@@ -1205,7 +1214,7 @@ def run(project_root, feature, dry_run=False, yes=False, out=None,
         print(RESOLVED % (_plural(resolved, 'conflict'),
                           _plural(len(doing), 'spec') if every
                           else feature) + ending, file=out)
-        return _exit(plans)
+        return _exit(plans, unread)
     if resolved:
         print(RESOLVED % (_plural(resolved, 'conflict'),
                           _plural(len(doing), 'spec') if every else feature),
@@ -1215,7 +1224,7 @@ def run(project_root, feature, dry_run=False, yes=False, out=None,
                           'spec line'),
                   _plural(sum(p['comments'] for p in renumbered),
                           'test comment')) + ending, file=out)
-    return _exit(plans)
+    return _exit(plans, unread)
 
 
 def joins(project_root, out=None):

@@ -10,8 +10,8 @@
 >   Purlin's format kept in a git repository.
 > Scope: scripts/anchor/upstream.py
 > Stack: python/stdlib, git plumbing over subprocess, no third-party package
-> Highest-Rule: 41
-> Highest-Proof: 65
+> Highest-Rule: 50
+> Highest-Proof: 82
 
 ## Rules
 
@@ -33,6 +33,7 @@
 - RULE-36: The check the status and drift make of a remote anchor reads its source's head and pulls nothing: the anchor copy is left byte for byte as it was, whether its pin is current or behind
 - RULE-40: `add` refuses a name an anchor in the project already holds, writes nothing and names `purlin:anchor sync <name>`
 - RULE-41: `add` and `sync` read no file outside the fetched source: `add` refuses a `--path` that is absolute or holds `..` before anything is fetched, and a path that leads out of the source by a link reads as not in the source
+- RULE-50: The pin `sync` writes is the commit its copy was read from: where the source publishes a commit while it is read, `sync` exits 2, says the source moved, and leaves the copy and its pin as they were
 
 ## Proof
 
@@ -70,3 +71,4 @@
 - PROOF-62 (RULE-40): With `specs/_anchors/no_eval.md` holding the project's own rule `No eval in scripts`, the published anchor is added as `no_eval`; it exits 2, the answer reads `error`, and the file holds exactly its text from before
 - PROOF-63 (RULE-41): The folder around the project holds `private_notes.md`, a spec in Purlin's format, and the published anchor is added with `--path ../../../../../private_notes.md`, which names that file from the fetched source; it exits 2, the answer reads `error`, and `specs/_anchors/` stays empty
 - PROOF-64 (RULE-41): The published anchor is added with `--path` naming `private_notes.md` by its absolute path; it exits 2, the answer's error reads `not added. --path takes a path inside the source, with no .. and no leading /. Run purlin:anchor add <source> --path <path> --name private_notes.`, and `specs/_anchors/` stays empty
+- PROOF-82 (RULE-50): The source of `no_eval` publishes one commit past the pin, and another after its head is read and before it is copied; `sync no_eval` exits 2, says `its source moved while it was read`, and the copy and its pin are as they were; the next `sync no_eval` exits 0, and the copy holds the last commit's rules and pins its full sha

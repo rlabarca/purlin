@@ -6,6 +6,7 @@ The throwaway project and its helpers are in `dev/mcp_project.py`.
 import json
 import os
 
+import pytest
 from mcp_project import _write, project
 # `mcp_project` puts `scripts/mcp` on the path.
 from purlin import frameworks as purlin_frameworks
@@ -149,12 +150,40 @@ class TestAnchors:
 class TestTheScan:
 
     # purlin: specs PROOF-39
-    def test_a_spec_that_cannot_be_decoded_is_skipped(self, project):
-        undecodable = os.path.join(project.root, 'specs', 'auth', 'broken.md')
-        with open(undecodable, 'wb') as handle:
-            handle.write(b'# Feature: broken\n\xff\xfe not utf-8\n')
+    def test_a_spec_that_is_not_utf_8_is_named_and_keeps_its_rules(self,
+                                                                   project):
+        folder = os.path.join(project.root, 'specs', 'auth')
+        text = '# Feature: %s\n\n## Rules\n\n- RULE-1: A caf\xe9 is served\n'
+        for name, encoding in (('latin', 'latin-1'), ('wide', 'utf-16')):
+            with open(os.path.join(folder, name + '.md'), 'wb') as handle:
+                handle.write((text % name).encode(encoding))
         features = purlin_specs.scan_specs(project.root)
-        assert sorted(features) == ['login'], sorted(features)
+        assert sorted(features) == ['latin', 'login', 'wide']
+        lines = purlin_specs.spec_mistakes(project.root, features)
+        for name in ('latin', 'wide'):
+            assert features[name]['rule_order'] == ['RULE-1']
+            assert purlin_specs.broken_reasons(features[name], 'RULE-1') == [
+                'the spec is not UTF-8 text']
+            assert ('%s: spec to repair. Its file is not UTF-8 text. Save it '
+                    'as UTF-8, then run purlin:spec %s.' % (name, name)) \
+                in lines, lines
+        assert features['wide']['rules'] == {'RULE-1': 'A caf\xe9 is served'}
+        assert purlin_specs.broken_reasons(features['login']) == []
+
+    # purlin: specs PROOF-61
+    def test_a_spec_that_cannot_be_opened_is_named(self, project):
+        gone = os.path.join(project.root, 'specs', 'auth', 'gone.md')
+        try:
+            os.symlink('nowhere.md', gone)
+        except OSError:
+            pytest.skip('this account cannot make a link')
+        features = purlin_specs.scan_specs(project.root)
+        assert sorted(features) == ['gone', 'login']
+        assert purlin_specs.broken_reasons(features['gone']) == [
+            'the spec cannot be opened']
+        assert any(line.startswith(
+            'gone: spec to repair. Its file cannot be opened.')
+            for line in purlin_specs.spec_mistakes(project.root, features))
 
 # ---------------------------------------------------------------------------
 # Frameworks

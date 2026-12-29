@@ -53,12 +53,24 @@ jobs:
 
       # The commit --commit makes is an ordinary git commit, so it needs a name
       # and an email. The email is also what each result records as who ran it.
+      #
+      # PURLIN_TESTS_FOR has dev/conftest.py start those tests alone. Without
+      # it the run starts each file that holds one whole, 40 minutes of tests
+      # whose results it does not count.
       - name: Run the tests tagged for Windows
         shell: bash
+        env:
+          PURLIN_TESTS_FOR: windows
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           python3 scripts/run/purlin_run.py --ci --commit
+
+      # The run prints the last lines of a failed suite; the log holds all.
+      - name: Show the whole log of a failed run
+        if: failure()
+        shell: bash
+        run: cat .purlin/runtime/run.log
 
       - name: Return the evidence
         if: always()

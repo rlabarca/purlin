@@ -1103,15 +1103,19 @@ class TestARunCoversWhatTheChangeTouched:
         return root, sha
 
     # purlin: run_script PROOF-93
-    def test_an_untracked_file_selects_its_feature_alone_and_is_named(
+    def test_an_untracked_helper_beside_the_tests_selects_them_and_is_named(
             self, tmp_path):
-        root, _sha = self._untracked_under_login(tmp_path)
+        root, _sha = _touched_project(tmp_path)
+        (root / 'tests' / 'helper.py').write_text('KEY = 1\n',
+                                                  encoding='utf-8')
         code, output = _run(root, '--test')
         assert code == 0, output
-        assert _selection(output) == {'login': 'a file is not tracked'}, output
-        assert ("src/auth/token.py is under login's scope and is not "
-                'tracked, so its content is not part of the evidence until '
-                'you git add it.') in output.splitlines(), output
+        assert _selection(output) == {
+            'export': 'a file is not tracked',
+            'login': 'a file is not tracked'}, output
+        assert ('tests/helper.py is beside the tests of export and login and '
+                'is not tracked, so its content is not part of the evidence.'
+                ) in output.splitlines(), output
 
     # purlin: run_script PROOF-290
     def test_an_untracked_file_runs_its_feature_alone(self, tmp_path):
@@ -1120,6 +1124,7 @@ class TestARunCoversWhatTheChangeTouched:
         assert 'Ran pytest on 1 feature.' in output.splitlines(), output
         # Run alone: the report holds login's one test and no other.
         assert _ran(root) == ['test_login'], output
+        assert 'Nothing to run' in _run(root, '--test')[1]
 
     # purlin: run_script PROOF-291
     def test_a_result_left_to_test_selects_its_feature(
@@ -1136,24 +1141,25 @@ class TestARunCoversWhatTheChangeTouched:
         assert 'Nothing to run' in output, output
         assert 'Nothing to run' in _run(root, '--test')[1]
         # `src/login.py` changes and the test tool does not start: login's
-        # one result is recorded as not run, and committed.
+        # one result is recorded as not run, and so is export's, which the
+        # same suite runs; both are committed.
         (root / 'src' / 'login.py').write_text('VALUE = 2\n', encoding='utf-8')
         monkeypatch.setenv('TEST_PYTHON', 'false')
         code, output = _run(root, '--test', '--commit')
         assert code == 1, output
         assert 'Evidence committed.' in output, output
         assert _passed_word(root, 'login', 'RULE-1') == 'not run'
-        assert '  1 rule to test: purlin:test' in output.splitlines(), output
+        assert '  2 rules to test: purlin:test' in output.splitlines(), output
         # The test tool starts again, and nothing else has changed.
         monkeypatch.setenv('TEST_PYTHON', sys.executable)
         code, output = _run(root, '--test')
         lines = output.splitlines()
-        assert 'Selected 1 of 2 features: login (1 rule to test).' in lines, \
-            output
+        assert ('Selected 2 of 2 features: export (1 rule to test), login '
+                '(1 rule to test).') in lines, output
         assert not any(line.startswith('Nothing to run') for line in lines), \
             output
-        assert 'Ran pytest on 1 feature.' in lines, output
-        assert _ran(root) == ['test_login'], output
+        assert 'Ran pytest on 2 features.' in lines, output
+        assert _ran(root) == ['test_export', 'test_login'], output
         assert code == 0, output
         assert _passed_word(root, 'login', 'RULE-1') == 'passed'
 
@@ -1921,12 +1927,12 @@ TWICE = (('PROOF-1', 'RULE-1', ''), ('PROOF-2', 'RULE-1', ''),
          ('PROOF-2', 'RULE-2', ''))
 
 
-def _broken_login(tmp_path):
-    """`feat`, sound, and `login`, whose spec writes PROOF-2 twice; every
+def _broken_login(tmp_path, twice=True):
+    """`feat`, sound, and `login`, whose spec writes PROOF-2 `twice`; every
     marked test of both passes."""
     root = _pytest_project(tmp_path)
     _spec(root, 'feat')
-    _spec(root, 'login', rules=2, proofs=TWICE)
+    _spec(root, 'login', rules=2, proofs=TWICE if twice else TWICE[:-1])
     (root / 'tests' / 'test_login.py').write_text(
         'import pytest\n\n'
         '# purlin: login PROOF-1\n'
@@ -1947,6 +1953,20 @@ class TestABrokenSpec:
         proofs = _evidence(root, 'login')['platforms'][HERE_OS]['proofs']
         assert {(p['id'], p['result']) for p in proofs} == {
             ('PROOF-1', 'pass'), ('PROOF-2', 'pass')}, output
+        assert code == 1, output
+
+    # purlin: run_script PROOF-431
+    def test_a_run_beside_a_spec_that_is_not_utf_8_names_it_and_exits_1(
+            self, tmp_path):
+        root = _broken_login(tmp_path, twice=False)
+        code, output = _run(root, '--test', '--all')
+        assert code == 0, output
+        with open(os.path.join(root, 'specs', 'a',
+                               'latin.md'), 'wb') as handle:
+            handle.write('# Feature: latin\n\n## Rules\n\n- RULE-1: A caf\xe9\n'
+                         .encode('latin-1'))
+        code, output = _run(root, '--test', '--all')
+        assert 'latin: spec to repair. Its file is not UTF-8 text.' in output
         assert code == 1, output
 
 
@@ -2306,6 +2326,84 @@ SETTLE_BODY = ('from src.feat import VALUE\n\n'
                'def test_other_slow():\n'
                "    open('started-other', 'a').close()\n"
                '    assert VALUE\n')
+CHANGES = {
+    'code': ('src/feat.py', 'VALUE = 1', 'VALUE = 2'),
+    'test': ('tests/test_feat.py', 'assert ok', 'assert ok or ok'),
+    'spec': ('specs/a/feat.md', '- RULE-1: ', '- RULE-1: Now '),
+    'back': ('src/feat.py', '# changed\n', ''),
+    'nothing': ('src/feat.py', 'VALUE', 'VALUE')}
+
+
+# purlin: evidence_writer PROOF-133
+@pytest.mark.parametrize('commit', [(), ('--commit',)])
+@pytest.mark.parametrize('what', sorted(CHANGES))
+def test_a_change_made_while_the_tests_run_is_not_what_they_ran_over(
+        tmp_path, what, commit):
+    root = _pytest_project(tmp_path)
+    _spec(root, 'feat')
+    path, old, new = CHANGES[what]
+    path = root / path
+    (root / 'src').mkdir(exist_ok=True)
+    (root / 'src' / 'feat.py').write_text('VALUE = 1\n', encoding='utf-8')
+    (root / 'tests' / 'test_feat.py').write_text(
+        '# purlin: feat PROOF-1\n'
+        'def test_one():\n'
+        '    ok = True\n'
+        '    with open(%r, encoding="utf-8") as handle:\n'
+        '        text = handle.read()\n'
+        '    with open(%r, "w", encoding="utf-8") as handle:\n'
+        '        handle.write(text.replace(%r, %r))\n'
+        '    assert ok\n' % (str(path), str(path), old, new),
+        encoding='utf-8')
+    (root / '.gitignore').write_text(
+        '.purlin/runtime/\n__pycache__/\n.pytest_cache/\n', encoding='utf-8')
+    _git_repo(root)
+    if what == 'back':
+        with open(str(root / 'src' / 'feat.py'), 'a') as handle:
+            handle.write('# changed\n')
+    code, output = _run(root, '--test', '--feature', 'feat', *commit)
+    moved = what != 'nothing'
+    assert ('feat: files changed during the run.' in output) == moved, output
+    assert _rule(root, 'feat', 'RULE-1')['cells']['passed']['word'] == (
+        'out of date' if moved else 'passed'), output
+    section, = _evidence(root)['platforms'].values()
+    assert section['dirty'] == (what == 'back' or moved and not commit
+                                or what == 'code'), output
+
+
+# purlin: evidence_writer PROOF-134
+# purlin: evidence_writer PROOF-135
+def test_two_runs_at_once_never_read_each_others_report(tmp_path):
+    root = _pytest_project(tmp_path)
+    _spec(root, 'feat')
+    (root / 'tests' / 'test_feat.py').write_text(
+        'import os\nimport time\n\n'
+        '# purlin: feat PROOF-1\n'
+        'def test_one():\n'
+        '    open("started", "w").close()\n'
+        '    time.sleep(2)\n', encoding='utf-8')
+    command = [sys.executable, RUN_SCRIPT, '--project-root', str(root),
+               '--test', '--feature', 'feat']
+    first = subprocess.Popen(command, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, encoding='utf-8')
+    while not (root / 'started').exists():
+        assert first.poll() is None, first.communicate()
+        time.sleep(0.05)
+    # The second run starts nothing that writes a report: what it could
+    # read is the report of the first, a pass of the test as it was.
+    _config(root, tests=[dict(json.loads(
+        (root / '.purlin' / 'config.json').read_text(encoding='utf-8'))
+        ['tests'][0], run='sleep 3; exit 2; : {files} {report}')])
+    second = subprocess.run(command, capture_output=True, encoding='utf-8')
+    assert '1 rule. 1 passes its tests.' in first.communicate()[0]
+    assert second.returncode == 1, second.stdout
+    assert second.stdout.count(
+        'Waiting for another run of this project to finish its suite.') == 1
+    assert 'pytest suite: evidence missing.' in second.stdout, \
+        second.stdout
+    assert _passed_word(root, 'feat', 'RULE-1') != 'passed', second.stdout
+
+
 CHECKS_NOTHING = "    open('started', 'a').close()\n\n"
 CHECKS_THE_VALUE = ("    open('started', 'a').close()\n"
                     '    assert VALUE == 1\n\n')
@@ -3133,7 +3231,7 @@ class TestResultsAReportGave:
         section = _section(root, 'login')
         assert section['reports'] and [
             entry['from_report'] for entry in section['proofs']] == [
-                {'at': ''}]
+                {'at': '', 'machine': platform.node()}]
         code, output = _run(root, '--all', '--test', '--commit')
         assert code == 0 and 'Ran ' in output, output
         section = _section(root, 'login')
@@ -4237,3 +4335,122 @@ class TestAiProofs:
         assert _models(_ai_entry(root)) == [dict(
             _passed_model('model-a'), graded=True,
             runs=[dict(_passing_run('model-a'), grade=grade)] * 3)]
+
+
+# ---------------------------------------------------------------------------
+# A suite whose tests could not be loaded
+# ---------------------------------------------------------------------------
+
+# Stands in for the test tool of each report format but pytest's: with
+# `src/login.py` whole each test passes, and with it broken it leaves what
+# that tool leaves when it cannot load `login`'s test.
+LOADER = '''import json
+import pathlib
+import sys
+
+form, report, given = sys.argv[1], sys.argv[2], sys.argv[3:]
+broken = 'raise' in pathlib.Path('src/login.py').read_text()
+names = [pathlib.Path(path).name.split('.')[0].replace('_test', '')
+         for path in given]
+if broken:
+    print('cannot load login')
+if form == 'junit':
+    cases = ''.join(
+        '<testcase classname="tests/%s.test.js" name="tests/%s.test.js">'
+        '<failure message="SyntaxError"/></testcase>' % (name, name)
+        if broken else '<testcase classname="tests/%s.test.js" name="%s"/>'
+        % (name, name) for name in names)
+    pathlib.Path(report).write_text('<testsuites><testsuite>%s</testsuite>'
+                                    '</testsuites>' % cases)
+elif form == 'gotest':
+    for name in names:
+        print(json.dumps(dict(
+            {'Action': 'fail' if broken else 'pass', 'Package': 'shop/' + name},
+            **({} if broken else {'Test': 'Test' + name.title()}))))
+elif not broken:
+    pathlib.Path(report).mkdir(parents=True, exist_ok=True)
+    (pathlib.Path(report) / 'one.trx').write_text(
+        '<TestRun><Results>%s</Results><TestDefinitions>%s</TestDefinitions>'
+        '</TestRun>' % (
+            ''.join('<UnitTestResult testId="%s" outcome="Passed"/>' % name
+                    for name in names),
+            ''.join('<UnitTest id="%s"><TestMethod className="Shop.%s" '
+                    'name="Works"/></UnitTest>' % (name, name)
+                    for name in names)))
+sys.exit(1 if broken else 0)
+'''
+LOADED = {
+    'junit': ('tests/%s.test.js', "// purlin: {0} PROOF-1\n"
+              "test('{0}', () => {{}});\n", '.xml'),
+    'gotest': ('%s/%s_test.go', 'package {0}\n\nimport "testing"\n\n'
+               '// purlin: {0} PROOF-1\nfunc Test{1}(t *testing.T) {{}}\n',
+               None),
+    'trx': ('tests/%s.cs', 'namespace Shop {{\n public class {0} {{\n'
+            '  // purlin: {0} PROOF-1\n  [Fact]\n  public void Works() {{}}\n'
+            ' }}\n}}\n', ''),
+}
+
+
+def _loading_project(tmp_path, form):
+    """`login` and `export`, a passing test each in the format `form`, their
+    results saved; under pytest `export` has a slow proof too."""
+    if form == 'pytest':
+        root, _sha = _touched_project(tmp_path)
+        (root / 'tests' / 'test_login.py').write_text(
+            'import sys\nsys.path.insert(0, "src")\nimport login\n\n'
+            '# purlin: login PROOF-1\ndef test_login():\n    pass\n',
+            encoding='utf-8')
+        with open(str(root / 'tests' / 'test_export.py'), 'a',
+                  encoding='utf-8') as handle:
+            handle.write('\n# purlin: export PROOF-2\ndef test_slow():\n'
+                         '    pass\n')
+        _spec(root, 'export', scope='src/export.py', rules=2, proofs=(
+            ('PROOF-1', 'RULE-1', ''), ('PROOF-2', 'RULE-2', ' @slow')))
+        _git(root, 'add', '-A')
+        _git(root, 'commit', '-q', '-m', 'test: a slow proof')
+        return root
+    path, body, extension = LOADED[form]
+    root = _project(tmp_path, tests=[{
+        'name': form, 'run': '%s tool.py %s {report} {files}' % (
+            suites.PYTHON, form) if extension is not None
+        else '%s tool.py %s - {files}' % (suites.PYTHON, form),
+        'report': '-' if extension is None
+        else '.purlin/runtime/reports/%s%s' % (form, extension),
+        'format': form, 'files': [re.sub('%s', '*', path)]}])
+    _script(root / 'tool.py', LOADER)
+    _script(root / 'go.mod', 'module shop\n')
+    (root / 'src').mkdir()
+    for name in ('login', 'export'):
+        target = root.joinpath(*(path.replace('%s', name)).split('/'))
+        target.parent.mkdir(exist_ok=True)
+        target.write_text(body.format(name, name.title()), encoding='utf-8')
+        (root / 'src' / ('%s.py' % name)).write_text('VALUE = 1\n',
+                                                     encoding='utf-8')
+        _spec(root, name, scope='src/%s.py' % name)
+    (root / '.gitignore').write_text(suites.ignored(), encoding='utf-8')
+    _git_repo(root)
+    return root
+
+
+# purlin: run_script PROOF-434
+@pytest.mark.parametrize('form', ['pytest', 'junit', 'gotest', 'trx'])
+def test_a_suite_that_cannot_load_leaves_no_rule_on_an_older_result(
+        tmp_path, form):
+    root = _loading_project(tmp_path, form)
+    code, output = _run(root, '--all', '--test', '--commit')
+    assert code == 0 and 'Tests: met' in output, output
+    for given in (['--test'], ['--test', '--all']):
+        (root / 'src' / 'login.py').write_text(
+            'raise RuntimeError("cannot load login")\n', encoding='utf-8')
+        code, output = _run(root, *given)
+        assert code == 1, output
+        assert any('cannot load login' in line
+                   for line in _tail(output, form)), output
+        assert 'Its tests could not be loaded: it exited ' in output, output
+        assert ' forward' not in output, output
+        assert 'Tests: not met' in output, output
+        assert re.search(r'\d rules\. 0 pass their tests\.', output), output
+        (root / 'src' / 'login.py').write_text('VALUE = 1\n',
+                                               encoding='utf-8')
+        code, output = _run(root, '--test', '--all', '--commit')
+        assert code == 0 and 'Tests: met' in output, output

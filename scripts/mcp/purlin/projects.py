@@ -232,6 +232,32 @@ def is_record(path, folders=RECORD_DIRS):
     return any('/' + folder in path for folder in folders)
 
 
+def untracked(root):
+    """Every file in `root`'s checkout that git does not track and does not
+    ignore, from the git top folder, less Purlin's records, what Python
+    compiled and any other repository inside it: a frozenset, empty outside
+    git. Such a file is on the disk with the rest, so a run reads it."""
+    top = toplevel(root)
+    if not top:
+        return frozenset()
+    return kept_now('untracked', top, lambda: frozenset(
+        path for path in (_git(top, 'ls-files', '-z', '--others',
+                               '--exclude-standard') or '').split('\0')
+        if path and not path.endswith(('/', '.pyc')) and not is_record(path)))
+
+
+_NOT_CODE_FOLDERS = ('specs/', '.purlin/', '.github/', 'docs/')
+_CODE_EXTENSIONS = frozenset(
+    '.py .pyi .js .jsx .mjs .cjs .ts .tsx .cs .fs .vb .go .java .kt .rb .php '
+    '.rs .swift .c .h .cc .cpp .hpp .m .scala .sql .sh .ps1'.split())
+
+
+def is_code(path):
+    """True where `path`, from the project's folder, names a file of code."""
+    return os.path.splitext(path)[1] in _CODE_EXTENSIONS \
+        and not path.startswith(_NOT_CODE_FOLDERS) and not is_record(path)
+
+
 def is_settings(path):
     """True for the settings file of a project, `path` being from any
     folder."""

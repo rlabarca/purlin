@@ -23,10 +23,11 @@ feature's tests are run is kept beside the fingerprint, as the section's
 does.
 
 Every file is read from the working tree through `git hash-object`, so an edit
-counts before it is committed. A file git does not track is left out of every
-part: it would change the fingerprint on the one machine that holds it and
-nowhere else. `untracked` names those files instead, so a caller can say that
-they are not part of the evidence until they are added.
+counts before it is committed. A file git does not track and does not ignore
+(`loose_files`) counts too, since the tests run on it: any such file under a
+`> Scope:`, and in an anchor one of code (`projects.is_code`), so a note beside
+the code ends no anchor's result. `git add` and a commit then change nothing. One
+beside the tests that no part covers is named instead (`beside_tests`).
 
 `> Description:` and every other metadata field are outside the `spec` part,
 so rewording a description leaves every fingerprint as it was.
@@ -235,6 +236,55 @@ def _is_off(value):
 _CONVERTING = ('text', 'eol', 'crlf', 'filter', 'ident',
                'working-tree-encoding')
 _NOT_SET = ('unspecified', 'unset')
+
+
+def loose_files(project_root):
+    """The files git does not track that count as the project's own
+    (`projects.untracked`), from the git top folder, less the report files the
+    `tests` settings of it and of the projects below it name: each run writes
+    those again."""
+    def read():
+        found = projects_module.untracked(project_root)
+        if not found:
+            return found
+        reports = set()
+        for folder in [project_root] + projects_module.descendants(
+                project_root):
+            prefix = projects_module.git_prefix(folder)
+            for suite in markers_module.read_suites(folder)[0]:
+                path = suite.report_path()
+                if path and path != '-':
+                    reports.add(posixpath.normpath(
+                        prefix + path.replace(os.sep, '/')))
+        return found - reports
+    return projects_module.kept_now('loose', project_root, read)
+
+
+def _own_loose(project_root):
+    """`loose_files` inside the project's folder, as paths from it."""
+    return projects_module.to_project_paths(project_root, sorted(
+        loose_files(project_root)))
+
+
+def _loose_code(project_root):
+    """The files of code among `_own_loose`, those of the projects below
+    included: what an anchor covers of the files git does not track."""
+    return [path for path in _own_loose(project_root)
+            if projects_module.is_code(path)]
+
+
+def _listed(project_root, spec):
+    """The files `git ls-files` lists for the pathspec `spec` and those of
+    `loose_files` it reaches, or None where git fails."""
+    tracked = _git_lines(project_root, ['ls-files', '-z', '--', spec])
+    known = loose_files(project_root)
+    if tracked is None or not known:
+        return tracked
+    prefix = projects_module.git_prefix(project_root)
+    return tracked + [
+        path for path in _git_lines(project_root, [
+            'ls-files', '-z', '--others', '--exclude-standard', '--', spec])
+        or () if posixpath.normpath(prefix + path) in known]
 
 
 def look_ahead(project_root, features, index):
@@ -469,11 +519,12 @@ def pathspec(entry, top=False):
 def expand_scope(project_root, scope):
     """`(files, unmatched)` for a list of `> Scope:` entries.
 
-    `files` is every tracked file the entries reach, sorted and without
+    `files` is every file the entries reach, tracked or not
+    (`loose_files`), sorted and without
     repeats, less each in a descendant project's folder: those files are
     that project's. `unmatched` lists, in the order given, each entry that
-    reaches no tracked file: a path that does not exist, a glob that
-    matches nothing, or a file git does not track.
+    reaches no file: a path that does not exist, a glob that matches
+    nothing, or a file git ignores.
 
     An entry written from the git top folder, `/libs/common/**`, is a
     shared path: it reaches the files there that no project other than
@@ -501,22 +552,20 @@ def expand_scope(project_root, scope):
 
 
 def _entry_files(project_root, entry, prunes):
-    """The tracked files one `> Scope:` entry reaches, as `expand_scope`
+    """The files one `> Scope:` entry reaches, as `expand_scope`
     counts them: a tuple, so an answer kept for the whole of one status
     is never changed by a caller."""
     if projects_module.is_shared(entry):
-        return tuple(projects_module.shared_files(project_root, _git_lines(
-            project_root, ['ls-files', '-z', '--',
-                           pathspec(entry, top=True)]) or []))
+        return tuple(projects_module.shared_files(project_root, _listed(
+            project_root, pathspec(entry, top=True)) or []))
     listed = _under(project_root, entry)
     if listed is None:
-        listed = _git_lines(
-            project_root, ['ls-files', '-z', '--', pathspec(entry)]) or []
+        listed = _listed(project_root, pathspec(entry)) or []
     return tuple(projects_module.keep_own(listed, prunes))
 
 
 def _under(project_root, entry):
-    """What `git ls-files` lists for one entry that is a plain path inside
+    """What `_listed` answers for one entry that is a plain path inside
     the project's folder, from the index read once (`_index`), or None where
     git has to be asked: a glob, a path not written plainly, and outside a
     `projects.snapshot` call."""
@@ -531,7 +580,8 @@ def _under(project_root, entry):
     prefix = projects_module.git_prefix(project_root)
     paths = projects_module.kept_now(
         'index_paths', projects_module.toplevel(project_root),
-        lambda: sorted({entry[0] for entry in read[0]}))
+        lambda: sorted({entry[0] for entry in read[0]}.union(
+            loose_files(project_root))))
     whole, found = prefix + entry, []
     at = bisect.bisect_left(paths, whole)
     if at < len(paths) and paths[at] == whole:
@@ -546,7 +596,7 @@ def _under(project_root, entry):
 def code_hash(project_root, scope):
     """The `code` part: sha256 over `<path> <blob>` for each file in scope.
 
-    A scope naming nothing, or naming only paths that reach no tracked file,
+    A scope naming nothing, or naming only paths that reach no file,
     hashes to the sha256 of the empty string.
     """
     files, _ = expand_scope(project_root, scope)
@@ -554,12 +604,13 @@ def code_hash(project_root, scope):
 
 
 def project_files(project_root):
-    """Every tracked file but `RECORDS`, sorted: what an anchor covers. The
+    """Every tracked file but `RECORDS`, and each file of code git does not
+    track (`_loose_code`), sorted: what an anchor covers. The
     folders of the projects below are covered too, less Purlin's records
     at any depth (`projects.is_record`)."""
     found = _git_lines(project_root, ['ls-files', '-z', '--'] + list(RECORDS))
-    return sorted(set(path for path in found or ()
-                      if not projects_module.is_record(path)))
+    return sorted(set(_loose_code(project_root)).union(
+        path for path in found or () if not projects_module.is_record(path)))
 
 
 def project_hash(project_root, skip=()):
@@ -568,8 +619,9 @@ def project_hash(project_root, skip=()):
     separated and taken off the project folder.
 
     The blob id of a regular file git reads as unchanged comes from the
-    index (`git ls-files -s`); only the files `git ls-files -m` names, and
-    any link or submodule, are hashed from the working tree. The answer
+    index (`git ls-files -s`); only the files `git ls-files -m` names, any
+    link or submodule, and the files of code git does not track are read
+    in the working tree. The answer
     equals `_files_part(project_root, project_files(project_root))`, and a
     large project is not read whole on every status.
     """
@@ -580,7 +632,7 @@ def project_hash(project_root, skip=()):
             project_files(project_root), skip))
     changed = set(changed)
     ids = {}
-    slow = []
+    slow = projects_module.keep_own(_loose_code(project_root), skip)
     for entry in staged:
         head, _, path = entry.partition('\t')
         if projects_module.is_record(path) \
@@ -794,13 +846,14 @@ class OlderParts(object):
 
 def changed_folders(project_root, folders, settings=False):
     """The folders of `folders` holding a tracked file git sees changed,
-    staged or not, outside Purlin's records and, without `settings`, the
-    settings files."""
+    staged or not, or a file of code it does not track, outside Purlin's
+    records and, without `settings`, the settings files."""
     entries = projects_module.status_entries(
         project_root, '--untracked-files=no', '--no-renames',
         paths=[':(literal)' + folder for folder in folders])
     found = set()
-    for _code, path in entries or ():
+    for path in [path for _code, path in entries or ()] \
+            + _loose_code(project_root):
         if projects_module.is_record(path) \
                 or projects_module.is_settings(path) and not settings:
             continue
@@ -812,12 +865,14 @@ def changed_folders(project_root, folders, settings=False):
 
 def _file_lines(project_root, folder):
     """`{path: blob id}`, read from the working tree, for the tracked files
-    under `folder`, Purlin's records left out."""
+    under `folder` and the files of code git does not track there, Purlin's
+    records left out."""
     listed = _git_lines(project_root,
                         ['ls-files', '-z', '--', ':(literal)' + folder])
-    return blob_ids(project_root, sorted(
-        path for path in listed or ()
-        if not projects_module.is_record(path)))
+    return blob_ids(project_root, sorted({
+        path for path in listed or () if not projects_module.is_record(path)
+    }.union(path for path in _loose_code(project_root)
+            if projects_module.pruned(path, {folder}))))
 
 
 def tree_lines(project_root, folder, holders):
@@ -879,7 +934,7 @@ def incomplete_reason(project_root, feature, features=None):
     """Why a feature spec names no files, or None when it names some.
 
     A feature spec is incomplete when it has no `> Scope:` line, or when its
-    scope reaches no tracked file: Purlin then cannot tell which code belongs
+    scope reaches no file: Purlin then cannot tell which code belongs
     to it. An anchor is never incomplete: its code part is the project.
     """
     features = _features(project_root, features)
@@ -1141,70 +1196,23 @@ def unversioned(now):
     return out
 
 
-def untracked(project_root, feature, features=None, index=None):
-    """Untracked, non-ignored files under a feature's scope or beside its tests.
-
-    A file counts as beside the tests when it sits in the same directory as
-    one of the feature's marker files. None of these is in the fingerprint;
-    each joins it once `git add` tracks it. Sorted.
-    """
-    parts = untracked_parts(project_root, feature, features, index)
-    return sorted(set(parts['scope']) | set(parts['tests']))
-
-
-def untracked_parts(project_root, feature, features=None, index=None):
-    """`{scope, tests}`: `untracked`'s answer, split by why each file counts.
-
-    `scope` lists the files under a `> Scope:` entry and `tests` the files
-    beside a marker file that no scope entry reaches, each sorted. An anchor
-    names no files, so for an anchor `scope` is empty.
-    """
+def beside_tests(project_root, feature, features=None, index=None):
+    """The files git does not track (`loose_files`) in the directory of one of
+    the feature's marker files that no part of its fingerprint covers, sorted:
+    a helper a test may read, which no result is tied to."""
     features = _features(project_root, features)
     info = _info(feature, features)
-    in_scope = set()
-    scope = () if info.get('is_anchor') else info.get('scope') or ()
-    prunes = projects_module.prune_dirs(project_root)
-    kept = [entry.strip() for entry in scope if entry.strip()
-            and not projects_module.scope_reach(project_root, entry, prunes)]
-    specs = [pathspec(entry) for entry in kept
-             if not projects_module.is_shared(entry)]
-    if specs:
-        in_scope.update(projects_module.keep_own(_git_lines(
-            project_root,
-            ['ls-files', '-z', '--others', '--exclude-standard', '--']
-            + specs) or [], prunes))
-    shared = [pathspec(entry, top=True) for entry in kept
-              if projects_module.is_shared(entry)]
-    if shared:
-        in_scope.update(projects_module.shared_files(project_root, _git_lines(
-            project_root,
-            ['ls-files', '-z', '--others', '--exclude-standard', '--']
-            + shared) or []))
-    beside = set()
-    folders = {os.path.dirname(path)
-               for path in marker_files(project_root, feature, index)}
-    if folders:
-        listed = _git_lines(
-            project_root,
-            ['ls-files', '-z', '--others', '--exclude-standard', '--']
-            + [':(literal)' + folder if folder else '.'
-               for folder in sorted(folders)]) or []
-        beside.update(path for path in projects_module.keep_own(
-            listed, prunes) if os.path.dirname(path) in folders)
-    return {'scope': sorted(in_scope), 'tests': sorted(beside - in_scope)}
-
-
-def any_untracked(project_root):
-    """True when the project's own folders, every descendant project's
-    folder left out, hold any untracked, non-ignored file at all.
-
-    One git call, so a caller asking about every feature asks per feature
-    only when the answer could be yes.
-    """
-    listed = _git_lines(project_root,
-                        ['ls-files', '-z', '--others', '--exclude-standard'])
-    return listed is None or bool(projects_module.keep_own(
-        listed, projects_module.prune_dirs(project_root)))
+    known = marker_files(project_root, feature, index)
+    folders = {posixpath.dirname(path) for path in known}
+    found = {path for path in projects_module.keep_own(
+        _own_loose(project_root), projects_module.prune_dirs(project_root))
+        if posixpath.dirname(path) in folders}.difference(known)
+    if found and info.get('is_anchor'):
+        found = {path for path in found if not projects_module.is_code(path)}
+    elif found:
+        found.difference_update(expand_scope(
+            project_root, info.get('scope') or [])[0])
+    return sorted(found)
 
 
 # ---------------------------------------------------------------------------
@@ -1227,9 +1235,9 @@ def selection(project_root, features=None, os_name=None, index=None,
     - that fingerprint is the one taken now and the status counts one of
       its rules under `rules to test` (`_left_to_test`): `<n> rules to
       test`, or `1 rule to test`, the status's own words;
-    - an untracked, non-ignored file sits under its scope or beside one of
-      its marker files: `a file is not tracked`, with the files under
-      `untracked` as `{scope, tests}`;
+    - an untracked, non-ignored file no part covers sits beside one of its
+      marker files (`beside_tests`): `a file is not tracked`, with the files
+      under `untracked`;
     - it names no files (`incomplete_reason`), so which code belongs to it
       cannot be told: `names no files, so every run includes it`.
 
@@ -1248,7 +1256,7 @@ def selection(project_root, features=None, os_name=None, index=None,
     if index is None:
         index = marker_index(project_root)
     look_ahead(project_root, {name: features[name] for name in names}, index)
-    look_for_untracked = any_untracked(project_root)
+    look_for_untracked = bool(_own_loose(project_root))
     cache = {}
     to_test = None
     out = []
@@ -1277,11 +1285,10 @@ def selection(project_root, features=None, os_name=None, index=None,
                     to_test = _left_to_test(project_root)
                 if to_test.get(name):
                     reasons.append(to_test[name])
-        loose = {'scope': [], 'tests': []}
-        if look_for_untracked:
-            loose = untracked_parts(project_root, name, features, index)
-            if loose['scope'] or loose['tests']:
-                reasons.append(NOT_TRACKED)
+        loose = beside_tests(project_root, name, features, index) \
+            if look_for_untracked else []
+        if loose:
+            reasons.append(NOT_TRACKED)
         if incomplete_reason(project_root, name, features):
             reasons.append(NAMES_NO_FILES)
         out.append({'feature': name, 'selected': bool(reasons),
@@ -1301,9 +1308,8 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
     changed and not committed; one whose
     section holds, for a proof this system can run, a result that is not a
     pass, an AI proof's result being read against the runs asked for now
-    (`evidence.proof_results`); one with an untracked, non-ignored file
-    under its scope or beside one of its marker files; and one whose spec
-    names no files.
+    (`evidence.proof_results`); one with an untracked file beside its tests
+    that no part covers (`beside_tests`); and one whose spec names no files.
 
     `carry` lists `(source, os)` for each section of the feature's evidence
     that was taken over the fingerprint taken now, by the command the
@@ -1320,7 +1326,7 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
     if index is None:
         index = marker_index(project_root)
     look_ahead(project_root, features, index)
-    look_for_untracked = any_untracked(project_root)
+    look_for_untracked = bool(_own_loose(project_root))
     setting = outputs_module.runs_setting(project_root)
     cache = {}
     out = []
@@ -1341,8 +1347,7 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
                              outputs_module.asked_runs(info, setting), now) \
             or bool(incomplete_reason(project_root, name, features))
         if not run and look_for_untracked:
-            loose = untracked_parts(project_root, name, features, index)
-            run = bool(loose['scope'] or loose['tests'])
+            run = bool(beside_tests(project_root, name, features, index))
         out.append({'feature': name, 'run': run,
                     'carry': [(entry['source'], entry['os'])
                               for entry in current

@@ -196,10 +196,15 @@ child's part out of date, and the rule's reason in `purlin:status <anchor>` read
 - `purlin:test --all` in a child proves the stale parts of the anchors it inherits: it runs the
   root's suites in the root's `cwd`, only the test files carrying that anchor's markers, with
   `PURLIN_PARTS` set to the part's folder, and writes the root's evidence file for that anchor,
-  the one part as it is now and every other as it was. It prints
+  the one part as it is now and every other as it was. The result is the child's: the root's own
+  results stay, and a test that fails over the child is added beside them, so the rule reads
+  `failed` until the child is repaired. A test that finds nothing to check there changes nothing.
+  It prints
   `Ran the tests of <anchor>, an anchor of <parent>, over <folder>: passed.` The child's
-  evidence commit carries that file. It does so only where the root's section passes, was taken
-  with nothing uncommitted and over the spec and tests as they are now; otherwise it prints
+  evidence commit carries that file; a run over uncommitted changes prints the result and leaves
+  the file as it was. It does so only where the root's own results pass or found nothing to check,
+  were taken with nothing uncommitted and over the spec and tests as they are now; otherwise it
+  prints
   `<anchor>, an anchor of <parent>, is out of date beyond this project. Run purlin:test --all in <parent>.`
   and leaves it. An inherited anchor never changes the child's exit code.
 - A child's own test names no anchor of an ancestor. Its marker is a test comment to correct,
