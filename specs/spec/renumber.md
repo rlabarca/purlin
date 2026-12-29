@@ -14,8 +14,8 @@
 >   asked, and claims them for the worktree, so two worktrees never get the same number.
 > Scope: scripts/spec/renumber.py, scripts/mcp/purlin/collisions.py
 > Stack: python/stdlib (argparse, re, subprocess), git
-> Highest-Rule: 43
-> Highest-Proof: 97
+> Highest-Rule: 47
+> Highest-Proof: 104
 
 ## Rules
 
@@ -60,6 +60,7 @@
 - RULE-41: Without `--against`, the branch a line is compared with is the one drift compares with: the `base` setting, or else the default branch
 - RULE-42: A plan starts no more git programs where the clone holds 30 more branches, none with a comment naming a moved number of its own, than where it holds none
 - RULE-43: `--against` with no ref named fetches first as RULE-36 says, unless this branch changed no spec since its merge base with the branch it compares with; `--against <ref>` fetches nothing
+- RULE-47: A spec whose file is not UTF-8 text or cannot be opened is named and never written, and the other specs are still renumbered
 
 ## Proof
 
@@ -158,3 +159,4 @@
 - PROOF-95 (RULE-43): A clone's branch added `RULE-9: B`, and `RULE-9: A` reached its remote's `main` after the clone's last update; with that update 6 minutes ago `renumber.py --all --against --yes` leaves `- RULE-10: B` in the spec, and with it 1 minute ago prints `Nothing to renumber in 1 spec.`
 - PROOF-96 (RULE-43): In a clone last updated 6 minutes ago, `--all --against --yes` starts no `git fetch` where the branch changed only `notes.txt`, and one where it changed `login`; `--all --against origin/main --yes` starts none in either
 - PROOF-97 (RULE-22): In a repository with no remote, two worktrees each typed a `RULE-9` by hand and the first's, `A`, was merged into `main`; `renumber.py --all --against --yes` in the second prints `login: RULE-9 at line 14 becomes RULE-10: "B". main holds RULE-9 with other text.` and exits 0
+- PROOF-104 (RULE-47): `login` writes `PROOF-4` twice beside `latin`, saved in Latin-1; `--all --yes` moves `login`'s, prints `latin: spec to repair. Its file is not UTF-8 text.`, leaves the bytes of `latin` as they were and exits 1

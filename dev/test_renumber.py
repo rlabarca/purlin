@@ -134,11 +134,12 @@ def _merged_twice(tmp_path):
     return checkout
 
 
-def _renumber(root, *args, answer=''):
+def _renumber(root, *args, answer='', feature='login'):
     """`(exit code, the lines printed)` for one run of the helper, `answer`
     being all there is on its input."""
     result = subprocess.run(
-        [sys.executable, SCRIPT, 'login', '--project-root', root] + list(args),
+        [sys.executable, SCRIPT] + ([feature] if feature else [])
+        + ['--project-root', root] + list(args),
         capture_output=True, text=True, input=answer)
     return result.returncode, result.stdout.splitlines()
 
@@ -1706,3 +1707,20 @@ class TestTheBranchComparedWith:
         _code, lines = _renumber(root, '--dry-run')
         assert lines[0] == 'login: PROOF-4 at line 13 becomes PROOF-5: "B".', \
             lines
+
+
+# purlin: renumber PROOF-104
+def test_a_spec_that_is_not_utf_8_is_named_and_left(tmp_path):
+    root = _repo(str(tmp_path / 'repo'), {SPEC: _spec(
+        [RULE], [ONE, 'PROOF-4 (RULE-1): B', 'PROOF-4 (RULE-1): A'], 1, 4)})
+    path = 'specs/auth/latin.md'
+    held = '# Feature: latin\n\n## Rules\n\n- RULE-1: A caf\xe9\n'.encode(
+        'latin-1')
+    with open(os.path.join(root, *path.split('/')), 'wb') as handle:
+        handle.write(held)
+    code, lines = _renumber(root, '--all', '--yes', feature=None)
+    assert code == 1, lines
+    assert ('latin: spec to repair. Its file is not UTF-8 text. Save it as '
+            'UTF-8, then run purlin:spec latin.') in lines, lines
+    assert _read(root, path) == held
+    assert b'PROOF-5 (RULE-1)' in _read(root, SPEC)

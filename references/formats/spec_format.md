@@ -148,6 +148,11 @@ every rule of the spec reads `failed`, with the reason `the spec holds a line
 left from a merge conflict`, until it is taken out. A line of eight `=` is not
 one. The spec is otherwise read as written, both sides' lines included.
 
+A spec's file is UTF-8 text. One in another encoding, or one that cannot be
+opened, is warned of by name, and every rule still legible in it reads `failed`,
+with the reason `the spec is not UTF-8 text` or `the spec cannot be opened`,
+until the file is put right.
+
 A rule line carries no tag. Its text is everything after the id, bracketed
 text at the end included. The rule text hash is taken over that text with runs of whitespace
 normalised to one space, so reflowing a line leaves the hash the same.

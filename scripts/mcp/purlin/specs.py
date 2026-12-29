@@ -387,6 +387,31 @@ def spec_files(project_root):
     return found
 
 
+def _content(spec_path):
+    """`(text, unread)` of a spec's file: its text, and why it cannot be
+    read as it is meant to be, an `UNREAD` key, or None. Bytes that are not
+    UTF-8 are read as UTF-16 where they open on its mark, else with each one
+    that means nothing replaced, so the rules still legible stay in view."""
+    try:
+        with open(spec_path, 'r', encoding='utf-8') as handle:
+            return handle.read(), None
+    except UnicodeDecodeError:
+        pass
+    except (IOError, OSError):
+        return '', 'closed'
+    try:
+        with open(spec_path, 'r', encoding='utf-16') as handle:
+            return handle.read(), 'encoding'
+    except (UnicodeError, IOError, OSError):
+        pass
+    try:
+        with open(spec_path, 'r', encoding='utf-8',
+                  errors='replace') as handle:
+            return handle.read(), 'encoding'
+    except (IOError, OSError):
+        return '', 'closed'
+
+
 def scan_specs(project_root):
     """`{feature_name: info}` for every spec under `specs/`.
 
@@ -411,7 +436,8 @@ def scan_specs(project_root):
     `broken_reasons` read: `doubled_rules` and `doubled_proofs` (each rule
     or proof id written more than once, in the order first written),
     `doubled_lines` (`{id: [{'line', 'text'}]}` for each of those ids, one
-    entry per line, the line 1-based), `conflict_lines` (`[line, text]` for
+    entry per line, the line 1-based), `unread` (why the file cannot be read
+    as UTF-8 text, a key of `UNREAD`, or None: `_content`), `conflict_lines` (`[line, text]` for
     each line left from a merge conflict), `unread_proof_lines` (each list
     item under `## Proof` that is not a proof line) and `heading_name` (the
     name the first line gives, or None).
@@ -425,12 +451,9 @@ def scan_specs(project_root):
     for spec_path in spec_files(project_root):
         rel_path = os.path.relpath(spec_path, project_root).replace(os.sep, '/')
         name = os.path.splitext(os.path.basename(spec_path))[0]
-        try:
-            with open(spec_path, 'r', encoding='utf-8') as handle:
-                content = handle.read()
-        except (IOError, OSError, UnicodeDecodeError):
-            continue
+        content, unread = _content(spec_path)
         features[name] = _parse_spec(name, rel_path, content)
+        features[name]['unread'] = unread
     return features
 
 
@@ -629,6 +652,14 @@ SAME_NAME_DO = 'Run git mv %s %s/<new name>.md.'
 WRITTEN_TWICE = 'It is written twice, and the second is read.'
 CONFLICT_ONE = '1 line is left from a merge conflict, at line %d.'
 CONFLICT_MANY = '%d lines are left from a merge conflict, the first at line %d.'
+# A spec whose file cannot be read as UTF-8 text, by `_content`'s key: what is
+# wrong and what to do, then why its rules read `failed`.
+UNREAD = {
+    'encoding': ('Its file is not UTF-8 text.', 'Save it as UTF-8, then run '
+                 'purlin:spec %s.', 'the spec is not UTF-8 text'),
+    'closed': ('Its file cannot be opened.', 'Make it readable, then run '
+               'purlin:spec %s.', 'the spec cannot be opened'),
+}
 NAME_REFUSED = 'A name holds letters, digits, _ and -.'
 NAME_REFUSED_DO = 'Run git mv %s %s.'
 PROOF_LINE_UNREAD = '%s: "%s".'
@@ -682,7 +713,8 @@ def spec_mistakes(project_root, features):
     every rule of the spec (`broken_reasons`). They come in the order of
     the mistakes, each sorted by feature: two specs with one name, a name
     holding a character a name cannot (with the `git mv` that renames the
-    file), a rule id written twice, a proof id written twice, the lines
+    file), a file that is not UTF-8 text or cannot be opened, a rule id
+    written twice, a proof id written twice, the lines
     left from a merge conflict (one line per spec), a line under `## Proof`
     that is not a proof line (its first 4 words quoted, with the reason), a first line
     naming another feature, each mistake in a proof's tags
@@ -724,6 +756,9 @@ def spec_mistakes(project_root, features):
             'name_refused', name, NAME_REFUSED,
             NAME_REFUSED_DO % (path, '%s/%s.md' % (folder, _renamed(name)))))
 
+    for name in sorted(features):
+        if features[name].get('unread'):
+            lines.append(unread_line(name, features[name]))
     for name in sorted(features):
         for rule_id in features[name].get('doubled_rules') or ():
             lines.append(_mistake('to_repair', name, WRITTEN_TWICE,
@@ -821,19 +856,27 @@ def _proof_mistake(kind, info, name, proof_id, wrong):
     return _mistake(kind, name, wrong, about=about, rule=rule, proof=proof_id)
 
 
+def unread_line(name, info):
+    """The line of a spec whose `unread` says its file could not be read."""
+    wrong, do, _reason = UNREAD[info['unread']]
+    return _mistake('to_repair', name, wrong, do % name)
+
+
 def broken_reasons(info, rule_id=None):
     """Why this spec is broken, or [] when it is sound; with `rule_id`, why
     that one rule of it reads `failed`.
 
-    One `DOUBLED_REASON` per id of `doubled_rules`, then one per id of
+    The reason of `UNREAD` where the file could not be read, then
+    one `DOUBLED_REASON` per id of `doubled_rules`, then one per id of
     `doubled_proofs`, each in the order first written, then the reason of
     each of `tag_mistakes` that has one, an `@ai` or a `@graded` naming no
     model or a pass bar that cannot be met, then `CONFLICT_REASON` once where `conflict_lines` is not empty.
 
     With `rule_id`, a number written twice counts only where it is that
     rule's own or a proof naming it on either line: one doubled number fails
-    the rules it touches and no other. The tag mistakes and a line left from
-    a merge conflict fail every rule of the spec. The run's exit and the
+    the rules it touches and no other. A file that could not be read, the tag
+    mistakes and a line left from a merge conflict fail every rule of the
+    spec. The run's exit and the
     audit read the spec's reasons, so any of them still fails the run."""
     doubled_rules = info.get('doubled_rules') or ()
     doubled_proofs = info.get('doubled_proofs') or ()
@@ -841,7 +884,8 @@ def broken_reasons(info, rule_id=None):
         naming = (info.get('proofs_by_rule') or {}).get(rule_id) or ()
         doubled_rules = [one for one in doubled_rules if one == rule_id]
         doubled_proofs = [one for one in doubled_proofs if one in naming]
-    reasons = [DOUBLED_REASON % one for one in doubled_rules]
+    reasons = [UNREAD[info['unread']][2]] if info.get('unread') else []
+    reasons += [DOUBLED_REASON % one for one in doubled_rules]
     reasons += [DOUBLED_REASON % one for one in doubled_proofs]
     reasons += [found['reason'] for found in info.get('tag_mistakes') or ()
                 if found['reason']]

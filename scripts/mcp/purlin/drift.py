@@ -518,10 +518,13 @@ def _rules_view(rng, before, after):
     """The rules the range added, changed and removed, and their lines.
 
     A number a spec writes twice at either end is named as written twice,
-    and never here.
+    and never here. Neither is a rule of a spec whose file cannot be read
+    now: the spec is named as one to repair, and what it held is not known.
     """
     added, changed_rules, removed = [], [], []
     for name in sorted(set(before) | set(after)):
+        if after.get(name, {}).get('unread'):
+            continue
         twice = _twice(before.get(name), after.get(name))
         old = {rule_id: text for rule_id, text
                in before.get(name, {}).get('rules', {}).items()

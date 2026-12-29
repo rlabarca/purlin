@@ -1921,12 +1921,12 @@ TWICE = (('PROOF-1', 'RULE-1', ''), ('PROOF-2', 'RULE-1', ''),
          ('PROOF-2', 'RULE-2', ''))
 
 
-def _broken_login(tmp_path):
-    """`feat`, sound, and `login`, whose spec writes PROOF-2 twice; every
+def _broken_login(tmp_path, twice=True):
+    """`feat`, sound, and `login`, whose spec writes PROOF-2 `twice`; every
     marked test of both passes."""
     root = _pytest_project(tmp_path)
     _spec(root, 'feat')
-    _spec(root, 'login', rules=2, proofs=TWICE)
+    _spec(root, 'login', rules=2, proofs=TWICE if twice else TWICE[:-1])
     (root / 'tests' / 'test_login.py').write_text(
         'import pytest\n\n'
         '# purlin: login PROOF-1\n'
@@ -1947,6 +1947,20 @@ class TestABrokenSpec:
         proofs = _evidence(root, 'login')['platforms'][HERE_OS]['proofs']
         assert {(p['id'], p['result']) for p in proofs} == {
             ('PROOF-1', 'pass'), ('PROOF-2', 'pass')}, output
+        assert code == 1, output
+
+    # purlin: run_script PROOF-431
+    def test_a_run_beside_a_spec_that_is_not_utf_8_names_it_and_exits_1(
+            self, tmp_path):
+        root = _broken_login(tmp_path, twice=False)
+        code, output = _run(root, '--test', '--all')
+        assert code == 0, output
+        with open(os.path.join(root, 'specs', 'a',
+                               'latin.md'), 'wb') as handle:
+            handle.write('# Feature: latin\n\n## Rules\n\n- RULE-1: A caf\xe9\n'
+                         .encode('latin-1'))
+        code, output = _run(root, '--test', '--all')
+        assert 'latin: spec to repair. Its file is not UTF-8 text.' in output
         assert code == 1, output
 
 

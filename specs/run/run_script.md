@@ -16,7 +16,7 @@
 > Scope: scripts/run/purlin_run.py, scripts/mcp/purlin/frameworks.py, references/supported_frameworks.md, scripts/mcp/purlin/projects.py
 > Stack: python/stdlib (subprocess, re, hashlib), bash, pytest, sqlite3
 > Highest-Rule: 160
-> Highest-Proof: 424
+> Highest-Proof: 431
 
 ## Rules
 
@@ -40,7 +40,7 @@
 - RULE-10: A proof the spec tags `@env` for another operating system is not counted here and is never reported missing; the run prints one line per such system, `<system>: proofs not run here. 1 proof needs it, and this machine is <system>. Run purlin:test on <system>.` or, for any other count, `<n> proofs need it`, each system as `Windows`, `macOS` or `Linux/Unix`, counting only the proofs a test is tied to, and a proof tagged for this one is counted like any other
 - RULE-79: A suite killed at `--arm-timeout` is missing evidence: the run prints `<suite> suite: evidence missing. It timed out after <n> s. Run purlin:<action> --arm-timeout <seconds>.`, with `on <path>` after `<n> s` for a test file of an `exit` suite, where `<action>` is `audit` for `--audit` and `test` otherwise, and exits 1
 - RULE-69: A mistake Purlin sees in a spec is printed as one line naming the spec, the mistake and the command that fixes it, and the run carries on: it runs that spec's tests, writes their evidence and exits on them, except as RULE-87 says
-- RULE-87: A test run exits 1 while any spec under `specs/` writes a rule or proof number twice or holds a line left from a merge conflict, whichever features it ran, after running every test and printing as it would otherwise
+- RULE-87: A test run exits 1 while any spec under `specs/` writes a rule or proof number twice, holds a line left from a merge conflict or cannot be read as UTF-8 text, whichever features it ran, after running every test and printing as it would otherwise
 - RULE-67: Before the status, the run prints one line for each rule of the features it ran that fails here, `<feature> RULE-N: rule to fix.`, naming its first failing test and counting the rest, that has proofs no test is tied to, `<feature> RULE-N: rule to write a test for.`, naming those proofs, or that has neither a proof nor a test marked with its own id, by that kind alone, each line ending `Run purlin:build <feature>.`
 - RULE-96: Every `--test` and `--audit` run prints, after the `Markers:` line, one line for each test comment whose proof's wording changed after the test was last changed, naming the command that corrects it, and exits as its tests do
 - RULE-11: Every run ends on the status table, then the summary sentence and `Left to do`, which count every rule under `specs/` rather than only the features it ran; `--test` exits on the tests alone: 1 where a test failed, evidence is missing, a marker names nothing a spec has or RULE-87 applies, 0 otherwise, and `--audit` and `--ci` exit as RULE-48 and RULE-12 say
@@ -319,3 +319,4 @@
 - PROOF-422 (RULE-159): In a checkout with no remote, on `main`, `--all --test --commit` runs and commits, and its output holds none of `renumber`, `Renumbered` and `was not reached`
 - PROOF-423 (RULE-160): In the checkout of PROOF-421, a merge of `origin/main` stopped where both sides reworded `RULE-1`; `--all --test --commit` ends on `Nothing was run and nothing was committed. Do what the lines above say, then run purlin:test --commit again.`, exits 1, prints no `Running ` line, leaves `HEAD` where it was and the spec holding `- RULE-1: one of ours`
 - PROOF-424 (RULE-159): With the same clash in `feat` and in `other`, `--feature other --test --commit` moves `other`'s number and leaves the text of `feat`'s spec as it was
+- PROOF-431 (RULE-87): Beside `login`, whose tests pass, `latin` is saved in Latin-1; `--test --all` prints `latin: spec to repair. Its file is not UTF-8 text.` and exits 1, and exits 0 without that spec

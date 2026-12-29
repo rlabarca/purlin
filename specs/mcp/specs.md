@@ -8,7 +8,7 @@
 > Scope: scripts/mcp/purlin/specs.py, scripts/mcp/purlin/collisions.py
 > Stack: python/stdlib, re, hashlib
 > Highest-Rule: 28
-> Highest-Proof: 57
+> Highest-Proof: 61
 
 ## Rules
 
@@ -17,7 +17,7 @@
 - RULE-10: A `> Path:` line supplies the path in the source repository when `> Source:` carries the URL alone
 - RULE-11: A spec is an anchor when its path lies under an `_anchors/` directory or its first line opens `# Anchor:`, and an anchor carries its `> Source:` and its `> Pinned:` sha
 - RULE-17: The rule and proof text hashes normalise runs of whitespace to one space, so reflowing a line returns the hash it already had
-- RULE-20: A spec file that cannot be read or decoded is skipped while the rest of the scan still answers
+- RULE-20: A spec that cannot be read as UTF-8 text is never left out in silence: it is named as one to repair, each rule still legible in it reads `failed`, and the rest of the scan still answers
 - RULE-23: A feature's `> Scope:` entry reaching into another project is warned of, naming the entry and that project, and the fingerprint leaves it out: an entry from the project folder whose path lies in a descendant's folder, and an entry written from the git top folder, `/<path>`, whose nearest project is a sibling, a sibling's descendant or this project's own descendant; a `/<path>` entry in no project, or in this project's or an ancestor's own files, is no mistake
 - RULE-24: A folder under `specs/` holding `.purlin/config.json` is another project, and none of its specs is read as the parent's
 - RULE-25: On a branch, the status names each rule or proof number the branch added since its merge base with the branch it joins, the one `drift` RULE-51 names, that that branch holds with other text, `<spec> <id>: number taken on <ref>. Run purlin:spec <spec>.`, or has retired, `<spec> <id>: number retired on <ref>. Run purlin:spec <spec>.`; with no such branch, on that branch's commit, or with no merge base it names nothing
@@ -38,7 +38,8 @@
 - PROOF-34 (RULE-11): The spec `specs/schema/shared.md`, opening `# Anchor: shared`, is read as an anchor, by its first line alone
 - PROOF-19 (RULE-17): The rule `Tokens expire after 24 hours`, written again broken across a line break after `expire`, gives the same rule text hash
 - PROOF-17 (RULE-17): The rule `Tokens expire after 12 hours`, one word changed from `Tokens expire after 24 hours`, gives a different rule text hash
-- PROOF-39 (RULE-20): A project holds `specs/auth/login.md` and `specs/auth/broken.md`, whose bytes are not valid UTF-8; it reads as the one spec `login`, with no `broken`
+- PROOF-39 (RULE-20): Beside `login`, `latin.md` is written in Latin-1 and `wide.md` in UTF-16, each with one rule; the three are read, `RULE-1` of each of the two is broken with the reason `the spec is not UTF-8 text`, and the status line of each says to save it as UTF-8
+- PROOF-61 (RULE-20): Beside `login`, `gone.md` is a link to no file; both are read, and `gone: spec to repair. Its file cannot be opened.` names it
 - PROOF-44 (RULE-23): A root spec `reach` scoped to `components/a/src/alpha.py, src/integration.py` is warned of with exactly `reach: scope reaches into another project. components/a/src/alpha.py is in the project at components/a; its files are that project's. Run purlin:spec reach.`, and its scope reaches `src/integration.py` alone
 - PROOF-45 (RULE-23): A spec of `components/a` scoped to `src/alpha.py, /components/b/src/**` is warned of naming `/components/b/src/**` and `components/b`, and a commit changing `components/b/src/beta.py` leaves its code part as it was
 - PROOF-46 (RULE-23): In a repository whose top folder is no project, a spec of `components/a` scoped to `src/alpha.py, /libs/common/**` is not warned of, and `/libs/common/**` reaches `../../libs/common/util.py`
