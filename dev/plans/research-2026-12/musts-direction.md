@@ -121,6 +121,7 @@ Purlin and 72% in KODA were honest, and of 48 read one was a real weakening.
 | Nested projects | What 0.10.4 added keeps working, proven on its own trial branch |
 | The hand-off to an Opus agent | The plan is detailed enough for an Opus agent to continue from. It has full control of the project. It stops for the owner at four points: the trial results, KODA's results, the list of rules to cut from Purlin, and the end before anything is merged or signed. Elsewhere it reports and carries on |
 | What it may do unasked | Push branches to `purlin-fixtures`; push the Purlin branch once the trials pass; push the temporary branch the Windows run needs; open the pull request, never merge it |
+| Who continues on 2026-12-29 | Left open for the owner to decide that morning: a Fable session, or an Opus session, and how many lanes run on Fable. No hand-off is made before then; the plan is kept current so either can continue from it |
 | A Fable mentor | The Opus agent may consult a Fable agent whenever it judges it useful, and says in its reports when and why. Everything else runs on Opus or smaller |
 
 ## Open

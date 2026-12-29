@@ -19,8 +19,10 @@ number reservations, AI proofs with a pass bar, and the fixes from the upgrade t
 
 One release, proven in order. Each phase ends at a checkpoint: a report to the owner, who may
 redirect. Phase 3 is a trial on real projects, and its result decides whether the rest goes
-ahead as written. Design, build and review lanes run on Opus; labelling and small edits on
-Sonnet; none on Fable. Purlin ships no hook into the agent's tool.
+ahead as written. Which model drives the work from 2026-12-29, and which models its lanes run on, is left
+open for the owner to decide that morning: a Fable session, an Opus session with a Fable
+mentor, or more Fable lanes. Until then lanes run on Opus, labelling and small edits on
+Sonnet. Purlin ships no hook into the agent's tool.
 
 | # | Phase | What it produces | The checkpoint shows |
 |---|-------|------------------|----------------------|
