@@ -192,13 +192,18 @@ Then read the next section.
 
 **Nothing is required.** Run `purlin:init --update` as for any release. Evidence written by
 0.10.4 stays current, a parent's anchors over its child projects included, and the status is
-faster and reads the same. A sign-off reads `1 commit since` until you run
+faster. A sign-off reads `1 commit since` until you run
 `purlin:test --all --commit`, which carries the results, and sign again.
 
 - **A settings edit puts no result out of date.** Where it changes the command that runs a
   feature's tests, `purlin:test --all` runs that feature again, and a sign-off refuses the old
   result.
 - **A number written twice fails only its own rule**, until `purlin:spec` renumbers it.
+- **A file git does not track counts.** One in a feature's scope that its tests did not run over puts
+  the results out of date. Commit it or have git ignore it, then run `purlin:test --commit`.
+- **Your agent is told the project has rules**, by `.claude/rules/purlin.md`, which the update
+  writes and commits.
+- **A hand check asks for a result**, pass, fail or not done, at your next sign-off.
 - **If your build already runs the marked tests**, add one step after them,
   `scripts/run/purlin_run.py --ci --from-report <report folder>`, before the code they test
   changes, and commit the evidence where your build keeps its work. For pytest set

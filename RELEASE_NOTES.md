@@ -2,34 +2,60 @@
 
 ## v0.11.0
 
-Purlin keeps up with a large repository. A build that already runs the marked tests hands its
-reports to Purlin instead of running them again; two branches no longer collide on a rule number
-at the merge; `purlin:test --list` says what a run would start; and the status takes about half the
-time, with a link check fast enough for a push hook.
+An agent records what your software must never break, and leaves the rest as plain tests. A build
+that already runs the marked tests hands its reports to Purlin instead of running them again. A hand
+check records a result. The status reads `met` only for the files as they are on the disk.
 
-### Your build's reports become evidence
+Nothing is required of a project coming from 0.10: see [Upgrading](#coming-from-010).
+
+### The evidence a sign-off carries
+
+- **A hand check records a result.** The walk asks for `pass`, `fail` or `not done`, then for the
+  note. Only a pass is signed: any other result ends the walk with nothing signed and names the
+  check. The package, the status and the dashboard show the result. In an answers file a stop's
+  `answer` is the result, in place of `note`.
+- **A run names every commit its results came from**, with how many came from each, in the package
+  and under the run's line in the walk.
+- **A test has two last changes in the package**: its own lines, as before, and any file the
+  `tests` setting lists for its suite. A change to a shared helper the setting lists shows in the
+  second. Each says what it covers.
+- **One command for a release.** [The sign-off](docs/sign-off.md) and
+  [Purlin in regulated work](docs/regulated.md) both give `purlin:test --clean --commit`, which
+  runs every test. The second says which versions Purlin records, the operating system's and its
+  own, and that it does not record those of your language or test tool.
+- **A pass bar for an AI proof.** `@ai(<model>, runs=24, pass=18)` passes on a model when at least
+  18 of its 24 model runs pass. With no `pass=` every one must.
+- **An earlier result of an AI proof is kept.** A later one over the same inputs does not drop it,
+  and the signer reads it. The evidence also records the model the provider reported, the tokens
+  and the seconds of each model run.
+- **A grader is checked against a person.** `purlin_ai.py check-grader` asks a proof's grader about
+  outputs you judged. The signer reads how often the two agreed, or
+  `grader not checked against a person`.
+
+### Large projects
+
+#### Your build's reports become evidence
 
 - **`purlin:test --from-report <path>`** reads the JUnit XML, TRX or `go test -json` reports the
   project's own build wrote, ties each case to its marked test as a run does, and writes the
-  evidence. It starts no test. The format is read from the file's content, and the `tests`
-  setting's `files` and `cwd` say how a report's names are read.
+  evidence. It starts no test. Several reports go in one call or one call after another, and what
+  each brings is added. The format is read from the file's content.
 - **Each proof keeps its latest result.** A report updates the proofs whose tests it holds. Every
   other proof keeps its result while that result is current, and the spec's view shows its age:
   `kept from bf1cf09 on macOS, 3 days`. A result taken with changes not committed is not kept beside
   one recorded with none. An AI proof is never taken from a report.
-- **The same checkout, now.** The results name `HEAD` and this machine, and list each report with
-  its sha256 under `reports`. A change that is not committed is recorded as one, the report files
-  given aside, and a sign-off refuses those results as it does today.
-- **They count for a sign-off, on any machine, and the signer is told.** The evidence must name the
-  report's time, path and sha256, the commit, the machine, who recorded it and whether anything was
-  uncommitted. The package and the walk say it:
-  `Taken from a report, not from a run by Purlin: recorded by <who> on <machine> at <time> on <sha7>, its tests run at <time>: <n> rules on <System>.`
-  Whether a person wrote the report by hand, and whether the machine is one the project trusts, stay
-  the signer's judgment.
-- **A report older than the code it tests is refused**, feature by feature: one taken before the
-  newest commit, or uncommitted change, to the feature's spec, scope or marked tests. A time with no
-  zone is read as the earlier of local time and UTC. A report that cannot be parsed stops the run
-  before anything is written. A newer report from another checkout is not caught.
+- **A report counts by the code it ran on.** Tests run first and committed after stand. A report is
+  refused for a feature where the spec, a file in its scope or a marked test was written in this
+  checkout after the tests ran, as an edit or a checkout of another branch does. The other features
+  are recorded, and the run exits 1.
+- **A report from another machine** is recorded as that machine's with `--machine <name>` and
+  `--system <os>`. `--on-commit <commit>` names the commit it ran on, and its files are then
+  compared with yours.
+- **An older pass never replaces a newer failure** over the same files: the run says so and exits 1.
+- **They count for a sign-off, and the signer is told.** The evidence must name the report's time,
+  path and sha256, the commit, the machine, who recorded it and whether anything was uncommitted.
+  The walk says which rules came from a report. Purlin cannot tell a report written by hand, and
+  whether the machine is one you trust stays the signer's judgment.
 - **A report with no time of its own**, as `node --test` writes, gives results for the status alone:
   `purlin:test --all` does not carry them and a sign-off does not count them.
 - **On a build server**, `scripts/run/purlin_run.py --ci --from-report <folder> --commit` records
@@ -37,8 +63,10 @@ time, with a link check fast enough for a push hook.
   a case two projects could both hold is recorded by neither and named.
 - **Each tool's report settings** are in `references/supported_frameworks.md`, "Reports your build
   writes": pytest needs `-o junit_family=xunit1`, and jest the four `JEST_JUNIT_*` variables.
+- **Two runs of one project at once** never record each other's results. The second waits for the
+  first's suite to finish, and says so.
 
-### What a run would start
+#### What a run would start
 
 - **`purlin:test --list`** prints each feature the same run would start, why, and its proofs and
   test files. It starts nothing and writes nothing.
@@ -50,7 +78,7 @@ time, with a link check fast enough for a push hook.
 - **`--json`** prints either listing as one object, for a job runner that starts the tests itself.
   With `--all-projects` one call covers every project.
 
-### Number collisions repaired before the merge
+#### Number collisions repaired before the merge
 
 - **A safe number when the rule is written.** `scripts/spec/renumber.py <spec> --next`, which
   `purlin:spec` runs, fetches the remote the work joins, for 10 seconds at most and at most once in
@@ -85,12 +113,7 @@ time, with a link check fast enough for a push hook.
   `scripts/run/purlin_status.py --links --all-projects --against`, which fails on a collision that
   got through.
 
-### Writing a spec
-
-- **A rule that contradicts another is asked about.** Before `purlin:spec` writes a rule that
-  contradicts another rule of the spec, it names both and asks which holds.
-
-### A fast status and a link check
+#### A fast status and a link check
 
 - **The status reads git once per checkout** and hashes only changed files; each scope entry, the
   markers, the sign-offs and the pin check are read once per status; a child naming a shared path
@@ -116,46 +139,89 @@ time, with a link check fast enough for a push hook.
 - **A number written twice fails only the rule it touches.** A line left from a merge conflict
   still fails every rule of its spec, and a run still exits 1.
 
-### The evidence a sign-off carries
+### Rules that matter
 
-- **A hand check records a result.** The walk asks for `pass`, `fail` or `not done`, then for the
-  note. Only a pass is signed: any other result ends the walk with nothing signed and names the
-  check. The package, the status and the dashboard show the result. In an answers file a stop's
-  `answer` is the result, in place of `note`. A sign-off 0.10 made still counts, and its note reads
-  `before hand checks had a result`.
-- **A run names every commit its results came from**, with how many came from each, in the package
-  and under the run's line in the walk.
-- **A test has two last changes in the package**: its own lines, as before, and any file the
-  `tests` setting lists for its suite. A change to a shared helper the setting lists shows in the
-  second. Each says what it covers.
+- **A rule is something the software must never break**: breaking it would harm a user or their data,
+  break something another program or team depends on, make a result read better than the truth, or
+  open a security hole. The skills and the agent definition write a rule for nothing else.
+  `references/musts.md` is the one home of these criteria.
+- **The rest stays a plain test**, tied to no rule. It is the project's own: Purlin does not run,
+  count or record it.
+- **A request that conflicts with a rule changes the rule.** The agent changes the rules so they
+  agree with the request and with each other, and stops to ask only where the request is ambiguous.
+- **The reply ends on a closing report**: each rule added, changed or removed, and what was left as
+  a plain test. These are judgment calls, and you say which to change.
+- **`.claude/rules/purlin.md`** tells your agent the project has rules, in at most 90 words, which
+  Claude Code loads by itself. Setup and `purlin:init --update` write it and say so. Text of your
+  own there is moved to `.claude/rules/purlin-kept.md`, and your `CLAUDE.md` is not changed. The
+  file is part of no fingerprint.
+- **`purlin:status --covering <path or spec> [...]`** prints each rule that already covers some
+  files, one line each, then their count. A project of 4,000 rules answers in under 2 seconds.
+- **A reworded proof whose test still shows it** is cleared by one line in a commit message,
+  `Tests read: login PROOF-4`, with the test left as it is. Until then the tests read `not met` and
+  a sign-off is refused.
+- **An agent loads fewer words** than under 0.10.4 to record a rule and build it, to fix a bug, and
+  to finish and look at the status. A test holds each total under the released one.
 
-### Commands added
+### The status never says more than it knows
 
-- `purlin:test --from-report <path> [...]`, with `--commit` and `--all-projects`;
-  `scripts/run/purlin_run.py --ci --from-report <path>`. Refused beside `--audit`, `--clean`,
-  `--all`, `--settle` and `--feature`.
+- **A result counts only for the files the tests ran over.** The fingerprint is taken before the
+  first test starts. A spec, a code file or a test changed while they ran leaves the results out of
+  date, and the run says so.
+- **A file git does not track counts by its content**, under a feature's scope or as a marked test
+  file. Committing it as it is changes nothing. An anchor counts such a file where it is code.
+- **A spec that cannot be read is named, never skipped.** Where its file is not UTF-8 text, each
+  rule still legible in it reads `failed`, and a test run exits 1.
+- **A suite that cannot load its tests** carries nothing forward: the run shows the tool's error,
+  and no rule passes on an earlier result.
+- **A child project's run never replaces the root's own result** of an anchor it inherits. A
+  violation in the child stands beside it and fails the rule until the child repairs it.
+- **`purlin:anchor sync` pins the commit its copy was read from.** Where the source moves while it
+  is read, it writes nothing and exits 2.
+- **A settings edit puts no result out of date.** Where the edit changes the command that runs a
+  feature's tests, `purlin:test --all` runs that feature again and a sign-off refuses the old
+  result.
+- **A number written twice fails only the rule it touches.** A line left from a merge conflict
+  still fails every rule of its spec, and a run still exits 1.
+
+### Commands and settings added
+
+- `purlin:test --from-report <path> [...] [--machine <name>] [--system <os>] [--on-commit <commit>]`,
+  with `--commit` and `--all-projects`; `scripts/run/purlin_run.py --ci --from-report <path>`.
+  Refused beside `--audit`, `--clean`, `--all`, `--settle` and `--feature`.
 - `purlin:test --list [feature ... | --all | --against [<ref>]] [--json]`, with `--all-projects`.
+- `purlin:status --covering <path or spec> [...]`.
 - `purlin:status --links [--all-projects] [--against [<ref>]]`.
 - `purlin:status --against [<ref>]`, the collisions against another target.
 - `scripts/spec/renumber.py --all --against [<ref>]` and
   `scripts/spec/renumber.py <spec> --next [--rules <n>] [--proofs <m>]`, run by the skills.
+- `pass=<k>` beside `runs=<n>` in an `@ai(...)` tag.
 - The `base` setting in `.purlin/config.json`, which the `purlin_config` tool writes too.
 
 ### Formats
 
 | File | Format-Version | What changed |
 |---|---|---|
-| `evidence_format.md` | 20 to 21 | `reports` on a section recorded from reports; a `ci/` section holds what its run ran or read; proofs carried within a section; the fingerprint's `tests` part without the `tests` setting, and its `version`; `command` on a section, the sha256 of how the feature's tests were run; `from_report` on a result a report gave |
+| `spec_format.md` | 26 to 27 | `pass=` in an `@ai(...)` tag; a number written twice fails only the rules it touches; a spec that is not UTF-8 text is named |
 | `marker_format.md` | 7 to 8 | reading a report a build wrote: the format from its content, which proofs a report updates, the `cwd` a report's names are read from |
+| `evidence_format.md` | 20 to 25 | 21: `reports` on a section recorded from reports; what a `ci/` section holds; proofs carried within a section; the fingerprint's `version`, and its `tests` part without the `tests` setting; `command`; `from_report`; `bar`, `earlier` and what each model run records; `graders`. 22: `machine` in `from_report`. 23: `part` on a result a child's run added. 24: files git does not track count. 25: `.claude/rules/purlin.md` counts in no part |
 | `package_format.md` | 20 to 22 | `from_report` on a run and on a test whose result a report gave; `commits` on a run; `result` on a hand check; `covers` and `suite_change` on a test |
 | `signature_format.md` | 19 to 21 | `shown.ai_proofs`, the lines on the AI proofs; `result` in `notes`; `commits` in `shown.runs` |
-| `spec_format.md` | unchanged | `> Highest-Rule:` and `> Highest-Proof:` stay |
 
-### Upgrading
+### Coming from 0.10
 
-Nothing is required: run `purlin:init --update`. [Upgrading](docs/upgrading.md#from-0104-to-0110)
-says what to change if your build already runs the tests, if you renumber with a tool of your own,
-or if a hook of yours checks ids.
+**Nothing is required.** Run `purlin:init --update`: it writes the version,
+`.claude/rules/purlin.md` and the page, in one commit.
+[Upgrading](docs/upgrading.md#from-0104-to-0110) says what to change if your build already runs the
+tests, if you renumber with a tool of your own, or if a hook of yours checks ids.
+
+- **Your specs, tests and evidence stand.** Rules keep the form 0.10 reads, and nothing asks you to
+  remove one. A result 0.10.4 recorded is compared as 0.10.4 compared it, so it stays current.
+- **Your sign-offs count.** One reads `1 commit since` after the update, because the update is a
+  commit. `purlin:test --all --commit` carries the unchanged results without running them; then
+  sign again if you sign. A hand check signed under 0.10 reads `before hand checks had a result`.
+- **A status may name work 0.10 did not see**: an untracked file in a scope, or a spec that is not
+  UTF-8 text.
 
 **Coming from 0.10.0 to 0.10.3**, run the same command;
 [its section](docs/upgrading.md#from-0100-to-0103) says what changes at once. An existing sign-off
@@ -165,7 +231,8 @@ without running them, then sign again if you sign.
 **Update the plugin on every machine, together.** A plugin older than the project now says so and
 records nothing:
 `This project was set up by Purlin 0.11.1, newer than this plugin, 0.11.0. Run claude plugin update purlin@purlin --scope project.`
-0.10.4 and earlier have no such check: their `purlin:init --update` writes the older version back.
+0.10.4 and earlier have no such check. They read your specs and packages, read results 0.11.0
+recorded as `out of date`, and their `purlin:init --update` writes the older version back.
 The status then names the commit that did, and `purlin:init --update` puts it right.
 
 ## v0.10.4
