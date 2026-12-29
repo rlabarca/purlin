@@ -29,15 +29,13 @@ project Purlin 0.9.5 set up and nobody upgraded (`set_up_by_095`) it names
 `purlin:init --update` the same way. Where the plugin is older than the
 project (`status.older_plugin`) it prints that line alone the same way. With
 the `tests` setting empty, where
-it detects test tools it knows, it prints each tool's command and the whole
-`tests` setting to add (`frameworks.suggest`), then asks on its input whether
-to write that setting. `y` or `yes`, or `--write-tests` in place of the
-question, writes it, commits the settings file alone where the project is a
-git checkout (`commit_the_setting`), so the results name a commit that holds
-the setting, and the run goes on. Any other answer, an empty one or
-the end of input writes nothing and exits 1, so a run nobody answers changes
-no setting. Where it detects no tool it says that the agent reads the project
-and proposes a command, writes nothing and exits 1.
+it detects one test tool it knows, it writes that tool's entry
+(`frameworks.suggest`), says so in one line, and the run goes on: it asks
+nothing, and commits the setting only as `--commit` commits the rest of the
+work. Where it detects several it prints each one's entry, writes nothing and
+exits 1, unless `--write-tests` is given, which writes them all; `--ci`, which
+changes no file of the project but its evidence, does the same for one. Where
+it detects no tool it says to write the command, writes nothing and exits 1.
 
 **Which features run.** `--feature` names them. `--all`, under `--test` and
 `--audit`, covers every feature: it runs each one `fingerprint.carry_plan`
@@ -325,12 +323,13 @@ NO_TEST_COMMAND = ('No test command is set in .purlin/config.json, so nothing '
                    'ran.')
 SUGGESTED_FOR = 'Suggested for %s: %s'
 SUGGESTED_SETTING = 'Suggested tests setting: %s'
-# Asked after a suggested `tests` setting, as '%s [y/N] ', and what a yes prints.
-WRITE_QUESTION = 'Write this tests setting to .purlin/config.json and commit that file?'
-WROTE_TESTS = 'Wrote the tests setting to .purlin/config.json.'
+SET_THEM = ('Write the entries this project uses under tests in '
+            '.purlin/config.json, or run purlin:test --write-tests to write '
+            'them all.')
 NO_TEST_TOOL = ('No test command is set and no test tool Purlin knows was '
-                'found, so nothing ran. The agent reads the project and '
-                'proposes a command for you to confirm.')
+                'found, so nothing ran. Write the command that runs the '
+                'tests under tests in .purlin/config.json, then run '
+                'purlin:test.')
 
 # A spec named on the command line that the project does not have.
 NO_SUCH_SPEC = ('purlin: no spec named %s under specs/. Run purlin:status to '
@@ -1845,15 +1844,13 @@ def _model_of(entry, model):
                 None)
 
 
-def marked_files(scan, suite, selected, proofs=None, suites=()):
+def marked_files(scan, suite, selected, proofs=None):
     """The `/` relative paths, sorted, of one suite's files a run gives `{files}`.
 
     A file is given when it carries a marker of a feature in `selected`, or,
     where `proofs` names the `(feature, proof_id)` pairs a `--ci` run
     answers for, a marker of one of them. The files are read from the disk,
-    tracked or not, so a new test is run before anyone has added it. A file
-    the suite's globs list with its folder is given where no other of
-    `suites` holds it.
+    tracked or not, so a new test is run before anyone has added it.
     """
     wanted = set(selected)
 
@@ -1862,8 +1859,7 @@ def marked_files(scan, suite, selected, proofs=None, suites=()):
             return bool(found.features() & wanted)
         return any(marker.key() in proofs for marker in found.markers)
     return sorted(path for path, found in scan.items()
-                  if (suite.names(path) or markers_module.suite_of(
-                      path, suites or [suite]) is suite)
+                  if markers_module.suite_of(path, [suite]) is suite
                   and carries(found))
 
 
@@ -1878,28 +1874,17 @@ def unmarked_line(project_root, suites, scan, given):
 
     `given` is the files each suite started was handed. A suite started
     with no file list, or whose command names no `{files}`, runs every file
-    it matches, so its files are not counted, and neither is a helper: a
-    file listed with its folder that declares no test.
+    it matches, so its files are not counted.
     """
     whole = {suite.name for suite in suites
              if suite.name in given and suite.format != 'exit'
              and (not given[suite.name] or '{files}' not in suite.run)}
     count = sum(1 for path, suite in markers_module.test_files(
         project_root, suites).items()
-        if path not in scan and suite.name not in whole
-        and (suite.names(path) or _declares_a_test(project_root, path, suite)))
+        if path not in scan and suite.name not in whole)
     if not count:
         return None
     return UNMARKED_ONE if count == 1 else UNMARKED_MANY % count
-
-
-def _declares_a_test(project_root, path, suite):
-    try:
-        with open(os.path.join(project_root, *path.split('/')),
-                  encoding='utf-8') as handle:
-            return markers_module.is_test_file(path, handle.read(), suite)
-    except (OSError, UnicodeDecodeError):
-        return False
 
 
 def runner_name(project_root):
@@ -2249,28 +2234,6 @@ def commit_all_work(project_root, features, suites):
     return sha
 
 
-def commit_the_setting(project_root):
-    """Commit the settings file a first run has just written the `tests`
-    setting into, before any test starts. The new commit's sha, or None.
-
-    The results the run then writes name a commit that holds the setting
-    they were taken with, so the commit of the work that follows does not
-    end them. The commit holds `.purlin/config.json` alone, under the
-    subject of a work commit that names no feature. Outside a git checkout,
-    and in one with no commit yet, nothing is committed.
-    """
-    if not head_commit(project_root):
-        return None
-    if evidence_writer.commit_paths(project_root, ['.purlin/config.json'],
-                                    WORK_SUBJECT_NO_FEATURE) \
-            != evidence_writer.COMMITTED:
-        return None
-    sha = head_commit(project_root)
-    print(evidence_writer.WORK_COMMITTED % sha[:7])
-    print('  .purlin/config.json')
-    return sha
-
-
 # What a `--commit` run stops on where the repair leaves something for a
 # person, after the repair's own lines: `test` or `audit`.
 NUMBERS_LEFT = ('Nothing was run and nothing was committed. Do what the lines '
@@ -2464,15 +2427,10 @@ def main(argv=None):
     for problem in suite_problems:
         print(SUITE_PROBLEM % problem)
     if not suites:
-        for line in no_test_command_lines(project_root):
-            print(line)
-        entries = frameworks_module.suggest(project_root)
-        if not entries or not (args.write_tests or asked_yes(WRITE_QUESTION)):
+        if not write_tests_setting(project_root, args):
+            for line in no_test_command_lines(project_root):
+                print(line)
             return 1
-        update_config(project_root, 'tests', entries)
-        print(WROTE_TESTS)
-        if args.action != 'ci':
-            commit_the_setting(project_root)
         config = resolve_config(project_root)
         suites, suite_problems = markers_module.read_suites(project_root,
                                                             config)
@@ -2554,7 +2512,7 @@ def main(argv=None):
     for suite in suites:
         # A file every test of which is left out is not handed over.
         files = [path for path in marked_files(scan, suite, selected,
-                                               remote_proofs, suites)
+                                               remote_proofs)
                  if not plan.all_held(path, scan[path])]
         if not files:
             continue
@@ -2868,6 +2826,8 @@ _RAN_RE = None
 
 def project_argv(argv, folder):
     """`argv` for a run in the project `folder`: `--project`,
+# A test command a project below set, where its output is not shown whole.
+PROJECT_SAID = '%s: %s'
     `--all-projects` and `--project-root` taken out, `--project-root
     folder` put in."""
     out = []
@@ -2956,7 +2916,8 @@ def all_projects(project_root, argv):
     Each project below runs in its own process, with its own settings and,
     under `--commit`, its own commits; its whole output goes to its
     `.purlin/runtime/run.log`. Then one line per project
-    (`project_line`), then the whole output of each that is not met or
+    (`project_line`), with the test command it set where it had none, then
+    the whole output of each that is not met or
     exited non-zero, then this project's own run as it prints.
     """
     import time
@@ -2978,8 +2939,8 @@ def all_projects(project_root, argv):
         name = projects_module.project_label(folder)
         lines.append(project_line(name, text))
         if done.returncode or not tests_met(text):
-            # Opened on the project's name, so a question it asks, as the
-            # tests setting's, says which project it is about.
+            # Opened on the project's name, so what it says, as of its tests
+            # setting, names the project it is about.
             shown.append(PROJECT_OUTPUT % name + '\n'
                          + with_project(text.rstrip('\n'), name))
         worst = max(worst, done.returncode)
@@ -2989,6 +2950,10 @@ def all_projects(project_root, argv):
         print('')
         print(text)
     if lines:
+        else:
+            wrote = frameworks_module.WRITTEN.split('%s')[0]
+            lines += [PROJECT_SAID % (name, line)
+                      for line in text.splitlines() if line.startswith(wrote)]
         print('')
     sys.stdout.flush()
     return max(worst, main(project_argv(argv, project_root)))
@@ -3151,7 +3116,7 @@ def _prove_part(project_root, ancestor, features, due, key, part, os_name,
     environment = {'PURLIN_PARTS': folder}
     runs = []
     for suite in suites:
-        files = marked_files(scan, suite, names, suites=suites)
+        files = marked_files(scan, suite, names)
         if not files:
             continue
         print(running_line(ancestor, suite, files), flush=True)
@@ -3233,19 +3198,19 @@ def set_up_by_095(project_root):
     return project_module.set_up_by_095(project_root)
 
 
-def asked_yes(question):
-    """Ask `question` on the output and read one line of the input.
-
-    True for `y` or `yes`, in any case. Any other answer, an empty one or
-    the end of input is no: a run nobody answers does nothing.
-    """
-    sys.stdout.write('%s [y/N] ' % question)
-    sys.stdout.flush()
-    try:
-        answer = sys.stdin.readline()
-    except (OSError, ValueError):
+def write_tests_setting(project_root, args):
+    """Write the entry of the one test tool detected as the `tests` setting
+    and say so, or of every one with `--write-tests`. False, and nothing
+    written, where none is detected, and without that flag where several are
+    or the run is `--ci`."""
+    entries = frameworks_module.suggest(project_root)
+    if not entries or not args.write_tests and (
+            len(entries) > 1 or args.action == 'ci'):
         return False
-    return answer.strip().lower() in ('y', 'yes')
+    update_config(project_root, 'tests', entries)
+    for line in frameworks_module.written_lines(project_root, entries):
+        print(line)
+    return True
 
 
 def no_test_command_lines(project_root):
@@ -3254,8 +3219,7 @@ def no_test_command_lines(project_root):
     Where test tools Purlin knows are detected, each tool's command, then
     what that tool needs added before it can write its report where it
     needs something, then every entry as one JSON array on one line, the
-    `tests` setting to write; otherwise the line saying that the agent reads
-    the project and proposes one.
+    `tests` setting to write, and how; otherwise the line saying to write one.
     """
     entries = frameworks_module.suggest(project_root)
     if not entries:
@@ -3266,8 +3230,7 @@ def no_test_command_lines(project_root):
         needs = frameworks_module.needs(project_root, entry['name'])
         if needs:
             lines.append(needs)
-    lines.append(SUGGESTED_SETTING % json.dumps(entries))
-    return lines
+    return lines + [SUGGESTED_SETTING % json.dumps(entries), SET_THEM]
 
 
 # ---------------------------------------------------------------------------

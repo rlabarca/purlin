@@ -42,15 +42,13 @@ The listing is not a guarantee. It reads file names, not what a test calls, so a
 helper that no `> Scope:` names is not seen. `purlin:test --all`
 does not see it either. Name it in the scope, or run `purlin:test --clean` after you change it.
 
-**The first run sets your test command.** It finds the test tools the project uses, runs
-nothing, and suggests an entry for each:
+**Your test command is set for you.** `purlin:init` finds the test tools the project uses, or takes
+the one you name. Where it could not, the first run finds them, says what it set, and runs:
 
 ```
-No test command is set in .purlin/config.json, so nothing ran.
-Suggested for pytest: python3 -m pytest {files} --junitxml={report}
+Test command for pytest: python3 -m pytest {files} --junitxml={report}. Change it under tests in .purlin/config.json.
 ```
 
-Say yes, and it writes the `tests` setting, commits `.purlin/config.json` alone and runs.
 [supported_frameworks.md](../references/supported_frameworks.md) gives the entry for each tool.
 
 **A run prints what it ran, what it wrote and where the project stands.** One feature with

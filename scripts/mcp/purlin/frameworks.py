@@ -1,11 +1,15 @@
 """Which test frameworks a project uses, and the `tests` entry each one gets.
 
 Detection answers all the matches, not the first: a project can carry pytest
-for the server and vitest for the client. The first test run in a project
-whose `tests` setting is empty suggests the entry of every framework it
-detects, in the order of `ENTRIES`, with the report flag already in each
-command, and says in one line what each framework needs added before it can
-write a report. On Windows the pytest entry starts `py -3 -m pytest` in
+for the server and vitest for the client. `purlin:init` writes the entry of
+each framework it is named, or of the one it detects, and the first test run
+in a project whose `tests` setting is empty does the same, with the report
+flag already in each command. Neither asks: each says in one line per
+framework what it wrote and where to change it (`written_lines`), and what
+the framework needs added before it can write a report. Where several are
+detected neither guesses which the project uses: the run prints the entry of
+every one, in the order of `ENTRIES`, and `--write-tests` writes them. On
+Windows the pytest entry starts `py -3 -m pytest` in
 place of `python3 -m pytest`. Where it detects none, the agent reads the
 project and proposes an entry.
 
@@ -32,8 +36,8 @@ _JS_TEST_GLOBS = ['**/*.%s.%s' % (kind, ext) for kind in ('test', 'spec')
 
 # Every file of the folders tests are kept in, whatever its name, so a helper
 # the tests share is on the suite's list and the evidence package shows when
-# it last changed. They tie no test (`markers.Suite.may_hold`).
-_TEST_FOLDERS = ['**/tests/**', '**/test/**']
+# it last changed. `helpers` ties no test and starts none.
+TEST_FOLDERS = ['**/tests/**', '**/test/**']
 
 # The entry of the `tests` setting suggested for each framework, in the order
 # detection tries them. Each command is the framework's own, with the flag
@@ -42,13 +46,14 @@ ENTRIES = {
     'pytest': {
         'run': 'python3 -m pytest {files} --junitxml={report}',
         'report': REPORTS + '/pytest.xml', 'format': 'junit',
-        'files': ['**/test_*.py', '**/*_test.py'] + _TEST_FOLDERS,
+        'files': ['**/test_*.py', '**/*_test.py'],
     },
     'vitest': {
         'run': ('npx vitest run --reporter=default --reporter=junit '
                 '--outputFile.junit={report} {files}'),
         'report': REPORTS + '/vitest.xml', 'format': 'junit',
-        'files': _JS_TEST_GLOBS + _TEST_FOLDERS + ['**/__tests__/**'],
+        'files': list(_JS_TEST_GLOBS),
+        'helpers': TEST_FOLDERS + ['**/__tests__/**'],
     },
     'jest': {
         'run': ("JEST_JUNIT_OUTPUT_FILE={report} "
@@ -59,28 +64,28 @@ ENTRIES = {
                 "npx jest --ci {files} --reporters=default "
                 "--reporters=jest-junit"),
         'report': REPORTS + '/jest.xml', 'format': 'junit',
-        'files': _JS_TEST_GLOBS + _TEST_FOLDERS + ['**/__tests__/**'],
+        'files': list(_JS_TEST_GLOBS),
+        'helpers': TEST_FOLDERS + ['**/__tests__/**'],
     },
     'dotnet': {
         'run': 'dotnet test --logger trx --results-directory {report}',
         'report': REPORTS + '/dotnet', 'format': 'trx',
-        'files': ['**/*.cs'] + _TEST_FOLDERS,
+        'files': ['**/*.cs'],
     },
     'go': {
         'run': 'go test -json ./...',
         'report': '-', 'format': 'gotest',
-        'files': ['**/*_test.go'] + _TEST_FOLDERS,
+        'files': ['**/*_test.go'],
     },
     'sql': {
         'run': 'sqlite3 -bail :memory: < {files}',
         'report': None, 'format': 'exit',
-        'files': ['**/test_*.sql', '**/*_test.sql', '**/*.test.sql']
-                 + _TEST_FOLDERS,
+        'files': ['**/test_*.sql', '**/*_test.sql', '**/*.test.sql'],
     },
     'shell': {
         'run': 'bash {files}',
         'report': None, 'format': 'exit',
-        'files': ['**/*.test.sh'] + _TEST_FOLDERS,
+        'files': ['**/*.test.sh'],
     },
 }
 
@@ -266,7 +271,8 @@ def entry_for(framework):
     """The `tests` entry for one framework, as a new dict."""
     base = ENTRIES[framework]
     return {'name': framework, 'run': base['run'], 'report': base['report'],
-            'format': base['format'], 'files': list(base['files'])}
+            'format': base['format'], 'files': list(base['files']),
+            'helpers': list(base.get('helpers', TEST_FOLDERS))}
 
 
 def entries_for(frameworks):
@@ -312,13 +318,28 @@ def workspace_cwd(project_root):
     return '.' if workspace_config(top) else None
 
 
+# What setup and the first test run say of each entry they write.
+WRITTEN = ('Test command for %s: %s. Change it under tests in '
+           '.purlin/config.json.')
+
+
+def written_lines(project_root, entries):
+    """`WRITTEN` for each entry, with what its tool needs added after it."""
+    lines = []
+    for entry in entries:
+        lines.append(WRITTEN % (entry['name'], entry['run']))
+        lines += filter(None, [needs(project_root, entry['name'])])
+    return lines
+
+
 PYTHON_COMMAND = 'python3 -m pytest'
 WINDOWS_PYTHON_COMMAND = 'py -3 -m pytest'
 
-def suggest(project_root, os_name=None):
-    """The `tests` entries the first test run suggests, as a list.
+def suggest(project_root, os_name=None, named=()):
+    """The `tests` entries for a project that has none, as a list.
 
-    The entry of every framework detected, in registry order; empty where
+    The entry of each framework of `named`, or, where it names none, of every
+    framework detected, in registry order; empty where
     none is detected. `os_name` is `windows` for a Windows machine, and with
     none given it is read from this one: there the pytest entry's command
     starts `py -3 -m pytest`. Where the project sits below a git top folder
@@ -327,7 +348,8 @@ def suggest(project_root, os_name=None):
     """
     windows = (os_name == 'windows' if os_name is not None
                else os.name == 'nt')
-    entries = entries_for(detect_frameworks(project_root))
+    entries = entries_for([name for name in ENTRIES if name in named]
+                          or detect_frameworks(project_root))
     cwd = workspace_cwd(project_root)
     for entry in entries:
         if windows and entry['run'].startswith(PYTHON_COMMAND):

@@ -56,7 +56,6 @@ covered, the test files carrying their markers, and `.purlin/config.json`.
   carrying a marker and `.purlin/config.json` that changed, and its subject names each feature
   whose spec or marked tests it holds. Where it holds only the settings, the subject is
   `purlin: specs, tests and settings`.
-- A first run commits the settings file alone, once the test command is confirmed.
 
 **The second commit** holds the evidence and nothing else:
 

@@ -117,29 +117,20 @@ written:
 the code and its marked tests in `components/cart`.
 
 **4. Run every project's tests.** `purlin:test --all --commit --all-projects` runs each project
-below, then the root. A project with no `tests` setting suggests one and asks before writing
-it:
-
-```text
-cart: not met, 0 features run, 0 carried
-search: not met, 0 features run, 0 carried
-
-cart:
-No test command is set in .purlin/config.json, so nothing ran.
-Suggested for pytest: python3 -m pytest {files} --junitxml={report}
-Suggested tests setting: [{"name": "pytest", "run": "python3 -m pytest {files} --junitxml={report}", "report": ".purlin/runtime/reports/pytest.xml", "format": "junit", "files": ["**/test_*.py", "**/*_test.py", "**/tests/**", "**/test/**"]}]
-Write this tests setting to .purlin/config.json and commit that file? [y/N]
-...
-```
-
-Each project's output opens on its name, so you know which project a question is about.
-
-On a yes the run writes each project's setting, commits it in that project and runs:
+below, then the root. A project set up before it
+had a test gets its test command, and the run says so:
 
 ```text
 cart: met, 1 feature run, 0 carried
+cart: Test command for pytest: python3 -m pytest {files} --junitxml={report}. Change it under tests in .purlin/config.json.
 search: met, 1 feature run, 0 carried
+search: Test command for pytest: python3 -m pytest {files} --junitxml={report}. Change it under tests in .purlin/config.json.
+...
+```
 
+It ends on the root's status:
+
+```text
 Purlin status: shop, plugin 0.11.0
 Tests: met
 Sign-off: not signed
@@ -177,10 +168,8 @@ Each project made its own commits, its name in front:
 ```text
 search: purlin: evidence at 53c7ab5
 search: purlin: specs, tests and settings for matches
-search: purlin: specs, tests and settings
 cart: purlin: evidence at 31463a2
 cart: purlin: specs, tests and settings for total
-cart: purlin: specs, tests and settings
 ```
 
 ### A repository with code and no Purlin
@@ -208,23 +197,16 @@ then `purlin:spec-from-code --project components/search`. Each reads the code an
 own folder and writes that project's specs and test markers. At the root, `purlin:spec-from-code`
 reads the root's own folders alone, and names each project below that holds no spec yet.
 
-**3. Run every project's tests.** `purlin:test --all --commit --all-projects`. The suggested
-setting carries `"cwd": "."`, because the test setup is at the top folder:
+**3. Run every project's tests.** `purlin:test --all --commit --all-projects`. Each
+test command carries `"cwd": "."`, because the test setup is at the top folder:
 
 ```text
-cart: not met, 0 features run, 0 carried
-search: not met, 0 features run, 0 carried
-
-cart:
-No test command is set in .purlin/config.json, so nothing ran.
-Suggested for pytest: python3 -m pytest {files} --junitxml={report}
-Suggested tests setting: [{"name": "pytest", "run": "python3 -m pytest {files} --junitxml={report}", "report": ".purlin/runtime/reports/pytest.xml", "format": "junit", "files": ["**/test_*.py", "**/*_test.py", "**/tests/**", "**/test/**"], "cwd": "."}]
-Write this tests setting to .purlin/config.json and commit that file? [y/N]
+cart: met, 1 feature run, 0 carried
+search: met, 1 feature run, 0 carried
 ...
 ```
 
-On a yes each project's tests run from the top folder, and the root's status reads as in
-step 5 above. A workspace tool that runs one package by its path takes `{project}`, the child's
+Each project's tests run from the top folder, and the root's status reads as in step 5 above. A workspace tool that runs one package by its path takes `{project}`, the child's
 path, in its command: "Tests that run from the top folder" below has the setting.
 
 ### A repository that is already one project
@@ -320,8 +302,8 @@ Left to do:
   1 rule to test: purlin:test --project ship
 ```
 
-`purlin:test --all --commit --all-projects` then carries forward what has not changed, suggests
-the new project's setting and, on a yes, runs it. The root ends on:
+`purlin:test --all --commit --all-projects` then carries forward what has not changed, sets
+the new project's test command and runs it. The root ends on:
 
 ```text
 search: met, 0 features run, 1 carried
@@ -419,7 +401,7 @@ folder from the git top folder, and the placeholder `{project}`, the child's pat
 ```
 
 `files` and `report` stay relative to the child's folder; the run hands them to the command
-named from `cwd`. The first run suggests `"cwd": "."` when it finds the test setup at the top
+named from `cwd`. The entry written for a tool carries `"cwd": "."` when the test setup is found at the top
 folder:
 
 | Tool | What it finds at the top folder |
@@ -881,7 +863,7 @@ flowchart LR
 
 An anchor covers the whole project, so any changed file outside Purlin's own records lists
 every anchor. The listing is not a guarantee: a `conftest.py` or a helper that no `> Scope:` names is
-not seen. Name it in the scope, or run `purlin:test --clean` after a change to it. Where the checkout knows no branch to compare
+not seen. Name it in the scope, or run `purlin:test`, which runs every feature again after a change to it. Where the checkout knows no branch to compare
 with, `--list --against` exits 1 and prints no object.
 [purlin_commands.md](../references/purlin_commands.md#what-a-run-would-start) holds each field.
 

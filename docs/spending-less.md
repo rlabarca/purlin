@@ -77,9 +77,6 @@ python3 "$PURLIN/scripts/run/purlin_status.py"
 feature back to the build. A rule the audit found `weak` goes back to the build the same way:
 `claude -p --model sonnet "/purlin:build $feature"` strengthens its test and settles it.
 
-Write the `tests` setting before the first build, with `purlin_run.py --write-tests` or the
-`purlin_config` tool, so a build started with `-p` has no question to ask about the test command.
-
 It costs less for three reasons:
 
 - **The build runs at Sonnet's price.** It writes code and tests against rules already written.

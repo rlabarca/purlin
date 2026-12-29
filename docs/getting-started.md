@@ -50,10 +50,10 @@ each test naming the proof. Where a test you already have shows the proof, it ad
 there. It runs your own test command while it works, then commits the rules, the code and the
 tests together.
 
-**5. It proves the rules.** `purlin:test --commit` runs the tests that prove a rule. The first run
-has no test command, so it suggests one:
-`Suggested for pytest: python3 -m pytest {files} --junitxml={report}`. Say yes. It writes the
-command to `.purlin/config.json`, commits that file and runs the tests.
+**5. It proves the rules.** `purlin:test --commit` runs the tests that prove a rule. Setup set
+your test command where it found your test tool. Where it could not, this first run sets it and
+says so: `Test command for pytest: python3 -m pytest {files} --junitxml={report}`. To use another,
+change `tests` in `.purlin/config.json`.
 [supported_frameworks.md](../references/supported_frameworks.md) lists the test tools it
 recognises.
 

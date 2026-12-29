@@ -133,8 +133,7 @@ Only its test, run with `purlin:test --all`, shows what the AI does.
 
 Report the counts, then name the first of these that applies:
 
-1. Rules whose existing tests now carry their comments: `→ Run: purlin:test`, which suggests
-   the test command and runs them.
+1. Rules whose existing tests now carry their comments: `→ Run: purlin:test`.
 2. Rules with no test at all: `→ Run: purlin:build <name>` on the feature with the most of
    them.
 3. Every rule passes: ask whether to run `purlin:audit`, which says what the tests are worth. It

@@ -1105,7 +1105,7 @@ class TestARunCoversWhatTheChangeTouched:
     # purlin: run_script PROOF-93
     def test_an_untracked_helper_beside_the_tests_selects_them_and_is_named(
             self, tmp_path):
-        root, _sha = _touched_project(tmp_path)
+        root, sha = _touched_project(tmp_path)
         (root / 'tests' / 'helper.py').write_text('KEY = 1\n',
                                                   encoding='utf-8')
         code, output = _run(root, '--test')
@@ -1355,8 +1355,8 @@ def _pytest_entry_in_words():
             'run': launcher + ' -m pytest {files} --junitxml={report}',
             'report': '.purlin/runtime/reports/pytest.xml',
             'format': 'junit',
-            'files': ['**/test_*.py', '**/*_test.py', '**/tests/**',
-                      '**/test/**']}
+            'files': ['**/test_*.py', '**/*_test.py'],
+            'helpers': ['**/tests/**', '**/test/**']}
 
 
 def _tests_setting(root):
@@ -1365,6 +1365,9 @@ def _tests_setting(root):
 
 
 SUGGESTED_SETTING = 'Suggested tests setting: '
+SET_THEM = ('Write the entries this project uses under tests in '
+            '.purlin/config.json, or run purlin:test --write-tests to write '
+            'them all.')
 
 
 def _suggested(output):
@@ -1382,7 +1385,7 @@ def suggestions(tmp_path_factory):
     found = {}
     for tool in ORDER:
         root = _no_command(tmp_path_factory.mktemp(tool), tool)
-        _code, output = _run(root, '--all', '--test')
+        _code, output = _run(root, '--all', '--ci')
         entries = _suggested(output)
         assert entries is not None and len(entries) == 1, output
         found[tool] = entries[0]
@@ -1395,20 +1398,21 @@ class TestNoTestCommand:
     def test_a_known_tool_gets_its_entry_suggested(self, tmp_path):
         root = _no_command(tmp_path, 'pytest')
         before = _purlin_tree(root)
-        code, output = _run(root, '--all', '--test')
+        code, output = _run(root, '--all', '--ci')
         # pytest's entry written out here, field by field: one read from the
         # code under test would agree with whatever that code holds.
         entry = {'name': 'pytest',
                  'run': 'python3 -m pytest {files} --junitxml={report}',
                  'report': '.purlin/runtime/reports/pytest.xml',
                  'format': 'junit',
-                 'files': ['**/test_*.py', '**/*_test.py', '**/tests/**',
-                      '**/test/**']}
-        assert output.splitlines()[-4:-1] == [
+                 'files': ['**/test_*.py', '**/*_test.py'],
+            'helpers': ['**/tests/**', '**/test/**']}
+        assert output.splitlines()[-4:] == [
             'No test command is set in .purlin/config.json, so nothing ran.',
             'Suggested for pytest: python3 -m pytest {files} '
             '--junitxml={report}',
-            'Suggested tests setting: %s' % json.dumps([entry])], output
+            'Suggested tests setting: %s' % json.dumps([entry]),
+            SET_THEM], output
         assert list(before) == [os.path.join('.purlin', 'config.json')]
         assert _purlin_tree(root) == before, output
         assert code == 1, output
@@ -1420,86 +1424,79 @@ class TestNoTestCommand:
         code, output = _run(root, '--all', '--test')
         assert output.strip().splitlines()[-1] == (
             'No test command is set and no test tool Purlin knows was found, '
-            'so nothing ran. The agent reads the project and proposes a '
-            'command for you to confirm.'), output
+            'so nothing ran. Write the command that runs the tests under '
+            'tests in .purlin/config.json, then run purlin:test.'), output
         # Nothing written under `.purlin/`: no file added, and the one file
         # there, the settings, left byte for byte.
         assert list(before) == [os.path.join('.purlin', 'config.json')]
         assert _purlin_tree(root) == before, output
         assert code == 1, output
 
-    # purlin: run_script PROOF-287
-    def test_with_nothing_to_answer_from_the_setting_is_not_written(
-            self, tmp_path):
+    # purlin: run_script PROOF-126
+    def test_several_tools_are_printed_and_none_is_written(self, tmp_path):
         root = _one_passing_test(tmp_path)
+        (root / 'check.test.sh').write_text('exit 0\n', encoding='utf-8')
         before = (root / '.purlin' / 'config.json').read_bytes()
         code, output = _run(root, '--all', '--test')
-        assert output.endswith(
-            '\nWrite this tests setting to .purlin/config.json and commit that file? [y/N] '), \
-            output
+        assert [entry['name'] for entry in _suggested(output)] == [
+            'pytest', 'shell'], output
+        assert output.splitlines()[-1] == SET_THEM, output
+        assert '[y/N]' not in output, output
+        assert (root / '.purlin' / 'config.json').read_bytes() == before
+        assert code == 1, output
+
+    # purlin: run_script PROOF-287
+    def test_a_ci_run_prints_the_setting_and_writes_none(self, tmp_path):
+        root = _one_passing_test(tmp_path)
+        before = (root / '.purlin' / 'config.json').read_bytes()
+        code, output = _run(root, '--all', '--ci')
+        assert '[y/N]' not in output, output
         assert (root / '.purlin' / 'config.json').read_bytes() == before
         assert code == 1, output
 
     # purlin: run_script PROOF-288
-    def test_write_tests_writes_pytests_one_entry_unasked_and_runs(
-            self, tmp_path):
+    # purlin: run_script PROOF-289
+    @pytest.mark.parametrize('flags', [('--ci', '--write-tests'),
+                                       ('--test',)])
+    def test_the_first_run_writes_pytests_one_entry_unasked_and_runs(
+            self, tmp_path, flags):
         root = _one_passing_test(tmp_path)
-        code, output = _run(root, '--all', '--test', '--write-tests')
+        code, output = _run(root, '--all', *flags)
         lines = output.splitlines()
         assert '[y/N]' not in output, output
-        wrote = lines.index('Wrote the tests setting to .purlin/config.json.')
-        # No question: the `Wrote` line follows the suggested setting with
-        # nothing between, and no line is the question or ends as one.
-        assert lines[wrote - 1].startswith(SUGGESTED_SETTING), output
-        assert [line for line in lines
-                if line.startswith('Write this tests setting')
-                or line.rstrip().endswith('?')] == [], output
-        assert 'Markers: 1 tied to a test, 0 not tied.' in lines[wrote:], \
+        assert lines[0] == (
+            'Test command for pytest: %s. Change it under tests in '
+            '.purlin/config.json.' % _pytest_entry_in_words()['run']), output
+        assert output.count('Test command for ') == 1, output
+        assert 'Markers: 1 tied to a test, 0 not tied.' in lines, output
+        assert _tests_setting(root) == [_pytest_entry_in_words()]
+        # A `--ci` run runs only the proofs tagged for a system.
+        assert '--ci' in flags or '1 rule. 1 passes its tests.' in lines, \
             output
-        assert _tests_setting(root) == [_pytest_entry_in_words()]
-        assert code == 0, output
-
-    # purlin: run_script PROOF-289
-    def test_answered_y_pytests_one_entry_is_written_and_the_test_runs(
-            self, tmp_path):
-        root = _one_passing_test(tmp_path)
-        code, output = _run(root, '--all', '--test', answer='y\n')
-        assert _tests_setting(root) == [_pytest_entry_in_words()]
-        assert 'Markers: 1 tied to a test, 0 not tied.' in output, output
-        section = list(_evidence(root)['platforms'].values())[0]
-        assert [(entry['id'], entry['result'])
-                for entry in section['proofs']] == [('PROOF-1', 'pass')]
         assert code == 0, output
 
     # purlin: run_script PROOF-323
-    def test_the_written_setting_is_committed_before_the_tests_run(
-            self, tmp_path):
+    def test_the_written_setting_is_committed_by_commit_alone(self, tmp_path):
         root = _first_run_checkout(tmp_path)
         before = _head(root)
-        code, output = _run(root, '--feature', 'feat', '--test',
-                            '--write-tests')
-        head = _head(root)
-        lines = output.splitlines()
-        wrote = lines.index('Wrote the tests setting to .purlin/config.json.')
-        assert lines[wrote + 1:wrote + 3] == [
-            'Committed %s, the work these results describe:' % head[:7],
-            '  .purlin/config.json'], output
-        assert lines[wrote + 3].startswith('Running pytest: '), output
-        assert head != before
-        assert _git(root, 'log', '-1', '--format=%s').strip() == (
+        code, output = _run(root, '--feature', 'feat', '--test')
+        assert _tests_setting(root), output
+        assert code == 0 and _head(root) == before, output
+        assert _run(root, '--test', '--commit')[0] == 0
+        work = _git(root, 'rev-parse', 'HEAD^').strip()
+        assert _git(root, 'rev-parse', 'HEAD^^').strip() == before
+        assert _git(root, 'log', '-1', '--format=%s', work).strip() == (
             'purlin: specs, tests and settings')
         assert _git(root, 'show', '--name-only', '--format=',
-                    'HEAD').split() == ['.purlin/config.json']
-        section = list(_evidence(root)['platforms'].values())[0]
-        assert section['commit'] == head
-        assert code == 0, output
+                    work).split() == ['.purlin/config.json']
 
     # purlin: run_script PROOF-324
-    def test_the_first_run_then_commit_ends_on_the_simple_last_line(
+    def test_a_first_run_with_commit_ends_on_the_simple_last_line(
             self, tmp_path):
         root = _first_run_checkout(tmp_path)
-        _run(root, '--feature', 'feat', '--test', '--write-tests')
-        code, output = _run(root, '--test', '--commit')
+        code, output = _run(root, '--feature', 'feat', '--test', '--commit')
+        section = list(_evidence(root)['platforms'].values())[0]
+        assert section['commit'] == _git(root, 'rev-parse', 'HEAD^').strip()
         assert output.splitlines()[-1] == (
             'Every rule passes its tests on the committed evidence. '
             'Optional: sign this version with purlin:sign'), output
@@ -1509,9 +1506,8 @@ class TestNoTestCommand:
     def test_outside_a_git_checkout_the_written_setting_is_not_committed(
             self, tmp_path):
         root = _one_passing_test(tmp_path)
-        code, output = _run(root, '--all', '--test', '--write-tests')
-        assert 'Wrote the tests setting to .purlin/config.json.' \
-            in output.splitlines(), output
+        code, output = _run(root, '--all', '--test')
+        assert _tests_setting(root), output
         assert not [line for line in output.splitlines()
                     if line.startswith('Committed')], output
         assert not (root / '.git').exists()
@@ -1523,7 +1519,7 @@ class TestNoTestCommand:
         (root / 'tests').mkdir()
         (root / 'tests' / 'test_cart.py').write_text(
             'def test_cart():\n    assert True\n', encoding='utf-8')
-        _code, output = _run(root, '--all', '--test')
+        _code, output = _run(root, '--all', '--ci')
         assert ('Suggested for pytest: python3 -m pytest {files} '
                 '--junitxml={report}' in output.splitlines()), output
 
@@ -1548,8 +1544,8 @@ class TestNoTestCommand:
     def test_a_windows_machine_is_suggested_the_launcher(self, tmp_path):
         root = _one_passing_test(tmp_path)
         _code, output = _run(root, '--all', '--test')
-        assert ('Suggested for pytest: py -3 -m pytest {files} '
-                '--junitxml={report}') in output.splitlines(), output
+        assert ('Test command for pytest: py -3 -m pytest {files} '
+                '--junitxml={report}') in output, output
 
     # purlin: run_script PROOF-130
     def test_each_command_carries_the_flag_that_writes_its_report(
@@ -1582,7 +1578,7 @@ class TestNoTestCommand:
         (root / 'package.json').write_text(
             '{"devDependencies": {"jest": "^29.0.0", "vitest": "^1.0.0"}}',
             encoding='utf-8')
-        _code, output = _run(root, '--all', '--test')
+        _code, output = _run(root, '--all', '--ci')
         assert [entry for _block, entry in shown] == _suggested(output), \
             output
         assert [entry for _block, entry in shown] == [
@@ -1594,7 +1590,7 @@ class TestNoTestCommand:
 
     # purlin: run_script PROOF-134
     def test_jest_is_told_it_needs_jest_junit(self, tmp_path):
-        _code, output = _run(_no_command(tmp_path, 'jest'), '--all', '--test')
+        _code, output = _run(_no_command(tmp_path, 'jest'), '--all', '--ci')
         lines = output.splitlines()
         suggested = [index for index, line in enumerate(lines)
                      if line.startswith('Suggested for jest: ')]
@@ -3141,7 +3137,7 @@ class TestTheTestFilesAFullRunLeavesOut:
         assert code == 0, output
         config = root / '.purlin' / 'config.json'
         data = json.loads(config.read_text(encoding='utf-8'))
-        data['tests'][0]['files'].append('**/tests/**')
+        data['tests'][0]['helpers'] = ['**/tests/**']
         config.write_text(json.dumps(data), encoding='utf-8')
         code, output = _run(root, '--test')
         assert code == 0 and 'Nothing to run' in output, output

@@ -351,6 +351,11 @@ class Split(object):
                 continue
             made = dict(entry)
             made['files'] = files
+            if isinstance(entry.get('helpers'), list):
+                lead = self.folder + '/'
+                made['helpers'] = [
+                    glob[len(lead):] if glob.startswith(lead) else glob
+                    for glob in map(str, entry['helpers'])]
             if cwd is not None:
                 made['cwd'] = cwd
             out.append(made)
@@ -516,7 +521,7 @@ def report(split, tests, plan_lines):
             out.append(line)
     else:
         out.append('Tests setting for %s: none; its first purlin:test '
-                   'suggests one.' % split.name)
+                   'sets one.' % split.name)
     out.append('Evidence stays where it is and is not carried.')
     return out
 

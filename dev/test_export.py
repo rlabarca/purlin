@@ -1290,7 +1290,8 @@ class TestTheLastChangeOfASuitesFiles:
         made = Project(config={'tests': [dict(
             suite(tool, 'tests/test_login.py'),
             files=['tests/test_login.py']
-            + frameworks.entry_for(tool)['files'])]})
+            + frameworks.entry_for(tool)['files'],
+            helpers=frameworks.entry_for(tool)['helpers'])]})
         try:
             helper = os.path.join(made.root, 'tests', 'support', 'words.txt')
             write(helper, 'secret\n')

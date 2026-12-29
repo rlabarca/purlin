@@ -224,13 +224,12 @@ somewhere else gets read before it is adopted.
 | Field | Written by | Read by | Default |
 |-------|-----------|---------|---------|
 | `version` | `purlin:init`, `purlin:init --update` | `purlin:init --update`, which compares it with the plugin's `VERSION` file to find an upgrade | From the plugin's `VERSION` file |
-| `tests` | `purlin:test`, at the first run, once you answer yes to its question, or with `--write-tests` | `scripts/run/purlin_run.py`, which runs each suite's own command and reads its report; the fingerprint, which reads markers only from the files a suite names | `[]` in the template; see `references/formats/marker_format.md` |
+| `tests` | `purlin:init`, for each test tool named or the one detected; else `purlin:test`, at the first run; you, through the `purlin_config` tool or by hand | `scripts/run/purlin_run.py`, which runs each suite's own command and reads its report; the fingerprint, which reads markers only from the files a suite names | `[]` in the template; see `references/formats/marker_format.md` |
 | `name` | `purlin:init` in a project nested in another, as the folder's name; you, through the `purlin_config` tool or by hand | The tag, the commit subjects, the parent's table and `<name>:<spec>`; see `references/projects.md`, "A project's name" | Not set: the name is read from the project's own files |
 | `runs` | You, through the `purlin_config` tool or by hand, where the project wants another count than 3. Setup writes none | `scripts/run/purlin_run.py`, for how many times the test of an AI proof runs on each model its `@ai(...)` names. A proof's own `runs=` wins over it; see `references/formats/spec_format.md`, "The AI tags" | Not set, which reads as 3. `templates/config.json` does not carry it |
 | `base` | You, through the `purlin_config` tool or by hand, where the project's work joins another branch than the default one. Setup writes none | The status, drift, a bare `--against` and the renumbering, for the branch they compare numbers with; see "Numbers written twice, and the default branch" | Not set, which reads as the `base` of the nearest project above that sets one, else the default branch. `templates/config.json` does not carry it |
 
-`purlin:init` is the only command that writes the settings unprompted. `purlin:test` writes
-`tests` once you confirm it, the `purlin_config` tool writes `name`, `tests`, `runs` or `base` when it is
+`purlin:init` writes the settings, and `purlin:test` writes `tests` where it is empty, saying so. The `purlin_config` tool writes `name`, `tests`, `runs` or `base` when it is
 asked to and refuses any other key, and every other command reads. With no `name`, the project's
 name is read from the project's own files each time. Any
 other key is not read, and the status names it with its fix. `runs` is a whole number from 1

@@ -157,8 +157,8 @@ Two additions to a `tests` entry (`references/formats/marker_format.md`, "The `t
 `files` and `report` stay relative to the project folder. The run hands `{files}` and
 `{report}` over named from `cwd`, `components/a/tests/test_a.py` for `tests/test_a.py`, and
 reads the report's names back the same way. A `cwd` that is no folder of the checkout leaves its
-suite out, and the run names it. The first run suggests `"cwd": "."` in a project below the git
-top folder when it finds a workspace test configuration there: `pytest.ini`, a `pyproject.toml`
+suite out, and the run names it. The entry written for a test tool carries `"cwd": "."` in a project below the git
+top folder when there is a workspace test configuration there: `pytest.ini`, a `pyproject.toml`
 with `[tool.pytest`, a `package.json` with `workspaces`, a `*.sln`, a `Cargo.toml` with
 `[workspace]`, a `settings.gradle` or a `pnpm-workspace.yaml`.
 
@@ -467,8 +467,8 @@ specs written then are the root's, scoped into the components, and each is dropp
 `purlin:spec-from-code --project <folder>`, and write the root's own specs, its anchors and
 integration tests, only after.
 
-The first test run in a project with an empty `tests` setting suggests one and asks, per project;
-where the test setup is at the git top folder the suggestion carries `"cwd": "."` ("The `tests`
+The first test run in a project with an empty `tests` setting sets one and says so, per project;
+where the test setup is at the git top folder the entry carries `"cwd": "."` ("The `tests`
 setting in a child"). `docs/monorepos.md`, "Set it up", shows each case's output.
 
 ## The words an agent reads

@@ -2,6 +2,7 @@
 """purlin:init: one question, then every file a project needs.
 
     scaffold.py [--project-root DIR] [--project NAME|PATH] [--yes]
+        [--test-tool TOOL ...]
     scaffold.py --update [--yes | --apply ID[,ID...]]
         [--test-command TOOL=COMMAND ...] [--project-root DIR]
         [--project NAME|PATH] [--all-projects]
@@ -27,8 +28,10 @@ It writes, in this order and naming every one in the summary: `.purlin/` and
 `specs/`, the settings file, the `.gitignore` block, `.purlin/evidence/` with
 its README, the dashboard, and `.claude/rules/purlin.md`, the words an agent
 working in the project reads (`purlin.agent_rules`). The settings file holds `version`, the
-plugin's `VERSION` file, and `tests`, an empty list where the project carried
-none: the first test run suggests the command. In a folder below another
+plugin's `VERSION` file, and `tests`: what the project carried, else the entry
+of each test tool `--test-tool` names, else of the one it detects
+(`frameworks.suggest`), one line saying so, else an empty list, which the
+first test run sets. In a folder below another
 project it also holds `name`, and setup says the project is nested (see
 `child_name`). Nothing is written into the
 project's test suite or its test runner's configuration, and no git hook is
@@ -60,6 +63,7 @@ if _MCP not in sys.path:
 import config_engine                                          # noqa: E402
 from purlin import (agent_rules,                              # noqa: E402
                     console as console_module,
+                    frameworks,
                     projects as projects_module,
                     status as status_module)
 
@@ -225,12 +229,14 @@ class Plan(object):
 
 # --- The steps -------------------------------------------------------------
 
-def write_config(plan, existing, name=None):
+def write_config(plan, existing, name=None, tools=()):
     """`.purlin/config.json`, holding exactly `version` and `tests`, and
     `name` between them in a nested project.
 
     `version` is the plugin's `VERSION` file. `tests` is the setting the
-    project already carries, kept as it is, or the template's empty list.
+    project already carries, kept as it is, or the entry of each of `tools`,
+    or of the one test tool detected, or the template's empty list. Returns
+    the lines that say which entries it wrote.
     `name` is the one `child_name` chose, None at a project with no parent.
     """
     template = json.loads(_read(PLUGIN_ROOT, 'templates', 'config.json'))
@@ -238,11 +244,15 @@ def write_config(plan, existing, name=None):
     config = {'version': _read(PLUGIN_ROOT, 'VERSION').strip()}
     if name:
         config['name'] = name
-    config['tests'] = (written if isinstance(written, list)
-                       else template['tests'])
+    entries = [] if written and isinstance(written, list) \
+        else frameworks.suggest(plan.root, named=tools)
+    if len(entries) > 1 and not tools:
+        entries = []
+    config['tests'] = entries or (written if isinstance(written, list)
+                                  else template['tests'])
     plan.write('.purlin/config.json', json.dumps(config, indent=2) + '\n',
                own=True)
-    return config
+    return frameworks.written_lines(plan.root, entries)
 
 
 # A project set up below another (`references/projects.md`).
@@ -422,6 +432,9 @@ def parse_args(argv):
     # `--update` alone reaches (`references/projects.md`).
     parser.add_argument('--project', metavar='NAME|PATH')
     parser.add_argument('--all-projects', action='store_true')
+    # The test tool the person named, for a project with no test yet.
+    parser.add_argument('--test-tool', action='append', default=[],
+                        choices=sorted(frameworks.ENTRIES))
     # The flags `--split` takes; scripts/init/split.py reads them.
     parser.add_argument('--split', metavar='FOLDER')
     parser.add_argument('--include', action='append', default=[],
@@ -438,6 +451,8 @@ def parse_args(argv):
                      '--split')
     if args.split and args.update:
         parser.error('--split and --update are not taken together')
+    if args.test_tool and (args.split or args.update):
+        parser.error('--test-tool is taken by setup alone')
     if args.all_projects and not args.update:
         parser.error('--all-projects is taken with --update')
     if args.project and args.split:
@@ -616,7 +631,7 @@ def main(argv=None):
         plan.directory(name)
     existing = _existing_config(root)
     name, nested = child_name(root, existing)
-    write_config(plan, existing, name)
+    commands = write_config(plan, existing, name, args.test_tool)
     write_gitignore(plan)
     write_evidence(plan)
     plan.copy(os.path.join(PLUGIN_ROOT, 'scripts', 'report', 'dist',
@@ -628,7 +643,7 @@ def main(argv=None):
         print(line)
     if nested:
         print(nested)
-    for line in told:
+    for line in told + commands:
         print(line)
 
     # The one question: whether setup may commit its files, asked while one

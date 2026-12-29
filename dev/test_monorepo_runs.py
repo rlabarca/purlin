@@ -425,17 +425,14 @@ def test_all_projects_names_a_childs_commands_with_its_project(failing):
 
 
 # purlin: run_script PROOF-395
-def test_all_projects_names_the_project_a_tests_question_is_about(repo):
+def test_all_projects_names_the_project_a_test_command_is_for(repo):
     _set_tests(repo, 'components/b', [])
     repo.commit('chore: b sets no test command')
-    done = repo.run('', '--all', '--test', '--all-projects')
+    done = repo.run('', '--all', '--test', '--commit', '--all-projects')
     lines = done.stdout.splitlines()
-    asked = [index for index, line in enumerate(lines)
-             if line.startswith('No test command is set')]
-    assert len(asked) == 1, done.stdout
-    above = [line for line in lines[:asked[0]] if line.strip()]
-    assert above[-1] == 'b:', done.stdout
-    assert 'b: not met, 0 features run, 0 carried' in lines, done.stdout
+    at = lines.index('b: met, 1 feature run, 0 carried')
+    assert lines[at + 1].startswith('b: Test command for pytest: '), lines
+    assert done.stdout.count('Test command for ') == 1, done.stdout
 
 
 def _failing_beta(repo):

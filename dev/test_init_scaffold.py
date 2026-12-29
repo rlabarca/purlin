@@ -22,7 +22,6 @@ import contextlib
 import io
 import json
 import os
-import pathlib
 import re
 import shutil
 import subprocess
@@ -284,18 +283,58 @@ class TestTheQuestion:
 
 class TestTheSettings:
 
+    # purlin: scaffold PROOF-196
+    def test_a_named_tool_has_its_command_before_any_test(self):
+        made = Project(None, host=None)
+        try:
+            before = tree(made.root)
+            code, out, err = made.child('--test-tool', 'nose')
+            assert (code, tree(made.root)) == (2, before), out + err
+            code, out, err = made.child('--test-tool', 'pytest')
+            assert code == 0, out + err
+            assert out.count('Test command for pytest: ') == 1, out
+            assert out.count('?') == 1, out
+            assert [entry['name'] for entry in made.config()['tests']] == [
+                'pytest']
+            write(made.path('specs/core/one.md'),
+                  '# Feature: one\n\n> Scope: tests/test_one.py\n\n## Rules\n\n'
+                  '- RULE-1: One is one\n\n## Proof\n\n'
+                  '- PROOF-1 (RULE-1): 1 equals 1\n')
+            write(made.path('tests/test_one.py'),
+                  '# purlin: one PROOF-1\ndef test_one():\n    assert 1 == 1\n')
+            done = subprocess.run(
+                [sys.executable, RUN_SCRIPT, '--project-root', made.root,
+                 '--test'], capture_output=True, encoding='utf-8',
+                env=walk_env(), stdin=subprocess.DEVNULL, timeout=300)
+            assert done.returncode == 0, done.stdout + done.stderr
+            assert '1 rule. 1 passes its tests.' in done.stdout, done.stdout
+        finally:
+            made.close()
+
     # purlin: scaffold PROOF-172
-    def test_the_settings_hold_version_and_an_empty_tests(self):
+    def test_the_settings_hold_version_and_the_tool_found(self):
         made = Project('pytest')
         try:
             code, out, err = made.child()
             assert code == 0, out + err
             config = made.config()
             assert sorted(config) == ['tests', 'version'], config
-            assert config['tests'] == []
+            assert [entry['name'] for entry in config['tests']] == ['pytest']
             assert config['version'] == VERSION
             assert not [line for line in out.splitlines()
                         if line.startswith('Nested project')], out
+        finally:
+            made.close()
+
+    # purlin: scaffold PROOF-172
+    def test_with_two_tools_found_setup_picks_neither(self):
+        made = Project('pytest')
+        try:
+            write(made.path('check.test.sh'), 'exit 0\n')
+            code, out, err = made.child()
+            assert code == 0, out + err
+            assert made.config()['tests'] == [], out
+            assert 'Test command for ' not in out, out
         finally:
             made.close()
 
@@ -548,10 +587,12 @@ class TestTheCommit:
         at = lines.index(COMMIT)
         named = [index for index, line in enumerate(lines)
                  if line.split(' ', 1)[0] in ('wrote', 'kept', 'copied')]
-        # One line stands between: what the last file is for.
-        assert named[-1] == at - 2, lines
-        assert lines[at - 2] == 'wrote .claude/rules/purlin.md', lines
-        assert lines[at - 1].startswith(
+        # Two lines stand between: what the last file is for, and the test
+        # command setup set.
+        assert named[-1] == at - 3, lines
+        assert lines[at - 3] == 'wrote .claude/rules/purlin.md', lines
+        assert lines[at - 1].startswith('Test command for pytest: '), lines
+        assert lines[at - 2].startswith(
             'Wrote .claude/rules/purlin.md, which tells'), lines
         assert not [line for line in lines if line.startswith('Committed')]
         assert head(project.root) == before
@@ -906,7 +947,8 @@ class TestTheFlags:
                                      out + err))) == [
             '--all-projects', '--apply', '--help', '--include',
             '--move-tests', '--name', '--project', '--project-root',
-            '--split', '--test-command', '--update', '--yes'], out + err
+            '--split', '--test-command', '--test-tool', '--update',
+            '--yes'], out + err
         before = tree(project.root)
         code, _out, err = project.child('--colour')
         assert code == 2
@@ -1109,14 +1151,13 @@ class TestTheMarketplacePath:
 #
 # Each project is built once for this file and walked step by step with the
 # commands a person runs: setup with nothing to answer from, the first test
-# run and the entry it suggests, `purlin:test --all --commit`, the audit, and
+# run, `purlin:test --all --commit`, the audit, and
 # `purlin:sign`, which writes the signed tag. Every step's output is kept,
 # and each case below reads the step it is about. Nothing here reaches a git
 # host: the remote is a bare repository on disk, and no token is set.
 
 RUN_SCRIPT = os.path.join(ROOT, 'scripts', 'run', 'purlin_run.py')
 SIGN_SCRIPT = os.path.join(ROOT, 'scripts', 'review', 'sign.py')
-SUGGESTED = 'Suggested tests setting: '
 SIGN_OPTIONAL = ('Every rule passes its tests on the committed evidence. Optional: '
              'sign this version with purlin:sign')
 
@@ -1270,20 +1311,9 @@ class Walk(object):
         git(self.root, 'commit', '-q', '-m', message)
 
 
-def take_the_suggestion(root, output):
-    """Write the setting a first test run suggested, as `purlin:test` does."""
-    (line,) = [line for line in output.splitlines()
-               if line.startswith(SUGGESTED)]
-    path = root / '.purlin' / 'config.json'
-    config = json.loads(path.read_text(encoding='utf-8'))
-    config['tests'] = json.loads(line[len(SUGGESTED):])
-    path.write_text(json.dumps(config, indent=2) + '\n', encoding='utf-8')
-
-
 def set_up(base, language, prepare=None):
     """A project of `language` set up with nothing to answer from, its first
-    spec and marked test committed, the entry its first test run suggested
-    written, and the test run again with it."""
+    spec committed, its marked test written, and its first test run."""
     walk = Walk(base, language)
     shape = WALKED[language]
     os.makedirs(walk.root)
@@ -1319,12 +1349,10 @@ def set_up(base, language, prepare=None):
         assert walk.code['solution add'] == 0, walk.out['solution add']
     write(walk.path('specs/core/greeting.md'),
           GREETING_SPEC % (shape['scope'], HERE_OS))
-    write(walk.path(shape['test'][0]), shape['test'][1])
     write(walk.path('VERSION'), '0.1.0\n')
-    walk.commit_all('the first spec and its test')
+    walk.commit_all('the first spec')
+    write(walk.path(shape['test'][0]), shape['test'][1])
 
-    walk.purlin('first test run', '--feature', 'greeting', '--test')
-    take_the_suggestion(pathlib.Path(walk.root), walk.out['first test run'])
     walk.purlin('test run', '--feature', 'greeting', '--test')
     return walk
 
@@ -1407,24 +1435,17 @@ def csharp_project(tmp_path_factory):
     return set_up(base, 'csharp')
 
 
-def suggested_name(walk):
-    (line,) = [line for line in walk.lines('first test run')
-               if line.startswith(SUGGESTED)]
-    (entry,) = json.loads(line[len(SUGGESTED):])
-    return entry['name']
-
-
 class TestEachLanguageIsSetUp:
 
     # purlin: scaffold PROOF-37
     def test_a_python_project_runs_its_marked_test(self, python_walk):
         walk = python_walk
         assert walk.code['init'] == 0, walk.out['init']
-        assert walk.facts['tests after init'] == []
+        assert [entry['name'] for entry in walk.facts['tests after init']
+                ] == ['pytest'], walk.out['init']
         # No `conftest.py` in any folder of the project, `tests/` included.
         assert [path for path in walk.facts['files after init']
                 if path.rsplit('/', 1)[-1].lower() == 'conftest.py'] == []
-        assert suggested_name(walk) == 'pytest', walk.out['first test run']
         lines = walk.lines('test run')
         assert 'Markers: 1 tied to a test, 0 not tied.' in lines, (
             walk.out['test run'])
@@ -1435,13 +1456,13 @@ class TestEachLanguageIsSetUp:
                                                        typescript_project):
         walk = typescript_project
         assert walk.code['init'] == 0, walk.out['init']
-        assert walk.facts['tests after init'] == []
+        assert [entry['name'] for entry in walk.facts['tests after init']
+                ] == ['vitest'], walk.out['init']
         # No `vitest.config.ts` in any folder of the project outside the
         # packages npm installed.
         assert [path for path in walk.facts['files after init']
                 if path.rsplit('/', 1)[-1].lower() == 'vitest.config.ts'
                 and not path.startswith('node_modules/')] == []
-        assert suggested_name(walk) == 'vitest', walk.out['first test run']
         assert '1 rule. 1 passes its tests.' in walk.lines('test run'), (
             walk.out['test run'])
 
@@ -1449,8 +1470,8 @@ class TestEachLanguageIsSetUp:
     def test_a_csharp_project_runs_its_marked_test(self, csharp_project):
         walk = csharp_project
         assert walk.code['init'] == 0, walk.out['init']
-        assert walk.facts['tests after init'] == []
-        assert suggested_name(walk) == 'dotnet', walk.out['first test run']
+        assert [entry['name'] for entry in walk.facts['tests after init']
+                ] == ['dotnet'], walk.out['init']
         assert '1 rule. 1 passes its tests.' in walk.lines('test run'), (
             walk.out['test run'])
 

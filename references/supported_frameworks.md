@@ -4,18 +4,18 @@ Purlin runs your project's own test command and reads the report it writes. A te
 to a proof by one comment above it, `purlin: <feature> PROOF-<n>`. `references/formats/marker_format.md` is the contract: the
 marker, the `tests` setting, the four report formats and how a result is tied to its marker.
 
-A new project's `tests` setting is empty. Its first test run detects the frameworks below,
-runs nothing, and suggests an entry for every one it finds, in the order they are listed, with
-the flag that writes the report already in each command. A framework that needs something
-added before it can write that report gets one more line saying what. The run then asks before
-it writes the setting and commits `.purlin/config.json`; any answer but yes, or no answer,
-writes nothing. Where it detects none, `purlin:test` reads the project and proposes an entry.
+`purlin:init` writes the entry of each framework it is named with `--test-tool`, else of each it
+detects below, in the order they are listed, with the flag that writes the report already in
+each command. Where `tests` is still empty, the first test run does the same and goes on. Neither
+asks: each prints one line per entry, saying what it wrote and where to change it, and one more
+where a framework needs something added before it can write that report. Where it detects none,
+the run says to write an entry and stops, and the agent writes it.
 `references/purlin_commands.md`, "Exit codes", has the lines the run prints.
 
 On Windows the pytest entry's command starts `py -3 -m pytest` in place of
 `python3 -m pytest`, and the rest of it is the same.
 
-## What the first run detects, and what it needs
+## What is detected, and what it needs
 
 | Framework | Detected by | Needs added |
 |-----------|-------------|-------------|
@@ -31,21 +31,19 @@ Detection descends the tree, skipping dot directories, `node_modules`, `bin` and
 skips every folder named `fixtures`, `fixture`, `samples`, `sample`, `testdata`, `test_data` or
 `test-data`, at any depth. A project kept there to test against is not a tool this project
 uses, so the first test run names only the project's own. A project that carries several
-frameworks is suggested an entry for each, one suite per entry under `tests`.
+frameworks gets an entry for each, one suite per entry under `tests`.
 
-## The entry suggested
+## The entry written
 
 Each entry is written under `tests` in `.purlin/config.json`. `{report}` is where Purlin wants
 the report, and `{files}` is replaced by the test files that carry a marker of the features a
 run covers; `--all` covers every feature, so it hands over every marked file. A test file with no marker is never handed over, and a run with `--all` prints how many the `files` patterns match: `12 test files carry no marker and were not run.` In the jest entry `{files}` comes before `--reporters`, because
 jest reads every word after that option as another reporter.
 
-Each entry also lists every file in a folder named `tests` or `test`, and for vitest and jest
-`__tests__`, whatever the file's name. A helper the tests share is then on the suite's list, and
-the evidence package shows when it last changed. That ties no test and starts none: a helper with no
-test of its own is not read for test comments. List a helper kept elsewhere by its own path. An entry
-already written can be widened the same way: add `"**/tests/**"`,
-or your own folder in its place, to its `files`.
+Each entry's `helpers` lists every file in a folder named `tests` or `test`, and for vitest and jest
+`__tests__`, so the evidence package shows when a helper the tests share last changed. It ties no
+test and starts none. List a helper kept elsewhere by its own path. An entry already written stays as
+it is: add `"helpers": ["**/tests/**"]` for the same.
 
 One limit holds. Windows refuses a command line longer than 32,767 characters, and Linux one
 argument longer than 131,072 bytes. So where a suite's command with its files would pass 30,000
@@ -65,7 +63,9 @@ settings in a subfolder must name them in the command for that case: for pytest,
   "format": "junit",
   "files": [
     "**/test_*.py",
-    "**/*_test.py",
+    "**/*_test.py"
+  ],
+  "helpers": [
     "**/tests/**",
     "**/test/**"
   ]
@@ -92,7 +92,9 @@ settings in a subfolder must name them in the command for that case: for pytest,
     "**/*.spec.mjs",
     "**/*.spec.cjs",
     "**/*.spec.ts",
-    "**/*.spec.tsx",
+    "**/*.spec.tsx"
+  ],
+  "helpers": [
     "**/tests/**",
     "**/test/**",
     "**/__tests__/**"
@@ -120,7 +122,9 @@ settings in a subfolder must name them in the command for that case: for pytest,
     "**/*.spec.mjs",
     "**/*.spec.cjs",
     "**/*.spec.ts",
-    "**/*.spec.tsx",
+    "**/*.spec.tsx"
+  ],
+  "helpers": [
     "**/tests/**",
     "**/test/**",
     "**/__tests__/**"
@@ -137,7 +141,9 @@ settings in a subfolder must name them in the command for that case: for pytest,
   "report": ".purlin/runtime/reports/dotnet",
   "format": "trx",
   "files": [
-    "**/*.cs",
+    "**/*.cs"
+  ],
+  "helpers": [
     "**/tests/**",
     "**/test/**"
   ]
@@ -153,7 +159,9 @@ settings in a subfolder must name them in the command for that case: for pytest,
   "report": "-",
   "format": "gotest",
   "files": [
-    "**/*_test.go",
+    "**/*_test.go"
+  ],
+  "helpers": [
     "**/tests/**",
     "**/test/**"
   ]
@@ -176,7 +184,9 @@ the stream `go test -json` prints on Go 1.27.1.
   "files": [
     "**/test_*.sql",
     "**/*_test.sql",
-    "**/*.test.sql",
+    "**/*.test.sql"
+  ],
+  "helpers": [
     "**/tests/**",
     "**/test/**"
   ]
@@ -192,7 +202,9 @@ the stream `go test -json` prints on Go 1.27.1.
   "report": null,
   "format": "exit",
   "files": [
-    "**/*.test.sh",
+    "**/*.test.sh"
+  ],
+  "helpers": [
     "**/tests/**",
     "**/test/**"
   ]

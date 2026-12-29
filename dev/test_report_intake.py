@@ -250,6 +250,16 @@ class TestTheReports:
         assert _results(root, 'login') == {
             'PROOF-1': 'pass', 'PROOF-2': 'pass', 'PROOF-3': 'pass'}
 
+    # purlin: run_script PROOF-289
+    def test_with_no_test_command_the_tool_found_is_set(self, tmp_path):
+        root = _project(tmp_path)
+        _config(root, [])
+        _pytest(root, 'out/core.xml', ['tests/test_login.py'])
+        code, out = _intake(root, 'out/core.xml')
+        assert code == 0, out
+        assert 'Test command for pytest: ' in out and '[y/N]' not in out, out
+        assert _results(root, 'login')['PROOF-1'] == 'pass'
+
     # purlin: report_intake PROOF-2
     def test_a_folder_of_three_formats(self, tmp_path):
         root = tmp_path / 'project'

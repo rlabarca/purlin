@@ -116,8 +116,13 @@ It writes nothing and names what is missing:
 | `This project was set up by an older Purlin and not upgraded` | Run `purlin:init --update`, then this skill again |
 | `... newer than this plugin, ...` | **Stop and ask** the person to update the plugin |
 | `.purlin/config.json cannot be read:` | `→ Fix the settings file by hand, then run: purlin:test` |
-| `Suggested tests setting: <the entries as one JSON array on one line>` | Show the person each suggested command, with the line after it that says what the tool needs added first, such as jest's `jest-junit`. Compare each suggested command with how the project runs its tests itself, in its CI files, its manifest's scripts, `tox.ini` or `Makefile`: the interpreter and its options; show the person each difference and offer the entry with the project's own. Run the line that says what a tool needs, as printed, once the person agrees. **Stop and ask** once, saying that a yes also commits `.purlin/config.json`. On yes, run Step 1 again with `--write-tests`: it writes the suggested entries, commits `.purlin/config.json` alone and runs. Where the person chose a command of their own, write that array as the `tests` setting with the `purlin_config` tool, commit `.purlin/config.json` alone as `purlin: specs, tests and settings`, then run Step 1 again |
-| `no test tool Purlin knows was found` | Read the project, its manifest, its test folder and its CI files, and propose one entry in the shape `${CLAUDE_PLUGIN_ROOT}/references/formats/marker_format.md` gives. **Stop and ask**, saying that a yes also commits `.purlin/config.json`. On yes, write it as the `tests` setting with the `purlin_config` tool, commit `.purlin/config.json` alone as `purlin: specs, tests and settings`, and run Step 1 again |
+| `Suggested tests setting: <the entries as one JSON array on one line>` | It found several test tools. Write the entries of those the project's own tests use as the `tests` setting with the `purlin_config` tool, say in one line what you set, and run Step 1 again. Ask nothing |
+| `<tool> needs ... to write its report` | Run the command that line gives, say so in one line, and run Step 1 again |
+| `no test tool Purlin knows was found` | Read the project, its manifest, its test folder and its CI files, write one entry in the shape `${CLAUDE_PLUGIN_ROOT}/references/formats/marker_format.md` gives as the `tests` setting with the `purlin_config` tool, say in one line what you set, and run Step 1 again |
+
+`Test command for <tool>: <command>` is no stop: the first run set the command and went on. Say so
+in one line. Where the project's CI files or manifest start its tests another way, write that
+command into `tests` with the `purlin_config` tool, say so, and run again.
 
 ## Step 3: the evidence, written and committed when asked
 

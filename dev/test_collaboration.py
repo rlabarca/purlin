@@ -38,7 +38,6 @@ VERSION = '0.1.0'
 TAG = 'signed/' + VERSION
 PACKAGE = '.purlin/evidence/package/%s.json' % VERSION
 SIGNOFFS = '.purlin/evidence/package/%s.signoffs' % VERSION
-SUGGESTED = 'Suggested tests setting: '
 LAST_LINE = ('Every rule passes its tests on the committed evidence. Optional: '
              'sign this version with purlin:sign')
 NO_KEY = 'No key to sign with. These commands set one up:'
@@ -423,7 +422,7 @@ def test_three_people_reach_a_signed_version(tmp_path):
     pat.commit('spec(sample_age): the age of a sample, and how long it keeps')
     pat.merge_to_main('product/specs')
 
-    # 3. Dana builds both, takes the suggested test command, runs and commits.
+    # 3. Dana builds both, runs and commits.
     dana = team.person('dana')
     dana.git('checkout', '-q', '-b', 'dev/build')
     dana.write('src/__init__.py', '')
@@ -432,16 +431,6 @@ def test_three_people_reach_a_signed_version(tmp_path):
     dana.write('tests/test_sample_age.py', AGE_TESTS)
     dana.write('tests/test_stability.py', STABILITY_TESTS)
     dana.commit('feat(sample_age): the age and the stability of a sample')
-    out = dana.test(expect=1)
-    (line,) = [line for line in out.splitlines() if line.startswith(SUGGESTED)]
-    given(skill('test'), 'write that array as the `tests` setting with the '
-                         '`purlin_config` tool, commit `.purlin/config.json` '
-                         'alone as `purlin: specs, tests and settings`, then '
-                         'run Step 1 again')
-    dana.tool('purlin_config', action='write', key='tests',
-              value=json.loads(line[len(SUGGESTED):]))
-    dana.git('commit', '-q', '-m', 'purlin: specs, tests and settings', '--',
-             '.purlin/config.json')
     given(skill('test'), 'purlin:test --commit')
     out = dana.test('--commit')
     assert 'Markers: 5 tied to a test, 0 not tied.' in out
@@ -792,12 +781,10 @@ def test_three_people_reach_a_signed_version(tmp_path):
             pointed += 1
     assert pointed == sum(comments.values()) == 9
 
-    #     No command failed but the ones planned, each named here: the first
-    #     test run with no test command set, the two sign-offs asked for with
+    #     No command failed but the ones planned, each named here: the two sign-offs asked for with
     #     no key, and Pat's before the pull.
     assert [entry for entry in team.codes if entry[2] != entry[3]] == []
     assert [entry[:2] for entry in team.codes if entry[2] != 0] == [
-        ('dana', 'purlin:test '),
         ('quinn', 'purlin:sign --answers ' + answers),
         ('pat', 'purlin:sign --answers ' + answers),
         ('pat', 'purlin:sign --answers ' + answers)]

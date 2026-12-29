@@ -516,7 +516,7 @@ def tie(project_root, suites, scan, reports, run_root=None):
         for number, report in enumerate(reports):
             proxy = markers_module.Suite(suite.name, suite.run, suite.report,
                                          report.fmt, suite.files, suite.cwd,
-                                         suite.lead)
+                                         suite.lead, suite.helpers)
             copies = [copy.copy(case) for case in report.cases]
             for index, case in enumerate(copies):
                 case.source = report.rel(project_root)
@@ -1108,6 +1108,9 @@ def run(project_root, args, working, projects=None):
         if read is not None:
             found[folder] = read
     if not found:
+    if not found and purlin_run.write_tests_setting(project_root, args):
+        read = _project(project_root)
+        found = {} if read is None else {project_root: read}
         for line in purlin_run.no_test_command_lines(project_root):
             print(line)
         return 1
