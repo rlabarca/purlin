@@ -25,7 +25,7 @@ Across all four: an agent loads fewer words than under 0.10.4 for the three comm
 |------|------|-------------|
 | 1 | A hand check records pass, fail or not done, and only a pass is signed | `regulated-fixes` `95b51416c` |
 | 1 | The run summary lists every commit its results came from | same |
-| 1 | A test's last-change commit counts its helper files, or says it covers the test file only | same |
+| 1 | A test's author record gives when its own file last changed and when any file the project lists for that suite in its `tests` setting last changed. No language-specific code: the owner's rule | new, in place of the Python-only lookup |
 | 1 | `docs/sign-off.md` and `docs/regulated.md` agree: `--clean` for a release run; the docs say which versions Purlin records and which it does not | same |
 | 2 | Report intake: tests run then committed are accepted; a report from another branch is refused; an older pass cannot replace a newer failure | `local-results`, `review-fixes` |
 | 2 | Two runs at once cannot take each other's result | `review-fixes` |
@@ -33,6 +33,7 @@ Across all four: an agent loads fewer words than under 0.10.4 for the three comm
 | 3 | `.claude/rules/purlin.md` (90 words) written by setup and update; a person's own file is kept aside; the file is left out of fingerprints | `musts-skills`, `review-fixes`, `anchor-fixes` |
 | 3 | New: a compact lookup, which rules cover these files, one line each | new |
 | 3 | New: the words-loaded test | new |
+| 3 | A reworded proof whose test still passes is cleared by `Tests read: <feature> PROOF-N` in a commit message; a sign-off still refuses until then | `r3-fixes` `4fd2d576a` |
 | 4 | The fingerprint is taken before the suites start | `review-fixes` |
 | 4 | A child project's run never replaces the root's result | `anchor-fixes` |
 | 4 | A spec that cannot be read is reported, never skipped | `scale-followup` `16ad2067d` |
@@ -48,6 +49,11 @@ and the `--check` gate; anchors that carry tests; allowed signers, the signing s
 role report, the rebuild of a signed package, changes since the last signed version; the
 pre-push summary; `purlin:init --remove`; `purlin:spec --trim`; the docs rewrite; cutting
 Purlin's own rules (`/Users/richlabarca/LocalCode/purlin-wt/cutlist`).
+
+## What counts as good enough to show KODA
+
+No false pass and no test that proves a rule weakened. Rules the agent should not have written
+are counted and reported each round, and do not block.
 
 ## Order
 
