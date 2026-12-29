@@ -53,6 +53,7 @@ Sonnet. Purlin ships no hook into the agent's tool.
 - Cite a path under `dev/` or this repository's `specs/` from a skill, the agent file or a reference.
 - Force anything on a project that upgrades, or edit a project's own test settings.
 - Add a setting, a command or a note where an existing one can carry the work.
+- Let an audit finding stop anything: a test run, a build gate, a sign-off.
 
 ## Not in this release
 

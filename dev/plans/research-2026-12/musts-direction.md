@@ -130,6 +130,7 @@ Purlin and 72% in KODA were honest, and of 48 read one was a real weakening.
 | A project's own test for an anchor's rule | Allowed as an extra that can only fail the rule. Where the anchor carries a test, that test must pass |
 | An anchor's test the audit finds weak | Shown, with the anchor's repository named, and not counted as the project's work |
 | An existing anchor repository | Keeps its `PROOF-N` lines: folding one into its rule would break every consumer's marker. The one-line form is for new rules there |
+| What an audit may stop | Nothing. An audit is informative only: no finding fails a test run, fails a build gate, holds up work or stops a sign-off |
 
 ## Open
 
