@@ -199,6 +199,10 @@ kind; and `text`, the whole line. Three or more entries of one kind that
 each name a spec are one entry, which opens on the kind, carries `names`,
 every spec it counts, and null for `about`, `feature` and `rule`.
 
+`tests_read`, left out where no test's proof was reworded since the test last
+changed, holds `waiting`, the tests nobody has read against it, and `in`, the
+commits whose message says one was read (`wording`).
+
 A project with projects above or below it carries three more keys, each
 left out where it would be empty, so a single project's payload is the one
 0.10.3 wrote: `projects`, one row per direct child; `parent`, the project
@@ -298,8 +302,8 @@ def build_payload(project_root, generated_by='sync_status', config=None,
     if not_told:
         warnings.append(not_told)
 
-    (feature_entries, own_results, incomplete, tied, corrections, here_os,
-     evidence) = _entries(project_root, config, features, warnings)
+    (feature_entries, own_results, incomplete, tied, corrections, unread,
+     read_in, here_os, evidence) = _entries(project_root, config, features, warnings)
     head = head_sha(project_root)
 
     # A model that gave no answer stays in the warnings, in the words the
@@ -322,7 +326,8 @@ def build_payload(project_root, generated_by='sync_status', config=None,
     left = summary_module.left(feature_entries, here_os, corrections,
                                uncommitted,
                                sum(1 for line in taken
-                                   if collisions_module.is_collision(line)))
+                                   if collisions_module.is_collision(line)),
+                               unread)
     signoff = facts_module.signoff_fact(project_root)
     passed_over = signoff.pop('warnings', None) or ()
     if tag_warnings:
@@ -353,6 +358,8 @@ def build_payload(project_root, generated_by='sync_status', config=None,
                for changed in states.changed_models(feature_entries)]),
         'warnings': warnings,
     }
+    if unread or read_in:
+        payload['tests_read'] = {'waiting': unread, 'in': read_in}
     payload['notices'] = notice_entries(payload)
     payload['met'] = facts_module.tests_fact(payload) == facts_module.TESTS_MET
     if payload['last_line'] == summary_module.LAST_LINE:
@@ -385,7 +392,7 @@ def build_payload(project_root, generated_by='sync_status', config=None,
 
 def _entries(project_root, config, features, warnings, names=None):
     """`(feature entries, own results, incomplete, tied, corrections,
-    here_os, evidence)` for the features `names` gives, every feature where it gives
+    unread, read_in, here_os, evidence)` for the features `names` gives, every feature where it gives
     none, each read as `build_payload` reads it. Lines to warn of are added
     to `warnings`."""
     partial = names is not None
@@ -405,17 +412,22 @@ def _entries(project_root, config, features, warnings, names=None):
     scanned = markers_module.scan(project_root, suites)
     tied = markers_module.tied_ids(project_root, scanned)
     # Every comment above a test that names nothing a spec has, names a rule
-    # that has proofs, or names a proof reworded since the test last changed
-    # is counted under `to_correct`; the reworded ones are warned of here.
+    # that has proofs, or names a proof whose old wording another now holds
+    # is one of `corrections`; a test nobody has read against its reworded
+    # proof is one of `unread`, and `read_in` holds the commits that say one
+    # was read. The reworded ones are warned of here.
     # Asked for some features alone, as `anchor_entries` asks, the
     # comments are not checked: their count and their lines are the whole
     # project's, which only `build_payload` reads.
+    read_in = []
     stale = [] if partial else wording_module.stale_comments(
-        project_root, features, scanned)
+        project_root, features, scanned, read_in)
     warnings.extend(entry['text'] for entry in stale)
     corrections = None if partial else (
         len(markers_module.marker_problems(scanned, features, project_root))
-        + len(stale))
+        + sum(1 for entry in stale if entry['now_under']))
+    unread = len({(entry['file'], entry['last']) for entry in stale
+                  if not entry['now_under']})
     # `runs` is the `runs` setting, which a proof's own `runs=` wins over.
     sources = {'suites': suites, 'tests': {}, 'blobs': {},
                'runs': outputs_module.runs_setting(project_root, config)}
@@ -428,7 +440,7 @@ def _entries(project_root, config, features, warnings, names=None):
             own_results, incomplete, tied, here_os, notes)
         feature_entries.append(entry)
     return (feature_entries, own_results, incomplete, tied, corrections,
-            here_os, evidence)
+            unread, sorted(set(read_in)), here_os, evidence)
 
 
 def anchor_entries(project_root):

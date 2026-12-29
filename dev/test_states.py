@@ -1356,8 +1356,8 @@ class TestATestCommentToCorrect:
             'sample_age PROOF-1 (RULE-1): test comment to correct. "90" '
             'became "90 minutes" after tests/test_age.py:3 last changed (%s). '
             'Run purlin:build sample_age.' % sha7], data['warnings']
-        assert '1 test comment to correct' in [item['text']
-                                               for item in data['left']], \
+        assert '1 test not read against its reworded proof' in [
+            item['text'] for item in data['left']], \
             data['left']
 
     # purlin: states PROOF-270
@@ -1374,6 +1374,72 @@ class TestATestCommentToCorrect:
                     if 'test comment to correct' in line], data['warnings']
         assert 'to_correct' not in [item['kind'] for item in data['left']], \
             data['left']
+
+    @staticmethod
+    def _run(made, status='pass'):
+        made.evidence([_entry('PROOF-1', 'RULE-1', status,
+                              feature='sample_age',
+                              test_file='tests/test_age.py'),
+                       _entry('PROOF-2', 'RULE-2', feature='sample_age',
+                              test_file='tests/test_age.py')],
+                      feature='sample_age')
+        _commit(made.root, 'purlin: evidence')
+
+    @staticmethod
+    def _say(made, *lines):
+        _git(made.root, 'commit', '-q', '--allow-empty', '-m',
+             'test(sample_age): read\n\n' + '\n'.join(lines))
+
+    @staticmethod
+    def _left(made):
+        data = made.payload()
+        return [item['text'] for item in data['left']], data['met']
+
+    # purlin: states PROOF-380
+    def test_a_commit_saying_the_test_was_read_clears_it_until_reworded(self):
+        waits = (['1 test not read against its reworded proof'], False)
+        made = _age_project()
+        try:
+            self._reworded(made)
+            self._run(made)
+            assert self._left(made) == waits
+            signing_key(made.root)
+            out = _Out()
+            assert sign_module.walk(made.root, '1.0.0', out=out,
+                                    ask=lambda *_asked: 'y') == 1
+            assert '1 test comment to correct' in out.text(), out.text()
+            self._say(made, 'Tests read: other PROOF-1',
+                      'Tests read: sample_age PROOF-12, PROOF-3',
+                      'Tests read: other:sample_age PROOF-1')
+            assert self._left(made) == waits
+            self._say(made, 'Tests read: sample_age PROOF-2, PROOF-1')
+            assert self._left(made) == ([], True)
+            made.spec(AGE_SPEC.replace('reads 90', 'reads 90 hours'),
+                      name='sample_age', category='lab')
+            _commit(made.root, 'spec(sample_age): PROOF-1 in hours')
+            self._run(made)
+            assert self._left(made) == waits
+        finally:
+            made.close()
+
+    # purlin: states PROOF-400
+    def test_the_line_clears_no_failing_and_no_missing_test(self):
+        made = _age_project()
+        try:
+            self._reworded(made)
+            self._say(made, 'Tests read: sample_age PROOF-1')
+            self._run(made, 'fail')
+            assert self._left(made) == (['1 rule to fix'], False)
+            _edit_age_test(made, '# purlin: sample_age PROOF-1\n', '')
+            made.evidence([_entry('PROOF-2', 'RULE-2', feature='sample_age',
+                                  test_file='tests/test_age.py')],
+                          feature='sample_age')
+            _commit(made.root, 'test(sample_age): one test')
+            self._say(made, 'Tests read: sample_age PROOF-1')
+            left, met = self._left(made)
+            assert '1 rule to write a test for' in left and not met, left
+        finally:
+            made.close()
 
     # purlin: states PROOF-285
     def test_adding_slow_to_a_proof_names_no_test_comment(self):

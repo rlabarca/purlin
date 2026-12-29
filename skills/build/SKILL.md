@@ -85,8 +85,7 @@ you write its test: it says what the test starts, what it asserts and how it is 
 ## A test comment to correct
 
 A test comment names a proof. When the proof's wording changed after the test was last changed,
-the status and every run name the comment under `Left to do` as a test comment to correct. List
-them:
+`Left to do` counts it, `<n> tests not read against their reworded proofs`. List them:
 
 ```bash
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/mcp/purlin/wording.py" --project-root .
@@ -103,9 +102,8 @@ login PROOF-4 (RULE-2): test comment to correct. "sixteen" became "seventeen" af
 The line shows the words that changed, not the proof: read the proof in the spec. For each,
 read the test against the proof as it reads now. Where the test does not show it, fix
 the test: the starting situation, the action and each value the proof names are what the test
-sets up, does and asserts. Where it already does, state what the proof now
-says in an assertion or a comment inside the test: the line clears once the test's own lines
-change. Never rename a test or reword a proof to clear it. A line ending `Move the comment to PROOF-6, which holds the old wording.` is a
+sets up, does and asserts. Where it already does, leave the test alone and put the line
+`Tests read: login PROOF-4` in the message of the commit that rewords the proof, or the next one. A line ending `Move the comment to PROOF-6, which holds the old wording.` is a
 comment to move, as `purlin:spec`'s "Renumbering" says.
 
 ## Repairing a comment that is nearly a marker

@@ -42,7 +42,7 @@ behaves.
 | test | A test in the project's own suite that carries a marker, and so proves a rule | `formats/marker_format.md` |
 | plain test | A test tied to no rule: it carries no marker. The project manages it, and Purlin does not run, count or record it | `musts.md`, "Plain tests" |
 | marker, test comment | One comment above a test, `purlin: <feature> PROOF-<n>`, or `purlin: <feature> RULE-<n>` where the rule has no proof | `formats/marker_format.md`, "The marker" |
-| test comment to correct | A marker that ties its test to no proof or rule, or names a proof reworded after the test last changed | `formats/marker_format.md`, "What is reported"; `evidence_and_signoff.md`, "What is left to do" |
+| test comment to correct | A marker that ties its test to no proof or rule, or names a proof reworded after the test last changed, until a commit says the test was read | `commit_conventions.md`, "Tests read"; `formats/marker_format.md`, "What is reported"; `evidence_and_signoff.md`, "What is left to do" |
 | suite | One entry of the `tests` setting: the project's own test command, where its report lands, the report's format and the globs its test files live under | `formats/marker_format.md`, "The `tests` setting"; `supported_frameworks.md` |
 | report | The file a suite's command writes its results to | `formats/marker_format.md`, "The four report formats" |
 | settings | `.purlin/config.json`, which holds `version`, `tests`, `runs` and `base`, and `name` in a child project, and nothing else | `drift_criteria.md`, "Config field ownership"; `projects.md`, "A project's name" |

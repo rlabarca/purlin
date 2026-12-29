@@ -581,6 +581,48 @@ def test_the_root_reuses_each_unchanged_childs_summary(monkeypatch, repo):
     assert repo.payload()['projects'] == reused_rows
 
 
+# purlin: states PROOF-401
+@pytest.mark.parametrize('rel, name, spec, row', [
+    ('components/a', 'a', 'alpha', 'a'),
+    ('components/b/sub', 'sub', 'gamma', 'b')])
+def test_a_line_saying_a_test_was_read_moves_its_own_childs_row(
+        repo, rel, name, spec, row):
+    path = 'specs/core/%s.md' % spec
+    with open(repo.path(rel, path),
+              encoding='utf-8') as handle:
+        text = handle.read()
+    old = 'Calling %s.one gives 1' % spec
+    assert text.count(old) == 1
+    for other in CHILDREN:
+        repo.evidence(other, commit=True)
+
+    def met():
+        rows = {row['name']: row for row in repo.payload()['projects']}
+        if row != name:
+            # The row of the project between counts the one below it.
+            return rows[row]['descendants']['not_met'] == 0
+        return rows[row]['met']
+    assert met() is True
+    repo.write(rel, path, text.replace(old, old.replace('1', 'exactly 1')))
+    repo.commit('%s: spec(%s): PROOF-1 is exact' % (name, spec))
+    repo.evidence(rel, commit=True)
+    assert met() is False
+    assert '1 test not read against its reworded proof' in _text(repo, rel)
+
+    def say(*options):
+        git(repo.top, 'commit', '-q', '--allow-empty', *options)
+    say('-m', 'read\n\nTests read: %s PROOF-1' % spec)
+    assert met() is False
+    say('-m', 'read\n\nTests read: %s:%s PROOF-1' % (name, spec))
+    assert met() is True
+    # Another commit changes nothing of it: its row is still met.
+    say('-m', 'chore: nothing')
+    assert met() is True
+    git(repo.top, 'reset', '-q', '--soft', 'HEAD~1')
+    say('--amend', '-m', 'read')
+    assert met() is False
+
+
 # purlin: projects PROOF-44
 def test_a_child_commit_rebuilds_that_child_alone(monkeypatch, repo):
     _settle(repo)

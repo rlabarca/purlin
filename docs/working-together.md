@@ -79,7 +79,7 @@ run tests at once without disturbing each other.
 |---|---|
 | Two branches both commit one feature's evidence, and the merge conflicts under `.purlin/evidence/` | Take either side, then run `purlin:test --commit`. The file is written again. |
 | Two branches took the same rule or proof number | Nothing by hand, most of the time. The number moves on the branch that has not merged; the next section shows when. |
-| A proof was reworded after its test was last changed | `Left to do` counts a test comment to correct. Run `purlin:build`. |
+| A proof was reworded after its test was last changed | `Left to do` counts a test not read against its reworded proof. Run `purlin:build`. |
 
 ## Two branches keep their numbers apart
 

@@ -38,7 +38,9 @@ child's payload is built, its summary written, and the payload kept in
 `BUILT` for the dashboard's refresh to write the child's page from. A
 child whose specs name a shared path, `/<path>`, reads files outside its
 folder, so its key also holds `shared_sha`, the hash of each file those
-paths reach with what it holds now (`shared_hash`).
+paths reach with what it holds now (`shared_hash`). A summary with a test
+read against a reworded proof, or waiting to be, keeps `tests_read` beside
+the key (`_read_still`).
 With `PURLIN_NO_CACHE=1` no summary is read and every child is built
 (`cache.disabled`). `COUNTS` counts the summaries reused and the payloads
 built.
@@ -348,6 +350,11 @@ def write_summary(root, payload, key=None):
     if key is None:
         return summary
     summary['key'] = key
+    read = _tests_read(root, payload)
+    if read:
+        # A commit message alone clears a test not read, or takes that back,
+        # and changes nothing the key holds.
+        summary['tests_read'] = dict(read, head=_head(root))
     from purlin import cache
     cache.write_whole(os.path.join(root, SUMMARY),
                       json.dumps(summary, indent=2, sort_keys=True) + '\n')
@@ -363,7 +370,40 @@ def kept_summary(root, key=None):
     if not held:
         return None
     key = cache_key(root) if key is None else key
-    return held if key is not None and held.get('key') == key else None
+    return (held if key is not None and held.get('key') == key
+            and _read_still(root, held.get('tests_read')) else None)
+
+
+def _tests_read(root, payload):
+    """`payload`'s `tests_read` with those of the summaries below it, since
+    its row counts them; None where none has any."""
+    held = [payload.get('tests_read')] + [
+        (read_summary(child) or {}).get('tests_read')
+        for child in projects_module.children(root)]
+    held = [read for read in held if read]
+    if not held:
+        return None
+    return {'waiting': sum(read.get('waiting') or 0 for read in held),
+            'in': sorted({commit for read in held
+                          for commit in read.get('in') or ()})}
+
+
+def _head(root):
+    return (_git(root, 'rev-parse', 'HEAD') or b'').decode(
+        'ascii', 'replace').strip()
+
+
+def _read_still(root, read):
+    """True where the commits a summary read `Tests read:` lines in still
+    answer: `HEAD` has not moved while a test waits for one, and each that
+    cleared a test is still in the history of `HEAD`."""
+    if not read:
+        return True
+    if read.get('head') == _head(root):
+        return True
+    return not read.get('waiting') and all(
+        _git(root, 'merge-base', '--is-ancestor', commit, 'HEAD') is not None
+        for commit in read.get('in') or ())
 
 
 def child_summary(child):

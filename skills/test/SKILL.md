@@ -166,7 +166,7 @@ stuck", says what each word means, with its reasons, and what moves it.
 
 A test comment to correct reads `<feature> <PROOF-N> (<RULE-N>): test comment to correct.
 "<old words>" became "<new words>" after <file>:<line> last changed (<sha7>). Run purlin:build
-<feature>.` It clears once the test itself changes.
+<feature>.` It clears once the test changes or a commit says it was read.
 
 Loud failures come first. A line of the kind `evidence missing` means one of two things:
 

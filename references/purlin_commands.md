@@ -430,7 +430,8 @@ A run names each rule where it reports the problem:
 `scripts/mcp/purlin/wording.py [--project-root <dir>] [--file <path> ...]` is what `purlin:build`
 runs to list the test comments to correct. It prints one line per comment, then
 `<n> test comments to correct.`, `1 test comment to correct.` or `No test comment to correct.`,
-and exits 0.
+and exits 0. A commit message line, `references/commit_conventions.md`, "Tests read", clears one whose
+test still shows the proof.
 
 `scripts/mcp/purlin/markers.py --near-misses [--project-root <dir>]` is what `purlin:build` runs
 to find a marker comment that is nearly right. It prints one JSON array;

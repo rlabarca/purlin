@@ -8,8 +8,8 @@
 >   output.
 > Scope: scripts/mcp/purlin/states.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/status.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/project.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/nested.py, scripts/mcp/purlin/report_data.py
 > Stack: python/stdlib, json, hashlib, subprocess (list-only)
-> Highest-Rule: 159
-> Highest-Proof: 382
+> Highest-Rule: 170
+> Highest-Proof: 401
 
 ## Rules
 
@@ -56,7 +56,7 @@
 - RULE-138: Each proof of a rule entry carries `carried`, `{system: commit}`: for each operating system whose current section holds every result of the proof as carried forward, the full commit the newest of them was taken at; a system whose own run took a result is left out, and a rule with no proof carries the same for the tests marked with its own id
 - RULE-96: The status reads the specs of a project that has no `.purlin/config.json`
 - RULE-102: A rule reads `failed` while its own number, or the number of a proof naming it, is written twice in the spec, with the reason `<id> is written twice in the spec`; every rule of a spec holding a line left from a merge conflict reads `failed`, with the reason `the spec holds a line left from a merge conflict`; such a rule's strong cell waits, its `left` is `to_repair`, and its tests still run
-- RULE-112: Each test comment naming a proof whose wording changed after the test was last changed is named in the payload's warnings, one line each, and counted under `to_correct`; it clears once the test itself changes
+- RULE-112: Each test comment naming a proof whose wording changed after the test was last changed is named in the payload's warnings, one line each, and counted under `to_correct`; it clears once the test itself changes or RULE-170 clears it
 - RULE-113: The payload's `project` is the project's name read from its own files each time: `pyproject.toml`, `package.json`, a root `.csproj` file, the `origin` remote, then the folder's name
 - RULE-115: An anchor's proof whose every tied test skipped with a reason opening `nothing to check:` counts as passed: the rule reads `passed` with one reason `<PROOF-N>: <reason>` per such proof, and the status prints after the table `<anchor> <RULE-N>: nothing to check here. It passes: <reason>.`; on a project's own spec such a proof reads `not run`, its reason kept
 - RULE-124: A proof tagged `@slow` carries `slow` true in the payload and is read as any other proof is, on a feature's spec and an anchor's alike; while no current section holds a result for it, it reads `not run`, and its rule's passed cell reads `not run` with the reason `slow: runs with purlin:test --all`
@@ -91,6 +91,7 @@
 - RULE-157: Where current results hold two provider-reported models for one name a tag gives, tested model or grader, the payload's `information`, and so the status and the dashboard, holds one line for that name: `<model>: model changed. The newest run was answered by <new>; <spec> PROOF-N holds results <old> gave. purlin:test --clean starts them again.`, or `<n> proofs, <spec> PROOF-N first, hold results` where several do; a result that names no model is compared with nothing, and the line adds nothing to `left` or to `warnings`
 - RULE-158: A graded proof in the payload carries `grader_check`, the check of its grader against a person its evidence file holds, where that check is of the grader the tag names, the proof's text as it stands, and, as far as the grades of its results name them, the same reported model and the same instructions; else it carries none
 - RULE-159: Where the project's `version` is lower than the plugin's and the newest commit that changed it lowered it, as an older plugin's `purlin:init --update` does, the status warns `.purlin/config.json: version put back. <sha7> changed it from <version> to <version>, as an older plugin does. Run purlin:init --update.`; a project no commit lowered gets no such line, and git is asked only where the version is lower
+- RULE-170: A test not read against its reworded proof is never taken for one that shows it: until a commit made since the test last changed holds the message line `Tests read: <spec> PROOF-N`, `<name>:<spec>` in a child project, `left` counts it as `1 test not read against its reworded proof` or `<n> tests not read against their reworded proofs`, `met` is false and `purlin:sign` refuses. The line clears that proof in that project alone, as that commit words it, and no result that fails or is missing
 
 ## Proof
 
@@ -181,7 +182,7 @@
 - PROOF-248 (RULE-102): `login`, whose tests pass, writes `PROOF-2` twice, and both copies name `RULE-1`; `RULE-1` reads `failed` with the one reason `PROOF-2 is written twice in the spec`, and `RULE-2` reads `passed`
 - PROOF-250 (RULE-102): Beside `login` writing `PROOF-2` twice, `export`, whose spec is sound and whose tests pass, reads `passed` in each rule's passed cell
 - PROOF-362 (RULE-102): `login` holds `<<<<<<<`; both its rules read `failed` with the reason `the spec holds a line left from a merge conflict`
-- PROOF-269 (RULE-112): The test at `tests/test_age.py:3` is marked for `sample_age PROOF-1`, which ends `reads 90` until a later commit adds ` minutes`; the payload's warnings are the one line `sample_age PROOF-1 (RULE-1): test comment to correct. "90" became "90 minutes" after tests/test_age.py:3 last changed (<sha7>). Run purlin:build sample_age.`, and `left` holds `1 test comment to correct`
+- PROOF-269 (RULE-112): The test at `tests/test_age.py:3` is marked for `sample_age PROOF-1`, which ends `reads 90` until a later commit adds ` minutes`; the payload's warnings are the one line `sample_age PROOF-1 (RULE-1): test comment to correct. "90" became "90 minutes" after tests/test_age.py:3 last changed (<sha7>). Run purlin:build sample_age.`, and `left` holds `1 test not read against its reworded proof`
 - PROOF-270 (RULE-112): Once that test's body is changed and committed, the payload's warnings name no test comment and `left` holds no `to_correct` entry
 - PROOF-271 (RULE-113): A project in the folder `work` whose `pyproject.toml` names `examplelab` under `[project]` reads `project` `examplelab`
 - PROOF-274 (RULE-115): The anchor `security_no_dangerous_patterns`, whose `PROOF-3` test skipped with `nothing to check: this project has no screens`, reads `passed` in `RULE-3`'s passed cell with the one reason `PROOF-3: this project has no screens`
@@ -265,3 +266,6 @@
 - PROOF-379 (RULE-158): The proof's text changes by one word after the check; it holds no `grader_check`
 - PROOF-381 (RULE-159): A plugin at `0.11.0` reads a project whose settings one commit moved to `0.11.0` and the next, `<sha7>`, back to `0.10.4`; the status holds `.purlin/config.json: version put back. <sha7> changed it from 0.11.0 to 0.10.4, as an older plugin does. Run purlin:init --update.` and `→ Run: purlin:init --update`
 - PROOF-382 (RULE-159): The same plugin reads a project whose commits moved the version from `0.10.3` to `0.10.4`, and one at `0.11.0`; no line of either holds `version put back`, and the second starts no `git log` of the settings file
+- PROOF-380 (RULE-170): `sample_age PROOF-1` is reworded after its test last changed and its passing results are committed; `left` is `1 test not read against its reworded proof` with `met` false, `purlin:sign` refuses naming one test comment to correct, and lines naming another spec, `PROOF-12` or `other:sample_age` change nothing; a commit whose message holds `Tests read: sample_age PROOF-2, PROOF-1` leaves `left` empty and `met` true with the test unchanged; rewording `PROOF-1` again counts it again
+- PROOF-400 (RULE-170): With that line committed for a reworded proof, the payload reads `1 rule to fix` and `met` false where the proof's test fails, and `1 rule to write a test for` and `met` false where no test is marked for it
+- PROOF-401 (RULE-170): In a repository of nested projects, a proof of the child `a` is reworded and its results committed; the root's row for `a` is not met, stays so after a commit whose message names the spec without `a:`, and reads met after one naming `a:<spec>`, though neither commit changes a file; once that last commit is amended to say nothing the row is not met again; the row of a child counts the same of a project below it

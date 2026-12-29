@@ -121,6 +121,17 @@ Review:
 | Decisions | Choices the agent made between alternatives | When every rule had one obvious implementation |
 | Review | What the developer should look at hardest | When nothing needs a second pass |
 
+## Tests read
+
+```
+Tests read: login PROOF-4, PROOF-7
+```
+
+This line, starting a line of a commit message, says its author read the test of each proof named
+against the proof as that commit words it, and the test still shows it. It clears the test not read
+against its reworded proof, and the test stays as it is. One line per spec; in a child project the
+spec carries the project's name, `billing:login`. Rewording the proof again asks again.
+
 ## General rules
 
 - Keep the scope inside the parentheses equal to the feature name, one feature per commit where
