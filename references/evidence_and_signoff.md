@@ -189,11 +189,18 @@ slow proof's test out carries its result the same way while nothing its spec cov
 that runs it changed. `references/formats/evidence_format.md`, "Carried forward", gives the test a
 section must meet.
 
-**A result recorded from a report counts, and the signer is told it is one.**
-`purlin:test --from-report <path>` and `scripts/run/purlin_run.py --ci --from-report <path>` read
-the reports the project's own build already wrote, JUnit XML, TRX or `go test -json`, and start no
-test. They run in the checkout the build ran in, after it. The first writes this machine's section
-of `local/`, the second the section of `ci/`, and both count for the status and for a sign-off.
+**A result recorded from a report counts, and the signer is told it is one.** `purlin:test
+--from-report <path> [<path> ...]` and `scripts/run/purlin_run.py --ci --from-report <path>`
+read the reports the project's own build already wrote, JUnit XML, TRX or `go test -json`, and
+start no test. The first writes a section of `local/`, the second one of `ci/`, and both count
+for the status and for a sign-off. Every path of one call is read together, so reports of
+several suites, machines or systems make one record.
+
+**A report may come from another machine.** After its path, `--machine <name>` and `--system <os>`
+say where it ran, and each system gets a section of its own. Without them it is recorded as run
+here, and where the report names another host the run says so:
+`<path>: it names the host <host>. Its results are recorded as run on <machine>, <system>. Name another with --machine and --system.`
+Some tools write another word there, so it is not followed. A report of another system needs both.
 
 For a sign-off the evidence must name the whole environment the result was taken in:
 
@@ -202,7 +209,7 @@ For a sign-off the evidence must name the whole environment the result was taken
 | when the tests ran, as the report itself says | the entry's `from_report` |
 | the report's path and sha256 | the section's `reports`, and the entry's `reported.report` |
 | the commit | the section's `commit`, `HEAD` of the checkout |
-| the machine and the system | the section's `machine`, and the system it sits under |
+| the machine and the system | the entry's `from_report`, the section's `machine`, and the system it sits under |
 | who recorded it | the section's `email` and `runner` |
 | whether files were changed and not committed | the section's `dirty`; a sign-off refuses a true one |
 
@@ -228,24 +235,29 @@ result taken with changes not committed is not kept beside one recorded with non
 files given, records the section with `dirty` true, and a sign-off refuses it as it refuses any
 such result.
 
-**A report older than the code it tests is refused.** A report says when its tests began: the
-`timestamp` of JUnit, the `Times` of TRX, the `Time` of `go test -json`. It is not recorded for a
-feature where that is before the newest commit that changed the feature's spec, a file under its
-`> Scope:` or a marked test file, or before such a file, changed and not committed, was last
-edited. A commit of anything else refuses nothing, and neither does an `--amend` of a message. The
-run names the report, the feature and the commit, says what to run and exits 1. A build that checks
-out, tests and records passes.
+**A report of other code is refused.** A report says when its tests began: the `timestamp` of JUnit,
+the `Times` of TRX, the `Time` of `go test -json`. For each feature the run compares the feature's
+spec, the files under its `> Scope:` and its marked test files:
+
+| The report | It is refused for a feature when |
+|------------|----------------------------------|
+| was taken in this checkout | one of those files was written on this disk after it. When the files were committed does not matter: tests run first and committed after stand, and a report of the branch you were on before does not |
+| was given its commit, `--on-commit <commit>` | one of those files holds something else in that commit |
+| comes from another machine, or from before this checkout was made | a commit since it changed one of those files. Nothing else here can say more, and the run prints that it cannot: `<path>: this checkout does not show which code it ran on. ...` |
+
+The run names the report, the feature and what changed, says what to run and exits 1. A build that
+checks out, tests and records passes. A checkout of another branch and back writes the files that
+differ again, so a report from before it is refused: run the tests again, or name its commit.
 
 A time with no zone is read as the earlier of this machine's time and UTC, so a report may be
 refused wrongly by the machine's distance from UTC and is never taken to be newer than it is. A
-report with no time is refused where its file was last modified before the commit. Otherwise
-nothing says when its tests ran, since a copy or a download gives a file a new time.
+report with no time is read by when its file was last modified.
 
 This stops a stale report and no more. It does not catch:
 
 - a report written by hand;
-- a report of another checkout or branch taken after the newest commit here, or one taken in the
-  same second as that commit;
+- a report from another machine, given no `--on-commit`, of code no commit here shows; or one taken
+  in the same second as a file was written;
 - a report of tests that ran over an uncommitted change since undone: nothing in the checkout
   shows the change was there.
 

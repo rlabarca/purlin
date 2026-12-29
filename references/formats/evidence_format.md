@@ -1,4 +1,4 @@
-> Format-Version: 21
+> Format-Version: 22
 
 # Evidence format
 
@@ -167,7 +167,7 @@ Each `proofs` entry:
 | `reported` | object | optional: what the suite's report holds for the test, `{cases, report}`. See "What the report held" |
 | `carried` | object | optional: present only on an entry whose result the run that wrote the section's `commit` did not take. It names the run that took the result: `commit`, the full sha, `at`, `machine` and `email`, as that run's section held them. An entry with no `carried` was taken by the run the section names. See "Carried forward" |
 | `models` | array | present only on an entry of an AI proof, one tagged `@ai`, whose test a run has started: one entry per model the tag names, in the tag's order. See "The models of an AI proof" |
-| `from_report` | object | optional: present only on an entry whose result a recording from reports took. `at` is when the report was taken, in UTC, the earliest where its tests were read from several, and `""` where one holds no time of its own. A run that keeps or carries the entry keeps it, in a section with no `reports` too |
+| `from_report` | object | optional: present only on an entry whose result a recording from reports took. `at` is when the report was taken, in UTC, the earliest where its tests were read from several, and `""` where one holds no time of its own; `machine` is where its tests ran, every such machine joined by `, `, and an entry written before version 22 has none. A run that keeps or carries the entry keeps it, in a section with no `reports` too |
 | `fingerprint` | object | optional: present only on a `carried` entry a recording from reports kept from a section taken over another fingerprint than the section's own. It is that fingerprint, and the entry's result is read against it apart from the section. See "Recorded from reports" |
 
 A test is tied to its proof by the marker comment above it, as
@@ -554,9 +554,11 @@ than a model holds.
 
 ## Recorded from reports
 
-`purlin:test --from-report <path>` writes this system's section under
-`local/`, and `purlin_run.py --ci --from-report <path>` the one under `ci/`,
-from the test reports a project's own build already wrote. No test runs.
+`purlin:test --from-report <path>` writes a section under `local/`, and
+`purlin_run.py --ci --from-report <path>` one under `ci/`, from the test
+reports a project's own build already wrote. The section is that of the
+system the reports ran on, this machine's unless `--system` names another.
+No test runs.
 `references/formats/marker_format.md`, "Reports a build wrote", says how
 the reports are read and tied. The section is written as a run's is, with
 four differences:
@@ -578,7 +580,9 @@ four differences:
 
 Each entry the reports updated holds `reported`, whose `report.file` names
 the report file the cases were read from, as a run's does, and
-`from_report`, when that report was taken. An entry holding `from_report`
+`from_report`: `at`, when that report was taken, and `machine`, the machine
+it ran on. The section's `machine` names every machine of its reports, joined
+by `, `. An entry holding `from_report`
 is carried forward and counts for a sign-off only where the evidence names
 the whole environment it was taken in, its `at` among it:
 `references/evidence_and_signoff.md`, "Which evidence counts", lists it.

@@ -89,12 +89,29 @@ def _git(root, *args, when=None):
     return done.stdout
 
 
+def _written_at(root, when, *folders):
+    """Date every file of `folders`, or of the whole project, `when`."""
+    for top in folders or ('.',):
+        for folder, dirs, files in os.walk(os.path.join(str(root), top)):
+            dirs[:] = [name for name in dirs if name != '.git']
+            for name in files:
+                _aged(os.path.join(folder, name), when)
+
+
+def _made_since(root):
+    """Leave `root` as a checkout made after the reports it holds, whose
+    reflog says nothing of the time they were taken in."""
+    _git(root, 'reflog', 'expire', '--expire=all', '--all')
+
+
 def _checkout(root, when=None):
     _git(root, '-c', 'init.defaultBranch=main', 'init', '-q', '.')
     _git(root, 'config', 'user.email', 'dev@example.com')
     _git(root, 'config', 'user.name', 'Dev')
     _git(root, 'config', 'commit.gpgsign', 'false')
     _commit(root, 'the project', when)
+    if when is not None:
+        _written_at(root, when)
 
 
 def _commit(root, message, when=None):
@@ -783,6 +800,9 @@ def _captured(tmp_path, tool, when):
     return root, report, spec[0]
 
 
+HERE = platform.node()
+
+
 class TestAReportOlderThanTheCode:
 
     # purlin: report_intake PROOF-25
@@ -796,6 +816,7 @@ class TestAReportOlderThanTheCode:
         when = int(time.time()) + 60
         _git(root, 'add', 'src', 'tests')
         _git(root, 'commit', '-q', '-m', 'break it', when=when)
+        _made_since(root)
         code, out = _intake(root, 'out/core.xml', more=['--commit'])
         (line,) = [line for line in out.splitlines()
                    if 'not recorded' in line]
@@ -822,6 +843,7 @@ class TestAReportOlderThanTheCode:
                 _write(root, 'src/%s.py' % name, 'VALUE = 2\n')
             _git(root, 'add', 'src')
             _git(root, 'commit', '-q', '-m', 'change it', when=when)
+            _made_since(root)
         code, out = _intake(both, 'out')
         (line,) = [line for line in out.splitlines()
                    if 'not recorded' in line]
@@ -886,17 +908,19 @@ class TestAReportOlderThanTheCode:
             _write(root, 'src/login.py', 'VALUE = broken\n')
             _git(root, 'commit', '-q', '-a', '--amend', '--no-edit',
                  when=now + 60)
+            _written_at(root, now + 60, 'src')
 
         def merged(root):
             _git(root, 'merge', '-q', '--no-ff', '-m', 'merge', 'other',
                  when=now + 60)
+            _written_at(root, now + 60, 'src')
         for change in (amended, merged):
             root = tmp_path / change.__name__
             shutil.copytree(str(base), str(root))
             change(root)
             code, out = _intake(root, 'out/core.xml')
-            assert 'before commit %s of %s changed its files.' % (
-                _head(root)[:7], _stamp(now + 60)) in out, (change, out)
+            assert ', before src/login.py was last changed.' in out, (
+                change, out)
             assert code == 1 and _evidence_bytes(root) == {}, out
 
     # purlin: report_intake PROOF-44
@@ -911,6 +935,7 @@ class TestAReportOlderThanTheCode:
         _git(root, 'add', 'alpha')
         _git(root, 'commit', '-q', '-m', 'alpha alone',
              when=int(time.time()) + 60)
+        _written_at(root, int(time.time()) + 60, 'alpha')
         code, out = _intake(root, 'out/all.xml', more=['--all-projects'])
         (line,) = [line for line in out.splitlines()
                    if 'not recorded' in line]
@@ -994,7 +1019,7 @@ class TestAReportOlderThanTheCode:
         assert code == 0, out
         entry = _entry(root, 'login', 'PROOF-1')
         assert entry['result'] == 'pass'
-        assert entry['from_report'] == {'at': ''}
+        assert entry['from_report'] == {'at': '', 'machine': HERE}
 
     # purlin: report_intake PROOF-46
     def test_each_result_names_when_its_report_was_taken(self, tmp_path):
@@ -1031,7 +1056,7 @@ class TestAReportOlderThanTheCode:
             assert out.splitlines().count(said) == times, out
             assert _entry(root, 'login', 'PROOF-1',
                           'ci' if action == '--ci' else 'local')[
-                'from_report'] == {'at': timestamp or ''}
+                'from_report'] == {'at': timestamp or '', 'machine': HERE}
 
     # purlin: report_intake PROOF-30
     def test_a_file_edited_after_the_report_refuses_its_feature(self,
@@ -1053,18 +1078,91 @@ class TestAReportOlderThanTheCode:
         assert set(_results(root, 'signup').values()) == {'pass'}
 
     # purlin: report_intake PROOF-31
-    def test_a_later_checkout_of_the_same_commit_refuses_nothing(self,
-                                                                 tmp_path):
+    def test_a_checkout_made_after_the_report_says_what_it_cannot_show(
+            self, tmp_path):
         root = _project(tmp_path)
         _pytest(root, 'out/core.xml', ['tests/test_login.py'])
-        later = int(time.time()) + 3600
-        for folder in ('src', 'tests', 'specs/a'):
-            for name in os.listdir(str(root / folder)):
-                if os.path.isfile(str(root / folder / name)):
-                    _aged(str(root / folder / name), later)
+        _written_at(root, int(time.time()) + 3600, 'src', 'tests', 'specs')
+        _made_since(root)
         code, out = _intake(root, 'out/core.xml')
         assert code == 0, out
+        assert (
+            'out/core.xml: this checkout does not show which code it ran on. '
+            'No commit since changed the files it speaks for. Name its '
+            'commit with --on-commit to have them compared.'
+        ) in out.splitlines(), out
         assert set(_results(root, 'login').values()) == {'pass'}
+
+    # purlin: report_intake PROOF-48
+    @pytest.mark.parametrize('case', [
+        'committed after its tests ran', 'the branch it ran on',
+        'another branch, broken here', 'another branch, its file gone here',
+        'another branch and back'])
+    def test_a_report_of_this_checkout_speaks_for_the_files_it_ran_on(
+            self, tmp_path, case):
+        root = _project(tmp_path)
+        _write(root, 'src/extra.py', 'VALUE = 1\n')
+        spec = root / 'specs/a/login.md'
+        spec.write_text(spec.read_text(encoding='utf-8').replace(
+            '> Scope: src/login.py', '> Scope: src/login.py, src/extra.py'),
+            encoding='utf-8')
+        _commit(root, 'the extra')
+        now = int(time.time())
+        _written_at(root, now - 3600)
+        _git(root, 'checkout', '-q', '-b', 'fix')
+        _write(root, 'src/login.py', 'VALUE = "fixed"\n')
+        _aged(str(root / 'src/login.py'), now - 600)
+        if case == 'another branch, its file gone here':
+            os.remove(str(root / 'src/extra.py'))
+            _git(root, 'rm', '-q', '--cached', 'src/extra.py')
+            _aged(str(root / 'src'), now - 600)
+        if case != 'committed after its tests ran':
+            _git(root, 'commit', '-q', '-a', '-m', 'fix it', when=now - 600)
+        _pytest(root, 'out/core.xml', ['tests/test_login.py'])
+        refused = None
+        if case == 'committed after its tests ran':
+            _git(root, 'commit', '-q', '-a', '-m', 'fix it', when=now + 60)
+        elif case != 'the branch it ran on':
+            _git(root, 'checkout', '-q', 'main')
+            refused = 'src/login.py'
+            if case == 'another branch, its file gone here':
+                _written_at(root, now - 600, 'src')
+                _aged(str(root / 'src/extra.py'), now + 60)
+                refused = 'src/extra.py'
+            elif case == 'another branch and back':
+                _git(root, 'checkout', '-q', 'fix')
+            if refused == 'src/login.py':
+                _aged(str(root / refused), now + 60)
+        code, out = _intake(root, 'out/core.xml')
+        if refused:
+            assert ', before %s was last changed. ' % refused in out, out
+            assert code == 1 and _evidence_bytes(root) == {}, out
+        else:
+            assert code == 0 and 'not recorded' not in out, out
+            assert set(_results(root, 'login').values()) == {'pass'}
+
+    # purlin: report_intake PROOF-49
+    def test_a_report_whose_commit_is_named_is_compared_with_it(self,
+                                                                tmp_path):
+        root = _project(tmp_path, (('login', 3), ('signup', 2)))
+        _pytest(root, 'out/core.xml', ['tests/test_login.py',
+                                       'tests/test_signup.py'])
+        ran = _head(root)
+        _write(root, 'src/login.py', 'VALUE = 2\n')
+        _git(root, 'commit', '-q', '-a', '-m', 'change it')
+        _written_at(root, int(time.time()) + 60)
+        code, out = _intake(root, 'out/core.xml',
+                            more=['--on-commit', ran[:9]])
+        assert ('out/core.xml: not recorded for login. It ran on commit %s, '
+                'and src/login.py is not as that commit holds it. %s' % (
+                    ran[:7], DO_AGAIN)) in out.splitlines(), out
+        assert code == 1 and not os.path.exists(_file(root, 'login')), out
+        assert set(_results(root, 'signup').values()) == {'pass'}
+        code, out = _intake(root, 'out/core.xml', more=['--on-commit', 'HEAD'])
+        assert code == 0 and 'not recorded' not in out, out
+        code, out = _intake(root, 'out/core.xml', more=['--on-commit', 'nope'])
+        assert (code, out) == (1, 'out/core.xml: report not read. nope is no '
+                               'commit of this repository.\n')
 
     # purlin: report_intake PROOF-32
     def test_a_result_of_uncommitted_changes_is_not_kept(self, tmp_path):
@@ -1214,7 +1312,7 @@ class TestWhatASignOffCounts:
         report = _pytest(root, 'out/core.xml', ['tests/test_login.py'])
         code, out = _intake(root, 'out/core.xml', more=['--commit'])
         assert code == 0, out
-        held = _entry(root, 'login', 'PROOF-1')['from_report']
+        held = {'at': _entry(root, 'login', 'PROOF-1')['from_report']['at']}
         assert held['at']
         sys.path.insert(0, os.path.join(REPO, 'scripts', 'export'))
         import package as package_module
@@ -1372,3 +1470,136 @@ class TestFilesThatCannotBeRead:
         assert 'report not read' not in out, out
         assert _entry(go, 'cart', 'PROOF-1')['result'] == 'pass'
         assert _entry(go, 'cart', 'PROOF-2')['result'] == 'fail'
+
+
+# ---------------------------------------------------------------------------
+# Where the reports ran, and several at once
+# ---------------------------------------------------------------------------
+
+OTHER = 'windows' if HERE_OS != 'windows' else 'linux'
+
+
+def _named(root, report, host, *names):
+    """A JUnit report of `names`, passing, written by a tool that names the
+    machine `host`."""
+    path = _by_hand(root, report, *names, timestamp=_stamp(time.time() + 5))
+    with open(path, encoding='utf-8') as handle:
+        text = handle.read()
+    _write(root, report, text.replace(
+        '<testsuite ', '<testsuite hostname="%s" ' % host))
+
+
+class TestReportsOfOtherMachines:
+
+    @staticmethod
+    def _platforms(root):
+        with open(_file(root, 'login'), encoding='utf-8') as handle:
+            return json.load(handle)['platforms']
+
+    # purlin: report_intake PROOF-50
+    def test_a_report_is_recorded_as_the_machine_and_system_named(self,
+                                                                  tmp_path):
+        root = _project(tmp_path)
+        code, out = _run(root, '--all', '--test')
+        assert code == 0, out
+        own = self._platforms(root)[HERE_OS]
+        _named(root, 'out/core.xml', 'build-9', 'test_proof_1',
+               'test_proof_2', 'test_proof_3')
+        before = _evidence_bytes(root)
+        for more, said in (
+                (['--system', OTHER], 'Name the machine it ran on with '
+                 '--machine.'),
+                (['--system', 'beos'], '--system needs windows, macos or '
+                 'linux'),
+                (['--machine'], '--machine needs a value')):
+            code, out = _intake(root, 'out/core.xml', more=more)
+            assert code == (1 if OTHER in more else 2) and said in out, out
+        code, out = _run(root, '--test', '--machine', 'build-9',
+                         '--from-report', 'out/core.xml')
+        assert code == 2 and '--machine goes after --from-report' in out, out
+        assert _evidence_bytes(root) == before
+        code, out = _intake(root, 'out/core.xml', more=[
+            '--machine', 'build-9', '--system', OTHER])
+        assert code == 0 and 'it names the host' not in out, out
+        held = self._platforms(root)
+        assert held[HERE_OS] == own
+        assert held[OTHER]['machine'] == 'build-9'
+        assert {entry['from_report']['machine']
+                for entry in held[OTHER]['proofs']} == {'build-9'}
+        code, out = _intake(root, 'out/core.xml')
+        assert code == 0 and (
+            'out/core.xml: it names the host build-9. Its results are '
+            'recorded as run on %s, %s. Name another with --machine and '
+            '--system.' % (HERE, evidence_reader.os_word(HERE_OS))
+        ) in out.splitlines(), out
+        assert self._platforms(root)[HERE_OS]['machine'] == HERE
+
+    # purlin: report_intake PROOF-51
+    @pytest.mark.parametrize('second', [
+        [], ['--machine', 'build-9'],
+        ['--machine', 'build-9', '--system', OTHER]],
+        ids=['one machine', 'two machines', 'two systems'])
+    def test_reports_given_together_are_recorded_together(self, tmp_path,
+                                                          second):
+        given = [['--from-report', 'out/a.xml', '--from-report', 'out/b.xml']
+                 + second]
+        if not second:
+            given.append(['--from-report', 'out/a.xml', 'out/b.xml'])
+        for number, args in enumerate(given):
+            root = _project(tmp_path / str(number))
+            _named(root, 'out/a.xml', HERE, 'test_proof_1', 'test_proof_2')
+            _named(root, 'out/b.xml', 'localhost', 'test_proof_3')
+            code, out = _run(root, '--test', *args)
+            assert code == 0, out
+            held = self._platforms(root)
+            passed = {system: {entry['id']: entry['from_report']['machine']
+                               for entry in section['proofs']
+                               if entry['result'] == 'pass'}
+                      for system, section in held.items()}
+            machine = 'build-9' if second else HERE
+            both = {'PROOF-1': HERE, 'PROOF-2': HERE}
+            if '--system' in second:
+                assert passed == {HERE_OS: both,
+                                  OTHER: {'PROOF-3': 'build-9'}}
+            else:
+                assert passed == {HERE_OS: dict(both, **{
+                    'PROOF-3': machine})}
+                assert held[HERE_OS]['machine'] == ', '.join(
+                    sorted({HERE, machine}))
+
+
+# purlin: report_intake PROOF-60
+def test_an_older_report_never_replaces_a_newer_failure(tmp_path):
+    root = _project(tmp_path)
+    _pytest(root, 'out/core.xml', ['tests/test_login.py'])
+    time.sleep(1.1)
+    broken = dict(os.environ, BREAK='2')
+    done = subprocess.run(
+        [sys.executable, RUN_SCRIPT, '--project-root', str(root), '--test',
+         '--feature', 'login'], capture_output=True, encoding='utf-8',
+        env=broken, cwd=str(root))
+    assert _results(root, 'login')['PROOF-2'] == 'fail', done.stdout
+    before = _evidence_bytes(root)
+    code, out = _intake(root, 'out/core.xml')
+    assert code == 1, out
+    said, = [line for line in out.splitlines() if 'not recorded' in line]
+    assert re.match(r'login PROOF-2: feature not recorded\. The report passes '
+                    r'it and was taken at \S+Z; it failed over the same files at '
+                    r'\S+Z\. Run the tests again', said), said
+    assert _intake(root, 'out/core.xml')[0] == 1
+    assert _evidence_bytes(root) == before
+    # A report with no time of its own is no newer than its file.
+    path = str(root / 'out' / 'core.xml')
+    written = os.stat(path).st_mtime
+    _write(root, 'out/core.xml', re.sub(
+        ' timestamp="[^"]*"', '', (root / 'out' / 'core.xml').read_text(
+            encoding='utf-8')))
+    _aged(path, written)
+    code, out = _intake(root, 'out/core.xml')
+    assert code == 1 and 'login PROOF-2: feature not recorded.' in out, out
+    assert _evidence_bytes(root) == before
+    assert _results(root, 'login')['PROOF-2'] == 'fail'
+    time.sleep(1.1)
+    _pytest(root, 'out/core.xml', ['tests/test_login.py'])
+    code, out = _intake(root, 'out/core.xml')
+    assert code == 0 and set(_results(root, 'login').values()) == {'pass'}, out

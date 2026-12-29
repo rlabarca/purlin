@@ -341,8 +341,9 @@ purlin:test --from-report out/pytest.xml
 ```
 
 It reads JUnit XML, TRX and `go test -json`, tells them apart by their content, and ties each
-case to its marked test the way a run does. It starts no test. Give it a file or a folder of
-reports, as often as you need. Here the build left one test out:
+case to its marked test the way a run does. It starts no test. Give it files or folders of
+reports, several in one call or one call after another: what each brings is added. Here the
+build left one test out:
 
 ```
 login: 2 proofs updated, 1 kept from bf1cf09.
@@ -353,7 +354,7 @@ Updated 2 proofs of 1 feature from 1 report.
 
 **Each proof keeps its latest result.** A proof whose test is in the reports takes the report's
 result. Every other proof keeps the result it had while that result is still current, and the
-spec's view says where it came from:
+spec's view says where it came from. A report older than a failure of a test it passes is refused:
 
 ```
   RULE-3  passed  not audited
@@ -366,21 +367,33 @@ the proof reads `out of date`, and its reason names what changed, until a report
 its test. A result taken with changes not committed is not kept beside one recorded with none: it
 reads `not run`. An AI proof is never taken from a report: it needs its model runs.
 
-**It records the checkout the build ran in, now.** Run it in that checkout, after the tests and
-before the next commit of the code they test. The results name `HEAD` as their commit and this
-machine as where they ran. They count for the status and for a sign-off, on any machine, while the
-evidence names the report's time, path and sha256, the commit, the machine, who recorded it and
-whether anything was uncommitted. A change that is not committed is recorded as one, as a run records it, and a sign-off does not
-take those results. The report files you give are left out of that check. Have git ignore their
-folder, so a later `purlin:test` does not read them as a change.
-
-**A report older than the code it tests is refused.** Purlin checks each feature alone: its spec, the
-files under its `> Scope:` and its marked tests. A report taken before the newest commit to one of
-them, or before your last uncommitted edit to one, is not recorded for that feature. The other
-features are recorded, and the run exits 1:
+**The results name where they ran.** A report is recorded as run on this machine, at `HEAD`, unless
+you say otherwise after its path:
 
 ```
-out/pytest.xml: not recorded for login. It was taken at 2026-12-28T18:42:54Z, before commit 9e749bd of 2026-12-28T18:42:57Z changed its files. Run the tests again and record the report they write, or run purlin:test.
+purlin:test --from-report win/ --machine build-07 --system windows --on-commit 9e749bd
+```
+
+| Say | When |
+|---|---|
+| `--machine <name>` | the tests ran on another machine |
+| `--system windows`, `macos` or `linux` | that machine runs another system; each system gets its own results |
+| `--on-commit <commit>` | you know the commit they ran on: its files are then compared with yours |
+
+Where a report names another host and you gave none, the run says so. The results count for the
+status, and for a sign-off while the evidence names the report's time, path and sha256, the commit,
+the machine, who recorded it and whether anything was uncommitted. A change that is not committed is
+recorded as one, and a sign-off does not take those results. The report files you give are left out
+of that check. Have git ignore their folder, so a later `purlin:test` does not read them as a change.
+
+**A report of other code is refused.** Purlin checks each feature alone: its spec, the files under
+its `> Scope:` and its marked tests. It does not matter when you committed them: run the tests,
+commit, then record, and the report stands. A report is not recorded for a feature when one of its
+files was written here after the tests ran, as when you edited it or checked out another branch. The
+other features are recorded, and the run exits 1:
+
+```
+out/pytest.xml: not recorded for login. It was taken at 2026-12-28T18:42:54Z, before src/login.py was last changed. Run the tests again and record the report they write, or run purlin:test.
 ```
 
 - **A time with no zone is read as the earlier of local time and UTC.** Such a report can be refused
@@ -393,10 +406,10 @@ out/pytest.xml: not recorded for login. It was taken at 2026-12-28T18:42:54Z, be
 - **A report cut short stops the run** before anything is written. A file of the folder that is no
   report, such as a `coverage.xml`, is passed over, and subfolders are not read.
 
-**The signer is told, and judges the rest.** The sign-off shows which results came from a report, who
-recorded them and on which machine. Purlin cannot tell a report written by hand, or a newer one from
-another checkout, and it does not decide whether that machine is one you trust. Where the tests must
-have run here, run them with `purlin:test`.
+**The signer is told, and judges the rest.** The sign-off shows which results came from a
+report, who recorded them and on which machine. Purlin cannot tell a report written by hand, or
+the code a report from elsewhere ran on where you do not name it, and it does not decide whether
+that machine is one you trust. Where the tests must have run here, run them with `purlin:test`.
 
 **Each test tool needs its report settings.** pytest needs `-o junit_family=xunit1`, so each case
 names its file. jest needs the four `JEST_JUNIT_*` variables of its suggested entry.

@@ -323,8 +323,10 @@ def _with_reported(listed, entry):
     if isinstance(reported, dict) and reported.get('cases'):
         listed['reported'] = json.loads(json.dumps(reported))
         if isinstance(entry.get('from_report'), dict):
-            listed['from_report'] = {
-                'at': entry['from_report'].get('at') or ''}
+            listed['from_report'] = dict(
+                {'at': entry['from_report'].get('at') or ''},
+                **({'machine': entry['from_report']['machine']}
+                   if entry['from_report'].get('machine') else {}))
     return listed
 
 

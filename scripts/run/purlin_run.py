@@ -9,8 +9,9 @@
     purlin_run.py --feature NAME --audit --settle RULE-N [--settle RULE-N ...]
                   [--sound PROOF-N ...] [--commit] [--write-tests]
                   [--arm-timeout SECONDS] [--project-root DIR]
-    purlin_run.py (--test | --ci) --from-report PATH [--from-report PATH ...]
-                  [--commit] [--project-root DIR]
+    purlin_run.py (--test | --ci) --from-report PATH ... [--machine NAME]
+                  [--system windows|macos|linux] [--on-commit COMMIT]
+                  [--from-report PATH ... ...] [--commit] [--project-root DIR]
     purlin_run.py --list [--feature NAME ... | --all | --against [REF]]
                   [--json] [--project-root DIR]
     purlin_run.py --help | -h
@@ -281,8 +282,9 @@ USAGE = (
     '       purlin_run.py --feature NAME --audit --settle RULE-N '
     '[--settle RULE-N ...] [--sound PROOF-N ...] [--commit] [--write-tests] '
     '[--arm-timeout SECONDS] [--project-root DIR]\n'
-    '       purlin_run.py (--test | --ci) --from-report PATH '
-    '[--from-report PATH ...] [--commit] [--project-root DIR]\n'
+    '       purlin_run.py (--test | --ci) --from-report PATH ... '
+    '[--machine NAME] [--system windows|macos|linux] [--on-commit COMMIT] '
+    '[--from-report PATH ... ...] [--commit] [--project-root DIR]\n'
     '       purlin_run.py --list [--feature NAME ... | --all | '
     '--against [REF]] [--json] [--project-root DIR]\n'
     '       purlin_run.py (--project NAME|PATH | --all-projects) '
@@ -428,6 +430,10 @@ UNMARKED_MANY = '%d test files carry no marker and were not run.'
 # The command line
 # ---------------------------------------------------------------------------
 
+# The flags that say something of the reports of the `--from-report` before
+# them, and the key `intake` reads each under.
+REPORT_FACTS = {'--machine': 'machine', '--system': 'system',
+                '--on-commit': 'commit'}
 # `--from-report` beside a flag it cannot go with: the flag.
 FROM_REPORT_REFUSED = '--from-report records reports; it cannot run with %s'
 # `--list` beside a flag of a run, and `--against` beside a way of naming
@@ -454,6 +460,9 @@ class Args(object):
         self.project = None         # `--project`: a project below, by name or path
         self.all_projects = False   # `--all-projects`: every project below too
         self.from_report = []       # `--from-report`: report files to record
+        # Beside each, what `--machine`, `--system` and `--on-commit` say of
+        # it.
+        self.report_facts = []
         self.list = False           # `--list`: print what a run would start
         self.json = False           # `--json`, with `--list`
         # `--against`, with `--list`: the ref, '' where none was given, or
@@ -522,7 +531,28 @@ def parse_args(argv):
             if index >= len(argv) or not argv[index].strip():
                 args.error = '--from-report needs a report file or folder'
                 return args
-            args.from_report.append(argv[index])
+            facts = {}
+            while True:
+                args.from_report.append(argv[index])
+                args.report_facts.append(facts)
+                if index + 1 >= len(argv) or argv[index + 1].startswith('-') \
+                        or not argv[index + 1].strip():
+                    break
+                index += 1
+        elif token in REPORT_FACTS:
+            index += 1
+            value = argv[index].strip() if index < len(argv) else ''
+            if not value or value.startswith('-'):
+                args.error = '%s needs a value' % token
+                return args
+            if not args.report_facts:
+                args.error = '%s goes after --from-report' % token
+                return args
+            if token == '--system' and value not in evidence_reader.PLATFORMS:
+                args.error = '--system needs windows, macos or linux'
+                return args
+            # The paths of one `--from-report` share one object.
+            args.report_facts[-1][REPORT_FACTS[token]] = value
         elif token == '--list':
             args.list = True
         elif token == '--json':
