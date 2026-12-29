@@ -96,6 +96,15 @@ Purlin and 72% in KODA were honest, and of 48 read one was a real weakening.
 | Reaching the agent | A short line when something is wrong is liked. It has to hold through a long session that forgets, and for the sub-agents such a session starts |
 | Firmness at the final step | Tell, never block. The note states what is unproven and the agent decides. The verdict command fails only where a project put it in its own gate |
 | From the KODA agent's judgement of the settled design | The final check lists the rules it could not judge because no report existed, apart from the failing ones, so silence never reads as a pass |
+| Hooks | Hooks at edits, sub-agent start and before a push are a step too far: brittle and tied to one tool. What the plugin system itself provides when a plugin is installed is the right place for one-time project steps. The 75 words reach the agent from the plugin for now; the way is being reassessed |
+| The final check | There is none apart. The status leads with what changed against the main branch or the last release, and its next-step line says what to do. A build gate runs the same status with an option that fails when this change broke or lost something |
+| How often an agent looks at the status | Once per finished piece of work that changed code, a test or a spec. Every Purlin command already ends on it, and a repeat with nothing changed answers in one line |
+| What makes the status seen | The 75 words say so; the docs give the one line for a project's build gate; setup offers a check before each git push; the status states how long since the rules were proven |
+| The audit | Shown in the status when rules changed. The agent asks the person before it runs one and never runs one unasked. "Never do audits" is remembered for the session; a person may have it written into the project's instruction file |
+| Setup | Two plain questions: whether Purlin should provide its summary before each push by creating a git push hook, framed as the value first; and whether to commit what it wrote. An update offers the first once, then carries the answer |
+| A product whose instructions are its behaviour | A behaviour the agent must follow is a must, proven by a session, not by matching the instruction's text |
+| The highest-number lines | Changed only when a rule or proof is removed, so two branches that both add one no longer conflict there |
+| Purlin's own pull requests | A check runs on each |
 
 ## Open
 
