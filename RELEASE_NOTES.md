@@ -125,8 +125,9 @@ time, with a link check fast enough for a push hook.
   `before hand checks had a result`.
 - **A run names every commit its results came from**, with how many came from each, in the package
   and under the run's line in the walk.
-- **A test's last change counts its helper files**, where Purlin finds them, in Python alone. The
-  package says for each test whether one was found.
+- **A test has two last changes in the package**: its own lines, as before, and any file the
+  `tests` setting lists for its suite. A change to a shared helper the setting lists shows in the
+  second. Each says what it covers.
 
 ### Commands added
 
@@ -146,7 +147,7 @@ time, with a link check fast enough for a push hook.
 |---|---|---|
 | `evidence_format.md` | 20 to 21 | `reports` on a section recorded from reports; a `ci/` section holds what its run ran or read; proofs carried within a section; the fingerprint's `tests` part without the `tests` setting, and its `version`; `command` on a section, the sha256 of how the feature's tests were run; `from_report` on a result a report gave |
 | `marker_format.md` | 7 to 8 | reading a report a build wrote: the format from its content, which proofs a report updates, the `cwd` a report's names are read from |
-| `package_format.md` | 20 to 22 | `from_report` on a run and on a test whose result a report gave; `commits` on a run; `result` on a hand check; `covers` on a test's last change |
+| `package_format.md` | 20 to 22 | `from_report` on a run and on a test whose result a report gave; `commits` on a run; `result` on a hand check; `covers` and `suite_change` on a test |
 | `signature_format.md` | 19 to 21 | `shown.ai_proofs`, the lines on the AI proofs; `result` in `notes`; `commits` in `shown.runs` |
 | `spec_format.md` | unchanged | `> Highest-Rule:` and `> Highest-Proof:` stay |
 

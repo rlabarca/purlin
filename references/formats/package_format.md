@@ -279,25 +279,24 @@ null.
 |---|---|---|
 | `rule` | object | `{written_by, commit, co_authors}`: the oldest commit whose diff adds the rule's words, whatever id they stood under, so a renumber does not move it |
 | `proofs` | array | `{id, written_by, written_commit, written_co_authors, changed_by, changed_commit, changed_co_authors}` per proof: the commit that first wrote the proof's line, followed through each later edit of it, and the commit that last changed it |
-| `tests` | array | `{file, name, changed_by, changed_commit, changed_co_authors, covers}` per test in `tests`: the newest commit that changed the lines from the test's comment to its last line, or any line of a file run whole, or that changed a helper file found for the test |
+| `tests` | array | `{file, name, changed_by, changed_commit, changed_co_authors, covers, suite_change}` per test in `tests`: the newest commit that changed the lines from the test's comment to its last line, or any line of a file run whole; and under `suite_change`, the newest commit that changed any file of the test's suite |
 
-**What a test's last change covers.** `covers` reads one of two things:
+**The two last changes of a test.** Each says in words what it covers:
 
-| `covers` | What the last change was read over |
+| Where | `covers` |
 |---|---|
-| `the test's own lines and the helper files found` | the test and at least one helper file |
-| `the test's own lines, no helper file` | the test alone. A change to a helper behind it is not in this record |
+| the test's entry | `the test's own lines` |
+| the test's entry, with no `suite_change` | `the test's own lines only: no suite lists its file` |
+| `suite_change` | `every file the tests setting lists for the suite` |
 
-Purlin looks for helpers in Python alone. A helper is a `conftest.py` in the
-test's folder or one above it, and a file the test or another helper imports
-that a suite's `files` patterns match or that sits in the test's own folder or
-below it. A file there that the spec's `> Scope:` covers is code under test
-and is no helper, unless a suite's patterns match it. For a test at the
-project's top folder only a `conftest.py` and a file the patterns match are
-found. A file a test opens as data, a module it loads by a name it works out
-as it runs, and a helper imported from anywhere else are not found. A change
-to shared lines of the test's own file, outside the test, is not in the
-record either.
+`suite_change` is `{suite, changed_by, changed_commit, changed_co_authors,
+covers}`: the suite's name, and the newest commit that changed any tracked
+file the suite's `files` patterns in the `tests` setting match. A file two
+suites list counts for each. A shared helper is in it when the patterns match
+the helper: with `tests/**` they do, with `tests/test_*.py` a change to
+`tests/words.txt` is not in the record. The files are the ones git tracks at
+the package's commit, so removing one is not in the record. Where no suite
+lists the test's file, `suite_change` is left out.
 
 **Co-authors.** `co_authors`, `written_co_authors` and `changed_co_authors`
 are arrays of strings: the value of each `Co-Authored-By` trailer of the
@@ -398,12 +397,12 @@ entries are never null.
 `projects` and is otherwise this format. `purlin:sign --check` reads it
 with its own keys, so a package signed then still matches.
 
-**A package Purlin 0.10 wrote** holds no `commits` on a run, no `covers` on a
-test and no `result` on a hand check. It checks out as it was written: a run
+**A package Purlin 0.10 wrote** holds no `commits` on a run, no `covers` or
+`suite_change` on a test and no `result` on a hand check. It checks out as it was written: a run
 then names its newest commit alone, and a hand check was recorded before
-results existed. Purlin 0.10.4 reads a package that holds the three: the
+results existed. Purlin 0.10.4 reads a package that holds these: the
 schema is the same, `--check` works out the same fingerprint, a sign-off of
-it counts there, and the three fields are not shown.
+it counts there, and the new fields are not shown.
 
 ## Met
 

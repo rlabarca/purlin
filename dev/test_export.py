@@ -1239,8 +1239,14 @@ class TestTheCommitsOfARun:
             made.close()
 
 
-HELPERS_FOUND = "the test's own lines and the helper files found"
-NO_HELPER = "the test's own lines, no helper file"
+OWN_LINES = "the test's own lines"
+OWN_LINES_ONLY = "the test's own lines only: no suite lists its file"
+LISTED_FILES = 'every file the tests setting lists for the suite'
+
+
+def suite(name, *files):
+    return {'name': name, 'run': name + ' {files}', 'report': None,
+            'format': 'junit', 'files': list(files)}
 
 
 def tied_tests(made, rule='RULE-1'):
@@ -1254,80 +1260,73 @@ def tied_tests(made, rule='RULE-1'):
     return rule_of(signed_package(made), rule)['authors']['tests']
 
 
-class TestTheHelpersOfATest:
+class TestTheLastChangeOfASuitesFiles:
 
     # purlin: package PROOF-153
-    def test_a_helper_changed_alone_moves_the_tests_last_change(self):
-        made = Project()
+    def test_a_listed_file_changed_alone_shows_beside_the_test(self):
+        made = Project(config={'tests': [suite('pytest', 'tests/**')]})
         try:
-            write(os.path.join(made.root, 'tests', 'helpers.py'),
-                  'SECRET = "secret"\n')
-            made.edit_test('from helpers import SECRET\n\n\n' + TEST_FILE)
-            write(os.path.join(made.root, 'tests', 'helpers.py'),
-                  'SECRET = "other"\n')
-            commit_all(made, 'test(login): the helper alone', author=PAT)
+            words = os.path.join(made.root, 'tests', 'words.txt')
+            write(words, 'secret\n')
+            commit_all(made, 'test(login): the words')
+            made.edit_test(TEST_FILE.replace('secret', 'word'))
+            written = made.head()
+            write(words, 'other\n')
+            commit_all(made, 'test(login): the words alone', author=PAT)
             pats = made.head()
             [test] = tied_tests(made)
-            assert (test['changed_by'], test['changed_commit'],
-                    test['covers']) == (PAT, pats, HELPERS_FOUND)
+            assert (test['changed_commit'], test['covers']) == (
+                written, OWN_LINES)
+            assert test['suite_change'] == {
+                'suite': 'pytest', 'changed_by': PAT, 'changed_commit': pats,
+                'changed_co_authors': [], 'covers': LISTED_FILES}
         finally:
             made.close()
 
     # purlin: package PROOF-154
-    def test_a_language_with_no_helpers_looked_for_says_so(self):
-        made = Project(config={'tests': [
-            {'name': 'vitest', 'run': 'npx vitest run {files}',
-             'report': None, 'format': 'junit',
-             'files': ['tests/*.test.js']}]})
+    def test_a_test_no_suite_lists_says_the_record_covers_it_alone(self):
+        made = Project(config={'tests': []})
         try:
-            write(os.path.join(made.root, 'tests', 'helpers.js'),
-                  'export const secret = "secret"\n')
-            write(os.path.join(made.root, 'tests', 'login.test.js'),
-                  "import { secret } from './helpers.js'\n\n"
-                  "// purlin: login PROOF-1\n"
-                  "test('a valid password returns 200', () => {\n"
-                  "  expect(secret).toBe('secret')\n})\n")
-            made.edit_test('# No test is here.\n')
-            written = made.head()
-            write(os.path.join(made.root, 'tests', 'helpers.js'),
-                  'export const secret = "other"\n')
-            commit_all(made, 'test(login): the helper alone', author=PAT)
-            rel = section(made, [('PROOF-1', 'RULE-1', 'pass', 'x', None)],
-                          {'RULE-1': 'passed'})
-            path = os.path.join(made.root, *rel.split('/'))
-            with open(path, encoding='utf-8') as handle:
-                held = handle.read()
-            write(path, held.replace(
-                'tests/test_login.py::x',
-                'tests/login.test.js::a valid password returns 200'))
+            passing(made)
             commit_all(made)
             package = purlin_package.build(made.root, '2.1.0')
             [test] = rule_of(package, 'RULE-1')['authors']['tests']
-            assert (test['file'], test['changed_commit'], test['covers']) == (
-                'tests/login.test.js', written, NO_HELPER)
+            assert 'suite_change' not in test
+            assert test['covers'] == OWN_LINES_ONLY
         finally:
             made.close()
 
     # purlin: package PROOF-155
-    def test_a_helpers_helper_counts_and_the_code_under_test_does_not(self):
-        made = Project()
+    def test_a_file_the_suite_does_not_list_is_not_in_it(self):
+        made = Project(config={'tests': [suite('pytest', 'tests/**')]})
         try:
-            write(os.path.join(made.root, 'tests', 'helpers.py'),
-                  'from words import SECRET\n')
-            write(os.path.join(made.root, 'tests', 'words.py'),
-                  'SECRET = "secret"\n')
-            made.edit_test('from helpers import SECRET\n'
-                           'from src import login\n\n\n' + TEST_FILE)
-            write(os.path.join(made.root, 'tests', 'words.py'),
-                  'SECRET = "other"\n')
-            commit_all(made, 'test(login): the second helper')
-            helpers = made.head()
+            made.edit_test(TEST_FILE.replace('secret', 'word'))
+            written = made.head()
             with open(os.path.join(made.root, 'src', 'login.py'), 'a',
                       encoding='utf-8') as handle:
                 handle.write('# changed\n')
             commit_all(made, 'fix(login): the code')
             [test] = tied_tests(made)
-            assert test['changed_commit'] == helpers
+            assert test['suite_change']['changed_commit'] == written
+        finally:
+            made.close()
+
+    # purlin: package PROOF-156
+    def test_a_file_two_suites_list_counts_for_each(self):
+        made = Project(config={'tests': [
+            suite('unit', 'unit/**', 'shared/words.txt'),
+            suite('browser', 'tests/**', 'shared/words.txt')]})
+        try:
+            words = os.path.join(made.root, 'shared', 'words.txt')
+            write(words, 'secret\n')
+            commit_all(made, 'test(login): the words')
+            write(words, 'other\n')
+            commit_all(made, 'test(login): the words alone')
+            shared = made.head()
+            [test] = tied_tests(made)
+            assert (test['suite_change']['suite'],
+                    test['suite_change']['changed_commit']) == (
+                        'browser', shared)
         finally:
             made.close()
 

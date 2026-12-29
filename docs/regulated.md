@@ -49,7 +49,7 @@ work.
 | The source, for a result your build's report gave | that it came from a report and not from a run by Purlin, when its tests ran, and the report's path and sha256 |
 | The model, for an AI proof | each model named, every model run on it, and for a graded one the grader and its reason |
 | The strength of the test | what the audit found, and the bug a test missed |
-| The authors | who wrote and last changed each rule, proof and test, and any co-author git names on those commits, such as an AI. A test's last change counts the helper files Purlin finds, in Python alone, and the package says for each test whether it found one |
+| The authors | who wrote and last changed each rule, proof and test, and any co-author git names on those commits, such as an AI. Each test has two last changes: its own lines, and any file your `tests` setting lists for its suite. List your shared helpers there and a change to one shows |
 | The sign-off | who signed, when, with which key, what they were shown, the result and the note of each hand check |
 
 The package carries a fingerprint, so anyone can check a copy is unchanged:

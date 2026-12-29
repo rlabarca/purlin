@@ -82,7 +82,6 @@ from purlin import (PURLIN_VERSION,                            # noqa: E402
                     evidence as evidence_module,
                     facts as facts_module,
                     fingerprint as fingerprint_module,
-                    helpers as helpers_module,
                     markers as markers_module,
                     outputs as outputs_module,
                     payload as payload_module,
@@ -599,8 +598,7 @@ def _features(tree, payload, features, commit, seen):
             'scope': [] if anchor else list(feature.get('scope') or ()),
             'anchor': anchor,
             'rules': [_rule(rule, loaded, sections, same,
-                            authors.of(name, spec, rule,
-                                       feature.get('scope')), code)
+                            authors.of(name, spec, rule), code)
                       for rule in own],
         })
     return out
@@ -1192,9 +1190,14 @@ def _sections_where(package, project_root, test):
 # Who wrote and last changed each rule, proof and test
 # ---------------------------------------------------------------------------
 
-# What a test's last change was read over.
-COVERS_HELPERS = "the test's own lines and the helper files found"
-COVERS_TEST = "the test's own lines, no helper file"
+# What each last change of a test was read over: the test's own, the same
+# where there is no other beside it, and the suite's.
+COVERS_TEST = "the test's own lines"
+COVERS_TEST_ONLY = "the test's own lines only: no suite lists its file"
+COVERS_SUITE = 'every file the tests setting lists for the suite'
+
+# How many paths one `git log` is asked about: a command line has a limit.
+_PATH_BATCH = 200
 
 _PROOF_LINE = r'^\s*-\s+%s\s*\('
 
@@ -1220,9 +1223,8 @@ class _Authors(object):
         self._reader = None
         self._changes = {}
         self._co_authors = {}
-        self._finder = None
-        self._scopes = {}
-        self._order = None
+        self._suites = None
+        self._suite_changes = {}
 
     def prefetch(self, features):
         """Ask git every question `of` will ask for these features, several
@@ -1251,8 +1253,7 @@ class _Authors(object):
                    for rule in feature.get('rules') or ()
                    if rule.get('feature') == feature.get('name')
                    for test in _tests(rule)
-                   for found in [self._last_change(
-                       feature.get('name'), test, feature.get('scope'))[0]]
+                   for found in [self._change(feature.get('name'), test)]
                    if found}
         self._ask_co_authors(sorted(changed))
 
@@ -1276,13 +1277,12 @@ class _Authors(object):
                         '-L%d,%d:%s' % (index, index, spec))
         return None
 
-    def of(self, feature, spec, rule, scope=()):
-        """`{rule, proofs, tests}` for one payload rule entry, `scope` its
-        spec's `> Scope:` entries."""
+    def of(self, feature, spec, rule):
+        """`{rule, proofs, tests}` for one payload rule entry."""
         return {'rule': self._rule(spec, rule.get('text') or ''),
                 'proofs': [self._proof(spec, proof.get('id'))
                            for proof in rule.get('proofs') or ()],
-                'tests': [self._test(feature, test, scope)
+                'tests': [self._test(feature, test)
                           for test in _tests(rule)]}
 
     def _lines(self, spec):
@@ -1350,47 +1350,58 @@ class _Authors(object):
             for sha in batch:
                 self._co_authors.setdefault(sha, [])
 
-    def _test(self, feature, test, scope):
-        """Who last changed one tied test or a helper file found for it, and
-        which of the two the answer covers."""
-        found, helped = self._last_change(feature, test, scope)
-        return {'file': test['file'], 'name': test['name'],
-                'changed_by': found[1] if found else None,
-                'changed_commit': found[0] if found else None,
-                'changed_co_authors': self._named(found),
-                'covers': COVERS_HELPERS if helped else COVERS_TEST}
+    def _test(self, feature, test):
+        """Who last changed one tied test, as `wording.test_last_change` reads
+        it, and under `suite_change` who last changed any file of its suite.
+        `suite_change` is left out where no suite lists the test's file."""
+        found = self._change(feature, test)
+        suite, change = self._suite_change(test['file'])
+        entry = {'file': test['file'], 'name': test['name'],
+                 'changed_by': found[1] if found else None,
+                 'changed_commit': found[0] if found else None,
+                 'changed_co_authors': self._named(found),
+                 'covers': COVERS_TEST if change else COVERS_TEST_ONLY}
+        if change:
+            entry['suite_change'] = {
+                'suite': suite, 'changed_by': change[1],
+                'changed_commit': change[0],
+                'changed_co_authors': self._named(change),
+                'covers': COVERS_SUITE}
+        return entry
 
-    def _last_change(self, feature, test, scope):
-        """`((sha, email) or None, whether a helper was found)`: the newest
-        commit among the one that last changed the test's own lines and the
-        ones that last changed each helper file found for it."""
-        own = self._change(feature, test)
-        helpers = self._helpers(test['file'], tuple(scope or ()))
-        if own is None or not helpers:
-            return own, bool(helpers)
-        if self._order is None:
-            self._order = {sha: index for index, sha in enumerate(_git_out(
-                self.tree, 'rev-list', '--topo-order', 'HEAD').split())}
-        found = [own] + [change for change in map(self._file_change, helpers)
-                         if change]
-        return min(found, key=lambda change: self._order.get(
-            change[0], len(self._order))), True
+    def _suite_change(self, path):
+        """`(suite name, (sha, email))` of the newest commit that changed a
+        tracked file the suite of the test file at `path` lists, `(None,
+        None)` where no suite lists it. `markers.test_files` is asked for the
+        one suite, so a file two suites list counts for each."""
+        if self._suites is None:
+            self._suites = markers_module.read_suites(self.tree)[0]
+        suite = markers_module.suite_of(path, self._suites)
+        if suite is None:
+            return None, None
+        if suite.key() not in self._suite_changes:
+            self._suite_changes[suite.key()] = self._newest(sorted(
+                markers_module.test_files(self.tree, [suite],
+                                          tracked_only=True)))
+        change = self._suite_changes[suite.key()]
+        return (suite.name, change) if change else (None, None)
 
-    def _helpers(self, path, scope):
-        """The helper files of one test file, as `purlin.helpers` finds them."""
-        if self._finder is None:
-            self._finder = helpers_module.Finder(
-                self.tree, markers_module.read_suites(self.tree)[0])
-        key = (path, scope)
-        if key not in self._scopes:
-            covered = set(fingerprint_module.expand_scope(self.tree, scope)[0])
-            self._scopes[key] = self._finder.of(path, covered)
-        return self._scopes[key]
-
-    def _file_change(self, path):
-        """`(sha, email)` of the newest commit that changed a file, or None."""
-        listed = self._log(('log', '-n', '1', _COMMIT_FORMAT, '--', path))
-        return self._commit(listed.splitlines()[0]) if listed else None
+    def _newest(self, paths):
+        """`(sha, email)` of the newest commit that changed one of `paths`,
+        or None."""
+        found = []
+        for start in range(0, len(paths), _PATH_BATCH):
+            listed = self._log(('log', '-n', '1', _COMMIT_FORMAT, '--')
+                               + tuple(':(literal)' + path for path in
+                                       paths[start:start + _PATH_BATCH]))
+            if listed:
+                found.append(self._commit(listed.splitlines()[0]))
+        if len(found) < 2:
+            return found[0] if found else None
+        newest = _git_out(self.tree, 'rev-list', '--no-walk=sorted',
+                          *sorted({change[0] for change in found}))
+        return next(change for change in found
+                    if change[0] == newest.splitlines()[0])
 
     def _change(self, feature, test):
         """`(sha, email)` of the commit that last changed one tied test's own

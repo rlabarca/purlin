@@ -2167,6 +2167,7 @@ class TestAHandChecksResult:
                 for rule in feature['rules']:
                     for test in rule['authors']['tests']:
                         del test['covers']
+                        del test['suite_change']
             package['fingerprint'] = package_module.fingerprint_of(package)
             path = os.path.join(made.root, *rel.split('/'))
             with open(path, 'wb') as handle:

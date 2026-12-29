@@ -9,10 +9,10 @@
 >   those commits, gives the same bytes for the
 >   same commit, and carries a fingerprint of itself. It is evidence handed to a regulated
 >   system of record; Purlin makes no claim of compliance.
-> Scope: scripts/export/package.py, scripts/mcp/purlin/outputs.py, scripts/mcp/purlin/helpers.py
+> Scope: scripts/export/package.py, scripts/mcp/purlin/outputs.py
 > Stack: python/stdlib (json, hashlib, subprocess), git worktree
 > Highest-Rule: 76
-> Highest-Proof: 155
+> Highest-Proof: 156
 
 ## Rules
 
@@ -65,7 +65,7 @@
 - RULE-61: A proof with a pass bar carries it in the package as `bar`, beside `runs`, on each of its `models` and on each model a result's test holds, and `steps` counts the rules at one as `at_bar`; a package with no such proof holds neither key
 - RULE-62: A graded proof whose grader was checked against a person carries the check in the package as `grader_check`, as the evidence holds it; one whose grader was not carries none
 - RULE-75: Each run in the package names every commit its results were taken at, newest first, with how many results came from each: a result carried forward counts at the commit that took it, one beside results the run took itself included
-- RULE-76: A test's last change in the package is the newest commit that changed the test or a helper file found for it, and the entry says which it covers: a helper is looked for in Python alone, and a test with none found reads `covers` `the test's own lines, no helper file`
+- RULE-76: Beside the newest commit that changed a test's own lines, the package names the newest commit that changed any file the `tests` setting lists for the test's suite, and says in words what each covers; where no suite lists the test's file it names the first alone and says the record covers the test only
 
 ## Proof
 
@@ -173,6 +173,7 @@
 - PROOF-140 (RULE-62): `PROOF-4` is graded and its evidence holds a check of its grader; the package's proof holds the same entry as `grader_check`, and with no check in the evidence it holds no such key
 - PROOF-151 (RULE-75): One run records `login PROOF-1` and `PROOF-2` under `RULE-1` and `RULE-2`, and `PROOF-3`, also of `RULE-2`, carried forward from the earlier commit `<c>`; the package's one run reads `commits` as the run's own commit with `results` 2, then `<c>` with `results` 1
 - PROOF-152 (RULE-75): Every result was taken by one run at one commit; the package's one run reads `commits` as exactly that commit, the run's time and `results` 2
-- PROOF-153 (RULE-76): `tests/test_login.py` imports `tests/helpers.py`, and a later commit by `pat.product@example.com` changes the helper alone; in the signed package the test reads `changed_by` Pat's address, `changed_commit` that commit and `covers` `the test's own lines and the helper files found`
-- PROOF-154 (RULE-76): A Vitest test imports `./helpers.js`, and a later commit changes the helper alone; the package reads the test's `changed_commit` as the commit that wrote the test and `covers` as `the test's own lines, no helper file`
-- PROOF-155 (RULE-76): A Python test imports `src/login.py`, which the spec's scope covers, and a helper that imports a second helper, in `tests/`; after commits changing the second helper and then `src/login.py`, the test's `changed_commit` is the commit that changed the second helper
+- PROOF-153 (RULE-76): The suite `pytest` lists `tests/**`, which holds the test of `login` and `tests/words.txt`, and a later commit by `pat.product@example.com` changes `tests/words.txt` alone; in the signed package the test reads `changed_commit` as the commit that wrote it, `covers` `the test's own lines`, and `suite_change` with `suite` `pytest`, Pat's address, that commit and `covers` `every file the tests setting lists for the suite`
+- PROOF-154 (RULE-76): The `tests` setting lists no suite; the test in the package holds no `suite_change` and reads `covers` as `the test's own lines only: no suite lists its file`
+- PROOF-155 (RULE-76): The suite lists `tests/**`, and after the test is written one commit changes `src/login.py` alone; the test's `suite_change` names the commit that wrote the test
+- PROOF-156 (RULE-76): The suites `unit` and `browser` both list `shared/words.txt`, the test of `login` is one `browser` alone lists, and a later commit changes `shared/words.txt` alone; the test's `suite_change` names the suite `browser` and that commit
