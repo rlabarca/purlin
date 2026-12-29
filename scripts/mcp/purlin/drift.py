@@ -997,7 +997,7 @@ def comments_changed(project_root, rng, features, before, after):
         old = _proof_texts(before.get(name))
         new = _proof_texts(after.get(name))
         differs.update((name, item) for item in new if old.get(item) != new[item])
-    marked = markers_module.scan(project_root, tracked_only=True)
+    marked = markers_module.scan(project_root, by_git=True)
     changed = set(_changed_files(project_root, rng, sorted(marked)))
     scanned = {path: listing for path, listing in marked.items()
                if path in changed

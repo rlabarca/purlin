@@ -133,7 +133,7 @@ list with one entry per suite:
 suite's globs match is read for markers. `*` and `?` match within one path
 segment and `**` matches any number of segments; a glob with no `/` matches
 that file name in any directory. A file two suites match belongs to the
-first. With no suite set, the comments in every tracked file of a language
+first. With no suite set, the comments in every file, tracked or not ignored, of a language
 Purlin reads tests in are read: Python, JavaScript, TypeScript, C# and Go.
 A glob never reaches into the folder of a project nested below this one
 (`references/projects.md`): its test files are that project's own.

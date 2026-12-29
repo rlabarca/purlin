@@ -10,8 +10,8 @@
 >   package read these words from the payload and write none of their own.
 > Scope: scripts/mcp/purlin/summary.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/status.py, scripts/mcp/purlin/board.py, scripts/mcp/purlin/nested.py, scripts/run/purlin_status.py, scripts/mcp/purlin/payload.py
 > Stack: python/stdlib
-> Highest-Rule: 42
-> Highest-Proof: 99
+> Highest-Rule: 46
+> Highest-Proof: 104
 
 ## Rules
 
@@ -41,6 +41,7 @@
 - RULE-40: Where the last line would name `purlin:sign` and what a sign-off refuses is a result from a report whose environment the evidence does not name in full (`signatures` RULE-165), the last line reads `Every rule passes its tests on the committed evidence. Before a sign-off, run <command>: a sign-off counts no result from a report whose time, machine or person is not recorded.`, `<command>` as RULE-27 names it
 - RULE-41: Where a rule that passes its tests has a proof with a pass bar, the sentence's second part ends `, <b> of them at a pass bar.`, `, 1 of them at a pass bar.` for one and `, at a pass bar.` where the one rule that passes is it, after the part on rules graded by an AI, and `summary.steps` counts them as `at_bar`; where there is none the sentence and the counts hold nothing of it
 - RULE-42: Each number this branch added that the branch it joins took or retired (`specs` RULE-25) is counted once under `to_move`, `1 number to move: purlin:spec` for one and `<n> numbers to move: purlin:spec` for any other count; while one is counted the status prints no last line, and a parent's project table names that work as the child's next step in place of `purlin:sign`
+- RULE-46: The status reads `Tests: met` only on results that stand for the files as they are on the disk: a file under a spec's scope written since and not added to git ends the result, and one that exists is never named as not written yet
 
 ## Proof
 
@@ -105,3 +106,5 @@
 - PROOF-97 (RULE-42, RULE-19): Two rules pass their tests on committed evidence, on a branch that added `RULE-2`, whose number `origin/main` gave another rule since; the status reads `Tests: met` and ends on `2 rules. 2 pass their tests.`, `Left to do:` and `  1 number to move: purlin:spec`, and the payload's `last_line` is null
 - PROOF-98 (RULE-42): With `PROOF-2` taken on `origin/main` too, the line reads `  2 numbers to move: purlin:spec`
 - PROOF-99 (RULE-42): The next step of a child whose tests are met, whose code is not signed and whose `left` holds one `to_move` is `1 number to move: purlin:spec --project <name>`, and `purlin:sign --project <name>` with nothing left
+- PROOF-103 (RULE-46): `src/app.py`, the one file the scope names, is on the disk and not added to git, and its test passes; the run counts `1 rule. 1 passes its tests.` and names no file as not written; with the file then broken the status reads `1 rule. 0 pass their tests.`, holds neither `Tests: met` nor `is not written yet`, and with the file removed it names `src/app.py` as not written yet
+- PROOF-104 (RULE-46): On committed evidence that passes, the scope `src/` gains `src/extra.py`, not added to git; the status no longer reads `Tests: met` and counts no rule that passes; with the file removed it reads `Tests: met` again

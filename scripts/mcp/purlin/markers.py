@@ -1030,8 +1030,9 @@ def _walk(project_root):
             yield rel + name
 
 
-def _tracked(project_root):
-    """Every file git tracks in the project's folder, the folders
+def _listed(project_root):
+    """Every file of the project's folder git tracks, and each it does not
+    track and does not ignore (`projects.untracked`), the folders
     `_skipped_dir` names and every descendant project's folder left out."""
     try:
         done = subprocess.run(['git', 'ls-files', '-z'], capture_output=True,
@@ -1041,31 +1042,33 @@ def _tracked(project_root):
     if done.returncode != 0:
         return None
     text = done.stdout.decode('utf-8', 'replace')
+    loose = projects_module.to_project_paths(
+        project_root, projects_module.untracked(project_root))
     return projects_module.keep_own(
-        sorted(part for part in text.split('\0') if part
+        sorted(part for part in set(text.split('\0')).union(loose) if part
                and not any(_skipped_dir(segment)
                            for segment in part.split('/')[:-1])),
         projects_module.prune_dirs(project_root))
 
 
-def test_files(project_root, suites, tracked_only=False):
+def test_files(project_root, suites, by_git=False):
     """`{path: suite}` for every file a suite's globs match, sorted by path.
 
-    From the disk, tracked or not, so a new test runs before anyone added it;
-    `tracked_only` reads git's list instead, which is what the fingerprint
-    hashes. A file two suites match belongs to the first.
+    From the disk, ignored or not; `by_git` leaves out what git ignores,
+    which is what the fingerprint hashes. A new test counts before anyone
+    adds it either way. A file two suites match belongs to the first.
 
-    With no suite set, every tracked file of a language a test reader reads
+    With no suite set, every file git lists of a language a test reader reads
     is answered, each with `NO_SUITE`: before the first test run a marked
     test is a test, whose proof is not run yet.
     """
     if not suites:
-        return {path: NO_SUITE for path in _tracked(project_root) or ()
+        return {path: NO_SUITE for path in _listed(project_root) or ()
                 if os.path.splitext(path)[1].lower() in _READ_EXTENSIONS}
-    paths = _tracked(project_root) if tracked_only else None
+    paths = _listed(project_root) if by_git else None
     if paths is None:
         paths = list(_walk(project_root))
-        if tracked_only:
+        if by_git:
             paths = []
     out = {}
     for path in paths:
@@ -1083,23 +1086,23 @@ def may_hold_markers(path, suites):
     return suite_of(path, suites) is not None
 
 
-def scan(project_root, suites=None, tracked_only=False):
+def scan(project_root, suites=None, by_git=False):
     """`{path: FileMarkers}` for every test file that carries a marker.
     Read once for each set of suites while a `projects.snapshot` call runs."""
     if suites is None:
         suites = read_suites(project_root)[0]
     question = ('scan', tuple(suite.key() for suite in suites),
-                bool(tracked_only))
+                bool(by_git))
     return dict(projects_module.kept_now(
         question, project_root,
-        lambda: _scan(project_root, suites, tracked_only)))
+        lambda: _scan(project_root, suites, by_git)))
 
 
-def _scan(project_root, suites, tracked_only):
+def _scan(project_root, suites, by_git):
     out = {}
-    for path, suite in test_files(project_root, suites, tracked_only).items():
+    for path, suite in test_files(project_root, suites, by_git).items():
         full = os.path.join(project_root, *path.split('/'))
-        if tracked_only and not os.path.isfile(full):
+        if by_git and not os.path.isfile(full):
             continue
         try:
             with open(full, 'r', encoding='utf-8') as handle:
@@ -1134,9 +1137,10 @@ def tied_ids(project_root, found=None):
 
 
 def marker_index(project_root):
-    """`{feature: [paths]}` for every tracked test file carrying a marker of it."""
+    """`{feature: [paths]}` for every test file carrying a marker of it,
+    tracked or not, that git does not ignore."""
     index = {}
-    for path, found in scan(project_root, tracked_only=True).items():
+    for path, found in scan(project_root, by_git=True).items():
         for feature in found.features():
             index.setdefault(feature, set()).add(path)
     return {name: sorted(paths) for name, paths in index.items()}

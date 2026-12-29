@@ -623,10 +623,17 @@ class _History(object):
 
 
 class _Files(object):
-    """When each file git tracks here was last written on this disk, by its
-    path from the git top folder, read once."""
+    """When each file git tracks here, and each it does not track and does not
+    ignore (`fingerprint.loose_files`) less the report files `given`, was last
+    written on this disk, by its path from the git top folder, read once."""
 
-    def __init__(self, project_root):
+    def __init__(self, project_root, given=()):
+        from purlin import fingerprint
+        top = projects_module.toplevel(project_root) or project_root
+        given = {os.path.realpath(path) for path in given}
+        self.loose = [path for path in sorted(
+            fingerprint.loose_files(project_root)) if os.path.realpath(
+                os.path.join(top, *path.split('/'))) not in given]
         self._top = projects_module.toplevel(project_root) or project_root
         self._times = None
 
@@ -647,11 +654,11 @@ class _Files(object):
             return 0
 
     def since(self, second, commit):
-        """The tracked files written in a later second, those `commit` held
+        """The files written in a later second, those `commit` held
         and this folder no longer does among them, sorted."""
         if self._times is None:
             self._times = {path: self._written(path) for path
-                           in self._names('ls-files', '-z')}
+                           in self._names('ls-files', '-z') + self.loose}
         gone = {path: self._written(path) for path in self._names(
             'diff', '--name-only', '-z', '--no-renames', '--diff-filter=D',
             commit)}
@@ -660,8 +667,9 @@ class _Files(object):
 
     def differing(self, commit):
         """The files whose content here is not `commit`'s, sorted."""
-        return sorted(self._names('diff', '--name-only', '-z', '--no-renames',
-                                  commit))
+        return sorted(set(self._names(
+            'diff', '--name-only', '-z', '--no-renames', commit)
+            + self.loose))
 
 
 def tied_features(project_root, features, scan, tied):
@@ -734,14 +742,15 @@ def old_lines(project_root, reports, older):
     return lines
 
 
-def changed_files(project_root):
+def changed_files(project_root, loose=()):
     """`{path from the git top folder: the second it was last modified in}`
-    for each tracked file on disk that differs from `HEAD`."""
+    for each file on disk that differs from `HEAD`, those of `loose`, which
+    git does not track, among them."""
     top = projects_module.toplevel(project_root)
     found = projects_module._git(top, 'diff', '--name-only', '-z',
                                  '--no-renames', 'HEAD') if top else None
     out = {}
-    for path in (found or '').split('\0'):
+    for path in (found or '').split('\0') + list(loose):
         full = os.path.join(top, *path.split('/')) if path else ''
         if path and os.path.isfile(full):
             out[path] = int(os.stat(full).st_mtime)
@@ -794,7 +803,8 @@ class Age(object):
     (`older_than_commits`)."""
 
     def __init__(self, project_root, reports, spoken):
-        history, files = _History(project_root), _Files(project_root)
+        history = _History(project_root)
+        files = _Files(project_root, [report.full for report in reports])
         self.changed, self.unseen, self.named = {}, set(), set()
         loose = None
         for number in sorted(spoken):
@@ -808,7 +818,8 @@ class Age(object):
                 self.changed[number] = files.since(report.taken, at)
                 continue
             self.unseen.add(number)
-            loose = changed_files(project_root) if loose is None else loose
+            if loose is None:
+                loose = changed_files(project_root, files.loose)
             self.changed[number] = sorted(
                 path for path, made in loose.items() if made > report.taken)
 

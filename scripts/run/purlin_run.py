@@ -56,8 +56,8 @@ the features the change touched:
 `fingerprint.selection` selects a feature with no section for this
 operating system, one whose newest such section was taken over another
 spec, code or tests, one whose current section leaves a rule the status
-counts under `rules to test`, one with an untracked file under its scope or beside
-its tests, and one whose spec names no files. Before anything runs the run
+counts under `rules to test`, one with an untracked file beside its tests that no
+part of its fingerprint covers, and one whose spec names no files. Before anything runs the run
 prints what it selected and why, what it skipped, and each untracked file
 that selected a feature; with nothing selected it says so and runs no test.
 What it skipped is left as it was, and `purlin:test --clean` runs it too.
@@ -3265,8 +3265,8 @@ SKIPPED_FEATURES = ('Skipped %d %s whose spec, code and tests match %s '
                     'evidence: %s. purlin:test --clean runs them too.')
 NOTHING_TO_RUN = ("Nothing to run: every feature's spec, code and tests match "
                   'its evidence. purlin:test --clean runs them anyway.')
-NOT_TRACKED_LINE = ('%s is %s and is not tracked, so its content is not part '
-                    'of the evidence until you git add it.')
+NOT_TRACKED_LINE = ('%s is beside %s and is not tracked, so its content is '
+                    'not part of the evidence.')
 
 # How many skipped features the line names before it counts the rest.
 SKIPPED_SHOWN = 10
@@ -3331,26 +3331,18 @@ def print_selection(rows):
 
 
 def untracked_lines(rows):
-    """One line per untracked file that selected a feature, sorted by path."""
+    """One line per untracked file beside the tests of the features it
+    selected, sorted by path."""
     by_path = {}
     for row in rows:
-        loose = row.get('untracked') or {}
-        for kind in ('scope', 'tests'):
-            for path in loose.get(kind) or ():
-                by_path.setdefault(path, []).append((row['feature'], kind))
+        for path in row.get('untracked') or ():
+            by_path.setdefault(path, set()).add(row['feature'])
     lines = []
-    for path in sorted(by_path):
-        names = sorted({name for name, _kind in by_path[path]})
-        kind = ('scope' if any(k == 'scope' for _n, k in by_path[path])
-                else 'tests')
-        if len(names) == 1:
-            where = ("under %s's scope" % names[0] if kind == 'scope'
-                     else "beside %s's tests" % names[0])
-        else:
-            listed = '%s and %s' % (', '.join(names[:-1]), names[-1])
-            where = ('under the scope of %s' % listed if kind == 'scope'
-                     else 'beside the tests of %s' % listed)
-        lines.append(NOT_TRACKED_LINE % (path, where))
+    for path, found in sorted(by_path.items()):
+        names = sorted(found)
+        lines.append(NOT_TRACKED_LINE % (path, (
+            "%s's tests" % names[0] if len(names) == 1 else
+            'the tests of %s and %s' % (', '.join(names[:-1]), names[-1]))))
     return lines
 
 

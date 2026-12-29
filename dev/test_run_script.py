@@ -1103,15 +1103,19 @@ class TestARunCoversWhatTheChangeTouched:
         return root, sha
 
     # purlin: run_script PROOF-93
-    def test_an_untracked_file_selects_its_feature_alone_and_is_named(
+    def test_an_untracked_helper_beside_the_tests_selects_them_and_is_named(
             self, tmp_path):
-        root, _sha = self._untracked_under_login(tmp_path)
+        root, _sha = _touched_project(tmp_path)
+        (root / 'tests' / 'helper.py').write_text('KEY = 1\n',
+                                                  encoding='utf-8')
         code, output = _run(root, '--test')
         assert code == 0, output
-        assert _selection(output) == {'login': 'a file is not tracked'}, output
-        assert ("src/auth/token.py is under login's scope and is not "
-                'tracked, so its content is not part of the evidence until '
-                'you git add it.') in output.splitlines(), output
+        assert _selection(output) == {
+            'export': 'a file is not tracked',
+            'login': 'a file is not tracked'}, output
+        assert ('tests/helper.py is beside the tests of export and login and '
+                'is not tracked, so its content is not part of the evidence.'
+                ) in output.splitlines(), output
 
     # purlin: run_script PROOF-290
     def test_an_untracked_file_runs_its_feature_alone(self, tmp_path):
@@ -1120,6 +1124,7 @@ class TestARunCoversWhatTheChangeTouched:
         assert 'Ran pytest on 1 feature.' in output.splitlines(), output
         # Run alone: the report holds login's one test and no other.
         assert _ran(root) == ['test_login'], output
+        assert 'Nothing to run' in _run(root, '--test')[1]
 
     # purlin: run_script PROOF-291
     def test_a_result_left_to_test_selects_its_feature(
@@ -3225,7 +3230,7 @@ class TestResultsAReportGave:
         section = _section(root, 'login')
         assert section['reports'] and [
             entry['from_report'] for entry in section['proofs']] == [
-                {'at': ''}]
+                {'at': '', 'machine': platform.node()}]
         code, output = _run(root, '--all', '--test', '--commit')
         assert code == 0 and 'Ran ' in output, output
         section = _section(root, 'login')

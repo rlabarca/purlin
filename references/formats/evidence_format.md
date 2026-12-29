@@ -1,4 +1,4 @@
-> Format-Version: 23
+> Format-Version: 24
 
 # Evidence format
 
@@ -547,8 +547,8 @@ This system's `local` section is carried only where the feature does not
 run. A feature runs, and its section is replaced, where that section is
 missing, was taken over another fingerprint, by another command or with
 `dirty` true, or holds a result from a report that names no time or one other
-than `pass` for a proof this system can run; where an untracked file sits
-under its scope or beside its tests; where its spec names no files; and where
+than `pass` for a proof this system can run; where an untracked file no part
+covers sits beside its tests; where its spec names no files; and where
 it is an anchor. An AI proof's result is read there against the model runs
 asked for now, so a feature runs again once the `runs` setting asks for more
 than a model holds.
@@ -614,8 +614,8 @@ line-ending settings, attributes or filters would now write differently.
 | Part | What it covers |
 |---|---|
 | `spec` | the spec's own rule and proof lines. A rule line is `<spec> <RULE-N> <text>`; a proof line is `<spec> <PROOF-N> <rules> <text>`, then `@manual`, `@slow` and `@env(<os>)` where the proof carries them; an AI proof's line reads `@slow` and ends `@ai(<models>)`, the models joined by `,` with `runs=<n>` after them where the proof sets it and `pass=<k>` after that where it sets a pass bar, then `@graded(<grader>)` where it names one, so another model, another count, another bar or another grader puts the section out of date. `> Description:` and the other metadata fields are not covered |
-| `code` | for a feature, the tracked files the `> Scope:` entries reach, each as `<path> <blob>`. A file names itself, a directory names every tracked file under it, and an entry holding `*`, `?` or `[` is a git glob, so `scripts/**/*.py` reaches every Python file under `scripts/`. For an anchor, every tracked file but the records Purlin writes, `.purlin/evidence/` whole, the results, the evidence package and its sign-offs, and but the settings file `.purlin/config.json`. Any other change to the project changes it; writing a record does not, and neither does changing the settings file |
-| `tests` | every tracked test file carrying a marker for the feature, each as `<path> <blob>`. A test file is one a suite of the `tests` setting names. The setting itself is not covered: changing a suite's command puts no section out of date. What the command was is kept apart, as `command`: see "The command" |
+| `code` | for a feature, the files the `> Scope:` entries reach, each as `<path> <blob>`. A file names itself, a directory names every file under it, and an entry holding `*`, `?` or `[` is a git glob, so `scripts/**/*.py` reaches every Python file under `scripts/`. For an anchor, every tracked file, and each file of code git does not track yet, but the records Purlin writes, `.purlin/evidence/` whole, the results, the evidence package and its sign-offs, and but the settings file `.purlin/config.json`. Any other change to the project changes it; writing a record does not, and neither does changing the settings file |
+| `tests` | every test file carrying a marker for the feature, each as `<path> <blob>`. A test file is one a suite of the `tests` setting names. The setting itself is not covered: changing a suite's command puts no section out of date. What the command was is kept apart, as `command`: see "The command" |
 
 `version` is `2` in every fingerprint a writer of this format takes. A
 stored fingerprint with no `version` was written by Purlin 0.10.4 or
@@ -677,14 +677,21 @@ it. The child's next run replaces its own entries, and the owning project's
 next run leaves none. A reader takes the worst entry of a proof, as for any
 other, so a reader of version 22 reads `failed` too.
 
-A file git does not track is in no part: it would change the fingerprint on
-the one machine that holds it and nowhere else. It joins the fingerprint once
-`git add` tracks it, and until then Purlin names it when it sits under the
-feature's scope or in the directory of one of its marker files.
+**A file git does not track.** Under a feature's `> Scope:`, or as a test file
+carrying a marker, it counts as a tracked one, by its content on the disk: a
+result never stands for code it was not taken over, and committing the file
+as it is changes neither part. An anchor's `code` counts it where it is a file
+of code, by its extension and outside `specs/`, `docs/`, `.github/` and
+`.purlin/`; any other joins once `git add` tracks it, so a note beside the
+code ends no anchor's result. The files git ignores, `.pyc` files and the
+report files the `tests` setting names are never counted. An untracked file
+beside a marker file that no part covers is named by the run. A result taken
+over an untracked file is `dirty`, and reads `out of date` in a checkout
+without that file.
 
 A feature spec with no `> Scope:` line names no files. Its `code` part is
 the sha256 of the empty string, and its sections are compared on `spec` and
-`tests` alone. A scope entry that reaches no tracked file, a path that does not exist
+`tests` alone. A scope entry that reaches no file, a path that does not exist
 or a glob that matches nothing, is named and adds nothing.
 
 A section is **current** when all three of its stored parts equal a

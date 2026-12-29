@@ -94,7 +94,7 @@ def test_a_new_project_is_found_with_nothing_wired(repo):
     assert not [path for paths in index.values() for path in paths
                 if path.startswith('services/')]
     assert 'services/c/tests/test_delta.py' not in markers.scan(
-        repo.top, tracked_only=True)
+        repo.top, by_git=True)
 
 
 # purlin: projects PROOF-23
@@ -139,7 +139,7 @@ def test_the_test_files_from_disk_leave_the_children_out(repo):
 def test_the_test_files_git_lists_leave_the_children_out(repo):
     suite = markers.read_suites(repo.top, {'tests': [
         suites.pytest_suite(files=EVERY_TEST_FILE)]})[0]
-    assert sorted(markers.test_files(repo.top, suite, tracked_only=True)) == [
+    assert sorted(markers.test_files(repo.top, suite, by_git=True)) == [
         'tests/test_integration.py', 'tests/test_security.py']
     unset = markers.test_files(repo.top, [])
     assert 'tests/test_security.py' in unset
@@ -453,13 +453,13 @@ def test_an_untracked_file_in_a_child_selects_nothing_above(repo):
     repo.write('', 'specs/flows/integration.md', monorepo_project.spec(
         'integration', '**/*.py'))
     repo.commit('spec(integration): every Python file')
+    before = repo.fingerprint('', 'integration')
     repo.write('components/a', 'src/new.py', 'y = 1\n')
-    assert fingerprint.any_untracked(repo.top) is False
-    assert fingerprint.untracked_parts(repo.top, 'integration') == {
-        'scope': [], 'tests': []}
+    assert repo.fingerprint('', 'integration') == before
+    assert fingerprint.beside_tests(repo.top, 'integration') == []
     repo.write('', 'src/new.py', 'y = 1\n')
-    assert fingerprint.untracked_parts(repo.top, 'integration')['scope'] == [
-        'src/new.py']
+    assert fingerprint.differing_parts(
+        before, repo.fingerprint('', 'integration')) == ['code']
 
 
 # ---------------------------------------------------------------------------

@@ -835,6 +835,40 @@ def test_an_edit_that_keeps_size_and_time_is_seen(app):
     assert 'Tests: not met' in text, text
 
 
+# purlin: summary PROOF-103
+def test_broken_code_git_does_not_track_is_never_read_as_met(app):
+    _write(app, 'tests/test_app.py',
+           '# purlin: app PROOF-1\ndef test_app():\n'
+           '    code = {}\n    exec(open("src/app.py").read(), code)\n'
+           '    assert code["app"]() == 1\n')
+    _plain_git(app, 'add', '-A')
+    _plain_git(app, 'rm', '-q', '--cached', 'src/app.py')
+    _plain_git(app, 'commit', '-q', '-m', 'spec(app): the app')
+    out = _run_all(app)
+    assert '1 rule. 1 passes its tests.' in out, out
+    assert 'is not written yet' not in out, out
+    _write(app, 'src/app.py', 'def app():\n    return 2\n')
+    text = _status(app)
+    assert '1 rule. 0 pass their tests.' in text, text
+    assert 'Tests: met' not in text and 'is not written yet' not in text, text
+    os.remove(os.path.join(app, 'src', 'app.py'))
+    assert 'src/app.py is not written yet' in _status(app)
+
+
+# purlin: summary PROOF-104
+def test_untracked_code_in_the_scope_ends_a_committed_result(app):
+    _replace(app, 'specs/app/app.md', 'src/app.py', 'src/')
+    _commit(app, 'spec(app): the app')
+    _run_all(app, '--commit')
+    assert 'Tests: met' in _status(app)
+    _write(app, 'src/extra.py', 'raise SystemExit(1)\n')
+    text = _status(app)
+    assert 'Tests: met' not in text, text
+    assert '1 rule. 0 pass their tests.' in text, text
+    os.remove(os.path.join(app, 'src', 'extra.py'))
+    assert 'Tests: met' in _status(app)
+
+
 # purlin: status_speed PROOF-28
 @pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
 def test_git_is_asked_only_of_scoped_and_marked_files(app):
