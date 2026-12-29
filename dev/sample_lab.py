@@ -420,6 +420,7 @@ def build(folder):
     _write(root, '.purlin/config.json', json.dumps(
         {'version': VERSION, 'tests': [suites.pytest_suite()]}))
     _write(root, '.gitignore', '__pycache__/\n.purlin/runtime/\n')
+    _write(root, suites.AGENT_RULES, suites.agent_rules())
     _git(root, 'init', '-q', '-b', 'main')
     _git(root, 'add', '-A')
     _git(root, '-c', 'user.name=Quinn', '-c',
@@ -852,6 +853,7 @@ def build_note(folder, check=ANY_BARCODE, runs=1):
         {'version': VERSION, 'tests': [suites.pytest_suite()],
          'runs': runs}))
     _write(root, '.gitignore', '__pycache__/\n.purlin/runtime/\n')
+    _write(root, suites.AGENT_RULES, suites.agent_rules())
     _git(root, 'init', '-q', '-b', 'main')
     _git(root, 'add', '-A')
     _git(root, '-c', 'user.name=Quinn', '-c',

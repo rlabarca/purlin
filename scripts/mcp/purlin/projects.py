@@ -232,6 +232,17 @@ def is_record(path, folders=RECORD_DIRS):
     return any('/' + folder in path for folder in folders)
 
 
+# The one file outside `.purlin/` Purlin writes whole and keeps to its own
+# version (`agent_rules`).
+WRITTEN = '.claude/rules/purlin.md'
+
+
+def is_written(path):
+    """True for the file Purlin writes for a project's agent, `path` from
+    any folder: it is no part of the project's code."""
+    return ('/' + path).endswith('/' + WRITTEN)
+
+
 def is_settings(path):
     """True for the settings file of a project, `path` being from any
     folder."""

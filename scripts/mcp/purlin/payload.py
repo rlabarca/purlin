@@ -226,6 +226,7 @@ if _MCP_DIR not in sys.path:
 
 from config_engine import resolve_config, settings_warnings
 from purlin import (PURLIN_VERSION,
+                    agent_rules as agent_rules_module,
                     collisions as collisions_module,
                     evidence as evidence_module,
                     facts as facts_module,
@@ -291,6 +292,11 @@ def build_payload(project_root, generated_by='sync_status', config=None,
         if tag_warnings else None
     if put_back:
         warnings.append(put_back)
+    # A checkout's own state, left out as the tags are.
+    not_told = agent_rules_module.notice(project_root) if tag_warnings \
+        else None
+    if not_told:
+        warnings.append(not_told)
 
     (feature_entries, own_results, incomplete, tied, corrections, here_os,
      evidence) = _entries(project_root, config, features, warnings)

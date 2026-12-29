@@ -141,7 +141,7 @@ Nothing is pending: this project is at <VERSION>.
 
 Where such a project lacks a file setup writes, `purlin:status` ends with
 `→ Run: purlin:init --update`, and the command restores the file. It asks about each one, or
-restores all of them with `--yes`, in one commit. It restores four:
+restores all of them with `--yes`, in one commit. It writes the last without asking. It restores five:
 
 | File | What is restored |
 |------|------------------|
@@ -149,6 +149,7 @@ restores all of them with `--yes`, in one commit. It restores four:
 | `.purlin/config.json` | `version`, where it is not this release; `name`, `tests`, `runs` and `base` stay as they are |
 | `.purlin/evidence/README.md` | the README, where there is none |
 | `purlin-report.html` | the page the plugin ships, where the page at the project root is another |
+| `.claude/rules/purlin.md` | the lines that tell your agent the project has rules, where they are missing or not this release's; what you wrote there is moved to `.claude/rules/purlin-kept.md` |
 
 ## Everyone on the project updates the plugin
 

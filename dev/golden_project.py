@@ -52,6 +52,7 @@ for _path in (DEV, os.path.join(ROOT, 'scripts', 'mcp')):
 
 import large_project  # noqa: E402
 import projects_project  # noqa: E402
+import suites  # noqa: E402
 from purlin import evidence as purlin_evidence  # noqa: E402
 from purlin import fingerprint as purlin_fingerprint  # noqa: E402
 from purlin import payload as purlin_payload  # noqa: E402
@@ -151,6 +152,12 @@ def _purlin(scratch):
     top = os.path.join(scratch, 'purlin')
     subprocess.run(['git', 'worktree', 'add', '-q', '--detach', top,
                     PURLIN_REF], cwd=ROOT, check=True)
+    # 0.10.4 had no such file: this checkout holds it, ignored.
+    projects_project.write(top, suites.AGENT_RULES, suites.agent_rules())
+    ignore = os.path.join(scratch, 'ignore')
+    _write(ignore, suites.AGENT_RULES + '\n')
+    os.environ.update(GIT_CONFIG_COUNT='1', GIT_CONFIG_VALUE_0=ignore,
+                      GIT_CONFIG_KEY_0='core.excludesFile')
     return top
 
 

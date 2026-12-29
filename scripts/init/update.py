@@ -71,7 +71,8 @@ _MCP_DIR = os.path.join(PLUGIN_ROOT, 'scripts', 'mcp')
 if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
-from purlin import (console as console_module,                # noqa: E402
+from purlin import (agent_rules,                              # noqa: E402
+                    console as console_module,
                     markers as markers_module,
                     payload as payload_module,
                     project as project_module,
@@ -292,12 +293,17 @@ RESTORED = {
     'evidence': (EVIDENCE_README, 'says what the evidence folder holds'),
     'dashboard': (DASHBOARD_PAGE, 'the dashboard page, as this version ships '
                   'it'),
+    'agent-rules': (agent_rules.FILE, 'tells an agent working here that the '
+                    'project has rules'),
 }
 TO_RESTORE = '%d file%s to restore in %s:'
 RESTORING = 'Restoring %d file%s: %s.'
 RESTORE_QUESTION = 'Restore %s?'
 _RESTORE_COMMIT = 'chore(update): restore %s'
 NOTHING_RESTORED = 'Nothing was restored. Add --yes to restore each file.'
+
+# The one step no question is asked of: the update writes the file and says so.
+UNASKED = 'agent-rules'
 
 # --- helpers ---------------------------------------------------------------
 # Both open with `newline=''`: a file the project owns keeps each line's own
@@ -1177,6 +1183,19 @@ def _apply_dashboard(root, files, args, out):
     if tracked:
         out.done(DASHBOARD_PAGE)
     out.say('replaced %s with the page this release ships' % DASHBOARD_PAGE)
+
+
+def _detect_agent_rules(root):
+    """The words an agent working here reads, missing or not this plugin's."""
+    return ([agent_rules.FILE] if agent_rules.state(root) in (
+        agent_rules.MISSING, agent_rules.DIFFERENT) else [])
+
+def _apply_agent_rules(root, files, args, out):
+    lines, paths = agent_rules.write(root)
+    for rel in paths:
+        out.done(rel)
+    for line in lines:
+        out.say(line)
 
 
 # --- the proofs numbered with a letter ---------------------------------------
@@ -2399,6 +2418,9 @@ MIGRATIONS = (
      'it holds', _detect_evidence, _apply_evidence),
     ('dashboard', 'replace purlin-report.html with the page this release '
      'ships', _detect_dashboard, _apply_dashboard),
+    ('agent-rules', 'write .claude/rules/purlin.md, which tells an agent '
+     'working here that the project has rules', _detect_agent_rules,
+     _apply_agent_rules),
     (WORKFLOWS, 'remove each workflow that names a proof file, asking for '
      'each', _detect_workflows, _apply_workflows),
     ('lettered-proofs', 'give each proof numbered with a letter, such as '
@@ -2415,7 +2437,7 @@ def _restores(root, item):
     """True where `item` only writes again a file setup writes: nothing it
     found is something 0.9.5 left."""
     name = item['id']
-    if name == 'evidence':
+    if name in ('evidence', 'agent-rules'):
         return True
     if name == 'untracked-files':
         if item['files'] != ['.gitignore']:
@@ -2834,18 +2856,30 @@ def main(argv=None):
     elif told:
         print(APPLYING % (len(listed), _s(listed), ', '.join(listed)))
     else:
-        (_print_restores if restoring else _print_pending)(items, root)
-        print('')
+        shown = [item for item in items
+                 if not restoring or item['id'] != UNASKED]
+        if shown:
+            (_print_restores if restoring else _print_pending)(shown, root)
+            print('')
+        told = not shown
     before = _git(root, 'rev-parse', '--short', 'HEAD')
     appliers = dict((m[0], m[3]) for m in MIGRATIONS)
     report, applied, asked = _Report(), [], set()
     queue = items
     while queue:
         item = queue[0]
+        unasked = item['id'] == UNASKED and not args.yes
+        if unasked and not (restoring or applied):
+            # An upgrade nobody has said yes to writes nothing, this file
+            # included. It is found again after the first step applied.
+            queue = queue[1:]
+            continue
         asked.add(item['id'])
         report.start(None)
         named = _restored(item['id'])[0] if restoring else item['id']
-        if chosen is not None:
+        if unasked:
+            wanted = True
+        elif chosen is not None:
             wanted = item['id'] in chosen
         elif restoring:
             wanted = _confirm(RESTORE_QUESTION % named, args.yes)
@@ -2863,7 +2897,11 @@ def main(argv=None):
             appliers[item['id']](root, item['files'], args, step)
             report.paths += [rel for rel in step.paths
                              if rel not in report.paths]
-            report.say('restored %s: %s' % _restored(item['id']))
+            for line in ([said.strip().split(UNASKED + ': ')[-1]
+                          for said in step.lines]
+                         if item['id'] == UNASKED
+                         else ['restored %s: %s' % _restored(item['id'])]):
+                report.say(line)
         else:
             report.start(item['id'])
             appliers[item['id']](root, item['files'], args, report)

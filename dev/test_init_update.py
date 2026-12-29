@@ -233,17 +233,18 @@ def _set_config(root, **values):
 # --- what a project still needs ---------------------------------------------
 
 # The migrations the v0.9.5 fixture needs, in the order they are applied.
-NINE = ['design-refs', 'anchor-lines', 'os-tags', 'kind-tags',
-        'untracked-files', 'config', 'evidence', 'workflows', 'plugins']
+TEN = ['design-refs', 'anchor-lines', 'os-tags', 'kind-tags',
+       'untracked-files', 'config', 'evidence', 'agent-rules', 'workflows',
+       'plugins']
 
 
 # purlin: update PROOF-2
-def test_the_v095_layout_needs_the_nine_migrations_in_order(tmp_path):
+def test_the_v095_layout_needs_the_ten_migrations_in_order(tmp_path):
     root = _project(tmp_path, V095)
     assert not os.listdir(os.path.join(root, '.git', 'hooks')) or not [
         name for name in os.listdir(os.path.join(root, '.git', 'hooks'))
         if not name.endswith('.sample')]
-    assert _ids(root) == NINE
+    assert _ids(root) == TEN
 
 
 # purlin: update PROOF-68
@@ -252,7 +253,8 @@ def test_a_pre_commit_hook_v095_installed_adds_the_hook_migration(tmp_path):
     _write(root, '.git/hooks/pre-commit', OLD_PRE_COMMIT)
     assert _ids(root) == ['design-refs', 'anchor-lines', 'os-tags',
                           'kind-tags', 'untracked-files', 'hooks', 'config',
-                          'evidence', 'workflows', 'plugins']
+                          'evidence', 'agent-rules', 'workflows',
+                          'plugins']
 
 
 # --- applying ----------------------------------------------------------------
@@ -262,12 +264,12 @@ def test_yes_asks_nothing_and_leaves_nothing_pending(tmp_path, capsys,
                                                      monkeypatch):
     root = _project(tmp_path, V095)
     asked = _answers(monkeypatch)
-    # The sample has nine pending, and the run says it applies those nine:
+    # The sample has ten pending, and the run says it applies those ten:
     # a migration that was never listed is not one the run left none of.
-    assert _ids(root) == list(NINE)
+    assert _ids(root) == list(TEN)
     assert _apply(root) == 0
     printed = capsys.readouterr().out.splitlines()
-    assert printed[0] == 'Applying 9 migrations: %s.' % ', '.join(NINE)
+    assert printed[0] == 'Applying 10 migrations: %s.' % ', '.join(TEN)
     assert asked == []
     assert update.pending(root) == []
     assert _ids(root) == []
@@ -318,9 +320,12 @@ def test_each_declined_migration_is_skipped_and_left_pending(
     asked = _answers(monkeypatch, default='n')
     assert _apply(root, argv=()) == 0
     printed = capsys.readouterr().out
+    # Of the words an agent reads nothing is asked, and with every other
+    # step declined they are not written either.
+    about = [name for name in before if name != 'agent-rules']
     assert [prompt.split(',')[0] for prompt in asked] == [
-        'Apply %s' % migration_id for migration_id in before]
-    for migration_id in before:
+        'Apply %s' % migration_id for migration_id in about]
+    for migration_id in about:
         assert '  skipped %s\n' % migration_id in printed, migration_id
     assert _git(root, 'status', '--porcelain').stdout == tree
     assert _ids(root) == before
@@ -448,7 +453,8 @@ def test_one_commit_carries_every_migration_id(tmp_path):
     release = _read(ROOT, 'VERSION').strip()
     assert log[0] == (
         'chore(update): migrate to %s (design-refs, anchor-lines, os-tags, '
-        'kind-tags, untracked-files, config, evidence, workflows, plugins)'
+        'kind-tags, untracked-files, config, evidence, agent-rules, '
+        'workflows, plugins)'
         % release), log[0]
     assert log[1] == 'init', log
 
@@ -858,7 +864,7 @@ def test_a_commit_git_refuses_leaves_the_changes_staged(tmp_path, capsys):
     # no file is untracked.
     changes = _git(root, 'status', '--porcelain',
                    '--untracked-files=all').stdout.splitlines()
-    assert len(changes) == 30, changes
+    assert len(changes) == 31, changes
     assert [line for line in changes if line[1] != ' '] == [], changes
     assert _git(root, 'diff', '--quiet').returncode == 0
     assert 'M  specs/_anchors/checkout_design.md' in changes, changes
@@ -1580,7 +1586,7 @@ def test_each_question_is_on_its_own_line_with_the_answer_taken(tmp_path):
     done = _piped(root, 'y\nn\n')
     assert done.returncode == 0, done.stderr
     asked = [line for line in done.stdout.splitlines() if '[y/N]' in line]
-    assert len(asked) == len(NINE), asked
+    assert len(asked) == len(TEN) - 1, asked
     for line in asked:
         assert line.count('[y/N]') == 1, line
         assert line.startswith('Apply '), line
@@ -1589,7 +1595,7 @@ def test_each_question_is_on_its_own_line_with_the_answer_taken(tmp_path):
     assert asked[0].count('?') == 1, asked[0]
     for line in asked[1:]:
         assert line.endswith('[y/N] n'), line
-    assert _ids(root) == NINE[1:]
+    assert _ids(root) == [name for name in TEN[1:] if name != 'agent-rules']
 
 
 # purlin: update PROOF-187
@@ -1598,10 +1604,12 @@ def test_apply_names_the_migrations_to_apply_and_asks_nothing(tmp_path):
     done = _piped(root, '', '--apply', 'evidence,config')
     assert done.returncode == 0, done.stderr
     assert '[y/N]' not in done.stdout
-    assert _ids(root) == [name for name in NINE
-                          if name not in ('config', 'evidence')]
+    assert _ids(root) == [name for name in TEN
+                          if name not in ('config', 'evidence',
+                                          'agent-rules')]
     assert _git(root, 'log', '-1', '--format=%s').stdout.strip() == (
-        'chore(update): migrate to %s (config, evidence)' % VERSION)
+        'chore(update): migrate to %s (config, evidence, agent-rules)'
+        % VERSION)
 
 
 GIVEN = 'uv run pytest {files} --junitxml={report}'
@@ -1628,8 +1636,8 @@ def test_an_id_that_is_no_migration_is_refused(tmp_path):
     assert done.stderr.splitlines() == [
         'everything is not a migration. The migrations are: design-refs, '
         'anchor-lines, os-tags, kind-tags, untracked-files, hooks, config, '
-        'evidence, dashboard, workflows, lettered-proofs, markers, '
-        'plugins.'], done.stderr
+        'evidence, dashboard, agent-rules, workflows, lettered-proofs, '
+        'markers, plugins.'], done.stderr
     assert _git(root, 'rev-parse', 'HEAD').stdout == head
     assert _git(root, 'status', '--porcelain').stdout == ''
 
@@ -1919,7 +1927,7 @@ def test_a_run_that_applied_nothing_ends_on_the_update_and_how_to_say_yes(
     done = _piped(root, '')
     assert done.returncode == 0, done.stderr
     printed = done.stdout.splitlines()
-    assert printed[0].startswith('9 migrations pending in '), printed[0]
+    assert printed[0].startswith('10 migrations pending in '), printed[0]
     assert ('      pytest: python3 -m pytest {files} --junitxml={report}'
             in printed), printed
     assert printed[-2:] == [
@@ -2206,7 +2214,7 @@ def test_a_run_with_yes_prints_one_line_in_place_of_the_pending_list(
     root = _project(tmp_path, V095)
     _apply(root)
     printed = capsys.readouterr().out.splitlines()
-    assert printed[0] == 'Applying 9 migrations: %s.' % ', '.join(NINE)
+    assert printed[0] == 'Applying 10 migrations: %s.' % ', '.join(TEN)
     assert printed[1].startswith('.github/workflows/') and \
         ' names a proof file: ' in printed[1], printed[1]
     assert printed[1] == (".github/workflows/windows-proofs.yml:11 names a "
@@ -2233,7 +2241,8 @@ def test_a_run_with_yes_prints_one_line_in_place_of_the_pending_list(
     totals = [line for line in block if re.match(r'  [a-z-]+: ', line)]
     assert [line.split(':')[0].strip() for line in totals] == [
         'design-refs', 'anchor-lines', 'os-tags', 'kind-tags',
-        'untracked-files', 'config', 'evidence', 'plugins'], totals
+        'untracked-files', 'config', 'evidence', 'agent-rules',
+        'plugins'], totals
     under = [line for line in block if line not in totals]
     assert under[0].startswith('    pytest: '), under
     assert under[1:] == [

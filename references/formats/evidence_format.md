@@ -1,4 +1,4 @@
-> Format-Version: 21
+> Format-Version: 22
 
 # Evidence format
 
@@ -603,7 +603,7 @@ line-ending settings, attributes or filters would now write differently.
 | Part | What it covers |
 |---|---|
 | `spec` | the spec's own rule and proof lines. A rule line is `<spec> <RULE-N> <text>`; a proof line is `<spec> <PROOF-N> <rules> <text>`, then `@manual`, `@slow` and `@env(<os>)` where the proof carries them; an AI proof's line reads `@slow` and ends `@ai(<models>)`, the models joined by `,` with `runs=<n>` after them where the proof sets it and `pass=<k>` after that where it sets a pass bar, then `@graded(<grader>)` where it names one, so another model, another count, another bar or another grader puts the section out of date. `> Description:` and the other metadata fields are not covered |
-| `code` | for a feature, the tracked files the `> Scope:` entries reach, each as `<path> <blob>`. A file names itself, a directory names every tracked file under it, and an entry holding `*`, `?` or `[` is a git glob, so `scripts/**/*.py` reaches every Python file under `scripts/`. For an anchor, every tracked file but the records Purlin writes, `.purlin/evidence/` whole, the results, the evidence package and its sign-offs, and but the settings file `.purlin/config.json`. Any other change to the project changes it; writing a record does not, and neither does changing the settings file |
+| `code` | for a feature, the tracked files the `> Scope:` entries reach, each as `<path> <blob>`. A file names itself, a directory names every tracked file under it, and an entry holding `*`, `?` or `[` is a git glob, so `scripts/**/*.py` reaches every Python file under `scripts/`. For an anchor, every tracked file but the records Purlin writes, `.purlin/evidence/` whole, the results, the evidence package and its sign-offs, and but the settings file `.purlin/config.json` and the file Purlin writes for the project's agent, `.claude/rules/purlin.md` at any depth. A feature's `code` covers that file only where its scope names it by its path. Any other change to the project changes it; writing a record does not, and neither does changing the settings file |
 | `tests` | every tracked test file carrying a marker for the feature, each as `<path> <blob>`. A test file is one a suite of the `tests` setting names. The setting itself is not covered: changing a suite's command puts no section out of date. What the command was is kept apart, as `command`: see "The command" |
 
 `version` is `2` in every fingerprint a writer of this format takes. A
@@ -643,8 +643,8 @@ script the command calls, is not covered: after changing one, run
 
 | Key | What it covers |
 |---|---|
-| `.` | the project's own files: every tracked file but the records and the settings file outside its children's folders, each as `<path> <blob>` |
-| `<folder>` | one direct child's folder, its path from the project folder, the child's own children included, Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` and each project's `.purlin/config.json` left out at any depth |
+| `.` | the project's own files: every tracked file but the records, the settings file and `.claude/rules/purlin.md` outside its children's folders, each as `<path> <blob>` |
+| `<folder>` | one direct child's folder, its path from the project folder, the child's own children included, Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`, each project's `.purlin/config.json` and its `.claude/rules/purlin.md` left out at any depth |
 
 A child's part over a folder where git sees no change outside those files
 reads `tree:` and a sha256 over the folder's entries in git's trees at

@@ -57,10 +57,13 @@ wrote .gitignore
 wrote .purlin/evidence/
 wrote .purlin/evidence/README.md
 copied scripts/report/dist/purlin-report.html to purlin-report.html
+wrote .claude/rules/purlin.md
+Wrote .claude/rules/purlin.md, which tells an agent working here that the project has rules. Claude Code loads it by itself.
 Committed 719907a, the files setup wrote:
   .purlin/config.json
   .gitignore
   .purlin/evidence/README.md
+  .claude/rules/purlin.md
 
 No specs found under specs/.
 → Run: purlin:spec <name> to write the first spec.

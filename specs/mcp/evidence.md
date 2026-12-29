@@ -11,8 +11,8 @@
 >   system it runs on. The reader never writes.
 > Scope: scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/evidence.py
 > Stack: python/stdlib, hashlib, json, subprocess (list-only)
-> Highest-Rule: 58
-> Highest-Proof: 141
+> Highest-Rule: 66
+> Highest-Proof: 156
 
 ## Rules
 
@@ -57,6 +57,7 @@
 - RULE-52: A run that leaves out a slow or an AI proof's test keeps no result for it from a section whose `command` differs from the one taken now, so the proof reads `not run`
 - RULE-53: A section recorded from reports holds no `command`, but for one that keeps a result of the section it replaces, which holds that section's
 - RULE-58: An anchor's section stored with `parts` and no `version`, as 0.10.4 wrote it, each part covering the child's settings files, is current while everything else each part covers is as it was, whatever this branch's commits did to those settings files since
+- RULE-66: The file Purlin writes for a project's agent, `.claude/rules/purlin.md`, is no part of any fingerprint: writing, editing or removing it, in a project or in one below it, puts no result out of date
 
 
 ## Proof
@@ -153,3 +154,4 @@
 - PROOF-139 (RULE-44): The `version` in `components/a/.purlin/config.json` and in `components/b/sub/.purlin/config.json` is changed; `security`'s `parts` equal the ones taken before, with the changes uncommitted and with them committed
 - PROOF-140 (RULE-58): `security`'s committed section holds the parts 0.10.4 took, `components/a`'s being `tree:` and the sha256 over that folder's git entries with `.purlin/config.json` among them, and no `version`; once a commit changes the `version` in the settings of the root and of the three projects below it, the rule's passed cell reads `passed`, and after a commit changing `components/a/src/alpha.py` it reads `out of date` with the reason `out of date in a`
 - PROOF-141 (RULE-58): After both commits of PROOF-140, `purlin:test --all --commit` in `components/a` prints `Ran the tests of security, an anchor of the root, over components/a: passed.`, the section holds `version` 2 and the parts taken now, and the cell reads `passed`
+- PROOF-156 (RULE-66): Over the example monorepo with no such file, `security`, an anchor of the root, and `integration`, whose scope is widened to the whole folder, are fingerprinted; the file is written and committed at the root and in `components/a`, which holds a second file under `.claude/`, and in `components/b`, which holds none, then edited in each; both fingerprints read as before every time, the one taken as 0.10.4 took it included, and a change to that second file changes `security`'s

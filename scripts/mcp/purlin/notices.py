@@ -60,6 +60,8 @@ KINDS = (
     ('tree_dirty', 'changes not committed'),
     # The settings name an older Purlin than a commit before them did.
     ('version_back', 'version put back'),
+    # The words setup leaves an agent are missing or not this plugin's.
+    ('to_restore', 'file to restore'),
     # What a test run adds: each rule of the features it ran that is left to
     # do, under the name `Left to do` counts it by; each piece of evidence
     # it could not take; and the proofs tagged for another system.

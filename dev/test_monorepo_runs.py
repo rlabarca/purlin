@@ -783,6 +783,32 @@ def test_a_child_proves_its_part_of_an_anchor_0_10_4_ran(ran):
     assert _cell(ran, '', 'security')['word'] == 'passed'
 
 
+# purlin: evidence PROOF-156
+def test_the_file_purlin_writes_for_an_agent_is_in_no_fingerprint(repo):
+    git(repo.top, 'rm', '-q', suites.AGENT_RULES)
+    repo.write('components/a', '.claude/settings.json', '{}\n')
+    spec = repo.path('', 'specs', 'flows', 'integration.md')
+    with open(spec, encoding='utf-8') as handle:
+        text = handle.read()
+    with open(spec, 'w', encoding='utf-8') as handle:
+        handle.write(re.sub(r'(?m)^> Scope: .*$', '> Scope: ./', text))
+    repo.commit('chore: before')
+
+    def taken():
+        found = [repo.fingerprint('', name) for name in ('security', 'integration')]
+        return found + [fingerprint.unversioned(one) for one in found]
+    before = taken()
+    for text in (suites.agent_rules(), 'Mine.\n'):
+        for rel in ('', 'components/a', 'components/b'):
+            repo.write(rel, suites.AGENT_RULES, text)
+        assert taken() == before
+        repo.commit('chore: ' + text[:4])
+        assert taken() == before
+    repo.write('components/a', '.claude/settings.json', '{"a": 1}\n')
+    repo.commit('chore: a setting')
+    assert taken()[0]['parts'] != before[0]['parts']
+
+
 # purlin: evidence PROOF-110
 def test_the_cell_names_the_children_out_of_date(ran):
     ran.write('components/a', 'src/alpha.py', CHANGED % 'a')
