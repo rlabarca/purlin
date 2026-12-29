@@ -36,7 +36,8 @@ their scripts", says how to call either.
 
 ## Loading the rules
 
-Read the feature spec, `> Scope:` and `> Stack:` included. Every anchor's rules hold across the
+Read the feature spec, `> Scope:` and `> Stack:` included, and no other to find what exists:
+`purlin:status --covering <file>` lists the rules covering a file. Every anchor's rules hold across the
 whole project, so code you write keeps them too. `> Scope:` is where
 the code belongs: a change outside it puts no result of the feature out of date.
 
@@ -122,7 +123,7 @@ as its documents and scripts give it. Purlin has no part in that.
 
 `purlin:test --commit` proves the rules and commits the results: run it once, when the work is
 committed. It ties each result to the marker above its test and names every marker it could not tie, by
-file and line: fix each. Where no test command is set it suggests one and asks, so never edit `.purlin/config.json` by hand. It
+file and line: fix each. Where no test command is set it sets one and says so, so never edit `.purlin/config.json` by hand. It
 leaves the test of a proof tagged `@slow` to `purlin:test --all`, and names the proofs tagged for
 another operating system: `skills/test/SKILL.md`, Step 5 says what to do then. Never write evidence
 or a sign-off by hand.

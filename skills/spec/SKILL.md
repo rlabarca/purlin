@@ -37,11 +37,12 @@ word from "Proofs" below.
    sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/run/purlin_status.py" --project-root . --covering <path> [<path>...]
    ```
 
-   It prints one line per rule. Open a spec only to change it. Where a rule listed covers the
-   must, widen its line where it names only the old case, and the new case becomes a row in its
-   test. Only a must nothing records yet becomes a rule.
-4. A new command's spec holds only what is new about it. A refusal or guarantee it shares with
-   another command stays in that command's rule, widened, and is not restated. Name a new spec
+   It prints one line per rule, in place of reading specs to find what exists. Open a spec only to
+   change it. Where a rule listed covers the must, widen its line where it names only the old case,
+   and the new case becomes a row in its test. Widen a shared refusal or guarantee once, in the one
+   rule that states it, and leave rules that already hold for every command untouched. Only a must
+   nothing records yet becomes a rule.
+4. A new command's spec holds only what is new about it, and restates no rule. Name a new spec
    `specs/<category>/<name>.md`, one word or several joined by `-` or `_`.
 5. Write the rules in "The shape" below, with ids as "Ids" says, then check the spec with the same
    script and `--spec <name>` in place of `--covering`. It prints each mistake first and exits 1,
