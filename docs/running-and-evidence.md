@@ -160,8 +160,8 @@ one of them changes, the rule reads `out of date` and names what changed, such a
   recorded from a build's report holds no command, so this does not reach it.
 - Purlin does not read a script your command calls, or a variable set outside the setting. Run
   `purlin:test --clean` after you change one.
-- An anchor covers the whole project, so a change to any tracked file, or a new file of code, puts its rules out of
-  date.
+- An anchor covers the whole project, so a change to any tracked file, or a new file of code, puts
+  its rules out of date.
 
 ## The full run covers every feature and carries forward what did not change
 

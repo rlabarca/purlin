@@ -160,10 +160,23 @@ def _At(root):
     return made
 
 
-def status_text(root):
-    done = subprocess.run([sys.executable, STATUS_SCRIPT, '--project-root',
-                           root], capture_output=True, text=True,
-                          encoding='utf-8', cwd=root)
+# The status script, run as the plugin of another version: its arguments are
+# the folder of the package, the version, then the script's own.
+AS_VERSION = ('import runpy, sys; sys.path.insert(0, sys.argv.pop(1)); '
+              'import purlin; purlin.PURLIN_VERSION = sys.argv.pop(1); '
+              'sys.argv.pop(0); runpy.run_path(sys.argv[0], '
+              'run_name="__main__")')
+
+
+def status_text(root, version=None):
+    """The status of `root`, or with `version` as a plugin of that version
+    prints it."""
+    start = [STATUS_SCRIPT] if version is None else [
+        '-c', AS_VERSION, os.path.join(ROOT, 'scripts', 'mcp'), version,
+        STATUS_SCRIPT]
+    done = subprocess.run([sys.executable] + start + ['--project-root', root],
+                          capture_output=True, text=True, encoding='utf-8',
+                          cwd=root)
     return done.stdout
 
 

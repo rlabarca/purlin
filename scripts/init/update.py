@@ -71,7 +71,7 @@ _MCP_DIR = os.path.join(PLUGIN_ROOT, 'scripts', 'mcp')
 if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
-from purlin import (agent_rules,                              # noqa: E402
+from purlin import (PURLIN_VERSION, agent_rules,              # noqa: E402
                     console as console_module,
                     markers as markers_module,
                     payload as payload_module,
@@ -385,10 +385,7 @@ def _config(root):
     return config
 
 def _version():
-    try:
-        return _read(os.path.join(PLUGIN_ROOT, 'VERSION')).strip()
-    except (IOError, OSError):
-        return '0'
+    return PURLIN_VERSION
 
 def _plugin_module(subdir, name):
     """One of the plugin's own modules, imported by path the way CI does."""

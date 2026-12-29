@@ -654,7 +654,7 @@ script the command calls, is not covered: after changing one, run
 
 | Key | What it covers |
 |---|---|
-| `.` | the project's own files: every tracked file but the records, the settings file and `.claude/rules/purlin.md` outside its children's folders, each as `<path> <blob>` |
+| `.` | the project's own files outside its children's folders: every tracked file and each file of code git does not track, but the records, the settings file and `.claude/rules/purlin.md`, each as `<path> <blob>` |
 | `<folder>` | one direct child's folder, its path from the project folder, the child's own children included, Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`, each project's `.purlin/config.json` and its `.claude/rules/purlin.md` left out at any depth |
 
 A child's part over a folder where git sees no change outside those files

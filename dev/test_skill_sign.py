@@ -106,7 +106,7 @@ def test_the_sign_skill_shows_the_check_line_and_one_graded_run():
 
 
 CUE = ('Where the status shows Projects: or Part of:, or with --project, read '
-       'references/projects.md, "On every task".')
+       '${CLAUDE_PLUGIN_ROOT}/references/projects.md, "On every task".')
 
 
 # purlin: skill_sign PROOF-68

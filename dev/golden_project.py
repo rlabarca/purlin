@@ -53,6 +53,7 @@ for _path in (DEV, os.path.join(ROOT, 'scripts', 'mcp')):
 import large_project  # noqa: E402
 import projects_project  # noqa: E402
 import suites  # noqa: E402
+from purlin import PURLIN_VERSION  # noqa: E402
 from purlin import evidence as purlin_evidence  # noqa: E402
 from purlin import fingerprint as purlin_fingerprint  # noqa: E402
 from purlin import payload as purlin_payload  # noqa: E402
@@ -63,6 +64,10 @@ GOLDEN = os.path.join(DEV, 'fixtures', 'golden-0.10.4')
 # The commit Purlin 0.10.4 was signed at, with the example company renamed:
 # the same code, a status of the same shape.
 PURLIN_REF = '28c86bb75'
+# The version that commit is stamped with and signed as. The case is read as a
+# plugin of that version reads it: a later one also offers to stamp the project
+# again, which is no part of the capture.
+PURLIN_REF_VERSION = '0.10.4'
 # The machine the evidence committed there names, on which the capture was
 # written, so the capture holds it as `<machine>`. Read on any other, or on
 # the same one under the host name another network gives it, the name in the
@@ -108,7 +113,8 @@ def capture(top, scratch):
     out = {}
     for key, folder in _projects(top):
         text = projects_project.os_neutral(projects_project.normalise(
-            projects_project.status_text(folder), names), host)
+            projects_project.status_text(
+                folder, projects_project.PURLIN_VERSION), names), host)
         data = purlin_payload.build_payload(folder)
         data.pop('schema_version', None)
         data = projects_project.payload_os_neutral(json.loads(
@@ -160,11 +166,20 @@ def _hold_agent_rules(top, scratch):
             'GIT_CONFIG_KEY_0': 'core.excludesFile'}
 
 
+def _read_as(version):
+    """Have the code read a project as a plugin of `version`."""
+    for name, module in list(sys.modules.items()):
+        if (name.split('.')[0] == 'purlin' or module is projects_project) \
+                and hasattr(module, 'PURLIN_VERSION'):
+            module.PURLIN_VERSION = version
+
+
 def _purlin(scratch):
     top = os.path.join(scratch, 'purlin')
     subprocess.run(['git', 'worktree', 'add', '-q', '--detach', top,
                     PURLIN_REF], cwd=ROOT, check=True)
     os.environ.update(_hold_agent_rules(top, scratch))
+    _read_as(PURLIN_REF_VERSION)
     return top
 
 
@@ -194,6 +209,7 @@ def built(case):
 
 def close(case, top, scratch):
     if case == 'purlin':
+        _read_as(PURLIN_VERSION)
         _drop_worktree(top)
     shutil.rmtree(scratch, ignore_errors=True)
 

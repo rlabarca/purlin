@@ -266,11 +266,6 @@ def _git(cwd, *args):
                           capture_output=True, text=True).stdout
 
 
-def _version_of(code):
-    with open(os.path.join(code, 'VERSION'), encoding='utf-8') as handle:
-        return handle.read().strip()
-
-
 def _stamp(checkout, version):
     """Stamp the root and the dashboard of `checkout` at `version`, and
     drop what an earlier status kept, so each code builds every payload."""
@@ -288,6 +283,8 @@ def _stamp(checkout, version):
 PAYLOAD = '''
 import json, sys
 sys.path.insert(0, sys.argv[1])
+import purlin
+purlin.PURLIN_VERSION = sys.argv[3]
 from purlin import payload
 data = payload.build_payload(sys.argv[2])
 data.pop('schema_version', None)
@@ -310,9 +307,11 @@ print(json.dumps(without_age(data), indent=2, sort_keys=True))
 
 def _taken(code, checkout, names):
     """`{project: (text, payload)}` for the root and the dashboard of
-    `checkout`, taken with the code at `code`, stamped at its version,
-    that version and `code` written as placeholders."""
-    version = _version_of(code)
+    `checkout`, taken with the code at `code` as a plugin of the version the
+    checkout is stamped with and signed as, that version and `code` written
+    as placeholders. A later plugin offers to stamp the project again, and a
+    new stamp is a change to a file the project's specs cover."""
+    version = golden_project.PURLIN_REF_VERSION
     _stamp(checkout, version)
     pairs = names + [(code, '<code>'), (version, '<version>')]
     found = {}
@@ -320,13 +319,15 @@ def _taken(code, checkout, names):
                         ('dashboard', os.path.join(checkout, 'scripts',
                                                    'report'))):
         text = subprocess.run(
-            [sys.executable, os.path.join(code, 'scripts', 'run',
-                                          'purlin_status.py'),
+            [sys.executable, '-c', projects_project.AS_VERSION,
+             os.path.join(code, 'scripts', 'mcp'), version,
+             os.path.join(code, 'scripts', 'run', 'purlin_status.py'),
              '--project-root', folder], capture_output=True, text=True,
             encoding='utf-8', cwd=folder).stdout
         data = subprocess.run(
             [sys.executable, '-c', PAYLOAD, os.path.join(code, 'scripts',
-                                                         'mcp'), folder],
+                                                         'mcp'), folder,
+             version],
             capture_output=True, text=True, encoding='utf-8',
             cwd=folder).stdout
         found[key] = (projects_project.normalise(text, pairs),
@@ -348,8 +349,9 @@ def test_purlins_own_status_reads_as_0_10_4s_code_reads_it(monkeypatch):
         for name, value in held.items():
             monkeypatch.setenv(name, value)
         names = golden_project._volatile(checkout, scratch)
-        # `_taken` leaves out the version and the payload's `carried_at`,
-        # which this code adds.
+        # `_taken` runs each code as a plugin of the version the checkout is
+        # stamped with, and leaves out the payload's `carried_at`, which this
+        # code adds.
         then = _taken(old, checkout, names)
         now = _taken(ROOT, checkout, names)
         assert then['root'][0].startswith('Purlin status: ')
