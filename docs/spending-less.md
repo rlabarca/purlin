@@ -20,10 +20,9 @@ trial.
 - **It keeps its state in files.** The spec, the code, the tests and the evidence are all on
   disk, so any step can start in a new session, on any model, and read where the last one left
   off.
-- **The spec holds every name the input gives.** A function and its arguments in their order, a
-  field, a file, a format: each goes into a rule or a proof word for word, and the spec skill
-  checks each one before it shows the rules. A build that starts in a new session reads the spec
-  and the code alone, so it guesses nothing the input settled.
+- **The spec holds each name another program depends on.** A function and its arguments, a field, a
+  file, a command: each stands in a rule or its proof as it is spelled. A build that starts in a new
+  session reads the spec and the code alone, so it guesses none of them.
 - **Each rule has a proof of its own.** A proof names several rules only where it drives one flow
   through all of them, so one weak test does not make several rules weak.
 - **Results carry forward.** `purlin:test` runs the features whose spec, code or tests changed,

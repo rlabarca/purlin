@@ -4,17 +4,17 @@ description: Run the project's marked tests and record the results as evidence; 
 ---
 
 Run the project's own test suites, tie each result to the marker comment above its test, write
-what they saw into `.purlin/evidence/local/`, and print every rule's passed cell. The hand-off to
-a sign-off is `purlin:test --all --commit`, and the project's own run for the proofs tagged for
-another operating system (Step 5).
+what they saw into `.purlin/evidence/local/`, and print every rule's passed cell. Run it
+once, as `--commit`, when a piece of work is finished: while working, use the project's own test
+command. The hand-off to a sign-off is `purlin:test --all --commit`.
 
 **Paths in this skill:** every `references/`, `templates/`, `scripts/` and `agents/` path below is
-relative to the plugin root; see `references/purlin_commands.md#path-resolution`. Pass
+relative to the plugin root; see `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md#path-resolution`. Pass
 `project_root` on every Purlin tool call: the project folder, the nearest folder at or above the files you work on that holds `.purlin/config.json`.
 **Pending migrations:** when the status opens with a pending-migrations advisory, stop and
-follow `references/purlin_commands.md#pending-migrations` before doing this skill's work.
+follow `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md#pending-migrations` before doing this skill's work.
 
-Where the status shows Projects: or Part of:, or with --project, read references/projects.md, "On every task".
+Where the status shows Projects: or Part of:, or with --project, read ${CLAUDE_PLUGIN_ROOT}/references/projects.md, "On every task".
 
 A line marked **Stop and ask** is a question for the person: print it, end your turn, and act
 only on their answer. Never answer it yourself.
@@ -42,7 +42,7 @@ sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scrip
 
 Each option of `purlin:test` goes on that command line as typed, before `--project-root`, with
 `--feature <name>` for each feature named, `--list` in place of `--test`, and
-`--from-report <path>` for each report path given (`references/purlin_commands.md`). The hand-off,
+`--from-report <path>` for each report path given (`${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md`). The hand-off,
 `purlin:test --all --commit`, is:
 
 ```bash
@@ -57,7 +57,7 @@ the person of the run that took it. A result from another system is carried the 
 run then prints `Ran <suite> on <n> features and carried <k> forward. purlin:test --clean runs
 every test.`, and `Carried the <System> results of <n> features forward.` for each other
 system. `--clean` runs every test of every feature and carries nothing.
-`references/evidence_and_signoff.md` says when a carried result counts.
+`${CLAUDE_PLUGIN_ROOT}/references/evidence_and_signoff.md` says when a carried result counts.
 
 With none of `--all`, `--clean` and a feature, the run selects a feature in any of these cases:
 
@@ -81,7 +81,7 @@ many the `files` patterns of the `tests` setting match: `12 test files carry no 
 not run.`
 
 Without `--all` or `--clean` the run never starts a slow proof's test and prints `Left out <n>
-slow proofs`, naming each; `references/purlin_commands.md` says what each run starts, and the
+slow proofs`, naming each; `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md` says what each run starts, and the
 status then lists `<n> slow proofs to run: purlin:test --all`. A plain run keeps an earlier slow
 result while nothing its spec covers changed, marked `carried`, and it counts like any other.
 
@@ -89,7 +89,7 @@ An AI proof, one tagged `@ai(...)`, is a slow proof. With `--all` or `--clean` t
 its test alone, after the suites, on each model the tag names, and prints
 `Running <feature> <PROOF-N> on <model>, <i> of <n>` as each starts. It takes minutes and
 reaches a real model, so say so before you start a run with `--all` in a project that has one.
-`references/purlin_commands.md` says which results `--all` keeps.
+`${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md` says which results `--all` keeps.
 
 A full run with AI proofs outlasts one command: start it in the background, and say first that it
 reaches real models and takes minutes. Then wait for it to end and read its last lines before you
@@ -102,7 +102,7 @@ rule of an anchor that passes and holds an audit entry, with no model asked, and
 reads `weak` there is listed under `Left to do` as a rule to strengthen. An anchor never
 audited is left as it is.
 
-The exit codes are in `references/purlin_commands.md`, "Exit codes". A test comment to correct
+The exit codes are in `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md`, "Exit codes". A test comment to correct
 changes no exit code; it makes the tests read `not met`.
 
 ## Step 2: when the run stops before any test
@@ -116,31 +116,28 @@ It writes nothing and names what is missing:
 | `... newer than this plugin, ...` | **Stop and ask** the person to update the plugin |
 | `.purlin/config.json cannot be read:` | `→ Fix the settings file by hand, then run: purlin:test` |
 | `Suggested tests setting: <the entries as one JSON array on one line>` | Show the person each suggested command, with the line after it that says what the tool needs added first, such as jest's `jest-junit`. Compare each suggested command with how the project runs its tests itself, in its CI files, its manifest's scripts, `tox.ini` or `Makefile`: the interpreter and its options; show the person each difference and offer the entry with the project's own. Run the line that says what a tool needs, as printed, once the person agrees. **Stop and ask** once, saying that a yes also commits `.purlin/config.json`. On yes, run Step 1 again with `--write-tests`: it writes the suggested entries, commits `.purlin/config.json` alone and runs. Where the person chose a command of their own, write that array as the `tests` setting with the `purlin_config` tool, commit `.purlin/config.json` alone as `purlin: specs, tests and settings`, then run Step 1 again |
-| `no test tool Purlin knows was found` | Read the project, its manifest, its test folder and its CI files, and propose one entry in the shape `references/formats/marker_format.md` gives. **Stop and ask**, saying that a yes also commits `.purlin/config.json`. On yes, write it as the `tests` setting with the `purlin_config` tool, commit `.purlin/config.json` alone as `purlin: specs, tests and settings`, and run Step 1 again |
+| `no test tool Purlin knows was found` | Read the project, its manifest, its test folder and its CI files, and propose one entry in the shape `${CLAUDE_PLUGIN_ROOT}/references/formats/marker_format.md` gives. **Stop and ask**, saying that a yes also commits `.purlin/config.json`. On yes, write it as the `tests` setting with the `purlin_config` tool, commit `.purlin/config.json` alone as `purlin: specs, tests and settings`, and run Step 1 again |
 
 ## Step 3: the evidence, written and committed when asked
 
 The run writes this operating system's section of `.purlin/evidence/local/<feature>.json`. The
 section holds:
 
-- the commit of the code it describes, and the time;
-- who ran it, and on which machine;
+- the commit of the code it describes, the time, who ran it and on which machine;
 - the fingerprint of the spec, code and tests it saw;
-- each rule's word, and each proof's result and test;
-- what the suite's report holds for each test: its name there, its outcome, how long it took
-  and, where it failed or was skipped, the whole text the tool reported.
+- each rule's word, each proof's result and test, and what the suite's report holds for each test.
 
 The run also keeps each report file it read under `.purlin/runtime/kept/`, which git ignores, so
-`purlin:sign` can commit it with the evidence package. Nothing changes in how a test is written.
+`purlin:sign` can commit it with the evidence package.
 
 It prints `Evidence written to .purlin/evidence/local/<feature>.json.`, or the folder and a count
-for several features. It does not commit the evidence.
+for several features. It commits nothing.
 
 With `--commit` it first moves each number another branch took, then commits the work, then the
 evidence that names it, as you. Where it prints `<n> files are still not committed:`, show the
 person the files, and once committed run `purlin:test --all --commit` again: a sign-off refuses
-results taken with anything uncommitted. It never pushes. `references/commit_conventions.md`, "The two commits of a run",
-says what each commit holds. `references/formats/evidence_format.md` is the contract for the file
+results taken with anything uncommitted. It never pushes. `${CLAUDE_PLUGIN_ROOT}/references/commit_conventions.md`, "The two commits of a run",
+says what each commit holds. `${CLAUDE_PLUGIN_ROOT}/references/formats/evidence_format.md` is the contract for the file
 and for the lines the run prints.
 
 The tests read `met` only on committed evidence. A sign-off counts only results recorded on this
@@ -156,7 +153,7 @@ The run prints, in this order:
 2. Each test comment to correct.
 3. `Ran <suite> on <n> features.`, ending ` and carried <k> forward. purlin:test --clean runs
    every test.` where `--all` carried features forward.
-4. One line per rule that fails or has no test, as `references/purlin_commands.md`, "Exit codes",
+4. One line per rule that fails or has no test, as `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md`, "Exit codes",
    gives them: `<feature> <RULE-N>: rule to fix. ...` or
    `<feature> <RULE-N>: rule to write a test for. ...`
 5. The status `purlin:status` builds.
@@ -164,7 +161,7 @@ The run prints, in this order:
 For a failed test the run also prints the last 60 lines of the suite's own output.
 
 The `Tests` column counts the words a passed cell can read: `passed`, `partial`, `failed`,
-`graded`, `no test`, `not run`, `out of date` and `checked at sign-off`. `references/spec_quality_guide.md`, "When a rule is
+`graded`, `no test`, `not run`, `out of date` and `checked at sign-off`. `${CLAUDE_PLUGIN_ROOT}/references/spec_quality_guide.md`, "When a rule is
 stuck", says what each word means, with its reasons, and what moves it.
 
 A test comment to correct reads `<feature> <PROOF-N> (<RULE-N>): test comment to correct.
@@ -217,7 +214,7 @@ runs `scripts/run/purlin_run.py --ci`.
   <System>. I can write one for <git host>: a file that runs the tagged tests there and returns
   the results through git, and a way to start it. Write it? [y/N]`. Read the git host from
   `origin`; where it names none, or the person wants another, ask which. On yes, write it as
-  `references/evidence_and_signoff.md`, "A run on another system" says, show the files, and
+  `${CLAUDE_PLUGIN_ROOT}/references/evidence_and_signoff.md`, "A run on another system" says, show the files, and
   commit them only when the person says so. The files are the project's own: Purlin ships none
   and changes none later.
 
@@ -235,4 +232,4 @@ step:
 | `Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign` | Nothing is left to do, so print no `→ Run:` line. A sign-off is optional: run `purlin:sign` only when a person asks for one |
 | `Every rule passes its tests on the committed evidence. Before a sign-off, run <command>: ...` | `→ Run: <command>`, as Step 1 passes it. `purlin:sign` refuses these results as they stand |
 
-Diagnose a failure first: `references/spec_quality_guide.md` says which part is at fault.
+Diagnose a failure first: `${CLAUDE_PLUGIN_ROOT}/references/spec_quality_guide.md` says which part is at fault.

@@ -11,12 +11,12 @@ It writes what it found into the evidence and reports the share of rules it foun
 runs it by hand, when they choose; nothing waits on it, and a weak rule stops no sign-off.
 
 **Paths in this skill:** every `references/`, `templates/`, `scripts/` and `agents/` path below is
-relative to the plugin root; see `references/purlin_commands.md#path-resolution`. Pass
+relative to the plugin root; see `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md#path-resolution`. Pass
 `project_root` on every Purlin tool call: the project folder, the nearest folder at or above the files you work on that holds `.purlin/config.json`.
 **Pending migrations:** when the status opens with a pending-migrations advisory, stop and
-follow `references/purlin_commands.md#pending-migrations` before doing this skill's work.
+follow `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md#pending-migrations` before doing this skill's work.
 
-Where the status shows Projects: or Part of:, or with --project, read references/projects.md, "On every task".
+Where the status shows Projects: or Part of:, or with --project, read ${CLAUDE_PLUGIN_ROOT}/references/projects.md, "On every task".
 
 ## Usage
 
@@ -68,7 +68,7 @@ bug is planted on this machine for a proof tagged for another system.
 
 The model is started with no tools, no plugins and none of your settings, in an empty folder.
 
-`references/review_criteria.md` is the one home of each step: its checks, the research behind
+`${CLAUDE_PLUGIN_ROOT}/references/review_criteria.md` is the one home of each step: its checks, the research behind
 them and what the model is sent. Its section "Settling a finding" is the one home of what
 `--settle` does.
 
@@ -76,7 +76,7 @@ The run writes each feature's section and its `audit` into `.purlin/evidence/loc
 and prints `Evidence written to .purlin/evidence/local/<feature>.json.` It commits no result unless
 you add `--commit`, which commits under your own identity, and it never pushes.
 
-The exit codes are in `references/purlin_commands.md`, "Exit codes": those of a test run, and
+The exit codes are in `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md`, "Exit codes": those of a test run, and
 `1` where a file of the project changed while the audit ran. What the audit found never sets
 the code: a weak rule is listed, not failed.
 
@@ -108,7 +108,7 @@ The audit found 4 of 6 rules strong (66%): 4 strong, 1 weak, 1 spot-checked.
   For an AI proof the planted bug is a wrong output, and `<file>` is a file of that output, as
   in `PROOF-4: the test still passes when reply.md:12 reads "Refund approved."` The change was made in a copy of a kept output and the proof's test read that copy, with
   no model asked for a new one. For a graded proof it says the grader accepted a wrong
-  output. `references/review_criteria.md`, "The planted bug", is its one home.
+  output. `${CLAUDE_PLUGIN_ROOT}/references/review_criteria.md`, "The planted bug", is its one home.
 - For an AI proof each line above says `wrong output` where it says `bug`. `No wrong output was
   planted: this machine keeps no passing output of PROOF-N. Run purlin:test --clean to take one
   here.` means the outputs were made on another machine or removed. A clean run starts every

@@ -6,7 +6,7 @@ Every commit Purlin makes, or asks you to make, uses one of these. There is no o
 
 | Prefix | When | Who commits it |
 |--------|------|----------------|
-| `spec(<name>):` | Creating or editing a spec or an anchor's local rules; from `purlin:spec-from-code`, with the comments it adds above the project's existing tests | `purlin:spec` |
+| `spec(<name>):` | Creating or editing a spec or an anchor's local rules with no code changed; from `purlin:spec-from-code`, with the comments it adds above the project's existing tests | `purlin:spec` |
 | `feat(<name>):` | Implementing a feature, with the changeset in the body | `purlin:build` |
 | `fix(<name>):` | Fixing a bug | `purlin:build` |
 | `test(<name>):` | Writing or changing tests without changing behaviour | `purlin:build` |
@@ -125,10 +125,9 @@ Review:
 
 - Keep the scope inside the parentheses equal to the feature name, one feature per commit where
   you can.
-- Commit at a milestone: the spec once it is agreed, the build once it is stable, a pin once it
-  advanced. Do not commit after each failed test iteration.
-- Do not batch two skills' output into one commit, and do not commit without reading
-  `sync_status` first.
+- A finished piece of work is committed without being asked for, a tidy-up that changes no rule
+  included. The spec, the code and the tests of one change go in one commit, under the prefix of
+  the code. Nothing is pushed. Do not commit after each failed test iteration.
 - A project that requires trailers of its own adds them on top of these prefixes; nothing here
   replaces them.
 - In a child project every subject opens with the child's name, `<name>: `, before the prefix

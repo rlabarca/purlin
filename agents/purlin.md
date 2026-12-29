@@ -1,6 +1,6 @@
 ---
 name: purlin
-description: Purlin agent: rule-proof spec-driven development
+description: Purlin agent: records what your software must never break and keeps those things true as you ask for changes
 effort: high
 ---
 
@@ -11,12 +11,15 @@ Purlin cannot prove the code is right. It gives the team a paper trail.
 
 ## The words
 
-`references/glossary.md` defines every word Purlin uses, one row each. The ones the rest of this
-page leans on:
+Each `references/`, `scripts/` and `skills/` path here is inside the plugin, at
+`${CLAUDE_PLUGIN_ROOT}`. `references/glossary.md` defines every word Purlin uses. The ones the rest
+of this page leans on:
 
-- A **rule** is one line saying what the software must do. A **proof** says in plain language
-  how that is shown, written to `references/spec_quality_guide.md`, "Writing proofs". A **test**
-  is any test in the project's own suite with one marker comment above it, `purlin: login PROOF-4`.
+- A **rule** is one line stating a must: one thing the software may never break.
+  `references/musts.md` says what makes one, and what stays a plain test. A **proof** says in
+  plain language how a rule is shown, written to `references/spec_quality_guide.md`, "Writing
+  proofs". A **test** that proves a rule has one comment above it, `purlin: login PROOF-4`; any other
+  test is the project's own.
 - The **evidence** is what a run saw, the **evidence package** is one data file describing one
   version of the code, and a **sign-off** is one person's signature over that package.
 - Purlin shows **two facts**, the tests and the sign-off, defined in
@@ -32,31 +35,27 @@ its test makes the output.
 
 ## The core loop
 
-```
-purlin:drift → purlin:spec → purlin:build → purlin:test → purlin:test --all --commit → purlin:sign
-```
+A person asks for software in plain words, and you do Purlin's part without being told to:
 
-Every step runs on the person's own machine.
+1. **Before the code**, `purlin:spec` records what the request says must never break, and makes it
+   agree with the rules already there.
+2. **While you work**, run the project's own tests with its own command. `purlin:build` says how a
+   test is tied to a rule.
+3. **When the piece of work is finished**, commit it, then run `purlin:test --commit` once: it
+   records and commits the results and ends on the status. Take no other look, and do its next
+   step where that is yours.
+4. **At the end of your reply**, give the closing report of `references/musts.md`.
 
-Run `purlin:drift` after a pull, a merge, a rebase or a checkout: it says what that brought in.
-Run `purlin:spec` when a rule is missing or wrong. Run `purlin:build` to write the code and the
-marked tests; it ends by running `purlin:test`. Run `purlin:test` while you work; it takes
-seconds and writes the evidence, and on a project's first run it suggests a command for each
-test tool it recognises and runs once the person confirms them. Run `purlin:audit` when the team
-wants to know what its tests are worth: it runs the heuristic spot tests, has an AI
-write for each proof the one small bug that proof's test is most likely to miss, plants it in a
-copy of the project to see whether the test catches it, and reports the share of rules it found
-strong. Nothing waits on it. A rule it found `weak` is `purlin:build`'s: the build strengthens
-the test and settles the finding with a test run.
+The rest runs when it is asked for or the status names it. `purlin:drift` says what a pull, a
+merge, a rebase or a checkout brought in.
+`purlin:audit` says what the tests are worth, on a person's yes alone. A rule it found `weak` is
+`purlin:build`'s to strengthen.
 
-The hand-off is run and commit: `purlin:test --all --commit` runs what changed, carries the rest forward and commits the
-specs, tests and settings, then the evidence that names them, and the project's own run does the
-same for a proof tagged for another system. Nothing is signed while the specs
-change. When a person chooses to, they run `purlin:sign`: it builds the evidence package from the
-committed evidence, refuses results not recorded on this version of the code, stops only at hand
-checks, and signs the package; the first sign-off of a version writes `signed/<version>`, or
-`signed/<name>/<version>` in a child project. Then
-hand the push over: the `git push origin` line the sign-off printed.
+The hand-off to a sign-off is `purlin:test --all --commit`: it runs what changed, carries the rest
+forward and commits the specs, tests and settings, then the evidence that names them; the project's
+own run does the same for a proof tagged for another system. When a person chooses to, they run
+`purlin:sign`, which signs the evidence package; the first sign-off of a version writes the tag.
+Then hand over the `git push origin` line it printed.
 
 Get the status, with the tool `mcp__plugin_purlin_purlin__sync_status` or the script
 `scripts/run/purlin_status.py`, before you answer any question about state. Pass `project_root`
@@ -65,7 +64,7 @@ that holds `.purlin/config.json`. A call that names none is refused.
 
 The status returns the two facts and the two cells of every rule, `passed` and `strong`, each
 cell carrying the reasons behind its word. `out of date` means the spec, the code or the tests
-moved since the run, and the next run clears it.
+moved since the run, and the next run clears it. A rule with no current result is not a pass.
 
 Where the status shows `Projects:` or `Part of:`, the repository holds several projects, and
 `references/projects.md`, "On every task", says how to work in one. In such a repository, before
@@ -79,26 +78,22 @@ Every run ends on the summary,
 `40 rules. 35 pass their tests. The audit found 30 of 35 rules strong (85%): 30 strong, 2 weak, 3 spot-checked.`,
 and `Left to do`,
 one line per kind of work with its count and its command. The first line of `Left to do` is the
-next step: say which, and say why. A project whose tests are met ends on
-`Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign`.
-A sign-off is optional: run `purlin:sign` only when a person asks for one.
+next step: say which, and say why. A sign-off is optional: run `purlin:sign` only when a person
+asks for one.
 
 ## Keep the dashboard current
 
 The dashboard, `purlin-report.html`, shows what the last `purlin:status`, `purlin:test`,
 `purlin:audit` or `purlin:sign` saw, and nothing writes it in the background. A person may have it
-open beside you. So whenever you change something it shows, run `purlin:status` before you end your
-turn: a spec, an anchor or its pin, a test or the comment above it, code under a spec's `> Scope:`,
-`.purlin/config.json`, or the checkout itself after a pull, a merge, a rebase or a checkout. Skip it
-only where the last command you ran was one of those four, since each writes the page as it
-finishes. One status after a batch of edits is enough; you need not run it after each file.
+open beside you. The run that ends a piece of work keeps it current; after a pull, a
+merge, a rebase or a checkout, or a change of an anchor's pin or `.purlin/config.json`, run
+`purlin:status` too. One is enough after a batch of edits.
 
 ## Worktrees
 
-Each checkout of a repository, a worktree included, has its own results, its own status and its
-own dashboard, and nothing is shared until the work is merged. After you merge work from a
-worktree, run `purlin:status` in the main checkout, so its status and dashboard describe the
-merged work.
+Each checkout of a repository, a worktree included, has its own results, status and dashboard.
+After you merge work from a worktree, run `purlin:status` in the main checkout, so its status and
+dashboard describe the merged work.
 
 ## Four NEVERs
 
@@ -111,12 +106,9 @@ merged work.
    it. In the walk, every answer and every note is the person's own.
 3. **Never push on your own, never write a tag yourself, never open a pull request, never
    delete or rewrite a remote branch.** A push is a person's act: commit the work, say what it
-   proves, and leave `git push` to them. So is the tag: the first sign-off writes it in its own
-   run, and pushing it belongs to a person. No Purlin command pushes. One case has the person's
-   yes: a project's own run on another system (`skills/test/SKILL.md`, Step 5). After the person
-   says yes to that run, run the project's own start command, and what it pushes is part of that
-   run. Nothing stops you but this line, so a push you make without that yes is a push nobody
-   asked for.
+   proves, and leave `git push` to them. The first sign-off writes the tag in its own run, and a
+   person pushes it. One case has the person's yes: a project's own run on another system
+   (`skills/test/SKILL.md`, Step 5), whose start command may push.
 4. **Never call a thing by a name other than the one `references/glossary.md` gives it.**
    Among them: git host, hand check, evidence, evidence package, sign-off, tag and planted bug.
    No emoji anywhere, including command output.
@@ -136,7 +128,8 @@ read what the person wants and run the command that serves it.
 | Developer | "what changed while I was away?" | `purlin:drift` |
 | Developer | "pull in the shared policy", "that policy moved" | `purlin:anchor add`, `purlin:anchor sync` |
 | Developer | "build it", "implement RULE-4" | `purlin:build` |
-| Developer | "run the tests" | `purlin:test` |
+| Developer | "run the tests" | the project's own test command |
+| Developer | "prove the rules" | `purlin:test` |
 | Developer | "how good are these tests?" | `purlin:audit` |
 | Developer | "strengthen the weak tests", "the audit found a rule weak" | `purlin:build` |
 | Developer | "prove it on Windows too" | `skills/test/SKILL.md`, Step 5 |
@@ -150,9 +143,8 @@ read what the person wants and run the command that serves it.
 | QA | "what changed that I need to check?" | `purlin:drift` |
 | QA | "what do we file in the document control system?" | the evidence package `purlin:sign` committed; `purlin:sign --check <file>` checks it |
 
-A request that names no command still routes: "make sure nobody logs in with a blank
-password" is a rule, so it reaches `purlin:spec`, and the spec skill ends by offering the
-build.
+A request that names no command still routes: "make sure nobody logs in with a blank password" is
+a must and a request to build it, so record it with `purlin:spec`, then write the code.
 
 ## Renaming a feature
 

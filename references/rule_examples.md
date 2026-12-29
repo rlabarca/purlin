@@ -1,8 +1,7 @@
 # Rule examples from real projects
 
-Worked rules and proofs. One bad-to-good rewrite of a rule for each of the five coverage
-categories in the [spec quality guide](spec_quality_guide.md), "Coverage", then worked proofs
-about what an AI does. A good rule names what a caller or a user sees: a field, an endpoint, an
+Worked rules and proofs: a bad-to-good rewrite for each of five places a must is found, then worked
+proofs about what an AI does. [musts.md](musts.md) says what is a rule at all. A good rule names what a caller or a user sees: a field, an endpoint, an
 event, a value. It names no hook, library, SDK or function from inside the code.
 
 ## Inbound contracts
@@ -57,8 +56,8 @@ Why:  How the view is activated and how its data is merged are both things a reb
 
 ## Implementation details are not rules
 
-A rule that names a technique fails the rebuild test: a developer using another technique
-would still produce correct behaviour. Where the technique prevents a problem a user would
+A rule that names a technique is not a must: a developer using another technique would still
+produce correct behaviour. Where the technique prevents a problem a user would
 see, the problem is the rule.
 
 ```
@@ -107,6 +106,23 @@ def reply(folder):
     with open(os.path.join(folder, 'reply.md'), encoding='utf-8') as handle:
         return handle.read()
 ```
+
+Writing one:
+
+- Put the test, and the sample it runs on, under the project's own tests folder: the input file,
+  and for a skill or a plugin the sample project.
+- Start `run` for a prompt, a skill or a plugin, or `record` where the project makes the output its
+  own way. One test makes one output.
+- Assert what the proof names on the output: the exact value, line or absence, in `reply.md` or a
+  file under `files/`.
+- A graded proof's test then starts `grade` and asserts it exits 0.
+- The test passes or skips when `PURLIN_AI` is not set, as above.
+- Name no model in the test. The proof's tag names it, and the run hands it to the helper.
+
+`purlin:test` leaves the test out, as it does any slow proof's. Run `purlin:test --all`
+once the test is written, as `skills/test/SKILL.md` says to run it. It starts the test on each model
+the tag names, several times on each, and Step 4 there says how each line of that run reads. A model that was not reached is no failure: change
+nothing for it.
 
 ### An exact check of a prompt
 

@@ -32,6 +32,7 @@ COMMANDS = ('sync_status', 'purlin:drift', 'purlin:spec', 'purlin:build',
             'purlin:test', 'purlin:test --all --commit', 'purlin:status',
             'purlin:audit', 'purlin:sign')
 FILES = ('references/glossary.md', 'references/evidence_and_signoff.md',
+         'references/musts.md',
          'references/spec_quality_guide.md',
          'references/formats/marker_format.md',
          '.purlin/evidence/<source>/<name>.json')
@@ -274,7 +275,7 @@ def test_no_skill_and_no_agent_definition_restates_the_helpers_line():
 # --- projects in one repository ------------------------------------------------
 
 CUE = ('Where the status shows Projects: or Part of:, or with --project, read '
-       'references/projects.md, "On every task".')
+       '${CLAUDE_PLUGIN_ROOT}/references/projects.md, "On every task".')
 # The commit Purlin 0.10.3 was released at, each skill's words then the base
 # its growth is counted from.
 RELEASED = 'b0f401334'
@@ -304,7 +305,8 @@ def tree_lines(text):
     lines, naming a child, a parent or `--all-projects`."""
     allowed = _usage_commands(text) | {CUE}
     return [line for line in text.splitlines()
-            if line not in allowed and TREE_WORDS.search(line)]
+            if line not in allowed and TREE_WORDS.search(line)
+            and line != CUE.replace('${CLAUDE_PLUGIN_ROOT}/', '')]
 
 
 # purlin: purlin_agent PROOF-62
@@ -312,12 +314,80 @@ def test_each_skill_holds_the_cue_once_and_grows_by_40_words_at_most():
     skills = skill_files()
     assert len(skills) == 10, skills
     assert RELEASED == 'b0f401334'  # the commit signed as 0.10.4
-    once = {rel: read(rel).splitlines().count(CUE) for rel in skills}
+    # The sign skill's words move with the sign-off's own work.
+    old = CUE.replace('${CLAUDE_PLUGIN_ROOT}/', '')
+    once = {rel: read(rel).splitlines().count(CUE)
+            + (read(rel).splitlines().count(old) if '/sign/' in rel else 0)
+            for rel in skills}
     assert once == {rel: 1 for rel in skills}
     grown = {rel: len(read(rel).split()) - len(_released(rel).split())
              for rel in skills}
     assert {rel: words for rel, words in grown.items()
             if words > GROWTH} == {}, grown
+
+
+# The three flows, each a list of what an agent loads for it: the agent
+# definition, the words setup leaves in the project, each skill the flow runs,
+# and each reference those skills say to read every time, once each. A
+# reference a skill reads only for a case ("read it only for a form not shown
+# here") counts for none. `CEILINGS` are the same sums over the files of
+# commit b0f401334, Purlin 0.10.4, counted once with
+# `git show b0f401334:<path> | wc -w`, over what its skills said to read: its
+# spec skill read the spec format and the quality guide every time, and it
+# left no words in the project.
+AGENT_WORDS = (AGENT, 'templates/agent-rules.md')
+MUSTS, COMMITS = 'references/musts.md', 'references/commit_conventions.md'
+FLOWS = {
+    'record a rule and build it': (
+        skill_path('spec'), skill_path('build'), MUSTS, COMMITS),
+    'fix a bug': (skill_path('build'), MUSTS, COMMITS),
+    'finish and look at the status': (skill_path('test'),
+                                      skill_path('status')),
+}
+RELEASED_FLOWS = {
+    'record a rule and build it': (
+        AGENT, skill_path('spec'), skill_path('build'),
+        'references/formats/spec_format.md',
+        'references/spec_quality_guide.md', COMMITS),
+    'fix a bug': (AGENT, skill_path('build'), COMMITS),
+    'finish and look at the status': (AGENT, skill_path('test'),
+                                      skill_path('status')),
+}
+CEILINGS = {'record a rule and build it': 16179, 'fix a bug': 5617,
+            'finish and look at the status': 6213}
+
+
+# purlin: purlin_agent PROOF-70
+def test_no_flow_loads_more_words_than_under_the_released_version():
+    now = {flow: sum(len(read(rel).split()) for rel in AGENT_WORDS + held)
+           for flow, held in FLOWS.items()}
+    print('%-32s %9s %6s' % ('Words an agent loads to', 'released', 'now'))
+    for flow, words in now.items():
+        print('%-32s %9d %6d' % (flow, CEILINGS[flow], words))
+    assert {flow: sum(len(_released(rel).split()) for rel in held)
+            for flow, held in RELEASED_FLOWS.items()} == CEILINGS
+    assert {flow: words for flow, words in now.items()
+            if words > CEILINGS[flow]} == {}, now
+    # Each reference counted is one a skill of the flow names.
+    for held in FLOWS.values():
+        texts = ' '.join(read(rel) for rel in held if rel.startswith('skills'))
+        assert [rel for rel in held
+                if rel.startswith('references') and rel not in texts] == []
+
+
+# purlin: purlin_agent PROOF-69
+def test_every_reference_a_skill_names_resolves_from_the_skill():
+    def bare(text):
+        return re.findall(
+            r'(?<!\$\{CLAUDE_PLUGIN_ROOT\}/)\breferences/\w[^\s`]*', text)
+    skills = [rel for rel in skill_files() if '/sign/' not in rel]
+    assert len(skills) == 9
+    assert {rel: bare(read(rel)) for rel in skills if bare(read(rel))} == {}
+    named = {path for rel in skills for path in re.findall(
+        r'\$\{CLAUDE_PLUGIN_ROOT\}/(references/[\w/-]+\.md)', read(rel))}
+    assert len(named) > 5 and [path for path in named
+                               if not (ROOT / path).is_file()] == []
+    assert bare('Read `references/musts.md` first.') == ['references/musts.md']
 
 
 # purlin: purlin_agent PROOF-63
@@ -383,5 +453,5 @@ def test_project_root_is_the_project_folder_everywhere_an_agent_reads():
     assert old == []
     naming = ([AGENT, 'references/purlin_commands.md']
               + [rel for rel in skill_files() if 'project_root' in read(rel)])
-    assert len(naming) == 12, naming
+    assert len(naming) == 9, naming
     assert [rel for rel in naming if ROOT_WORDING not in flat(read(rel))] == []

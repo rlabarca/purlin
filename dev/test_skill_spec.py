@@ -4,11 +4,23 @@ One test for each proof of `specs/skills/skill_spec.md`. The check of the
 names is `must_name` in `dev/skill_checks.py`.
 """
 
-from skill_checks import flat, must_name, read, skill_path, under_heading
+import os
+import re
+import subprocess
+import sys
+
+DEV = os.path.dirname(os.path.abspath(__file__))
+if DEV not in sys.path:
+    sys.path.insert(0, DEV)
+
+import suites  # noqa: E402
+from sign_project import Project  # noqa: E402
+from skill_checks import (flat, must_name, read, skill_path,  # noqa: E402
+                          under_heading)
 
 SKILL = skill_path('spec')
 
-COMMANDS = ('sync_status', 'purlin:build', 'purlin:drift')
+COMMANDS = ('purlin:status', 'purlin:build', 'purlin:drift')
 FILES = ('scripts/purlin_python.sh', 'scripts/spec/renumber.py',
          'references/spec_quality_guide.md',
          'references/formats/spec_format.md',
@@ -101,10 +113,59 @@ def test_every_commit_of_a_spec_repairs_the_branchs_numbers_first():
 
 
 # purlin: skill_spec PROOF-69
-def test_the_intake_part_asks_which_of_two_contradicting_rules_holds():
-    part = flat(_part('Intake'))
-    for sentence in (
-            "Before adding or changing a rule, read the spec's other rules.",
-            'Where it contradicts one, or makes an exception one denies, '
-            'name both and **Stop and ask** which holds.'):
-        assert sentence in part, sentence
+def test_the_skill_points_at_the_criteria_and_stops_only_on_ambiguity():
+    opening = flat(read(SKILL).split('\n## Procedure\n')[0])
+    assert 'Read `${CLAUDE_PLUGIN_ROOT}/references/musts.md` first' in opening
+    part = flat(_part('Procedure'))
+    assert part.count('**Stop and ask**') == 1, part
+    assert ('**Stop and ask**, once, only where the request\'s main intent is '
+            'unclear' in part), part
+
+
+# purlin: skill_spec PROOF-72
+def test_a_spec_in_the_shape_the_skill_shows_is_read_counted_and_proven():
+    # The example holds headings of its own.
+    shape = read(SKILL).split('\n## The shape\n')[1].split('\n## Proofs\n')[0]
+    shown = re.search(r'```markdown\n(.*?)```', shape, re.S).group(1)
+    assert '`purlin: login PROOF-1`' in shape
+    made = Project(spec=shown, config={'tests': [suites.pytest_suite()]})
+    try:
+        for path in ('src/auth.py', 'src/session.py'):
+            with open(os.path.join(made.root, path), 'w') as handle:
+                handle.write('ANSWER = 1\n')
+        made.edit_test(''.join(
+            '# purlin: login PROOF-%d\ndef test_%d():\n    assert True\n\n\n'
+            % (n, n) for n in (1, 2)))
+        done = subprocess.run(
+            [sys.executable, os.path.join(os.path.dirname(DEV), 'scripts',
+                                          'run', 'purlin_run.py'),
+             '--test', '--project-root', made.root], capture_output=True,
+            encoding='utf-8', cwd=made.root)
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert 'Markers: 2 tied to a test, 0 not tied.' in done.stdout
+        assert '2 rules. 2 pass their tests.' in done.stdout
+    finally:
+        made.close()
+
+
+# purlin: skill_spec PROOF-73
+def test_the_rules_already_recorded_are_looked_up_before_one_is_written():
+    part = _part('Procedure')
+    command, = [line.strip() for line in part.splitlines()
+                if '--covering' in line and line.strip().startswith('sh ')]
+    assert command.endswith('scripts/run/purlin_status.py" --project-root . '
+                            '--covering <path> [<path>...]'), command
+    assert part.index('--covering') < part.index('Write the rules in')
+    assert 'Take no `purlin:status` first' in flat(part)
+    assert 'Open a spec only to change it' in flat(part)
+    made = Project()
+    try:
+        done = subprocess.run(
+            [sys.executable, os.path.join(os.path.dirname(DEV), 'scripts',
+                                          'run', 'purlin_status.py'),
+             '--project-root', '.', '--covering', 'src/login.py'],
+            capture_output=True, encoding='utf-8', cwd=made.root)
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert 'login RULE-1: ' in done.stdout, done.stdout
+    finally:
+        made.close()

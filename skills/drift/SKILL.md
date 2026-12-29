@@ -7,12 +7,12 @@ Report what changed since you last brought someone else's changes into your chec
 view: a list of facts read from git. This skill writes nothing and judges nothing.
 
 **Paths in this skill:** every `references/`, `templates/`, `scripts/` and `agents/` path below
-is relative to the plugin root; see `references/purlin_commands.md#path-resolution`.
+is relative to the plugin root; see `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md#path-resolution`.
 
-Where the status shows Projects: or Part of:, or with --project, read references/projects.md, "On every task".
+Where the status shows Projects: or Part of:, or with --project, read ${CLAUDE_PLUGIN_ROOT}/references/projects.md, "On every task".
 
 **Pending migrations:** when the status opens with a pending-migrations advisory, stop and
-follow `references/purlin_commands.md#pending-migrations` before doing this skill's work.
+follow `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md#pending-migrations` before doing this skill's work.
 
 ## Usage
 
@@ -50,7 +50,7 @@ sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scrip
 holds `.purlin/config.json`. The tool returns the range, `since`, and the one view: `lines`, the
 sentences to print, beside the facts each was built from: the rules added, changed and removed, the proofs added, changed and moved, the numbers written twice, the test
 comments whose proof's wording changed, and the anchors behind their source. What each line means
-and which git facts it comes from live in `references/drift_criteria.md`; do not restate them
+and which git facts it comes from live in `${CLAUDE_PLUGIN_ROOT}/references/drift_criteria.md`; do not restate them
 here and do not invent a line the tool does not return.
 
 ## Step 2: print the view
@@ -65,7 +65,7 @@ drift names. To renumber it and move the test comments that name it, follow `Ren
 `purlin:spec`: it shows the plan and asks before anything changes.
 `<feature>: PROOF-n will name RULE-m.` names a proof that follows a moved rule.
 A number another branch also took is not written twice here until the merge: the status names it,
-and `references/drift_criteria.md`, "Numbers another branch took", gives `--against`.
+and `${CLAUDE_PLUGIN_ROOT}/references/drift_criteria.md`, "Numbers another branch took", gives `--against`.
 
 ## Step 3: what drift never does
 

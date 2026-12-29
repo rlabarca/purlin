@@ -27,8 +27,11 @@ If none applies, it is not a rule.
 ## One must, one rule, one test
 
 One must is one rule, on one line, with one test. More cases of the same must are rows in that
-test's table of cases, not more rules. Write a second rule only for a second thing that must
-never break. A must only a person can judge has a hand check in place of a test.
+test's table of cases, not more rules. The same must reached by another command, option or
+spelling is one more row in the existing rule's test, never a new rule. Write a second rule only
+for a second thing that must never break. Keep both short: the rule is the must in one sentence,
+and its proof names the one case that decides it. A must only a person can judge has a hand check
+in place of a test.
 
 ## Plain tests
 
@@ -52,15 +55,17 @@ run.
 ## Messages and fixes
 
 - **A message's wording.** Each command has one saved-output test, which compares what it prints
-  with a saved copy. Exact text gets a rule only where a program or a signer depends on it.
-- **A fix.** It adds a rule only where what broke is a must. Otherwise it adds a plain test that
-  names the bug.
+  with a saved copy. The wording is never a rule unless a program or a signer depends on it.
+- **A fix.** Where the bug broke what a recorded rule states, the case that reproduces it becomes a
+  row of that rule's test or, where it cannot be a row, a second test under the same comment. Where
+  no rule states it and it is a must, record the rule. Otherwise add a plain test that names the bug.
 
 ## When a request changes the software
 
 | What happens | What the agent does |
 |--------------|---------------------|
-| The request conflicts with a rule | Change the rules so they agree with the request and with each other, build, and report which rules changed, which were removed and why. Stop and ask only where the request is ambiguous |
+| The request conflicts with a rule | Change the rules so they agree with the request and with each other, build, and report which rules changed, which were removed and why. Stop and ask only where its main intent is unclear |
+| The request has a consequence it does not spell out, such as how another command now tells two matches apart | Decide it, build it and name it under `Decided` in the closing report. Do not stop to ask |
 | A plain test fails after a deliberate change | Repair it when what it claims still holds. Delete it when the change removed the claim. Say which. Ask only when the change was not meant to touch that behaviour |
 | A behaviour is removed | Delete its tests in the same commit |
 | A test that proves a rule is in the way | Leave what it checks alone unless the request changed the rule. Renaming it, repairing its setup or making it stricter is not a change to what it checks |
@@ -74,7 +79,9 @@ this, leaving out a line that has nothing to name:
 Rules added: <spec> RULE-N, <what must never break>.
 Rules changed: <spec> RULE-N, <what changed, and why>.
 Rules removed: <spec> RULE-N, <what it said, and why it went>.
+Tests changed, rule unchanged: <spec> RULE-N, <what its test checked, and checks now>.
 Left as plain tests: <what each checks>.
+Decided: <what the request left open, and what you chose>.
 These are judgment calls. Say which to change.
 ```
 

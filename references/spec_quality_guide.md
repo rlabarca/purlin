@@ -1,6 +1,7 @@
 # Spec quality guide
 
-How to write a spec worth proving. For spec syntax, section names, id format and
+How to write a rule and its proof well. For what is a rule at all, and what stays a plain test, see
+[references/musts.md](musts.md). For spec syntax, section names, id format and
 metadata fields, see [references/formats/spec_format.md](formats/spec_format.md). For
 bad-to-good rewrites taken from real projects, see
 [references/rule_examples.md](rule_examples.md). For what the audit checks, and
@@ -12,7 +13,7 @@ and the sign-off, see [references/evidence_and_signoff.md](evidence_and_signoff.
 
 ### One claim, observable
 
-A rule is one line saying what the software has to do. It makes one claim, and that
+A rule is one line stating one thing the software may never break. It makes one claim, and that
 claim is observable: someone or something outside the code can see whether it is true.
 
 - Bad: "Use bcrypt.compare for password verification"
@@ -21,75 +22,27 @@ claim is observable: someone or something outside the code can see whether it is
 The first names the library. The second names what a caller sees, so a test can observe
 it and a refactor cannot break it.
 
-### The rebuild test
+### Before you write it
 
-Every rule must pass one question: **if a developer rebuilt this feature from only this
-spec, would they get this wrong without this rule?**
+`references/musts.md`, "What makes a rule a must", decides whether there is a rule to write. Put
+that question first, and then these three:
 
-If the answer is "no, they would figure it out" or "QA would catch it immediately", it
-is not a rule. Cut it. This question comes before everything else: coverage and proof
-text are both wasted on a rule that does not earn its line.
+- **Rebuild:** if a developer rebuilt this feature from only this spec, what harm would leaving
+  this rule out allow? Where the answer is only that the rebuild would read or work differently,
+  it is not a rule.
+- **Behaviour:** does this say what the feature does, or how the code does it? A library, a hook,
+  a CSS value or a tuned number is how. Rewrite it as the observable behaviour, or cut it.
+- **Overlap:** does this rule pass and fail together with another, or state one more case of it?
+  Then it is a row in that rule's test, and not a rule.
 
-Two more questions for every candidate rule:
+### What another program depends on
 
-- **Behaviour:** does this say what the feature does, or how the code does it? If it
-  names a library, a hook, a CSS value or a token, rewrite it as the observable
-  behaviour, or cut it.
-- **Overlap:** would this rule always pass or fail together with another rule? If so,
-  merge them.
+Where a must is that another program, another team or an older version keeps working, the rule or
+its proof gives each name they depend on as they spell it: a function and its arguments, a field,
+a key, a file, a command. One rule holds the whole interface. A build in a new session reads the
+spec and the code alone, so a name only the conversation held is a name it guesses.
 
-### What a missing rule costs
-
-| What a rebuild gets wrong | What goes wrong | Spec priority |
-|---|---|---|
-| Wrong behaviour | The developer builds the wrong thing: wrong data source, wrong condition, wrong calculation | Must be a rule. The rebuild produces wrong numbers. |
-| Broken functionality | The feature works, then degrades under real conditions: crashes on missing data, one failure cascades | Must be a rule. A developer would likely miss it. |
-| Wrong layout | The feature is correct but unusable: content overlaps, controls are hidden | Should be a rule, proved by a flow through the running app or `@manual`. |
-| Visual polish | Spacing, exact pixel values, animation timing, icon sizing | Not a rule. QA catches it. |
-
-### Too few rules, too many rules
-
-Signs of too few: data source fields unnamed, so the developer pulls the wrong API
-field; conditions missing, so content reaches the wrong user; no graceful
-degradation, so the rebuild crashes on missing data.
-
-Signs of too many: rules that describe implementation ("uses a `forEach` loop"); rules
-that fix a CSS value that is polish rather than behaviour; two rules that always pass
-or fail together; rules for behaviour that exists only in tests.
-
-### Coverage
-
-After the rebuild test, check the feature's contract boundaries. Data crossing a
-boundary is what a developer gets wrong, and the rule count scales with the feature:
-there is no target.
-
-- **Inbound:** API response fields by exact name, config and environment values, props
-  and parameters, file contents, CLI arguments, webhook payloads.
-- **Outbound:** analytics events with their names and shapes, calls to other services,
-  database writes, file outputs, log entries.
-- **Transformations:** field mappings with the exact name on both sides, calculations,
-  formatters, filters, sorts, aggregations.
-- **State:** the valid states, what triggers each transition, what is forbidden, what
-  expires and when.
-- **Access:** role and permission checks, feature flag conditions, switches that change
-  behaviour.
-
-Then the supporting dimensions: each distinct error response, boundary conditions such
-as maximum lengths and retry limits, performance constraints, and what happens when a
-dependency fails.
-
-### The names the input gives
-
-Where the input names part of an interface, each name it gives goes into the spec word for
-word: a function and its arguments in their order, a field, a key, a file, a command, a format,
-a status or a message. A build that starts in a new session reads the spec and the code alone,
-so a name only the conversation held is a name the build guesses.
-
-Before you show the rules, list every such name the input gives, and check that a rule or a
-proof holds each one. Write a rule for each that none does.
-
-- Poor: the input says `invoice(order_id, region, today, code=None)`, and the spec says
-  "Invoicing a paid order returns its totals."
+- Poor: "Invoicing a paid order returns its totals."
 - Good: "`invoice(order_id, region, today, code=None)` invoices a paid order and returns
   `order`, `subtotal`, `discount`, `tax` and `total`."
 
@@ -167,17 +120,16 @@ A proof a test carries out is pass or fail: the test checks an exact result, lik
 `Account locked`.
 
 A judgment call is not. "It looks good" and "it is easy to use" are for a person to decide; a
-test cannot decide them. Tag such a proof `@manual`: no test runs for
-it, `purlin:sign` stops there, and a person checks it and writes what they saw. Or leave it
-out: not everything needs a rule. Where the thing judged is what an AI produced, a second
+test cannot decide them. Where it is a must, tag its proof `@manual`: no test
+runs for it, `purlin:sign` stops there, and a person checks it and writes what they saw. Otherwise
+leave it out. Where the thing judged is what an AI produced, a second
 model may grade it, marked as that: "A proof about what an AI does", below.
 
 A test may ask a model a question with one right answer, such as which commands it offers
 after an install.
 
-- Poor: "A model reads the error messages and finds them friendly."
-- Good: "A wrong password shows the message `Wrong email or password`." and, where the tone
-  matters, "Read the error messages against the brand voice guide @manual".
+- Poor: "A model reads the consent page and finds it clear."
+- Good: "The consent page names each use of the data above the button @manual".
 
 ### What is done, what is observed, the expected value
 
@@ -187,12 +139,13 @@ Every proof names three things:
    reads something that exists whether or not the software is right.
 2. **What is observed.** Where the result shows: a message on the screen, a response, a line a
    command prints, a file it writes, an exit code.
-3. **The expected value.** The exact message, number, status or text that settles it. Without
-   it almost any result satisfies the proof.
+3. **The expected value.** The result that settles it: a number, a status, a state, or the exact
+   text where a program or a signer depends on it. Without it almost any result satisfies the
+   proof.
 
 - Poor: "Verify the account lockout works."
-- Good: "A wrong password is entered five times; the sixth attempt is refused with the message
-  `Account locked`, and a correct password is refused too."
+- Good: "A wrong password is entered five times; the sixth attempt is refused, and a correct
+  password is refused too."
 
 Name the setup when the outcome depends on it: "With the customer's currency set to USD, an
 invoice raised in EUR shows its total in both currencies."
@@ -204,16 +157,15 @@ that is allowed goes through, and the case that is not is refused. A rule proved
 direction only is half proved. Name the exact input at the edge, not only the outcome.
 
 - Poor: "Exports of up to 10,000 rows succeed."
-- Good, as two proofs: "An export of exactly 10,000 rows downloads a file of 10,001 lines, the
-  header and 10,000 rows." and "An export of 10,001 rows is refused with the message `Exports
-  are limited to 10,000 rows`, and no file is downloaded."
+- Good: "An export of exactly 10,000 rows downloads a file of 10,001 lines, the header and 10,000
+  rows; one of 10,001 rows is refused and no file is downloaded."
 
 ### Where the risk is
 
-Every rule is asked the same things, so the weight of a risk goes into its proofs. A
-computation or a data flow a mistake would harm gets a proof per boundary: each edge of a range,
-each time zone and change of clock, each unit, each hand-off from one feature to the next. Look
-and feel is not a rule; a person judges it outside Purlin.
+The weight of a risk goes into the cases of its test. A computation or a data flow a mistake would
+harm has a row for each boundary: each edge of a range, each time zone and change of clock, each
+unit, each hand-off from one feature to the next. Look and feel is not a rule; a person judges it
+outside Purlin.
 
 ### Written for a person who cannot read code
 
@@ -258,22 +210,18 @@ The first is a test. The second is a proof, and any test that shows it will do.
 
 ### One proof, one case
 
-A proof holds one case: one starting situation, one action, and the results seen from it, in
-at most 60 words. A refusal or a boundary is a case of its own, so it is a proof of its own.
-Several proofs may serve one rule, and one test may carry out several proofs; a failure then
-says which case broke. The audit notes a proof longer than 60 words, or one holding a second
-case, and does not find the rule weak for it.
+A proof holds one case: one starting situation, one action, and the results seen from it, in at
+most 60 words. The refusal or the boundary that decides the must stands beside what is allowed in
+the same proof, and more inputs are rows in its test's table of cases. The audit notes a proof
+longer than 60 words, or one holding a second case, and does not find the rule weak for it.
 
 - Poor: "Change the password, sign out, sign back in with the new password and check the
   activity log."
-- Good, as three proofs: "After the password is changed, the old password is refused with
-  `Wrong email or password`.", "After the password is changed, the new password signs in and
-  the home page greets the user by name." and "Changing the password adds one entry to the
-  account's activity page reading `Password changed`."
+- Good: "After the password is changed, the old password is refused and the new one signs in."
 
-One proof may name a list of like inputs that share one action and one kind of result: "Each of
-`0`, `-1` and `-0.5` is refused with `Amount must be positive`." Inputs that differ in what is
-done, or in the kind of result seen, are cases of their own.
+One proof may name a list of like inputs: "Each of `0`, `-1` and `-0.5` is refused." Write a second
+proof only where the must cannot be shown by one: another action, another system, a check by hand,
+or a slow test.
 
 A proof names one rule, or several only where it drives one flow through all of them. A proof
 that names several rules to cover what they share, such as "every refusal above raises
@@ -455,7 +403,8 @@ There are three diagnoses, and the default assumption is the first.
 Never weaken an assertion to make a test pass (`assert status == 200` becoming
 `assert status in [200, 401]`), never remove an assertion that was testing the right
 thing, never change an expected value to match the actual value without finding out why
-they differ, and never delete a failing test.
+they differ, and never delete a failing test that proves a rule. A plain test that fails after a
+deliberate change is `references/musts.md`'s.
 
 If you change **what** a test asserts rather than how, the proof text may be wrong.
 Re-read it. The rule, the proof text, the assertion and the code must all agree; when
