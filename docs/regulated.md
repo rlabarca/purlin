@@ -26,7 +26,8 @@ flowchart LR
 - **Automated is the default.** Each proof gets a test that runs on every build. A check by
   hand is the exception, tagged `@manual`. It records a result, pass, fail or not done, and only
   a pass is signed.
-- **More cases cost one sentence each.** A new case is a new proof line. The test follows.
+- **More cases cost one sentence each.** QA adds the case to the rule's proof, in plain words. It
+  becomes a row in that rule's test, not a new test.
 - **Nothing passes quietly.** A rule with no test is listed. A result stops counting when its
   rule, proof, test or code changes.
 - **The tests are spot-checked.** The [audit](audit.md) plants one small bug for each proof
@@ -49,7 +50,7 @@ work.
 | The source, for a result your build's report gave | that it came from a report and not from a run by Purlin, when its tests ran, and the report's path and sha256 |
 | The model, for an AI proof | each model named, every model run on it, and for a graded one the grader and its reason |
 | The strength of the test | what the audit found, and the bug a test missed |
-| The authors | who wrote and last changed each rule, proof and test, and any co-author git names on those commits, such as an AI. Each test has two last changes: its own lines, and any file your `tests` setting lists for its suite. The setting Purlin suggests for a new project lists every file in the tests folder, so a change to a shared helper shows; add `"**/tests/**"` to the `files` of an older setting for the same |
+| The authors | who wrote and last changed each rule, proof and test, and any co-author git names on those commits, such as an AI. Each test has two last changes: its own lines, and any file your `tests` setting lists for its suite. The setting Purlin suggests for a new project lists every file in the tests folder, so a change to a shared helper shows; add `"helpers": ["**/tests/**"]` to an older setting for the same |
 | The sign-off | who signed, when, with which key, what they were shown, the result and the note of each hand check |
 
 The package carries a fingerprint, so anyone can check a copy is unchanged:
