@@ -2320,6 +2320,83 @@ SETTLE_BODY = ('from src.feat import VALUE\n\n'
                'def test_other_slow():\n'
                "    open('started-other', 'a').close()\n"
                '    assert VALUE\n')
+CHANGES = {
+    'code': ('src/feat.py', 'VALUE = 1', 'VALUE = 2'),
+    'test': ('tests/test_feat.py', 'assert ok', 'assert ok or ok'),
+    'spec': ('specs/a/feat.md', '- RULE-1: ', '- RULE-1: Now '),
+    'back': ('src/feat.py', '# changed\n', ''),
+    'nothing': ('src/feat.py', 'VALUE', 'VALUE')}
+
+
+# purlin: evidence_writer PROOF-133
+@pytest.mark.parametrize('commit', [(), ('--commit',)])
+@pytest.mark.parametrize('what', sorted(CHANGES))
+def test_a_change_made_while_the_tests_run_is_not_what_they_ran_over(
+        tmp_path, what, commit):
+    root = _pytest_project(tmp_path)
+    _spec(root, 'feat')
+    path, old, new = CHANGES[what]
+    path = root / path
+    (root / 'src').mkdir(exist_ok=True)
+    (root / 'src' / 'feat.py').write_text('VALUE = 1\n', encoding='utf-8')
+    (root / 'tests' / 'test_feat.py').write_text(
+        '# purlin: feat PROOF-1\n'
+        'def test_one():\n'
+        '    ok = True\n'
+        '    with open(%r, encoding="utf-8") as handle:\n'
+        '        text = handle.read()\n'
+        '    with open(%r, "w", encoding="utf-8") as handle:\n'
+        '        handle.write(text.replace(%r, %r))\n'
+        '    assert ok\n' % (str(path), str(path), old, new),
+        encoding='utf-8')
+    (root / '.gitignore').write_text(
+        '.purlin/runtime/\n__pycache__/\n.pytest_cache/\n', encoding='utf-8')
+    _git_repo(root)
+    if what == 'back':
+        with open(str(root / 'src' / 'feat.py'), 'a') as handle:
+            handle.write('# changed\n')
+    code, output = _run(root, '--test', '--feature', 'feat', *commit)
+    moved = what != 'nothing'
+    assert ('feat: files changed during the run.' in output) == moved, output
+    assert _rule(root, 'feat', 'RULE-1')['cells']['passed']['word'] == (
+        'out of date' if moved else 'passed'), output
+    section, = _evidence(root)['platforms'].values()
+    assert section['dirty'] == (what == 'back' or moved and not commit
+                                or what == 'code'), output
+
+
+# purlin: evidence_writer PROOF-134
+def test_two_runs_at_once_never_read_each_others_report(tmp_path):
+    root = _pytest_project(tmp_path)
+    _spec(root, 'feat')
+    (root / 'tests' / 'test_feat.py').write_text(
+        'import os\nimport time\n\n'
+        '# purlin: feat PROOF-1\n'
+        'def test_one():\n'
+        '    open("started", "w").close()\n'
+        '    time.sleep(2)\n', encoding='utf-8')
+    command = [sys.executable, RUN_SCRIPT, '--project-root', str(root),
+               '--test', '--feature', 'feat']
+    first = subprocess.Popen(command, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, encoding='utf-8')
+    while not (root / 'started').exists():
+        assert first.poll() is None, first.communicate()
+        time.sleep(0.05)
+    # The second run starts nothing that writes a report: what it could
+    # read is the report of the first, a pass of the test as it was.
+    _config(root, tests=[dict(json.loads(
+        (root / '.purlin' / 'config.json').read_text(encoding='utf-8'))
+        ['tests'][0], run='sleep 3; exit 2; : {files} {report}')])
+    second = subprocess.run(command, capture_output=True, encoding='utf-8')
+    assert '1 rule. 1 passes its tests.' in first.communicate()[0]
+    assert second.returncode == 1, second.stdout
+    assert second.stdout.count(
+        'Waiting for another run of this project to finish its suite.') == 1
+    assert 'pytest suite: evidence missing.' in second.stdout, \
+        second.stdout
+    assert _passed_word(root, 'feat', 'RULE-1') != 'passed', second.stdout
+
+
 CHECKS_NOTHING = "    open('started', 'a').close()\n\n"
 CHECKS_THE_VALUE = ("    open('started', 'a').close()\n"
                     '    assert VALUE == 1\n\n')

@@ -66,6 +66,9 @@ KINDS = (
     ('to_fix', 'rule to fix'),
     ('no_test', 'rule to write a test for'),
     ('evidence_missing', 'evidence missing'),
+    # A spec, its code or its tests changed between the start of the run
+    # and its end.
+    ('changed_in_run', 'files changed during the run'),
     ('other_system', 'proofs not run here'),
     # A model an AI proof names that gave no answer.
     ('model_not_reached', 'model not reached'),

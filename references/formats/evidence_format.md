@@ -121,7 +121,7 @@ present only once an audit has run.
 | Field | Type | What it holds |
 |---|---|---|
 | `commit` | string | the full sha of the code the section describes: `HEAD` after the run's own commit of the specs, tests and settings where `--commit` made one, else `HEAD` when the run started. A run that carries the section forward writes its own here |
-| `dirty` | bool | whether the working tree had changes that were not committed in the project's own folder, outside Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`; an uncommitted change to `.purlin/config.json` makes it true. It decides no cell: the fingerprint does. A run over a tree whose `dirty` differs replaces the section |
+| `dirty` | bool | whether the working tree had, as the run started or as it ended, changes that were not committed in the project's own folder, outside Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`; an uncommitted change to `.purlin/config.json` makes it true. It decides no cell: the fingerprint does. A run over a tree whose `dirty` differs replaces the section |
 | `at` | string | ISO 8601 UTC with `Z`, when the run finished |
 | `runner` | string | the slug of `email`, made from its part before the `@`; `unknown` where there is none |
 | `email` | string | the `git config user.email` of the checkout the run was made in, or `unknown` where git has none. Kept and never compared |
@@ -597,8 +597,9 @@ test again writes an entry without it.
 
 ## The fingerprint
 
-A fingerprint says what a section was taken over. Each part is a sha256 hex
-string, and every `<blob>` is what `git hash-object <path>` gives for the file
+A fingerprint says what a section was taken over. A run takes it before its
+first test starts, so a file changed while the tests ran leaves the section
+out of date. Each part is a sha256 hex string, and every `<blob>` is what `git hash-object <path>` gives for the file
 in the working tree, so an edit counts before it is committed. A reader may
 take the blob git's index holds only where it is that same id. It is not for
 a file with an uncommitted change, nor for one whose committed content git's

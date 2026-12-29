@@ -12,8 +12,8 @@
 >   files a run removes, the two commits, and the audit's entries.
 > Scope: scripts/run/evidence.py, references/formats/evidence_format.md, templates/gitignore.purlin
 > Stack: python/stdlib (json, subprocess, datetime, platform), git
-> Highest-Rule: 46
-> Highest-Proof: 123
+> Highest-Rule: 55
+> Highest-Proof: 134
 
 ## Rules
 
@@ -52,6 +52,8 @@
 - RULE-44: A proof entry a recording from reports keeps from a section taken over another fingerprint than the one taken now holds that fingerprint as its own `fingerprint`; an entry kept from a section taken over the fingerprint taken now holds none, and neither does any entry a run wrote
 - RULE-45: Whether a section saw the same results sets aside a model's `earlier` and a run's `tokens` and `seconds`, the grade's included; another `answered_by` or `instructions` makes the section new
 - RULE-46: The `graders` of a file, each proof's check of its grader against a person, stay through every write of a section or an audit; over a file a merge left conflicted, the newer `at` of its two sides is kept for each proof
+- RULE-54: A result counts only for the files the tests ran over: a spec, a code file or a test changed while they ran leaves the results out of date, and the run says so
+- RULE-55: Two runs of one project at the same time never record each other's results
 
 
 ## Proof
@@ -125,3 +127,5 @@
 - PROOF-121 (RULE-45): A second run hands in the same model with another `answered_by`; the section takes the new `at`
 - PROOF-122 (RULE-46): A file holds `graders` for `PROOF-1`; after a run writes a section and an audit writes an entry, `graders` reads as it did
 - PROOF-123 (RULE-46): A merge leaves the file conflicted, `PROOF-1` checked on both sides at two times; after a run, `graders` holds the newer
+- PROOF-133 (RULE-54): The marked test of a feature, as it runs, adds a line to the code its spec covers, to its own file, or to the spec's rule, with and without `--commit`; each time the run prints `feat: files changed during the run.` and the rule reads out of date after it; with nothing changed no such line is printed and the rule passes; and a file changed as the run started and put back as it ended leaves the results recorded as taken with changes not committed
+- PROOF-134 (RULE-55): While a run's suite is running, the suite's command is replaced by one that writes no report and a second run starts; it prints `Waiting for another run of this project to finish its suite.` once, exits 1 with `evidence missing`, and the rule does not read passed over the first run's report

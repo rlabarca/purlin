@@ -236,6 +236,7 @@ printed by file and line and fails the run.
 writes.
 """
 
+import contextlib
 import json
 import os
 import re
@@ -243,6 +244,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import time
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _MCP_DIR = os.path.join(os.path.dirname(_HERE), 'mcp')
@@ -351,6 +353,12 @@ TIMED_OUT_ON = 'It timed out after %d s on %s.'
 TIMED_OUT_AFTER = 'It timed out after %d s.'
 TIMED_OUT_DO = 'Run purlin:%s --arm-timeout <seconds>.'
 NO_REPORT_DO = 'Check the suite in .purlin/config.json, then run purlin:test.'
+# Said once where another run of the project is reading its reports.
+WAITING = 'Waiting for another run of this project to finish its suite.'
+REPORTS_HELD = 'PURLIN_REPORTS_HELD'
+# Said of a feature whose spec, code or tests changed while its tests ran.
+CHANGED_IN_RUN = ('Its results are recorded over the files the run started '
+                  'on, so they read as out of date.')
 # What to do about a marker whose test has no passing or failing result,
 # which `evidence.NO_RESULT` names.
 NO_RESULT_DO = 'Check that it ran and was not skipped, then run purlin:test.'
@@ -952,38 +960,39 @@ def run_suite(project_root, suite, files, log, timeout=ARM_TIMEOUT_DEFAULT,
         return done
 
     report = suite.report_path()
-    reports_module.clear_report(project_root, report)
-    command = [bash_command(), '-c', suite_command(suite, files, option,
-                                                   lead)]
-    code, stdout = _run(command, folder, log, timeout, environment,
-                        keep_stdout=True, own_group=own_group)
-    done.keep_log(log[mark:], [command])
-    if code == TIMED_OUT:
-        done.failures.append(notices.line(
-            'evidence_missing', SUITE % suite.name,
-            TIMED_OUT_AFTER % timeout, TIMED_OUT_DO % action))
-    done.failed_tests = code not in (0, TIMED_OUT)
-    if option and code == frameworks_module.PYTEST_NOTHING_COLLECTED \
-            and frameworks_module.tool_of(suite) == 'pytest':
-        # Every test it was given was a slow one left out: nothing failed.
-        done.failed_tests = False
-    cases, problem = reports_module.read_report(suite.format, project_root,
-                                                report, stdout)
-    if lead:
-        # The report names each test from the folder the command ran in.
-        cases = reports_module.from_folder(cases, lead)
-    if problem:
-        # Loud failure A: the suite ran and there is no report to read. A
-        # suite that exits non-zero over a report it wrote has only failing
-        # tests, which the report itself says.
-        done.failures.append(notices.line(
-            'evidence_missing', SUITE % suite.name, problem, NO_REPORT_DO))
-        return done
-    for source, (sha, data, extension) in reports_module.sources(
-            suite.format, project_root, report, stdout).items():
-        done.hashes[source] = sha
-        if keep:
-            outputs_module.keep(project_root, data, extension)
+    with _report_alone(project_root, report, environment):
+        reports_module.clear_report(project_root, report)
+        command = [bash_command(), '-c', suite_command(suite, files, option,
+                                                       lead)]
+        code, stdout = _run(command, folder, log, timeout, environment,
+                            keep_stdout=True, own_group=own_group)
+        done.keep_log(log[mark:], [command])
+        if code == TIMED_OUT:
+            done.failures.append(notices.line(
+                'evidence_missing', SUITE % suite.name,
+                TIMED_OUT_AFTER % timeout, TIMED_OUT_DO % action))
+        done.failed_tests = code not in (0, TIMED_OUT)
+        if option and code == frameworks_module.PYTEST_NOTHING_COLLECTED \
+                and frameworks_module.tool_of(suite) == 'pytest':
+            # Every test it was given was a slow one left out: nothing failed.
+            done.failed_tests = False
+        cases, problem = reports_module.read_report(suite.format, project_root,
+                                                    report, stdout)
+        if lead:
+            # The report names each test from the folder the command ran in.
+            cases = reports_module.from_folder(cases, lead)
+        if problem:
+            # Loud failure A: the suite ran and there is no report to read. A
+            # suite that exits non-zero over a report it wrote has only failing
+            # tests, which the report itself says.
+            done.failures.append(notices.line(
+                'evidence_missing', SUITE % suite.name, problem, NO_REPORT_DO))
+            return done
+        for source, (sha, data, extension) in reports_module.sources(
+                suite.format, project_root, report, stdout).items():
+            done.hashes[source] = sha
+            if keep:
+                outputs_module.keep(project_root, data, extension)
     here = {path: found for path, found in (marked or {}).items()
             if markers_module.suite_of(path, [suite]) is suite}
     done.outcomes, done.problems = reports_module.tie(project_root, suite,
@@ -992,6 +1001,52 @@ def run_suite(project_root, suite, files, log, timeout=ARM_TIMEOUT_DEFAULT,
     done.ran_as = reports_module.ran_as(project_root, suite, cases, here,
                                         done.outcomes)
     return done
+
+
+@contextlib.contextmanager
+def _report_alone(project_root, report, environment):
+    """Hold the project's report files from before a suite starts until its
+    report is read, so a run beside this one neither removes the report nor
+    leaves its own to be read in its place. The other run waits. The lock
+    goes with the process that holds it; a run that a test of this project
+    starts finds it held above it, in `environment`, and takes none.
+    `report` `-` names no file."""
+    folder = os.path.realpath(os.path.join(project_root, '.purlin', 'runtime'))
+    if report == '-' or os.environ.get(REPORTS_HELD) == folder:
+        yield
+        return
+    try:
+        os.makedirs(folder, exist_ok=True)
+        handle = open(os.path.join(folder, 'reports.lock'), 'a+b')
+    except OSError:
+        yield
+        return
+    with handle:
+        said = False
+        while not _locked(handle):
+            if not said:
+                print(WAITING, flush=True)
+            said = True
+            time.sleep(0.2)
+        environment[REPORTS_HELD] = folder
+        yield
+
+
+def _locked(handle):
+    """True where this process now holds the lock on the open file."""
+    try:
+        if os.name == 'nt':
+            import msvcrt
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except (BlockingIOError, PermissionError):
+        return False
+    except (OSError, ImportError):
+        return True     # a disk that keeps no locks
+    return True
 
 
 def suite_command(suite, files, option='', lead=None):
@@ -1872,19 +1927,40 @@ def working_tree_dirty(project_root):
 # ---------------------------------------------------------------------------
 
 
+def fingerprints(project_root, features, selected):
+    """`{feature: its fingerprint now}`, one reading of the project."""
+    markers, cache = fingerprint_module.marker_index(project_root), {}
+    return {name: fingerprint_module.fingerprint(
+        project_root, name, features, markers, cache) for name in selected}
+
+
+def changed_lines(project_root, before, selected):
+    """A line for each feature whose spec, code or tests are no longer what
+    `before`, `fingerprints`' answer as the run started, holds."""
+    now = specs_module.scan_specs(project_root)
+    still = [name for name in selected if name in now]
+    after = fingerprints(project_root, now, still)
+    return [notices.line('changed_in_run', name, CHANGED_IN_RUN,
+                         notices.run('purlin:test'))
+            for name in selected if name not in after
+            or not fingerprint_module.same(before[name], after[name])]
+
+
 def build_sections(project_root, args, features, selected, index, os_name,
-                   commit, proofs=None):
+                   commit, before, dirty=False, proofs=None):
     """`{feature: section}`, one section per feature this run covered.
 
     `commit` is the code the sections describe: the run's own commit of the
     specs, tests and settings where `--commit` made one, else `HEAD` when
-    the run started. `proofs`, under `--ci`, is the `(feature, proof_id)`
-    pairs tagged for this machine's system: each section lists those proofs
-    alone.
+    the run started. `before` is `fingerprints`' answer from before the
+    first test: the results are recorded against the files that ran, so one
+    changed since leaves them out of date. `dirty` is true where a change
+    stood uncommitted then that the run did not commit. `proofs`, under
+    `--ci`, is the `(feature, proof_id)` pairs tagged for this machine's
+    system: each section lists those proofs alone.
     """
-    dirty = working_tree_dirty(project_root)
+    dirty = dirty or working_tree_dirty(project_root)
     runner = runner_name(project_root)
-    markers = fingerprint_module.marker_index(project_root)
     machine = evidence_writer.local_machine()
     sections = {}
     for name in selected:
@@ -1899,8 +1975,7 @@ def build_sections(project_root, args, features, selected, index, os_name,
             found = index.get((name, marker_id), [])
             if found:
                 entries[marker_id] = found
-        fingerprint = fingerprint_module.fingerprint(project_root, name,
-                                                     features, markers)
+        fingerprint = before[name]
         if args.action != 'ci':
             entries = keep_slow_results(project_root, name, os_name,
                                         fingerprint, entries, dirty=dirty)
@@ -2421,6 +2496,9 @@ def main(argv=None):
     plan = slow_plan(features, scan, suites, settled, only_ai=every)
     # The code the sections describe where `--commit` makes no commit.
     started = head_commit(project_root)
+    # What the tests are about to run over, read before the first of them.
+    before = fingerprints(project_root, features, selected)
+    stood = set(uncommitted_paths(project_root))
 
     log = []
     failures = []
@@ -2477,26 +2555,20 @@ def main(argv=None):
         # model, and keep what the section held as `earlier`.
         kept, replaced = {}, {}
         source = 'ci' if args.action == 'ci' else 'local'
-        tracked = fingerprint_module.marker_index(project_root)
         dirty = working_tree_dirty(project_root)
 
         def kept_for(name):
             if args.clean or args.action == 'ci':
                 return {}, {}
             if name not in kept:
-                kept[name] = kept_results(
-                    project_root, name, os_name,
-                    fingerprint_module.fingerprint(project_root, name,
-                                                   features, tracked),
-                    dirty=dirty)
+                kept[name] = kept_results(project_root, name, os_name,
+                                          before[name], dirty=dirty)
             return kept[name]
 
         def replaced_for(name):
             if name not in replaced:
                 replaced[name] = replaced_results(
-                    project_root, name, os_name,
-                    fingerprint_module.fingerprint(project_root, name,
-                                                   features, tracked), source)
+                    project_root, name, os_name, before[name], source)
             return replaced[name]
         unseen, ai_files = run_ai_proofs(
             project_root, features, index, ai_started, kept_for, replaced_for,
@@ -2618,10 +2690,19 @@ def main(argv=None):
         print('')
         # A run over every feature commits every spec and marked test,
         # those of the features it carries forward too.
-        work = commit_the_work(project_root, work_paths(
-            scan, features, sorted(features) if args.all else selected))
+        mine = work_paths(scan, features,
+                          sorted(features) if args.all else selected)
+        stood = {path for path in stood if path not in mine and not (
+            path.endswith('/') and any(own.startswith(path) for own in mine))}
+        work = commit_the_work(project_root, mine)
     sections = build_sections(project_root, args, features, selected, index,
-                              os_name, work or started, remote_proofs)
+                              os_name, work or started, before, bool(stood),
+                              remote_proofs)
+    moved = changed_lines(project_root, before, selected)
+    if moved:
+        print('')
+        for line in notices.folded(moved):
+            print(line)
     problems = rule_problems(features, sections, index)
     if problems:
         print('')
