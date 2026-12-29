@@ -50,6 +50,20 @@ role report, the rebuild of a signed package, changes since the last signed vers
 pre-push summary; `purlin:init --remove`; `purlin:spec --trim`; the docs rewrite; cutting
 Purlin's own rules (`/Users/richlabarca/LocalCode/purlin-wt/cutlist`).
 
+## After the first trial round on this branch (2026-12-29)
+
+Records: `/Users/richlabarca/LocalCode/purlin-wt/trials-r11`, branches `trial/r11-*` of
+`purlin-fixtures`. Passed the owner's bar. Eight asks: 8 rules (Sonnet) and 10 (Opus) against 39.
+Decided by the owner after it:
+
+| What | Decision |
+|------|----------|
+| Setup writes how to run the tests | In: a fresh project recorded no result in 24 asks. Lift from `trial-fixes` `d6930db00` |
+| "Update this project" | The request is the yes; the update goes ahead and says what it changed |
+| A break in code no rule's scope names | The simple fix: a run carries no earlier result forward when a code file that no rule covers has changed. Measure on KODA how often it forces a rerun |
+| The `--covering` lookup | Named in the 90 words, then tried again; it comes out if reading does not fall |
+| Tidy as you go | Out: tried side by side, the agent never acted on it |
+
 ## What counts as good enough to show KODA
 
 No false pass and no test that proves a rule weakened. Rules the agent should not have written
