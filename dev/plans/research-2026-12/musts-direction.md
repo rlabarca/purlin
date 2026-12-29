@@ -123,6 +123,13 @@ Purlin and 72% in KODA were honest, and of 48 read one was a real weakening.
 | What it may do unasked | Push branches to `purlin-fixtures`; push the Purlin branch once the trials pass; push the temporary branch the Windows run needs; open the pull request, never merge it |
 | Who continues on 2026-12-29 | Left open for the owner to decide that morning: a Fable session, or an Opus session, and how many lanes run on Fable. No hand-off is made before then; the plan is kept current so either can continue from it |
 | A Fable mentor | The Opus agent may consult a Fable agent whenever it judges it useful, and says in its reports when and why. Everything else runs on Opus or smaller |
+| An anchor's tests, where they live | The anchor names one folder of tests in its own repository. `purlin:anchor add` and `sync` copy it into the project, tracked by git. Design: `dev/plans/anchor-tests-design.md` |
+| An edited copy of an anchor's tests | Detected by a fingerprint written at sync and by comparing with the source at the pin. The anchor's rules stop counting and the sign-off is refused until a sync restores them |
+| The anchor's repository cannot be reached at sign-off | The signer is told and decides; the package records "not compared" and lists each test file's git id, so an auditor can compare later |
+| How an anchor's test reaches a project's code | The anchor's tests know no project. Three ways, all supported: a test that reads the project's files; one that calls an address or command the project gives; one that calls a small connecting file the anchor names and each project writes for itself. Purlin says when the connecting file is missing or changed and records it in the package, and the docs say it cannot be proven honest |
+| A project's own test for an anchor's rule | Allowed as an extra that can only fail the rule. Where the anchor carries a test, that test must pass |
+| An anchor's test the audit finds weak | Shown, with the anchor's repository named, and not counted as the project's work |
+| An existing anchor repository | Keeps its `PROOF-N` lines: folding one into its rule would break every consumer's marker. The one-line form is for new rules there |
 
 ## Open
 
