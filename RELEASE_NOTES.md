@@ -33,6 +33,18 @@ Nothing is required of a project coming from 0.10: see [Upgrading](#coming-from-
   outputs you judged. The signer reads how often the two agreed, or
   `grader not checked against a person`.
 
+### Results and commands you can rely on
+
+- **A break in code no rule covers does not read as passing.** Once a file no `> Scope:` covers has
+  changed, no earlier result is carried: `purlin:test` runs the tests again and says why, and until
+  then the status reads `Tests: not met` and names the file. A project with files in no scope runs
+  its tests more often. Naming their folder in a scope limits that to one spec's features.
+- **Your test command is set, not asked.** Setup writes the command of the test tool you name, with
+  `--test-tool`, or of the one it finds. The first run does where setup could not. `--commit` commits
+  the setting with the work.
+- **Asking for an update is the yes.** Your agent updates the project, says what changed and pushes
+  nothing. It asks only before removing a workflow file that may be your own.
+
 ### Large projects
 
 #### Your build's reports become evidence

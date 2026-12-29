@@ -1111,8 +1111,8 @@ class TestARunCoversWhatTheChangeTouched:
         code, output = _run(root, '--test')
         assert code == 0, output
         assert _selection(output) == {
-            'export': 'a file is not tracked',
-            'login': 'a file is not tracked'}, output
+            name: 'code no rule covers changed since %s; a file is not '
+                  'tracked' % sha[:7] for name in ('export', 'login')}, output
         assert ('tests/helper.py is beside the tests of export and login and '
                 'is not tracked, so its content is not part of the evidence.'
                 ) in output.splitlines(), output
@@ -1503,7 +1503,7 @@ class TestNoTestCommand:
         assert code == 0, output
 
     # purlin: run_script PROOF-325
-    def test_outside_a_git_checkout_the_written_setting_is_not_committed(
+    def test_outside_a_git_checkout_the_setting_is_written_and_runs(
             self, tmp_path):
         root = _one_passing_test(tmp_path)
         code, output = _run(root, '--all', '--test')
@@ -3365,7 +3365,7 @@ class TestARunOverEveryFeatureCarriesForward:
     def test_a_section_taken_with_uncommitted_changes_runs_again(
             self, tmp_path):
         root, _sha = _touched_project(tmp_path)
-        (root / 'notes.txt').write_text('a note\n', encoding='utf-8')
+        (root / 'notes.md').write_text('a note\n', encoding='utf-8')
         code, output = _run(root, '--feature', 'export', '--test')
         assert code == 0 and _section(root, 'export')['dirty'] is True, output
         _git(root, 'add', '-A')

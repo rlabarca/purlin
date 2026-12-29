@@ -39,8 +39,8 @@ branch changed instead, whatever the results say, slow tests and AI proofs inclu
 where it knows no branch to compare with.
 
 The listing is not a guarantee. It reads file names, not what a test calls, so a `conftest.py` or a
-helper that no `> Scope:` names is not seen. `purlin:test --all`
-does not see it either. Name it in the scope, or run `purlin:test --clean` after you change it.
+helper that no `> Scope:` names is not seen by `--against`. `purlin:test` sees that it changed and
+runs every feature again. Name it in a scope, and only that spec's features run.
 
 **Your test command is set for you.** `purlin:init` finds the test tools the project uses, or takes
 the one you name. Where it could not, the first run finds them, says what it set, and runs:
@@ -160,6 +160,16 @@ one of them changes, the rule reads `out of date` and names what changed, such a
   `purlin:test --clean` after you change one.
 - An anchor covers the whole project, so a change to any tracked file, or a new file of code, puts
   its rules out of date.
+- A change to a file that no spec's `> Scope:` covers puts every feature out of date, because
+  Purlin cannot tell which of them it breaks. Files in `specs/`, `docs/`, `.purlin/` and `.claude/`,
+  Markdown files and test files do not count. The status names the file:
+
+```
+3 features: results out of date. tools/helper.py, which no rule covers, changed since a1b02a0. Run purlin:test.
+```
+
+A project where most files are in no scope runs every test often. Give each spec the folders its
+code is in, and a change runs the tests it can break.
 
 ## The full run covers every feature and carries forward what did not change
 

@@ -80,9 +80,9 @@ it, Purlin's own records, `.purlin/config.json` and `.claude/rules/purlin.md` ap
 its feature. Slow and AI proofs are listed with their tags. With no `<ref>` it compares with the
 branch this checkout's work joins, and exits 1 where there is none.
 
-It reads names, not what a test calls. A `conftest.py`, a fixture or a helper that no `> Scope:`
-names is not seen, so a feature it breaks is not listed. Name such a file in the scope, or run
-`purlin:test --clean`, which carries no result forward.
+It reads names, not what a test calls. With `--against`, a `conftest.py`, a fixture or a helper that
+no `> Scope:` names is not seen, so a feature it breaks is not listed. Name such a file in the
+scope, or run `purlin:test`, which runs every feature again after such a change.
 
 **`--json`** prints one object, for a runner that starts the tests itself:
 
@@ -461,14 +461,15 @@ test files. A consumer project carries no `references/`, no `scripts/` and no
 ## Pending migrations
 
 When the status carries the line `→ Run: purlin:init --update`, stop before doing the skill's
-work, say so, and ask whether to run `purlin:init --update` now. A spec written against a
+work, say so, and ask whether to run `purlin:init --update` now. A person who asked for the update
+has answered: `skills/init/SKILL.md`, "Updating a project". A spec written against a
 layout the installed plugin does not read is written against an answer it drops.
 
 On a project 0.9.5 set up, `purlin:init --update` names one migration per line with its id, what
 it does and the files it counted, ends with `→ Run: purlin:init --update`, and asks before
-applying each one. On any other project it names each file setup writes that is missing, and
+applying each one, unless `--yes` is given. On any other project it names each file setup writes that is missing, and
 `.purlin/config.json` where its `version` is not this release's, and asks before restoring each
-one. On either it writes `.claude/rules/purlin.md` without asking, once a migration is applied on
+one, unless `--yes` is given. On either it writes `.claude/rules/purlin.md` without asking, once a migration is applied on
 the first, and says so in one line. A file there that Purlin did not write, or that was edited
 since, is moved to `.claude/rules/purlin-kept.md` first, and setup does the same. Restoring the
 settings file writes this release's `version` and keeps `name`, `tests`, `runs` and `base`.

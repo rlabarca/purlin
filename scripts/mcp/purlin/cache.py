@@ -44,7 +44,7 @@ FOLDER = os.path.join('.purlin', 'runtime', 'cache')
 # Raised with each change to what a cache file or a child's summary holds or
 # what it is kept under: one a checkout of another build wrote, its VERSION
 # the same, is then never read. Purlin 0.10.4 wrote none.
-SCHEMA = 3
+SCHEMA = 4
 _ACTIVE = {'depth': 0, 'saves': True}
 
 

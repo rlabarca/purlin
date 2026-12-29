@@ -6,14 +6,13 @@ For the developer who set a project up with Purlin 0.9.5.
 purlin:init --update
 ```
 
-Run it once, after the plugin updates. It brings the project's layout to this release.
+Ask your agent to update the project, or run it once, after the plugin updates. It brings the
+project's layout to this release.
 [RELEASE_NOTES.md](../RELEASE_NOTES.md) says what the release changes.
 
 ```mermaid
 flowchart LR
-    U["<b>purlin:init --update</b><br>lists what is pending"] --> A{"Apply each one?"}
-    A -->|"y"| C["<b>One commit</b><br>with a backup"]
-    A -->|"N"| P(["<b>Stays pending</b><br>run it again"])
+    U["<b>purlin:init --update</b><br>applies what is pending"] --> C["<b>One commit</b><br>with a backup"]
     C --> T["purlin:test --all --commit"]
     T --> D(["Rules pass again"])
 ```
@@ -29,13 +28,14 @@ This project was set up by Purlin 0.9.5. Nothing here counts until it is brought
 
 A test run stops and writes nothing.
 
-## The update asks before each change
+## Your request is the yes
 
-It lists the pending migrations, each with its id, what it does and the files it touches.
-Then it asks about each one: `Apply <id>, which will <what it does>? [y/N]`.
+Your agent applies every pending migration and tells you what changed. It pushes nothing. It asks
+only before removing a workflow file, which may be your own.
 
-`y` applies it. Any other answer leaves it pending, and the others still run. Only the
-migrations your project needs are listed.
+To choose instead, say so. The update then lists each migration with its id, what it does and the
+files it touches, and one you turn down stays pending. Only the migrations your project needs are
+listed.
 
 | Migration | What it changes |
 |-----------|-----------------|
@@ -140,8 +140,7 @@ Nothing is pending: this project is at <VERSION>.
 ```
 
 Where such a project lacks a file setup writes, `purlin:status` ends with
-`→ Run: purlin:init --update`, and the command restores the file. It asks about each one, or
-restores all of them with `--yes`, in one commit. It writes the last without asking. It restores five:
+`→ Run: purlin:init --update`, and the command restores the file, in one commit. Your request is the yes here too. It restores five:
 
 | File | What is restored |
 |------|------------------|
@@ -192,7 +191,8 @@ Then read the next section.
 
 **Nothing is required.** Run `purlin:init --update` as for any release. Evidence written by
 0.10.4 stays current, a parent's anchors over its child projects included, and the status is
-faster. A sign-off reads `1 commit since` until you run
+faster. Where a file no `> Scope:` covers changed after a result was taken, 0.10.4 still counted it.
+This release does not: run `purlin:test`. A sign-off reads `1 commit since` until you run
 `purlin:test --all --commit`, which carries the results, and sign again.
 
 - **A settings edit puts no result out of date.** Where it changes the command that runs a

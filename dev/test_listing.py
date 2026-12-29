@@ -756,12 +756,12 @@ def test_a_project_the_last_status_found_met_is_not_built(mono, monkeypatch):
     plain, every = ('--all-projects',), ('--all', '--all-projects')
     kept = [_listing_here(mono.top, *args) for args in (plain, every)]
     assert [built for _said, built in kept] == [['.'], ['.']]
-    mono.write('components/a', 'notes.txt', 'x\n')
+    mono.write('components/a', 'notes.md', 'x\n')
     changed = _listing_here(mono.top, *plain)
     assert changed[1] == ['.', 'components/a']
     monkeypatch.setenv('PURLIN_NO_CACHE', '1')
     assert _listing_here(mono.top, *plain)[0] == changed[0]
-    mono.remove('components/a', 'notes.txt')
+    mono.remove('components/a', 'notes.md')
     assert [_listing_here(mono.top, *args)[0] for args in (plain, every)] \
         == [said for said, _built in kept]
 

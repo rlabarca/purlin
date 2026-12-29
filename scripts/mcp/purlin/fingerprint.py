@@ -69,10 +69,13 @@ class Fingerprint(dict):
     stored fingerprint with no `version` is compared with; it is never
     written; `older_parts` says the same of its `parts` (`OlderParts`), None
     where it holds none. `command` is `command_hash`'s answer, which a run writes in the
-    section beside the fingerprint."""
+    section beside the fingerprint. `outside(section, path)` says why code no
+    spec covers ends the results of a section of the evidence file `path`,
+    else None (`uncovered`)."""
     legacy_tests = None
     older_parts = None
     command = None
+    outside = staticmethod(lambda section, path: None)
 
 
 _GLOB_CHARS = ('*', '?', '[')
@@ -1197,6 +1200,13 @@ def fingerprint(project_root, feature, features=None, index=None, cache=None):
         # An anchor of a project with children: its code, part by part.
         found['parts'] = dict(cache['parts'])
         found.older_parts = cache.get('older_parts')
+    if not info.get('is_anchor'):
+        def outside(section, path):
+            from purlin import uncovered
+            changed = uncovered.view(project_root, features).changed(
+                section, path)
+            return uncovered.reason(*changed) if changed else None
+        found.outside = outside
     return found
 
 
@@ -1273,10 +1283,10 @@ def beside_tests(project_root, feature, features=None, index=None):
 # Which features a run selects
 # ---------------------------------------------------------------------------
 
-@projects_module.held
+@projects_module.snapshot
 def selection(project_root, features=None, os_name=None, index=None,
               only=None):
-    """`[{feature, selected, reasons, untracked}]` for every spec, sorted,
+    """`[{feature, selected, reasons, untracked, outside}]` for every spec, sorted,
     or for those `only` names.
 
     A feature is selected when any of these holds, and each that holds adds
@@ -1286,6 +1296,8 @@ def selection(project_root, features=None, os_name=None, index=None,
       evidence: `no run on <System> yet`, the system as a person reads it;
     - the newest such section's fingerprint differs from the one taken now:
       `<part> changed since <sha7>` for each part that differs;
+    - code no spec covers changed since that section's results were taken
+      (`uncovered`): `CHANGED_SINCE` for `OUTSIDE`;
     - that fingerprint is the one taken now and the status counts one of
       its rules under `rules to test` (`_left_to_test`): `<n> rules to
       test`, or `1 rule to test`, the status's own words;
@@ -1313,10 +1325,12 @@ def selection(project_root, features=None, os_name=None, index=None,
     look_for_untracked = bool(_own_loose(project_root))
     cache = {}
     to_test = None
+    held = _held_evidence(project_root, features, names)
     out = []
     for name in names:
         reasons = []
-        loaded = evidence_module.load(project_root, name)
+        why = None
+        loaded = held[name]
         mine = [entry for entry in evidence_module.sections(loaded)
                 if entry['os'] == os_name]
         if not mine:
@@ -1332,6 +1346,9 @@ def selection(project_root, features=None, os_name=None, index=None,
             for part in differing_parts(newest['section'].get('fingerprint'),
                                         now):
                 reasons.append(CHANGED_SINCE % (part, commit or 'unknown'))
+            why = now.outside(newest['section'], newest['path'])
+            if why:
+                reasons.append(CHANGED_SINCE % (OUTSIDE, commit or 'unknown'))
             if not reasons:
                 # The evidence is current and may still hold a result the
                 # status sends the person to `purlin:test` for.
@@ -1346,13 +1363,14 @@ def selection(project_root, features=None, os_name=None, index=None,
         if incomplete_reason(project_root, name, features):
             reasons.append(NAMES_NO_FILES)
         out.append({'feature': name, 'selected': bool(reasons),
-                    'reasons': reasons, 'untracked': loose})
+                    'reasons': reasons, 'untracked': loose,
+                    'outside': why})
     return out
 
 
-@projects_module.held
+@projects_module.snapshot
 def carry_plan(project_root, features=None, os_name=None, index=None):
-    """`[{feature, run, carry}]` for every spec, sorted: what a run over
+    """`[{feature, run, carry, outside}]` for every spec, sorted: what a run over
     every feature runs here, and which sections it carries forward.
 
     `run` is true for a feature this machine runs: an anchor, always; a
@@ -1367,7 +1385,9 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
 
     `carry` lists `(source, os)` for each section of the feature's evidence
     that was taken over the fingerprint taken now, by the command the
-    `tests` setting gives now (`same_command`), with nothing uncommitted,
+    `tests` setting gives now (`same_command`), with nothing uncommitted
+    and no code outside every spec's scope changed since; `outside` says
+    which did, None where that alone stopped none (`uncovered`). They come
     in the order `evidence.sections` reads them. The `local` section for
     this operating system is left out where the feature runs, since the run
     replaces it.
@@ -1383,16 +1403,19 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
     look_for_untracked = bool(_own_loose(project_root))
     setting = outputs_module.runs_setting(project_root)
     cache = {}
+    held = _held_evidence(project_root, features, features)
     out = []
     for name in sorted(features):
         info = features[name]
         now = fingerprint(project_root, name, features, index, cache)
-        found = evidence_module.sections(
-            evidence_module.load(project_root, name))
+        found = evidence_module.sections(held[name])
         current = [entry for entry in found
                    if same(entry['section'].get('fingerprint'), now)
                    and same_command(entry['section'], now.command)
                    and entry['section'].get('dirty') is not True]
+        outside = [now.outside(entry['section'], entry['path'])
+                   for entry in current]
+        current = [entry for entry, why in zip(current, outside) if not why]
         here = next((entry['section'] for entry in current
                      if entry['source'] == 'local'
                      and entry['os'] == os_name), None)
@@ -1406,8 +1429,29 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
                     'carry': [(entry['source'], entry['os'])
                               for entry in current
                               if not (run and entry['source'] == 'local'
-                                      and entry['os'] == os_name)]})
+                                      and entry['os'] == os_name)],
+                    'outside': next(filter(None, outside), None)})
     return out
+
+
+def _held_evidence(project_root, features, names):
+    """`{name: evidence.load's answer}`, git asked once of every commit the
+    sections name (`uncovered.look_ahead`)."""
+    from purlin import evidence as evidence_module
+    held = {name: evidence_module.load(project_root, name) for name in names}
+    look_outside(project_root, features, held)
+    return held
+
+
+def look_outside(project_root, features, held):
+    """`uncovered.look_ahead` over the sections of `held`, an anchor's
+    left out."""
+    from purlin import evidence as evidence_module
+    from purlin import uncovered
+    uncovered.look_ahead(project_root, features, [
+        entry['section'] for name, loaded in held.items()
+        if name in features and not features[name].get('is_anchor')
+        for entry in evidence_module.sections(loaded)])
 
 
 def _all_pass(section, os_name, asked=None, now=None):
@@ -1466,6 +1510,7 @@ def _left_to_test(project_root):
 # The reasons `selection` gives, in the words a run prints them in.
 NO_RUN_YET = 'no run on %s yet'
 CHANGED_SINCE = '%s changed since %s'
+OUTSIDE = 'code no rule covers'
 NOT_TRACKED = 'a file is not tracked'
 NAMES_NO_FILES = 'names no files, so every run includes it'
 

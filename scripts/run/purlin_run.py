@@ -319,6 +319,8 @@ NO_SETTINGS = ('No .purlin/config.json here, so nothing ran. Run purlin:init '
 SET_UP_BY_AN_OLDER_PURLIN = (
     'This project was set up by an older Purlin and not upgraded, so nothing '
     'ran. Run purlin:init --update.')
+# Why a run takes results again that no spec's own change ended.
+RUN_AGAIN = 'Running %s again: %s.'
 NO_TEST_COMMAND = ('No test command is set in .purlin/config.json, so nothing '
                    'ran.')
 SUGGESTED_FOR = 'Suggested for %s: %s'
@@ -1316,7 +1318,8 @@ def kept_results(project_root, name, os_name, fingerprint, source='local',
     entry it lists, and the `commit`, `at`, `machine` and `email` of the
     run that wrote it. `({}, {})` where there is no such section, and where
     it was taken with changes not committed and `dirty`, whether the one
-    asked for is, is false: it did not run on what a commit holds.
+    asked for is, is false: it did not run on what a commit holds. Nor is
+    one kept where code no spec covers changed since (`uncovered`).
 
     With `keep_stale`, as a recording from reports asks (`intake`), a
     section taken over another fingerprint is read too, and each entry it
@@ -1330,7 +1333,9 @@ def kept_results(project_root, name, os_name, fingerprint, source='local',
             keep_stale or (
                 fingerprint_module.same(kept.get('fingerprint'), fingerprint)
                 and fingerprint_module.same_command(
-                    kept, getattr(fingerprint, 'command', None)))):
+                    kept, getattr(fingerprint, 'command', None)))) \
+            or getattr(fingerprint, 'outside', lambda *_: None)(
+                kept, evidence_reader.evidence_path(source, name)):
         return {}, {}
     over = kept.get('fingerprint')
     stale = not fingerprint_module.same(over, fingerprint)
@@ -2467,7 +2472,9 @@ def main(argv=None):
                 print(line)
             if refusals:
                 return 1
-    elif rows is not None:
+    for line in outside_lines(rows if carry == [] else carry):
+        print(line)
+    if rows is not None:
         print_selection(rows)
         if not selected:
             return _nothing_to_run(project_root, args, features, suites)
@@ -2819,6 +2826,8 @@ PROJECT_LINE = '%s: %s, %s run, %d carried'
 # The line that opens the whole output `--all-projects` shows of a project
 # below: its name.
 PROJECT_OUTPUT = '%s:'
+# A test command a project below set, where its output is not shown whole.
+PROJECT_SAID = '%s: %s'
 
 # The `Ran` line a run prints, read back for that count.
 _RAN_RE = None
@@ -2826,8 +2835,6 @@ _RAN_RE = None
 
 def project_argv(argv, folder):
     """`argv` for a run in the project `folder`: `--project`,
-# A test command a project below set, where its output is not shown whole.
-PROJECT_SAID = '%s: %s'
     `--all-projects` and `--project-root` taken out, `--project-root
     folder` put in."""
     out = []
@@ -2943,6 +2950,10 @@ def all_projects(project_root, argv):
             # setting, names the project it is about.
             shown.append(PROJECT_OUTPUT % name + '\n'
                          + with_project(text.rstrip('\n'), name))
+        else:
+            wrote = frameworks_module.WRITTEN.split('%s')[0]
+            lines += [PROJECT_SAID % (name, line)
+                      for line in text.splitlines() if line.startswith(wrote)]
         worst = max(worst, done.returncode)
     for line in lines:
         print(line)
@@ -2950,10 +2961,6 @@ def all_projects(project_root, argv):
         print('')
         print(text)
     if lines:
-        else:
-            wrote = frameworks_module.WRITTEN.split('%s')[0]
-            lines += [PROJECT_SAID % (name, line)
-                      for line in text.splitlines() if line.startswith(wrote)]
         print('')
     sys.stdout.flush()
     return max(worst, main(project_argv(argv, project_root)))
@@ -3305,6 +3312,16 @@ def print_selection(rows):
         print(line)
     print('')
     return [row['feature'] for row in chosen]
+
+
+def outside_lines(rows):
+    """Why results no spec's own change ended are taken again, in one line,
+    from the rows of `selection` or `carry_plan`."""
+    found = [row['outside'] for row in rows or () if row.get('outside')]
+    if not found:
+        return []
+    return [RUN_AGAIN % (_plural(len(found), '1 feature',
+                                 '%d features' % len(found)), found[0])]
 
 
 def untracked_lines(rows):

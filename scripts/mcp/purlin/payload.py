@@ -562,19 +562,22 @@ def _read_evidence(project_root, features, warnings, names=None):
     entry is checked on, `''` where the feature has no evidence. `sections` is every section of the feature's two files, each checked
     against a fingerprint taken now; `current` says the newest of them is
     current; `summary` is the `features[].evidence` object. A file the
-    reader ignores adds its warning once.
+    reader ignores adds its warning once, and so does code no spec covers
+    that changed since the results were taken (`uncovered`).
     """
     markers = fingerprint_module.marker_index(project_root)
     uncommitted = _uncommitted_evidence(project_root)
     # The project is hashed once for every anchor (`fingerprint.code_part`).
     code_cache = {}
     out = {}
+    outside = []
     names = sorted(features) if names is None else names
     held = {name: evidence_module.load(project_root, name) for name in names}
     fingerprint_module.look_ahead(
         project_root, {name: features[name] for name in names
                        if name in features and any(
                            held[name]['files'].values())}, markers)
+    fingerprint_module.look_outside(project_root, features, held)
     for name in names:
         loaded = held[name]
         for warning in loaded['warnings']:
@@ -597,6 +600,8 @@ def _read_evidence(project_root, features, warnings, names=None):
             if newest is None or str(entry['section'].get('at') or '') > str(
                     newest['section'].get('at') or ''):
                 newest = entry
+        if newest is not None and newest.get('outside'):
+            outside.append(newest['outside'])
         summary = {}
         for source in evidence_module.SOURCES:
             if loaded['files'].get(source) is None:
@@ -616,6 +621,8 @@ def _read_evidence(project_root, features, warnings, names=None):
         out[name] = {'loaded': loaded, 'sections': sections, 'code': code,
                      'current': bool(newest and newest['current']),
                      'summary': summary}
+    if outside:
+        warnings.append(notices_module.results_outside(outside))
     return out
 
 

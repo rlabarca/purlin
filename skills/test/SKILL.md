@@ -50,8 +50,8 @@ sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scrip
 ```
 
 `--all` covers every feature. It runs each whose spec, code, tests or test
-command changed since its results were taken, each whose results here are not all passes, and
-every anchor. It carries the others forward: no test of one runs, and its results are
+command changed since its results were taken, each whose results here are not all passes, every
+one after a change to code no spec covers, and every anchor. It carries the others forward: no test of one runs, and its results are
 recorded again on this commit, each marked `carried` with the commit, the time, the machine and
 the person of the run that took it. A result from another system is carried the same way. The
 run then prints `Ran <suite> on <n> features and carried <k> forward. purlin:test --clean runs
@@ -62,7 +62,7 @@ system. `--clean` runs every test of every feature and carries nothing.
 With none of `--all`, `--clean` and a feature, the run selects a feature in any of these cases:
 
 - it has no run on this operating system;
-- its spec, code or tests changed since its evidence;
+- its spec, code or tests, or code no spec covers, changed since its evidence;
 - its evidence matches them and the status still counts one of its rules under `rules to test`,
   as after a run whose test tool could not start. The reason reads `1 rule to test`;
 - an untracked helper sits beside its tests. An untracked file under its `> Scope:` reads as
