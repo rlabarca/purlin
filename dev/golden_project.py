@@ -148,16 +148,21 @@ def _fingerprints(folder, names):
                 handle.write(text)
 
 
+def _hold_agent_rules(top, scratch):
+    """Put the words setup leaves an agent in `top`, a checkout of 0.10.4,
+    which had no such file; the environment under which git ignores it."""
+    projects_project.write(top, suites.AGENT_RULES, suites.agent_rules())
+    ignore = os.path.join(scratch, 'ignore')
+    _write(ignore, suites.AGENT_RULES + '\n')
+    return {'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_VALUE_0': ignore,
+            'GIT_CONFIG_KEY_0': 'core.excludesFile'}
+
+
 def _purlin(scratch):
     top = os.path.join(scratch, 'purlin')
     subprocess.run(['git', 'worktree', 'add', '-q', '--detach', top,
                     PURLIN_REF], cwd=ROOT, check=True)
-    # 0.10.4 had no such file: this checkout holds it, ignored.
-    projects_project.write(top, suites.AGENT_RULES, suites.agent_rules())
-    ignore = os.path.join(scratch, 'ignore')
-    _write(ignore, suites.AGENT_RULES + '\n')
-    os.environ.update(GIT_CONFIG_COUNT='1', GIT_CONFIG_VALUE_0=ignore,
-                      GIT_CONFIG_KEY_0='core.excludesFile')
+    os.environ.update(_hold_agent_rules(top, scratch))
     return top
 
 

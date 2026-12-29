@@ -335,7 +335,7 @@ def _taken(code, checkout, names):
 
 
 # purlin: status_speed PROOF-14
-def test_purlins_own_status_reads_as_0_10_4s_code_reads_it():
+def test_purlins_own_status_reads_as_0_10_4s_code_reads_it(monkeypatch):
     scratch = tempfile.mkdtemp(prefix='purlin-beside-')
     old = os.path.join(scratch, 'old')
     checkout = os.path.join(scratch, 'checkout')
@@ -343,6 +343,10 @@ def test_purlins_own_status_reads_as_0_10_4s_code_reads_it():
         _git(ROOT, 'worktree', 'add', '-q', '--detach', old, SIGNED)
         _git(ROOT, 'worktree', 'add', '-q', '--detach', checkout,
              golden_project.PURLIN_REF)
+        # Without the words setup leaves an agent, this code names them.
+        held = golden_project._hold_agent_rules(checkout, scratch)
+        for name, value in held.items():
+            monkeypatch.setenv(name, value)
         names = golden_project._volatile(checkout, scratch)
         # `_taken` leaves out the version and the payload's `carried_at`,
         # which this code adds.
