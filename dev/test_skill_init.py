@@ -11,10 +11,18 @@ are in `dev/skill_checks.py`.
 
 import os
 import re
+import shlex
+import shutil
 import subprocess
 import sys
 
+import pytest
+
 from skill_checks import ROOT, flat, must_name, read, same_line, skill_path
+
+sys.path.insert(0, str(ROOT / 'scripts' / 'init'))
+
+import update                                                 # noqa: E402
 
 SKILL = skill_path('init')
 SCAFFOLD = ROOT / 'scripts' / 'init' / 'scaffold.py'
@@ -51,7 +59,7 @@ def test_one_line_runs_the_script_through_the_lookup_with_the_root():
     # `--project-root`.
     runs = [line.strip() for line in read(SKILL).splitlines()
             if RUN_PATH in line]
-    assert len(runs) == 3, runs
+    assert len(runs) == 2, runs
     assert [line for line in runs
             if not line.startswith(LOOKUP + ' ' + RUN_PATH + ' ')
             or not re.search(r'(?<![\w-])--project-root \S', line)] == []
@@ -84,7 +92,7 @@ def test_every_flag_handed_is_one_the_usage_lists():
     assert sorted(set(quoted) - listed) == []
     assert sorted(set(handed) | set(quoted)) == [
         '--apply', '--project', '--project-root', '--split',
-        '--test-command', '--update', '--yes']
+        '--test-command', '--test-tool', '--update', '--yes']
     # A quoted run of flags is one wherever it stands in its span: after
     # the command's own name, as `purlin:init --update --project-root .`,
     # as much as at its start. So every quoted span of the skill's
@@ -95,7 +103,8 @@ def test_every_flag_handed_is_one_the_usage_lists():
     usage = sorted(set(anywhere.findall(done.stdout + done.stderr)))
     assert usage == ['--all-projects', '--apply', '--help', '--include',
                      '--move-tests', '--name', '--project', '--project-root',
-                     '--split', '--test-command', '--update', '--yes'], \
+                     '--split', '--test-command', '--test-tool', '--update',
+                     '--yes'], \
         done.stdout
     sentences = re.sub(r'```.*?```', '', read(SKILL), flags=re.S)
     assert sentences.count('`') % 2 == 0
@@ -110,7 +119,7 @@ def test_every_flag_handed_is_one_the_usage_lists():
             if flag not in usage] == []
     assert sorted(set(flag for flag, _span in in_sentences)) == [
         '--apply', '--project', '--project-root', '--split',
-        '--test-command', '--update', '--yes']
+        '--test-command', '--test-tool', '--update', '--yes']
     # A flag written with one dash is a flag handed too: every word of such
     # a span that opens with a dash is a flag of the usage, whole.
     dashed = [(word, span) for span in runs if span not in others
@@ -135,7 +144,7 @@ def test_a_reader_finds_the_files_setup_writes_and_the_two_references():
 
 # --- bringing a 0.9.5 project forward ----------------------------------------
 
-UPGRADE_HEADING = '## Bringing a 0.9.5 project forward'
+UPDATE_HEADING = '## Updating a project'
 
 
 def part(heading):
@@ -146,10 +155,6 @@ def part(heading):
     return text[start:end].splitlines()
 
 
-def upgrade_part():
-    return part(UPGRADE_HEADING)
-
-
 def _line_with(lines, names):
     hits = [index for index, line in enumerate(lines)
             if all(name in line for name in names)]
@@ -158,53 +163,25 @@ def _line_with(lines, names):
 
 
 # purlin: skill_init PROOF-99
-def test_the_upgrade_part_lists_then_asks_then_passes_each_answer():
-    lines = upgrade_part()
-    listed = _line_with(lines, [RUN_PATH, '--update', '< /dev/null'])
-    asked = _line_with(lines, ['**Stop and ask**', 'each migration',
-                               'test command'])
-    # The step names each migration and each proposed test command, not one
-    # of them: both stand in the step's own sentence.
-    step = flat(' '.join(lines[asked:asked + 3]))
-    assert re.search(r'\*\*Stop and ask\*\* [^.:]*\beach migration\b[^.:]*'
-                     r'\beach proposed test command\b', step), step
-    # The step's opening line whole: both are things to ask about, joined
-    # by `and`, with no word between that takes one of them back.
-    assert lines[asked].strip() == (
-        '2. **Stop and ask** the person about each migration listed and '
-        'each proposed test command:'), lines[asked]
-    # One is not asked about: the update writes it with the first applied.
-    assert 'Ask nothing of `agent-rules`' in flat(' '.join(lines)), lines
-    applied = _line_with(lines, [RUN_PATH, '--update', '--apply',
-                                 '--test-command'])
-    assert listed < asked < applied
+def test_the_request_is_the_yes():
+    lines = part(UPDATE_HEADING)
+    [ran] = [index for index, line in enumerate(lines) if RUN_PATH in line]
+    assert lines[ran].endswith('--update --project-root . --yes'), lines[ran]
+    text = flat('\n'.join(lines))
+    assert ("A person's request to update is the yes for all of it. "
+            'Ask nothing first.') in flat('\n'.join(lines[:ran]))
+    assert text.count('**Stop and ask**') == 1
+    assert '**Stop and ask** only before removing a workflow file' in text
+    assert 'never pushes' in text
 
 
-# purlin: skill_init PROOF-100
-def test_the_flags_the_upgrade_part_hands_apply_one_migration_unasked(
-        tmp_path):
-    import shutil
-    sys.path.insert(0, str(ROOT / 'scripts' / 'init'))
-    import update
-    import shlex
-    lines = upgrade_part()
-    handed = FLAG.findall(lines[_line_with(lines, [RUN_PATH, '--apply'])])
-    assert sorted(handed) == ['--apply', '--project-root', '--test-command',
-                              '--update']
-    # The words the skill's own line gives after the script, split as a
-    # shell splits them: the flags and their values, in the line's order.
-    words = shlex.split(lines[_line_with(lines, [RUN_PATH, '--apply'])])
-    assert words[:3] == [
-        'sh', '${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh',
-        '${CLAUDE_PLUGIN_ROOT}/scripts/init/scaffold.py'], words
-    given = words[3:]
-    assert given == ['--update', '--project-root', '.', '--apply',
-                     '<id>,<id>', '--test-command', 'pytest=<command>'], given
-    root = str(tmp_path / 'project')
-    shutil.copytree(str(ROOT / 'dev' / 'fixtures' / 'upgrade-0.9.5'), root)
-    os.rename(os.path.join(root, '_gitignore'),
-              os.path.join(root, '.gitignore'))
-    os.rename(os.path.join(root, '.purlin-095'), os.path.join(root, '.purlin'))
+def _committed_empty(root):
+    with open(os.path.join(root, 'main.py'), 'w', encoding='utf-8') as handle:
+        handle.write('')
+    _committed(root)
+
+
+def _committed(root):
     for args in (['-c', 'init.defaultBranch=main', 'init', '-q'],
                  ['config', 'user.name', 'Test Person'],
                  ['config', 'user.email', 'test@example.com'],
@@ -212,52 +189,74 @@ def test_the_flags_the_upgrade_part_hands_apply_one_migration_unasked(
                  ['add', '-A'], ['commit', '-qm', 'init']):
         subprocess.run(['git'] + args, cwd=root, check=True,
                        capture_output=True)
-    before = [item['id'] for item in update.pending(root)]
-    assert 'evidence' in before
-    env = dict(os.environ)
-    env.pop('CLAUDE_PLUGIN_ROOT', None)
-    done = subprocess.run(
-        [sys.executable, str(SCAFFOLD), '--update', '--project-root', root,
-         '--apply', 'evidence', '--test-command', 'pytest=pytest {files}'],
-        capture_output=True, encoding='utf-8', timeout=300, env=env,
-        stdin=subprocess.DEVNULL)
-    assert done.returncode == 0, done.stdout + done.stderr
-    assert '[y/N]' not in done.stdout
-    # What ran is the line's own words, each placeholder filled in: the
-    # folder for `.`, one migration for the ids, a command for `<command>`.
-    filled = {'.': root, '<id>,<id>': 'evidence',
-              'pytest=<command>': 'pytest=pytest {files}'}
-    assert [filled.get(word, word) for word in given] == done.args[2:]
-    assert [item['id'] for item in update.pending(root)] == [
-        name for name in before if name not in ('evidence', 'agent-rules')]
+
+
+# purlin: skill_init PROOF-100
+@pytest.mark.parametrize('made_by', ['0.9.5', '0.10.4'])
+def test_the_line_it_hands_updates_unasked(tmp_path, made_by):
+    lines = part(UPDATE_HEADING)
+    words = shlex.split(lines[_line_with(lines, [RUN_PATH])])
+    root = str(tmp_path / 'project')
+    workflow = os.path.join(root, '.github', 'workflows', 'mine.yml')
+    env = dict(os.environ, CLAUDE_PLUGIN_ROOT=str(ROOT))
+
+    def script(*args):
+        done = subprocess.run([sys.executable, str(SCAFFOLD)] + list(args),
+                              capture_output=True, encoding='utf-8',
+                              timeout=300, env=env, cwd=root,
+                              stdin=subprocess.DEVNULL)
+        assert done.returncode == 0, done.stdout + done.stderr
+        return done.stdout
+    if made_by == '0.9.5':
+        shutil.copytree(str(ROOT / 'dev' / 'fixtures' / 'upgrade-0.9.5'),
+                        root)
+        for name in ('gitignore', 'purlin-095'):
+            os.rename(os.path.join(root, ('_' if name == 'gitignore' else '.')
+                                   + name),
+                      os.path.join(root, '.' + name.split('-')[0]))
+        os.makedirs(os.path.dirname(workflow), exist_ok=True)
+        with open(workflow, 'w', encoding='utf-8') as handle:
+            handle.write('on: push\n# reads login.proofs-unit.json\n')
+        _committed(root)
+    else:
+        os.makedirs(root)
+        _committed_empty(root)
+        script('--project-root', '.', '--yes')
+        path = os.path.join(root, '.purlin', 'config.json')
+        with open(path, encoding='utf-8') as handle:
+            text = handle.read()
+        with open(path, 'w', encoding='utf-8') as handle:
+            handle.write(re.sub(r'"version": "[^"]*"',
+                                '"version": "0.10.4"', text))
+        subprocess.run(['git', 'commit', '-qam', 'as 0.10.4 left it'],
+                       cwd=root, check=True)
+    origin = str(tmp_path / 'origin.git')
+    for args in (['init', '-q', '--bare', origin],
+                 ['remote', 'add', 'origin', origin]):
+        subprocess.run(['git'] + args, cwd=root, check=True)
+    out = script(*words[3:])
+    assert '[y/N]' not in out, out
+    listed = subprocess.run(['git', 'ls-remote', 'origin'], cwd=root,
+                            capture_output=True, encoding='utf-8')
+    assert listed.stdout == ''
+    assert update.pending(root) == []
+    assert '→ Run: purlin:init --update' not in out, out
+    if made_by == '0.9.5':
+        assert os.path.isfile(workflow) and 'mine.yml' in out, out
 
 
 # --- restoring a file setup writes --------------------------------------------
 
 RESTORE_HEADING = '## Restoring a file setup writes'
-RESTORED = ('.gitignore', '.purlin/evidence/README.md', '.purlin/config.json',
-            'the dashboard page')
-NOTHING_RESTORED = 'Nothing was restored. Add --yes to restore each file.'
 
 
 # purlin: skill_init PROOF-101
-def test_the_restoring_part_names_the_files_then_lists_asks_and_restores():
-    lines = part(RESTORE_HEADING)
-    text = flat('\n'.join(lines))
-    assert [name for name in RESTORED if name not in text] == []
-    listed = _line_with(lines, ['**List.**'])
-    # The five are named before the `List` step.
-    opening = flat('\n'.join(lines[:listed]))
-    at = [opening.find(name) for name in (
+def test_the_restoring_part_names_the_five_files():
+    text = flat('\n'.join(part(RESTORE_HEADING)))
+    assert [name for name in (
         '`.gitignore`', '`.purlin/evidence/README.md`',
         '`.purlin/config.json`', '`.claude/rules/purlin.md`',
-        'the dashboard page')]
-    assert -1 not in at, (at, opening)
-    asked = _line_with(lines, ['**Stop and ask**', 'restore'])
-    restored = _line_with(lines, ['--update', '--yes'])
-    assert listed < asked < restored
-    assert re.search(r'(?<![\w-])--update(?![\w-])', lines[restored])
-    assert re.search(r'(?<![\w-])--yes(?![\w-])', lines[restored])
+        'the dashboard page') if name not in text] == []
 
 
 # purlin: skill_init PROOF-102
@@ -266,8 +265,7 @@ def test_the_lines_the_restoring_part_quotes_are_the_ones_the_script_prints(
     sys.path.insert(0, str(ROOT / 'dev'))
     import sample_lab
     text = flat('\n'.join(part(RESTORE_HEADING)))
-    quoted = ['`<n> files to restore in <folder>:`', '`' + NOTHING_RESTORED
-              + '`', '`Restoring <n> files: <files>.`',
+    quoted = ['`Restoring <n> files: <files>.`',
               '`restored <file>: <what the file is for>`',
               '`chore(update): restore <files>`']
     assert [line for line in quoted if line not in text] == []
@@ -288,9 +286,6 @@ def test_the_lines_the_restoring_part_quotes_are_the_ones_the_script_prints(
         assert done.returncode == 0, done.stdout + done.stderr
         return done.stdout.splitlines()
 
-    listing = run()
-    assert listing[0] == '2 files to restore in %s:' % os.path.abspath(root)
-    assert listing[-1] == NOTHING_RESTORED
     printed = run('--yes')
     assert printed[0] == ('Restoring 2 files: .gitignore, '
                           '.purlin/evidence/README.md.')

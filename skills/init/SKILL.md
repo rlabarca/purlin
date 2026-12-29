@@ -16,9 +16,9 @@ only on their answer. Never answer it yourself.
 ## The one question
 
 Setup asks one question and nothing else: `Commit the files setup wrote? [y/N]`. The default is
-no; a yes commits them in one commit, `chore(init): set up Purlin`. It asks nothing about how the
-tests run or what the project is called: the first `purlin:test` suggests the test commands, and
-the project's name is read from the project's own files each time it is needed.
+no; a yes commits them in one commit, `chore(init): set up Purlin`. It says how it set the tests
+to run and asks nothing about it. The project's name is read from the project's own files each time
+it is needed.
 
 ## Run it
 
@@ -27,13 +27,15 @@ sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scrip
 ```
 
 **Stop and ask** the question yourself. Pass `--yes` when they say yes to the commit; otherwise run
-the script with its input empty, `< /dev/null`, so the question takes its default.
+the script with its input empty, `< /dev/null`, so the question takes its default. Where the person
+named a test tool, pass it: `--test-tool pytest`.
 
 | Flag | What it does |
 |------|--------------|
 | `--project-root <dir>`, `--project <name\|path>` | The project folder to set up |
 | `--yes` | Commits setup's files that are not committed yet, without asking |
-| `--update` | Brings a project Purlin 0.9.5 set up to the installed version, and restores a file setup writes to any other project that lacks one. See below |
+| `--test-tool <tool>` | Writes that tool's test command: `pytest`, `vitest`, `jest`, `dotnet`, `go`, `sql` or `shell`; once per tool |
+| `--update` | Brings the project up to the installed version. See "Updating a project" |
 | `--split <folder>` | Makes the folder a project of its own. **Stop and ask** before `--apply` |
 
 A second run writes nothing; with `--yes` it commits what the first run wrote.
@@ -53,14 +55,12 @@ The settings file holds two keys and no other; `version` is the plugin's `VERSIO
 ```json
 {
   "version": "<the plugin's VERSION file>",
-  "tests": []
+  "tests": [<one entry per test tool>]
 }
 ```
 
-`tests` starts empty. The first `purlin:test` suggests a command for each test tool it recognises,
-each with the flag that writes the report Purlin reads, and writes them together once the person
-agrees. `${CLAUDE_PLUGIN_ROOT}/references/supported_frameworks.md` shows every entry, and
-`${CLAUDE_PLUGIN_ROOT}/references/formats/marker_format.md` is the contract. Read and change the file with the
+`tests` gets the entry of the tool named, or of the one tool found, and setup prints a line saying
+so. With none or several found it stays empty, and the first `purlin:test` sets it. `${CLAUDE_PLUGIN_ROOT}/references/supported_frameworks.md` shows every entry, and `${CLAUDE_PLUGIN_ROOT}/references/formats/marker_format.md` is the contract. Read and change the file with the
 `purlin_config` tool rather than by hand, so a key the installed Purlin does not read is reported
 instead of kept.
 
@@ -82,46 +82,33 @@ Each names what is wrong and what fixes it, and writes nothing more:
 - `The files setup wrote are staged and not committed: <git's own message>`, where git refused
   the commit: fix what git named and commit them.
 
+## Updating a project
+
+A person's request to update is the yes for all of it. Ask nothing first. Run:
+
+```bash
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/init/scaffold.py" --update --project-root . --yes
+```
+
+Then say in a few lines what it changed. It commits, and never pushes. **Stop and ask** only before removing a workflow file that names a proof
+file: the run keeps and names each, since it may be the person's own.
+
 ## Bringing a 0.9.5 project forward
 
-`--update` reads the layout Purlin 0.9.5 leaves in a project. It asks before each migration, and
-you put each of its questions to the person. Three steps:
-
-1. **List.** Run it with its input empty, so every question takes its default, no, and nothing
-   changes:
-
-   ```bash
-   sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/init/scaffold.py" --update --project-root . < /dev/null
-   ```
-
-   It prints each pending migration with its id, what it does and the files it touches, and
-   under `config` the command it proposes for each test tool with the project's own command it
-   was read from. It ends on `→ Run: purlin:init --update` and a line naming `--yes` and
-   `--apply`, and prints no status.
-
-2. **Stop and ask** the person about each migration listed and each proposed test command:
-   whether to apply the migration, by what it does, and whether the command is the one the
-   project uses. Ask nothing of `agent-rules`, written with the first one applied. Take a
-   corrected command word for word.
-
-3. **Apply.** Pass each answer as a flag, so the script asks nothing:
-
-   ```bash
-   sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/init/scaffold.py" --update --project-root . --apply <id>,<id> --test-command "pytest=<command>"
-   ```
+On a project 0.9.5 set up, that command applies each migration and takes the test command each tool
+is run by now. Where the person wants to choose, the same line with `< /dev/null` in place of `--yes`
+lists each migration by its id and changes nothing, and these flags give their answers:
 
 | Flag | What it does |
 |------|--------------|
-| `--apply <id>[,<id>...]` | Applies exactly the migrations the person said yes to, and leaves the others pending |
-| `--test-command <tool>=<command>` | Writes the command the person gave for that test tool, in place of the one proposed; once per tool |
-| `--yes` | Applies every pending migration and uses each proposed command, when the person said yes to all of it |
+| `--apply <id>[,<id>...]` | Applies these migrations and leaves the others pending |
+| `--test-command <tool>=<command>` | Writes the command the person gave for that test tool, word for word; once per tool |
 
 A run that applied every pending migration ends on `→ Run: purlin:test --all --commit`. Run
 that next, before any other command: every rule reads `not run` until it has. A test that fails
 in that run and passes when its feature is run alone, with `purlin:test <feature>`, is the
 project's own and not the update's. A run that left a
-migration pending ends on `→ Run: purlin:init --update` and names each one still pending; do the
-three steps again.
+migration pending ends on `→ Run: purlin:init --update` and names each one still pending.
 
 Between them the migrations:
 
@@ -154,17 +141,10 @@ status prints `→ Run: purlin:init --update`, and a test run stops and names it
 
 ## Restoring a file setup writes
 
-On a project 0.9.5 did not set up, the status prints `→ Run: purlin:init --update` where a file
-setup writes is to restore: Purlin's lines in `.gitignore`, `.purlin/evidence/README.md`, the
-`version` in `.purlin/config.json`, `.claude/rules/purlin.md`, or the dashboard page at the
-project root. The same script restores it, and none of the part above applies. Two steps:
-
-1. **List.** Run the line of step 1 above. It writes `.claude/rules/purlin.md`
-   unasked, then, where others are missing, prints `<n> files to restore in <folder>:` and one
-   line per file, `<file>: <what the file is for>`, and ends on `→ Run: purlin:init --update`
-   and `Nothing was restored. Add --yes to restore each file.`
-2. **Stop and ask** the person whether to restore them, naming each file. On a yes, run it with
-   `--update --project-root . --yes`.
+On any other project the same command restores what setup writes and the project lacks: Purlin's
+lines in `.gitignore`, `.purlin/evidence/README.md`, the `version` in `.purlin/config.json`,
+`.claude/rules/purlin.md`, and the dashboard page at the project root. Until then the status prints
+`→ Run: purlin:init --update`.
 
 It prints `Restoring <n> files: <files>.`, one line `restored <file>: <what the file is for>` for
 each, and the commit, `chore(update): restore <files>`. It ends on the lines `purlin:status` ends
@@ -179,4 +159,4 @@ from what the tree shows:
 - No specs and no code: `→ Run: purlin:spec "<one sentence about what the software must do>"`.
 - Code but no specs: `→ Run: purlin:spec-from-code`.
 - Specs but no tests: `→ Run: purlin:build <name>`.
-- Specs and marked tests: `→ Run: purlin:test`, which suggests the test commands on its first run.
+- Specs and marked tests: `→ Run: purlin:test`.

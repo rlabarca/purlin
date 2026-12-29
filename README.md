@@ -114,8 +114,8 @@ fixes it. [docs/getting-started.md](docs/getting-started.md) walks the same path
 
 To upgrade, after the plugin updates:
 
-1. `purlin:init --update` lists each change, asks before it, and makes one commit with a
-   backup.
+1. `purlin:init --update` makes each change in one commit, with a backup, and says what it
+   changed.
 2. `purlin:test --all --commit` runs every test. Every rule reads `not run` until it does.
 
 [RELEASE_NOTES.md](RELEASE_NOTES.md) has every difference.
