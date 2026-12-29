@@ -108,6 +108,8 @@ Left to do:
   to write a proof for do not block.
 - **A missing result is never read as a pass.** Where a marked test was skipped, or a suite
   left no report, the run prints a line of the kind `evidence missing` and exits 1.
+- **Tests that cannot be loaded end the suite's earlier results.** The run says
+  `Its tests could not be loaded`, shows the tool's output, and carries nothing forward.
 - **A run that exits 1 says why in one line.**
   [purlin_commands.md](../references/purlin_commands.md#exit-codes) lists each exit code, and
   [evidence_and_signoff.md](../references/evidence_and_signoff.md#what-is-left-to-do) each

@@ -15,8 +15,8 @@
 >   tool it knows.
 > Scope: scripts/run/purlin_run.py, scripts/mcp/purlin/frameworks.py, references/supported_frameworks.md, scripts/mcp/purlin/projects.py
 > Stack: python/stdlib (subprocess, re, hashlib), bash, pytest, sqlite3
-> Highest-Rule: 160
-> Highest-Proof: 431
+> Highest-Rule: 169
+> Highest-Proof: 434
 
 ## Rules
 
@@ -108,6 +108,7 @@
 - RULE-152: `--all` carries no section holding a report's result that a sign-off does not count (`signatures` RULE-165), one from a report with no time of its own among them; one from a report that holds its time is carried as a run's is, in `local/` and in `ci/`
 - RULE-159: Before a `--test` or `--audit` run with `--commit` starts any test, it moves each number this branch added that the branch it joins took, as `scripts/spec/renumber.py --all --against --yes` does (`renumber`), in the features named or in every spec, and prints that run's lines less `Nothing is committed.`; it then tests and commits the specs as moved, so a run after it finds every result current. It prints nothing where no number moves, and changes nothing where there is no branch to compare with
 - RULE-160: Where that repair leaves something for a person, the run prints the repair's lines and `Nothing was run and nothing was committed. Do what the lines above say, then run purlin:test --commit again.`, `purlin:audit` in an audit, starts no test, commits nothing and exits 1
+- RULE-169: No rule passes on an earlier result of a suite whose tests could not be loaded: where the suite exits non-zero with no result for a test file it was given, the run says so, carries nothing of the suite forward and records each feature the suite proves with no result
 
 ## Proof
 
@@ -320,3 +321,4 @@
 - PROOF-423 (RULE-160): In the checkout of PROOF-421, a merge of `origin/main` stopped where both sides reworded `RULE-1`; `--all --test --commit` ends on `Nothing was run and nothing was committed. Do what the lines above say, then run purlin:test --commit again.`, exits 1, prints no `Running ` line, leaves `HEAD` where it was and the spec holding `- RULE-1: one of ours`
 - PROOF-424 (RULE-159): With the same clash in `feat` and in `other`, `--feature other --test --commit` moves `other`'s number and leaves the text of `feat`'s spec as it was
 - PROOF-431 (RULE-87): Beside `login`, whose tests pass, `latin` is saved in Latin-1; `--test --all` prints `latin: spec to repair. Its file is not UTF-8 text.` and exits 1, and exits 0 without that spec
+- PROOF-434 (RULE-169): `login`, `export` and a slow proof pass under `--all`; the code of `login` is then changed so that the tests cannot load, once each as pytest, vitest, `go test` and `dotnet test` report it; `--test`, with and without `--all`, exits 1, shows the tool's error, says `Its tests could not be loaded`, carries nothing forward, and no rule of either feature passes; with the change undone the next run passes both

@@ -353,6 +353,12 @@ TIMED_OUT_ON = 'It timed out after %d s on %s.'
 TIMED_OUT_AFTER = 'It timed out after %d s.'
 TIMED_OUT_DO = 'Run purlin:%s --arm-timeout <seconds>.'
 NO_REPORT_DO = 'Check the suite in .purlin/config.json, then run purlin:test.'
+# A suite its tool could not load: the exit code, the file with no result, or
+# how many, and what to do.
+NOT_LOADED = ('Its tests could not be loaded: it exited %d with no result for '
+              '%s.')
+NOT_LOADED_DO = ('No earlier result of the suite counts. Repair what its '
+                 'output above shows, then run purlin:test.')
 # Said once where another run of the project is reading its reports.
 WAITING = 'Waiting for another run of this project to finish its suite.'
 REPORTS_HELD = 'PURLIN_REPORTS_HELD'
@@ -882,6 +888,7 @@ class SuiteRun(object):
         self.hashes = {}          # report file -> the sha256 of its bytes
         self.failures = []
         self.failed_tests = False  # it ran, and at least one test failed
+        self.not_loaded = []       # the files its tool could not load
         self.problems = []
         self.log = ''
         self.output = ''
@@ -981,7 +988,14 @@ def run_suite(project_root, suite, files, log, timeout=ARM_TIMEOUT_DEFAULT,
         if lead:
             # The report names each test from the folder the command ran in.
             cases = reports_module.from_folder(cases, lead)
+        here = {path: found for path, found in (marked or {}).items()
+                if markers_module.suite_of(path, [suite]) is suite}
+        # `failed_tests` is false where pytest had nothing left to start.
+        exited = done.failed_tests and code != \
+            frameworks_module.PYTEST_NOTHING_COLLECTED
         if problem:
+            if exited:
+                _could_not_load(done, code, list(files) or sorted(here))
             # Loud failure A: the suite ran and there is no report to read. A
             # suite that exits non-zero over a report it wrote has only failing
             # tests, which the report itself says.
@@ -993,14 +1007,28 @@ def run_suite(project_root, suite, files, log, timeout=ARM_TIMEOUT_DEFAULT,
             done.hashes[source] = sha
             if keep:
                 outputs_module.keep(project_root, data, extension)
-    here = {path: found for path, found in (marked or {}).items()
-            if markers_module.suite_of(path, [suite]) is suite}
     done.outcomes, done.problems = reports_module.tie(project_root, suite,
                                                       cases, here)
     done.reasons = skip_reasons(project_root, suite, cases, here)
     done.ran_as = reports_module.ran_as(project_root, suite, cases, here,
                                         done.outcomes)
+    seen = {path for path, _line in list(done.outcomes) + list(done.ran_as)}
+    if exited:
+        _could_not_load(done, code, [
+            path for path in list(files) or sorted(here)
+            if path not in seen and path in here and here[path].tests])
     return done
+
+
+def _could_not_load(done, code, files):
+    """Say on `done`, a run of a suite that exited `code`, that its tool
+    could load none of `files`, the test files it left no result for."""
+    if files:
+        done.not_loaded = files
+        done.failures.append(notices.line(
+            'evidence_missing', SUITE % done.suite.name, NOT_LOADED % (
+                code, files[0] if len(files) == 1
+                else '%d files' % len(files)), NOT_LOADED_DO))
 
 
 @contextlib.contextmanager
@@ -2546,6 +2574,34 @@ def main(argv=None):
 
     index = marker_results(scan, suites, runs, plan.held)
     ran_suites = {done.suite.name for done in runs}
+    # Whatever stopped a suite loading may stop every test of it: each other
+    # feature it proves is recorded as this run left it, with no result.
+    not_loaded = {done.suite.name for done in runs if done.not_loaded}
+    unproven = []
+    if not_loaded and args.action != 'ci':
+        unproven = sorted({
+            marker.feature for path, found in scan.items()
+            for marker in found.markers if marker.feature in features
+            and markers_module.suite_of(path, suites) is not None
+            and markers_module.suite_of(path, suites).name in not_loaded}
+            - set(selected))
+        index.update(
+            (key, entries) for key, entries in marker_results(
+                scan, suites, runs + [SuiteRun(suite) for suite in suites
+                                      if suite.name not in ran_suites],
+                plan.held).items() if key[0] in unproven)
+        carry = [dict(row, run=True, carry=[
+            item for item in row['carry'] if item != ('local', os_name)])
+            if row['feature'] in unproven else row for row in carry]
+
+    def lost(path):
+        suite = markers_module.suite_of(path, suites)
+        return suite is not None and suite.name in not_loaded
+    for (feature, marker_id), entries in index.items():
+        for entry in entries:
+            if lost(entry['test_file']) and entry['held']:
+                # Nothing is kept for a slow test of it either.
+                entry['held'] = False
     missing = []
     hold_ai_results(features, index)
     ai_files = []
@@ -2592,7 +2648,8 @@ def main(argv=None):
                 # A slow proof's test this run left out: `purlin:test --all`
                 # runs it, and the status says so.
                 continue
-            if anchor and nothing_to_check(entry):
+            if anchor and nothing_to_check(entry) \
+                    or lost(entry['test_file']):
                 continue
             if entry.get('ran_as'):
                 # The test ran: the report holds it under another spelling.
@@ -2695,8 +2752,10 @@ def main(argv=None):
         stood = {path for path in stood if path not in mine and not (
             path.endswith('/') and any(own.startswith(path) for own in mine))}
         work = commit_the_work(project_root, mine)
-    sections = build_sections(project_root, args, features, selected, index,
-                              os_name, work or started, before, bool(stood),
+    before.update(fingerprints(project_root, features, unproven))
+    sections = build_sections(project_root, args, features,
+                              selected + unproven, index, os_name,
+                              work or started, before, bool(stood),
                               remote_proofs)
     moved = changed_lines(project_root, before, selected)
     if moved:

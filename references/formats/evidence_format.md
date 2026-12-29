@@ -552,6 +552,11 @@ it is an anchor. An AI proof's result is read there against the model runs
 asked for now, so a feature runs again once the `runs` setting asks for more
 than a model holds.
 
+A suite that exits non-zero and leaves no result for a test file it was given
+could not load its tests. Every feature that suite proves, run or not, then
+gets a `local` section whose results are `missing`, and none of its earlier
+results is carried.
+
 ## Recorded from reports
 
 `purlin:test --from-report <path>` writes a section under `local/`, and
