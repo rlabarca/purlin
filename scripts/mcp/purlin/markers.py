@@ -219,7 +219,35 @@ class Suite(object):
                             _REPORT_EXTENSIONS.get(self.format, ''))
 
     def matches(self, path):
+        """True where a pattern of `files` lists `path`, a helper's too."""
         return any(glob_match(path, pattern) for pattern in self.files)
+
+    def _naming(self):
+        """The patterns that name test files: every one but a whole-folder
+        pattern (`_WHOLE_FOLDER_RE`), or every one where no other stands."""
+        return [pattern for pattern in self.files
+                if not _WHOLE_FOLDER_RE.match(pattern.strip())] or self.files
+
+    def names(self, path):
+        """True where a pattern that names test files matches `path`."""
+        return any(glob_match(path, pattern) for pattern in self._naming())
+
+    def may_hold(self, path):
+        """True where `path` may hold this suite's tests: a pattern names it,
+        or a whole-folder pattern lists it and it ends as a test file the
+        others name does. A file of an `exit` suite is a test by its name
+        alone."""
+        if self.names(path):
+            return True
+        return self.format != 'exit' and os.path.splitext(path)[1] in {
+            os.path.splitext(pattern.strip())[1]
+            for pattern in self._naming()} and self.matches(path)
+
+
+# A pattern listing every file of a folder of that name at any depth, the
+# helpers and data the tests share among them, as `**/tests/**` does. Beside
+# patterns that name test files it ties nothing by itself.
+_WHOLE_FOLDER_RE = re.compile(r'^(?:\./)?\*\*/[^*?\[/]+/\*\*$')
 
 # What a file read with no suite set belongs to: no command runs it, and its
 # markers tie to the next test declared after them.
@@ -334,11 +362,23 @@ def read_suites(project_root, config=None):
 
 
 def suite_of(path, suites):
-    """The first suite whose globs match `path`, or None."""
+    """The suite whose test file `path` may be, or None: the first whose
+    globs name it, else the first a whole-folder glob of which lists it
+    (`Suite.may_hold`)."""
     for suite in suites or ():
-        if suite.matches(path):
+        if suite.names(path):
+            return suite
+    for suite in suites or ():
+        if suite.may_hold(path):
             return suite
     return None
+
+
+def is_test_file(path, text, suite):
+    """True where `suite` reads `path`, holding `text`, for markers: a glob
+    names it, or it is listed with its folder and declares a test."""
+    return suite.names(path) or bool(declared_tests(
+        text, os.path.splitext(path)[1].lower()))
 
 
 # ---------------------------------------------------------------------------
@@ -1052,11 +1092,12 @@ def _listed(project_root):
 
 
 def test_files(project_root, suites, by_git=False):
-    """`{path: suite}` for every file a suite's globs match, sorted by path.
+    """`{path: suite}` for every file that may be a suite's test file
+    (`suite_of`), sorted by path.
 
     From the disk, ignored or not; `by_git` leaves out what git ignores,
     which is what the fingerprint hashes. A new test counts before anyone
-    adds it either way. A file two suites match belongs to the first.
+    adds it either way. A file two suites name belongs to the first.
 
     With no suite set, every file git lists of a language a test reader reads
     is answered, each with `NO_SUITE`: before the first test run a marked
@@ -1076,6 +1117,13 @@ def test_files(project_root, suites, by_git=False):
         if suite is not None:
             out[path] = suite
     return out
+
+
+def listed_files(project_root, suite):
+    """Every file git does not ignore that `suite`'s globs match, sorted:
+    its test files and the helpers a whole-folder glob lists."""
+    return [path for path in _listed(project_root) or ()
+            if suite.matches(path)]
 
 
 def may_hold_markers(path, suites):
@@ -1109,7 +1157,8 @@ def _scan(project_root, suites, by_git):
                 text = handle.read()
         except (IOError, OSError, UnicodeDecodeError):
             continue
-        if 'purlin:' not in text:
+        if 'purlin:' not in text or suites and not is_test_file(
+                path, text, suite):
             continue
         found = read_text(path, text, suite.format)
         if found.markers:
@@ -1368,7 +1417,7 @@ def _sentence(parts):
 def near_misses(project_root, features, suites=None):
     """`[{file, line, text, fix, why}]`, one per comment nearly a marker.
 
-    Only a file one suite's globs match is read, in path and line order;
+    Only a file a suite reads for markers is read, in path and line order;
     with no suite set, none is.
     """
     if suites is None:
@@ -1383,7 +1432,8 @@ def near_misses(project_root, features, suites=None):
                 text = handle.read()
         except (IOError, OSError, UnicodeDecodeError):
             continue
-        if ':' not in text:
+        if ':' not in text or not is_test_file(path, text,
+                                               suite_of(path, suites)):
             continue
         ext = os.path.splitext(path)[1].lower()
         for number, line in comment_lines(text, ext):

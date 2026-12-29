@@ -40,6 +40,13 @@ the report, and `{files}` is replaced by the test files that carry a marker of t
 run covers; `--all` covers every feature, so it hands over every marked file. A test file with no marker is never handed over, and a run with `--all` prints how many the `files` patterns match: `12 test files carry no marker and were not run.` In the jest entry `{files}` comes before `--reporters`, because
 jest reads every word after that option as another reporter.
 
+Each entry also lists every file in a folder named `tests` or `test`, and for vitest and jest
+`__tests__`, whatever the file's name. A helper the tests share is then on the suite's list, and
+the evidence package shows when it last changed. That ties no test and starts none: a helper with no
+test of its own is not read for test comments. List a helper kept elsewhere by its own path. An entry
+already written can be widened the same way: add `"**/tests/**"`,
+or your own folder in its place, to its `files`.
+
 One limit holds. Windows refuses a command line longer than 32,767 characters, and Linux one
 argument longer than 131,072 bytes. So where a suite's command with its files would pass 30,000
 characters, on any system, the suite is started with no file list and the run prints
@@ -58,7 +65,9 @@ settings in a subfolder must name them in the command for that case: for pytest,
   "format": "junit",
   "files": [
     "**/test_*.py",
-    "**/*_test.py"
+    "**/*_test.py",
+    "**/tests/**",
+    "**/test/**"
   ]
 }
 ```
@@ -83,7 +92,10 @@ settings in a subfolder must name them in the command for that case: for pytest,
     "**/*.spec.mjs",
     "**/*.spec.cjs",
     "**/*.spec.ts",
-    "**/*.spec.tsx"
+    "**/*.spec.tsx",
+    "**/tests/**",
+    "**/test/**",
+    "**/__tests__/**"
   ]
 }
 ```
@@ -108,7 +120,10 @@ settings in a subfolder must name them in the command for that case: for pytest,
     "**/*.spec.mjs",
     "**/*.spec.cjs",
     "**/*.spec.ts",
-    "**/*.spec.tsx"
+    "**/*.spec.tsx",
+    "**/tests/**",
+    "**/test/**",
+    "**/__tests__/**"
   ]
 }
 ```
@@ -122,7 +137,9 @@ settings in a subfolder must name them in the command for that case: for pytest,
   "report": ".purlin/runtime/reports/dotnet",
   "format": "trx",
   "files": [
-    "**/*.cs"
+    "**/*.cs",
+    "**/tests/**",
+    "**/test/**"
   ]
 }
 ```
@@ -136,7 +153,9 @@ settings in a subfolder must name them in the command for that case: for pytest,
   "report": "-",
   "format": "gotest",
   "files": [
-    "**/*_test.go"
+    "**/*_test.go",
+    "**/tests/**",
+    "**/test/**"
   ]
 }
 ```
@@ -157,7 +176,9 @@ the stream `go test -json` prints on Go 1.27.1.
   "files": [
     "**/test_*.sql",
     "**/*_test.sql",
-    "**/*.test.sql"
+    "**/*.test.sql",
+    "**/tests/**",
+    "**/test/**"
   ]
 }
 ```
@@ -171,7 +192,9 @@ the stream `go test -json` prints on Go 1.27.1.
   "report": null,
   "format": "exit",
   "files": [
-    "**/*.test.sh"
+    "**/*.test.sh",
+    "**/tests/**",
+    "**/test/**"
   ]
 }
 ```

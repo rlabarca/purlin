@@ -12,7 +12,7 @@
 > Scope: scripts/export/package.py, scripts/mcp/purlin/outputs.py
 > Stack: python/stdlib (json, hashlib, subprocess), git worktree
 > Highest-Rule: 76
-> Highest-Proof: 156
+> Highest-Proof: 157
 
 ## Rules
 
@@ -177,3 +177,4 @@
 - PROOF-154 (RULE-76): The `tests` setting lists no suite; the test in the package holds no `suite_change` and reads `covers` as `the test's own lines only: no suite lists its file`
 - PROOF-155 (RULE-76): The suite lists `tests/**`, and after the test is written one commit changes `src/login.py` alone; the test's `suite_change` names the commit that wrote the test
 - PROOF-156 (RULE-76): The suites `unit` and `browser` both list `shared/words.txt`, the test of `login` is one `browser` alone lists, and a later commit changes `shared/words.txt` alone; the test's `suite_change` names the suite `browser` and that commit
+- PROOF-157 (RULE-76): For each of the seven tools a suggested entry's patterns stand in the setting; a later commit changes `tests/support/words.txt` alone, and the test's `suite_change` names that commit while its own `changed_commit` does not

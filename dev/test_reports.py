@@ -34,7 +34,7 @@ for _path in (os.path.join(REPO, 'scripts', 'run'),
 
 import reports                                                # noqa: E402
 import suites                                                 # noqa: E402
-from purlin import markers                                    # noqa: E402
+from purlin import frameworks, markers                        # noqa: E402
 from reports_project import (FIXTURES, GO_SPECS,              # noqa: E402
                              RUN_SCRIPT, _evidence, _fixture, _run,
                              _write)
@@ -224,6 +224,57 @@ class TestTheMarker:
         files = markers.test_files(str(root), [first, second])
         assert {path: suite.name for path, suite in files.items()} == {
             'tests/test_a.py': 'first', 'other/test_b.py': 'second'}
+
+    # Every file here but the helpers is one a name pattern of a suggested
+    # entry matches; the README and the data hold a whole marker line.
+    HELPED = {
+        'tests/test_a.py': '# purlin: login PROOF-1\ndef test_a():\n    pass\n',
+        'tests/web/b.test.ts': "// purlin: login PROOF-2\ntest('b', () => {});\n",
+        'tests/c.test.sh': '# purlin: login PROOF-3\nexit 0\n',
+        'tests/README.md': '# purlin: login PROOF-1\n',
+        'tests/data/rows.sql': '-- purlin: login PROOF-1\nselect 1;\n',
+        'tests/setup.sh': '# purlin: login PROOF-3\nexit 1\n',
+        'tests/conftest.py': '# purlin: login PROOF-1\nWORD = 1\n',
+        'tests/web/helper.ts': '// purlin: login PROOF-2\nexport const w = 1;\n'}
+
+    # purlin: reports PROOF-141
+    def test_a_listed_folder_ties_no_test(self, tmp_path):
+        root = tmp_path / 'p'
+        for path, text in self.HELPED.items():
+            _write(root, path, text)
+        subprocess.run(['git', 'init', '-q', str(root)], check=True)
+        tools = ['pytest', 'vitest', 'jest', 'dotnet', 'go', 'sql', 'shell']
+        wide = [markers.Suite(name, 'x', None, entry['format'], entry['files'])
+                for name in tools for entry in [frameworks.entry_for(name)]]
+        narrow = [markers.Suite(suite.name, 'x', None, suite.format,
+                                [glob for glob in suite.files
+                                 if not glob.endswith('/**')])
+                  for suite in wide]
+
+        def held(all_suites):
+            return {path: (markers.suite_of(path, all_suites).name,
+                           sorted(found.features()))
+                    for path, found in markers.scan(
+                        str(root), all_suites).items()}
+        assert held(wide) == held(narrow) == {
+            'tests/test_a.py': ('pytest', ['login']),
+            'tests/web/b.test.ts': ('vitest', ['login']),
+            'tests/c.test.sh': ('shell', ['login'])}
+        for suite in wide:
+            listed = markers.listed_files(str(root), suite)
+            assert set(self.HELPED) <= set(listed), suite.name
+
+    # purlin: reports PROOF-142
+    def test_a_test_only_its_folder_lists_stays_tied(self, tmp_path):
+        root = tmp_path / 'p'
+        _write(root, 'tests/checks.py', '# purlin: login PROOF-1\n'
+                                        'def test_a():\n    pass\n')
+        suite = markers.Suite('pytest', 'x', None, 'junit',
+                              ['**/test_*.py', '**/tests/**'])
+        assert list(markers.scan(str(root), [suite])) == ['tests/checks.py']
+        alone = markers.Suite('shell', 'x', None, 'exit', ['**/tests/**'])
+        _write(root, 'tests/run.sh', '# purlin: login PROOF-2\nexit 0\n')
+        assert 'tests/run.sh' in markers.scan(str(root), [alone])
 
     # purlin: reports PROOF-6
     def test_python_declares_test_functions_and_methods_only(self):

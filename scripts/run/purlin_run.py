@@ -1845,13 +1845,15 @@ def _model_of(entry, model):
                 None)
 
 
-def marked_files(scan, suite, selected, proofs=None):
+def marked_files(scan, suite, selected, proofs=None, suites=()):
     """The `/` relative paths, sorted, of one suite's files a run gives `{files}`.
 
     A file is given when it carries a marker of a feature in `selected`, or,
     where `proofs` names the `(feature, proof_id)` pairs a `--ci` run
     answers for, a marker of one of them. The files are read from the disk,
-    tracked or not, so a new test is run before anyone has added it.
+    tracked or not, so a new test is run before anyone has added it. A file
+    the suite's globs list with its folder is given where no other of
+    `suites` holds it.
     """
     wanted = set(selected)
 
@@ -1860,7 +1862,8 @@ def marked_files(scan, suite, selected, proofs=None):
             return bool(found.features() & wanted)
         return any(marker.key() in proofs for marker in found.markers)
     return sorted(path for path, found in scan.items()
-                  if markers_module.suite_of(path, [suite]) is suite
+                  if (suite.names(path) or markers_module.suite_of(
+                      path, suites or [suite]) is suite)
                   and carries(found))
 
 
@@ -1875,17 +1878,28 @@ def unmarked_line(project_root, suites, scan, given):
 
     `given` is the files each suite started was handed. A suite started
     with no file list, or whose command names no `{files}`, runs every file
-    it matches, so its files are not counted.
+    it matches, so its files are not counted, and neither is a helper: a
+    file listed with its folder that declares no test.
     """
     whole = {suite.name for suite in suites
              if suite.name in given and suite.format != 'exit'
              and (not given[suite.name] or '{files}' not in suite.run)}
     count = sum(1 for path, suite in markers_module.test_files(
         project_root, suites).items()
-        if path not in scan and suite.name not in whole)
+        if path not in scan and suite.name not in whole
+        and (suite.names(path) or _declares_a_test(project_root, path, suite)))
     if not count:
         return None
     return UNMARKED_ONE if count == 1 else UNMARKED_MANY % count
+
+
+def _declares_a_test(project_root, path, suite):
+    try:
+        with open(os.path.join(project_root, *path.split('/')),
+                  encoding='utf-8') as handle:
+            return markers_module.is_test_file(path, handle.read(), suite)
+    except (OSError, UnicodeDecodeError):
+        return False
 
 
 def runner_name(project_root):
@@ -2540,7 +2554,7 @@ def main(argv=None):
     for suite in suites:
         # A file every test of which is left out is not handed over.
         files = [path for path in marked_files(scan, suite, selected,
-                                               remote_proofs)
+                                               remote_proofs, suites)
                  if not plan.all_held(path, scan[path])]
         if not files:
             continue
@@ -3137,7 +3151,7 @@ def _prove_part(project_root, ancestor, features, due, key, part, os_name,
     environment = {'PURLIN_PARTS': folder}
     runs = []
     for suite in suites:
-        files = marked_files(scan, suite, names)
+        files = marked_files(scan, suite, names, suites=suites)
         if not files:
             continue
         print(running_line(ancestor, suite, files), flush=True)

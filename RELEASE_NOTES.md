@@ -17,8 +17,9 @@ Nothing is required of a project coming from 0.10: see [Upgrading](#coming-from-
 - **A run names every commit its results came from**, with how many came from each, in the package
   and under the run's line in the walk.
 - **A test has two last changes in the package**: its own lines, as before, and any file the
-  `tests` setting lists for its suite. A change to a shared helper the setting lists shows in the
-  second. Each says what it covers.
+  `tests` setting lists for its suite. Each says what it covers. The setting suggested for a new
+  project lists every file in the tests folder, so a change to a shared helper shows. Yours stays
+  as it is: add `"**/tests/**"` to its `files` for the same. The wider list ties no test.
 - **One command for a release.** [The sign-off](docs/sign-off.md) and
   [Purlin in regulated work](docs/regulated.md) both give `purlin:test --clean --commit`, which
   runs every test. The second says which versions Purlin records, the operating system's and its
@@ -203,7 +204,7 @@ Nothing is required of a project coming from 0.10: see [Upgrading](#coming-from-
 | File | Format-Version | What changed |
 |---|---|---|
 | `spec_format.md` | 26 to 27 | `pass=` in an `@ai(...)` tag; a number written twice fails only the rules it touches; a spec that is not UTF-8 text is named |
-| `marker_format.md` | 7 to 8 | reading a report a build wrote: the format from its content, which proofs a report updates, the `cwd` a report's names are read from |
+| `marker_format.md` | 7 to 8 | reading a report a build wrote: the format from its content, which proofs a report updates, the `cwd` a report's names are read from; a glob `**/<folder>/**` beside those that name test files lists the helpers there and ties no test |
 | `evidence_format.md` | 20 to 25 | 21: `reports` on a section recorded from reports; what a `ci/` section holds; proofs carried within a section; the fingerprint's `version`, and its `tests` part without the `tests` setting; `command`; `from_report`; `bar`, `earlier` and what each model run records; `graders`. 22: `machine` in `from_report`. 23: `part` on a result a child's run added. 24: files git does not track count. 25: `.claude/rules/purlin.md` counts in no part |
 | `package_format.md` | 20 to 22 | `from_report` on a run and on a test whose result a report gave; `commits` on a run; `result` on a hand check; `covers` and `suite_change` on a test |
 | `signature_format.md` | 19 to 21 | `shown.ai_proofs`, the lines on the AI proofs; `result` in `notes`; `commits` in `shown.runs` |

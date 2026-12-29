@@ -293,7 +293,7 @@ null.
 covers}`: the suite's name, and the newest commit that changed any tracked
 file the suite's `files` patterns in the `tests` setting match. A file two
 suites list counts for each. A shared helper is in it when the patterns match
-the helper: with `tests/**` they do, with `tests/test_*.py` a change to
+the helper: with `**/tests/**` they do, with `tests/test_*.py` a change to
 `tests/words.txt` is not in the record. The files are the ones git tracks at
 the package's commit, so removing one is not in the record. Where no suite
 lists the test's file, `suite_change` is left out.

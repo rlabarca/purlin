@@ -127,7 +127,7 @@ search: not met, 0 features run, 0 carried
 cart:
 No test command is set in .purlin/config.json, so nothing ran.
 Suggested for pytest: python3 -m pytest {files} --junitxml={report}
-Suggested tests setting: [{"name": "pytest", "run": "python3 -m pytest {files} --junitxml={report}", "report": ".purlin/runtime/reports/pytest.xml", "format": "junit", "files": ["**/test_*.py", "**/*_test.py"]}]
+Suggested tests setting: [{"name": "pytest", "run": "python3 -m pytest {files} --junitxml={report}", "report": ".purlin/runtime/reports/pytest.xml", "format": "junit", "files": ["**/test_*.py", "**/*_test.py", "**/tests/**", "**/test/**"]}]
 Write this tests setting to .purlin/config.json and commit that file? [y/N]
 ...
 ```
@@ -218,7 +218,7 @@ search: not met, 0 features run, 0 carried
 cart:
 No test command is set in .purlin/config.json, so nothing ran.
 Suggested for pytest: python3 -m pytest {files} --junitxml={report}
-Suggested tests setting: [{"name": "pytest", "run": "python3 -m pytest {files} --junitxml={report}", "report": ".purlin/runtime/reports/pytest.xml", "format": "junit", "files": ["**/test_*.py", "**/*_test.py"], "cwd": "."}]
+Suggested tests setting: [{"name": "pytest", "run": "python3 -m pytest {files} --junitxml={report}", "report": ".purlin/runtime/reports/pytest.xml", "format": "junit", "files": ["**/test_*.py", "**/*_test.py", "**/tests/**", "**/test/**"], "cwd": "."}]
 Write this tests setting to .purlin/config.json and commit that file? [y/N]
 ...
 ```

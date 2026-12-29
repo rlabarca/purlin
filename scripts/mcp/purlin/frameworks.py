@@ -30,6 +30,11 @@ REPORTS = '.purlin/runtime/reports'
 _JS_TEST_GLOBS = ['**/*.%s.%s' % (kind, ext) for kind in ('test', 'spec')
                   for ext in ('js', 'jsx', 'mjs', 'cjs', 'ts', 'tsx')]
 
+# Every file of the folders tests are kept in, whatever its name, so a helper
+# the tests share is on the suite's list and the evidence package shows when
+# it last changed. They tie no test (`markers.Suite.may_hold`).
+_TEST_FOLDERS = ['**/tests/**', '**/test/**']
+
 # The entry of the `tests` setting suggested for each framework, in the order
 # detection tries them. Each command is the framework's own, with the flag
 # that writes the report Purlin reads.
@@ -37,13 +42,13 @@ ENTRIES = {
     'pytest': {
         'run': 'python3 -m pytest {files} --junitxml={report}',
         'report': REPORTS + '/pytest.xml', 'format': 'junit',
-        'files': ['**/test_*.py', '**/*_test.py'],
+        'files': ['**/test_*.py', '**/*_test.py'] + _TEST_FOLDERS,
     },
     'vitest': {
         'run': ('npx vitest run --reporter=default --reporter=junit '
                 '--outputFile.junit={report} {files}'),
         'report': REPORTS + '/vitest.xml', 'format': 'junit',
-        'files': list(_JS_TEST_GLOBS),
+        'files': _JS_TEST_GLOBS + _TEST_FOLDERS + ['**/__tests__/**'],
     },
     'jest': {
         'run': ("JEST_JUNIT_OUTPUT_FILE={report} "
@@ -54,27 +59,28 @@ ENTRIES = {
                 "npx jest --ci {files} --reporters=default "
                 "--reporters=jest-junit"),
         'report': REPORTS + '/jest.xml', 'format': 'junit',
-        'files': list(_JS_TEST_GLOBS),
+        'files': _JS_TEST_GLOBS + _TEST_FOLDERS + ['**/__tests__/**'],
     },
     'dotnet': {
         'run': 'dotnet test --logger trx --results-directory {report}',
         'report': REPORTS + '/dotnet', 'format': 'trx',
-        'files': ['**/*.cs'],
+        'files': ['**/*.cs'] + _TEST_FOLDERS,
     },
     'go': {
         'run': 'go test -json ./...',
         'report': '-', 'format': 'gotest',
-        'files': ['**/*_test.go'],
+        'files': ['**/*_test.go'] + _TEST_FOLDERS,
     },
     'sql': {
         'run': 'sqlite3 -bail :memory: < {files}',
         'report': None, 'format': 'exit',
-        'files': ['**/test_*.sql', '**/*_test.sql', '**/*.test.sql'],
+        'files': ['**/test_*.sql', '**/*_test.sql', '**/*.test.sql']
+                 + _TEST_FOLDERS,
     },
     'shell': {
         'run': 'bash {files}',
         'report': None, 'format': 'exit',
-        'files': ['**/*.test.sh'],
+        'files': ['**/*.test.sh'] + _TEST_FOLDERS,
     },
 }
 

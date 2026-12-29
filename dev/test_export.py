@@ -44,6 +44,7 @@ import sign as sign_module  # noqa: E402
 from purlin import PURLIN_VERSION  # noqa: E402
 from purlin import evidence as purlin_evidence  # noqa: E402
 from purlin import fingerprint as purlin_fingerprint  # noqa: E402
+from purlin import frameworks  # noqa: E402
 from sign_project import (AI_SPEC, AI_TEST_FILE,  # noqa: E402
                           AI_TEST_NAMES, CRITERIA, GRADER, MODEL, OPUS,
                           REASON, REPORT_BYTES, REPORT_FROM, SONNET, SPEC,
@@ -1280,6 +1281,27 @@ class TestTheLastChangeOfASuitesFiles:
             assert test['suite_change'] == {
                 'suite': 'pytest', 'changed_by': PAT, 'changed_commit': pats,
                 'changed_co_authors': [], 'covers': LISTED_FILES}
+        finally:
+            made.close()
+
+    # purlin: package PROOF-157
+    @pytest.mark.parametrize('tool', sorted(frameworks.ENTRIES))
+    def test_the_entry_suggested_for_each_tool_lists_a_helper(self, tool):
+        made = Project(config={'tests': [dict(
+            suite(tool, 'tests/test_login.py'),
+            files=['tests/test_login.py']
+            + frameworks.entry_for(tool)['files'])]})
+        try:
+            helper = os.path.join(made.root, 'tests', 'support', 'words.txt')
+            write(helper, 'secret\n')
+            commit_all(made, 'test(login): the words')
+            written = made.head()
+            write(helper, 'other\n')
+            commit_all(made, 'test(login): the words alone', author=PAT)
+            pats = made.head()
+            [test] = tied_tests(made)
+            assert test['changed_commit'] != pats, written
+            assert test['suite_change']['changed_commit'] == pats
         finally:
             made.close()
 

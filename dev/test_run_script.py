@@ -1355,7 +1355,8 @@ def _pytest_entry_in_words():
             'run': launcher + ' -m pytest {files} --junitxml={report}',
             'report': '.purlin/runtime/reports/pytest.xml',
             'format': 'junit',
-            'files': ['**/test_*.py', '**/*_test.py']}
+            'files': ['**/test_*.py', '**/*_test.py', '**/tests/**',
+                      '**/test/**']}
 
 
 def _tests_setting(root):
@@ -1401,7 +1402,8 @@ class TestNoTestCommand:
                  'run': 'python3 -m pytest {files} --junitxml={report}',
                  'report': '.purlin/runtime/reports/pytest.xml',
                  'format': 'junit',
-                 'files': ['**/test_*.py', '**/*_test.py']}
+                 'files': ['**/test_*.py', '**/*_test.py', '**/tests/**',
+                      '**/test/**']}
         assert output.splitlines()[-4:-1] == [
             'No test command is set in .purlin/config.json, so nothing ran.',
             'Suggested for pytest: python3 -m pytest {files} '
@@ -3122,6 +3124,34 @@ class TestTheTestFilesAFullRunLeavesOut:
         at = lines.index('Markers: 1 tied to a test, 0 not tied.')
         assert lines[at + 1] == ('1 test file carries no marker and was not '
                                  'run.'), output
+
+    # purlin: run_script PROOF-437
+    def test_a_widened_setting_counts_no_helper_and_runs_nothing_again(
+            self, tmp_path):
+        root = _with_unmarked(tmp_path, 1)
+        (root / 'tests' / 'conftest.py').write_text('WORD = 1\n',
+                                                    encoding='utf-8')
+        (root / 'tests' / 'README.md').write_text(
+            '# purlin: feat PROOF-1\n', encoding='utf-8')
+        (root / 'src').mkdir(exist_ok=True)
+        (root / 'src' / 'feat.py').write_text('WORD = 1\n', encoding='utf-8')
+        (root / '.gitignore').write_text(suites.ignored(), encoding='utf-8')
+        _git_repo(root)
+        code, output = _run(root, '--all', '--test', '--commit')
+        assert code == 0, output
+        config = root / '.purlin' / 'config.json'
+        data = json.loads(config.read_text(encoding='utf-8'))
+        data['tests'][0]['files'].append('**/tests/**')
+        config.write_text(json.dumps(data), encoding='utf-8')
+        code, output = _run(root, '--test')
+        assert code == 0 and 'Nothing to run' in output, output
+        code, output = _run(root, '--all', '--test')
+        assert code == 0, output
+        lines = output.splitlines()
+        at = lines.index('Markers: 1 tied to a test, 0 not tied.')
+        assert lines[at + 1] == ('1 test file carries no marker and was not '
+                                 'run.'), output
+        assert 'Running ' not in output, output
 
     # purlin: run_script PROOF-305
     def test_with_none_nothing_is_said(self, tmp_path):

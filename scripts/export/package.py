@@ -1372,8 +1372,8 @@ class _Authors(object):
     def _suite_change(self, path):
         """`(suite name, (sha, email))` of the newest commit that changed a
         tracked file the suite of the test file at `path` lists, `(None,
-        None)` where no suite lists it. `markers.test_files` is asked for the
-        one suite, so a file two suites list counts for each."""
+        None)` where no suite lists it. A file two suites list counts
+        for each."""
         if self._suites is None:
             self._suites = markers_module.read_suites(self.tree)[0]
         suite = markers_module.suite_of(path, self._suites)
@@ -1381,7 +1381,7 @@ class _Authors(object):
             return None, None
         if suite.key() not in self._suite_changes:
             self._suite_changes[suite.key()] = self._newest(sorted(
-                markers_module.test_files(self.tree, [suite], by_git=True)))
+                markers_module.listed_files(self.tree, suite)))
         change = self._suite_changes[suite.key()]
         return (suite.name, change) if change else (None, None)
 
