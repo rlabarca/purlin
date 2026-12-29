@@ -800,3 +800,28 @@ def test_an_absolute_path_is_refused(workspace):
         'leading /. Run purlin:anchor add <source> --path <path> --name '
         'private_notes.')
     assert _anchors_held(workspace) == []
+
+
+# purlin: upstream PROOF-82
+def test_a_pin_is_the_commit_the_copy_was_read_from(workspace, monkeypatch):
+    _add(workspace)
+    before = _copy_text(workspace)
+    _advance(workspace)
+    clone = upstream.fetch_source
+    published = []
+
+    def moved(*args, **kwargs):
+        # The source moves after its head was read and before it is copied.
+        if not published:
+            published.append(_advance(workspace, ANCHOR_V2.replace(
+                'No compile()', 'No compile() or __import__()')))
+        return clone(*args, **kwargs)
+    monkeypatch.setattr(upstream, 'fetch_source', moved)
+    code, out = _cli(workspace, ['sync', 'no_eval'])
+    assert len(published) == 1
+    assert code == 2 and 'its source moved while it was read' in out, out
+    assert _copy_text(workspace) == before
+    code, out = _cli(workspace, ['sync', 'no_eval'])
+    assert code == 0, out
+    held = _copy_text(workspace)
+    assert '> Pinned: %s' % published[0] in held and '__import__' in held, held
