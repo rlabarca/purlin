@@ -409,6 +409,60 @@ def carry_section(section, commit):
     return carried
 
 
+def own_results(section):
+    """The entries of a section that the project holding it took over the
+    whole of it: each but those a child's run added for its own part."""
+    return [entry for entry in (section or {}).get('proofs') or ()
+            if isinstance(entry, dict) and not entry.get('part')]
+
+
+def part_section(info, before, over, key, os_name):
+    """The section of an anchor after a child's run proved the part `key`.
+
+    `before` is the section the owning project's own run left and `over` what
+    the child's run saw over its part alone. Every result of `before` stays,
+    `carried` from the run that took it. Of `over`, each result that is
+    neither a pass nor nothing to check is added as an entry of its own,
+    `part` naming the child, in place of what `key` held before; so a
+    violation in the child fails the rule, and its repair needs no run of the
+    owning project. Everything else of the section is `over`'s: its run, its
+    commit and the fingerprint with that part as it is now.
+    """
+    kept = [entry for entry in carry_section(before, '')['proofs']
+            if isinstance(entry, dict) and entry.get('part') != key]
+    for entry in over.get('proofs') or ():
+        if entry.get('manual') or not entry.get('test') \
+                or entry.get('env') and entry['env'] != os_name \
+                or reader.entry_result(entry) in ('pass',
+                                                  reader.NOTHING_TO_CHECK):
+            continue
+        kept.append(dict(entry, part=key))
+    order = {proof: at for at, proof in enumerate(
+        proof for rule in info.get('rule_order') or ()
+        for proof in ((info.get('proofs_by_rule') or {}).get(rule)
+                      or [rule]))}
+    kept.sort(key=lambda entry: order.get(entry.get('id'), len(order)))
+    return dict(over, proofs=kept, rules=dict(
+        over.get('rules') or {}, **_rules_of(info, kept, os_name)))
+
+
+def _rules_of(info, entries, os_name):
+    """`{rule: word}` read from the entries of a section."""
+    seen = {}
+    for entry in entries:
+        word = reader.entry_result(entry)
+        if word == reader.NOTHING_TO_CHECK:
+            word = 'pass' if info.get('is_anchor') else 'not run'
+        if entry.get('test'):
+            seen.setdefault(entry.get('id'), []).append({'status': word})
+    observed = _observed(seen)
+    by_rule = info.get('proofs_by_rule') or {}
+    return {rule: rule_word(by_rule[rule], info.get('proofs') or {},
+                            observed, os_name) if by_rule.get(rule)
+            else _rule_marked_word(observed.get(rule), seen.get(rule) or [])
+            for rule in info.get('rule_order') or ()}
+
+
 def carried_plan(project_root, plan, os_name):
     """`fingerprint.carry_plan`'s rows less each section holding a report's
     result whose environment it does not name in full (`report_gaps`), a

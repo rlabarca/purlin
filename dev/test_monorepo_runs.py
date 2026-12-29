@@ -549,6 +549,56 @@ def test_a_failing_inherited_anchor_is_named_and_left(ran):
         assert handle.read() == before
 
 
+SCRIPTS_TEST = (
+    'import os\n\nimport pytest\n\n\n'
+    '# purlin: security PROOF-1\n'
+    'def test_no_script_forces():\n'
+    '    found = [os.path.join(folder, name) for folder, _dirs, names\n'
+    '             in os.walk(os.environ.get("PURLIN_PARTS", "."))\n'
+    '             for name in names if name.endswith(".sh")]\n'
+    '    if not found:\n'
+    '        pytest.skip("nothing to check: no script")\n'
+    '    for path in found:\n'
+    '        with open(path) as handle:\n'
+    '            assert "--force" not in handle.read()\n')
+
+
+# purlin: run_script PROOF-435
+def test_a_childs_run_keeps_the_roots_own_result(ran):
+    ran.write('', 'tests/test_security.py', SCRIPTS_TEST)
+    ran.write('', 'deploy.sh', 'echo ship\n')
+    ran.commit('test: scan the scripts')
+    done = ran.run('', '--all', '--test', '--commit')
+    assert done.returncode == 0, done.stdout + done.stderr
+    first = _section(ran, '', 'security')
+
+    def change(path, text):
+        ran.write('components/a', path, text)
+        ran.commit('feat: %s' % path)
+        out = ran.run('components/a', '--all', '--test', '--commit').stdout
+        assert 'out of date beyond this project' not in out, out
+        assert 'Ran the tests of security' in out, out
+        return (_cell(ran, '', 'security')['word'],
+                [(entry['result'], entry.get('part'))
+                 for entry in _section(ran, '', 'security')['proofs']])
+    # A child with no script: the test finds nothing to check over it.
+    assert change('src/alpha.py', CHANGED % 'a') == (
+        'passed', [('pass', None)])
+    entry, = _section(ran, '', 'security')['proofs']
+    assert entry['carried']['commit'] == first['commit']
+    # A violation, a change beside it, and its repair.
+    failed = ('failed', [('pass', None), ('fail', 'components/a')])
+    assert change('go.sh', 'push --force\n') == failed
+    assert change('src/alpha.py', CHANGED % 'b') == failed
+    # Over changes not committed the root's section stays as it was.
+    before = _section(ran, '', 'security')
+    ran.write('components/a', 'go.sh', 'push\n')
+    out = ran.run('components/a', '--all', '--test').stdout
+    assert 'over components/a: passed.' in out, out
+    assert _section(ran, '', 'security') == before
+    assert change('go.sh', 'push now\n') == ('passed', [('pass', None)])
+
+
 # purlin: run_script PROOF-386
 def test_all_projects_leaves_the_parts_to_the_root(ran):
     ran.write('components/a', 'src/alpha.py', CHANGED % 'a')

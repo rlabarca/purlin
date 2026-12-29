@@ -1,4 +1,4 @@
-> Format-Version: 22
+> Format-Version: 23
 
 # Evidence format
 
@@ -166,6 +166,7 @@ Each `proofs` entry:
 | `reason` | string | present only where `result` is `nothing to check`: the text after `nothing to check: ` in the reason the test's tool gave for its skip |
 | `reported` | object | optional: what the suite's report holds for the test, `{cases, report}`. See "What the report held" |
 | `carried` | object | optional: present only on an entry whose result the run that wrote the section's `commit` did not take. It names the run that took the result: `commit`, the full sha, `at`, `machine` and `email`, as that run's section held them. An entry with no `carried` was taken by the run the section names. See "Carried forward" |
+| `part` | string | optional: present only on an entry a child's run added to an inherited anchor's section. The child's folder, as `parts` names it. See "The fingerprint" |
 | `models` | array | present only on an entry of an AI proof, one tagged `@ai`, whose test a run has started: one entry per model the tag names, in the tag's order. See "The models of an AI proof" |
 | `from_report` | object | optional: present only on an entry whose result a recording from reports took. `at` is when the report was taken, in UTC, the earliest where its tests were read from several, and `""` where one holds no time of its own; `machine` is where its tests ran, every such machine joined by `, `, and an entry written before version 22 has none. A run that keeps or carries the entry keeps it, in a section with no `reports` too |
 | `fingerprint` | object | optional: present only on a `carried` entry a recording from reports kept from a section taken over another fingerprint than the section's own. It is that fingerprint, and the entry's result is read against it apart from the section. See "Recorded from reports" |
@@ -666,6 +667,15 @@ child's part alone; writing a record or a settings file changes none. A part
 stored with no `version` covers the settings files too, and is current where
 everything else it covers is as it was. A project with no project
 below holds no `parts`, and its anchors' `code` is taken as the table says.
+
+**After a child's run proved its part** (`references/projects.md`), the
+section keeps every entry of the project that owns the anchor, `carried` from
+the run that took it, and `parts` holds that one part as it is now. Each test
+that neither passed nor found nothing to check over the child has one more
+entry, beside the first, holding `part`, the child's folder as `parts` names
+it. The child's next run replaces its own entries, and the owning project's
+next run leaves none. A reader takes the worst entry of a proof, as for any
+other, so a reader of version 22 reads `failed` too.
 
 A file git does not track is in no part: it would change the fingerprint on
 the one machine that holds it and nowhere else. It joins the fingerprint once

@@ -1351,7 +1351,11 @@ def kept_results(project_root, name, os_name, fingerprint, source='local',
                           if key != 'fingerprint'}
         elif stale and isinstance(over, dict):
             listed = dict(listed, fingerprint=dict(over))
-        found[(listed.get('id'), listed.get('test'))] = listed
+        # A child's own result for a part of an anchor stands beside the
+        # project's own for one test, and only where it did not pass.
+        if (listed.get('id'), listed.get('test')) not in found \
+                or listed.get('part'):
+            found[(listed.get('id'), listed.get('test'))] = listed
     return found, evidence_writer.taken_by(kept)
 
 
@@ -3014,13 +3018,15 @@ def prove_inherited_parts(project_root, os_name, commit, log,
     For each project above, each of its anchors whose code is split in
     parts (`fingerprint.anchor_parts`) and whose `local` section for this
     system holds another part for the folder of its child this project
-    lies in: where that section passes, was taken with nothing
-    uncommitted, its spec and tests are as they are now and the command
-    that took it is the one that runs its tests now, the anchor's
+    lies in: where the results that project's own runs took there all
+    passed or found nothing to check, was taken with nothing uncommitted,
+    its spec and tests are as they are now and the command that took it is
+    the one that runs its tests now, the anchor's
     tests run once, from the project above with its own suites and their
     `cwd`, with `PURLIN_PARTS` the folder from the git top. The section is
-    written again with that one part as it is now and the results of the
-    run. Any other such anchor is named with the run it needs.
+    written again with that one part as it is now, that project's own results
+    kept and what this one saw put beside them (`evidence.part_section`). Any
+    other such anchor is named with the run it needs.
     """
     written = []
     for found in inherited_parts(project_root, os_name):
@@ -3030,14 +3036,15 @@ def prove_inherited_parts(project_root, os_name, commit, log,
             written += _prove_part(project_root, found['ancestor'],
                                    found['features'], found['due'],
                                    found['key'], found['part'], os_name,
-                                   commit, log, timeout)
+                                   commit, log, timeout, found['sections'])
     return written
 
 
 def inherited_parts(project_root, os_name):
     """What `prove_inherited_parts` proves and what it only names, one
     entry per project above holding an anchor: `ancestor`, its `features`,
-    the `key` and the `part` over this project, `due`, `[(name, stored
+    the `key` and the `part` over this project, `sections`, `{name: the
+    section the part is proven beside}`, `due`, `[(name, stored
     fingerprint, command)]`, `commits`, `{name: the commit its results name}`, and
     `lines`, one per anchor it cannot prove here. An ancestor a newer
     Purlin set up is not written to: its one line is `status.older_plugin`'s.
@@ -3057,7 +3064,8 @@ def inherited_parts(project_root, os_name):
         if not parts or key not in parts:
             continue
         found = {'ancestor': ancestor, 'features': features, 'key': key,
-                 'part': parts[key], 'due': [], 'commits': {}, 'lines': []}
+                 'part': parts[key], 'due': [], 'commits': {}, 'lines': [],
+                 'sections': {}}
         entries.append(found)
         older = status_module.older_plugin(ancestor)
         if older:
@@ -3080,12 +3088,7 @@ def inherited_parts(project_root, os_name):
             stale = fingerprint_module.stale_parts(stored, now)
             if key not in stale:
                 continue
-            if [part for part in fingerprint_module.differing_parts(
-                    stored, now) if part != 'code'] \
-                    or not fingerprint_module.same_command(
-                        section, now.command) \
-                    or section.get('dirty') is True \
-                    or not fingerprint_module._all_pass(section, os_name):
+            if not _proves_beside(section, now, os_name):
                 found['lines'].append(PART_NEEDS_RUN % (name, place, place))
                 continue
             # Spec and tests, and each part that is current, are the ones
@@ -3097,16 +3100,36 @@ def inherited_parts(project_root, os_name):
                     folder: value for folder, value in now['parts'].items()
                     if folder not in stale})), now.command))
             found['commits'][name] = section.get('commit')
+            found['sections'][name] = section
     return entries
 
 
+def _proves_beside(section, now, os_name):
+    """True for a section of an inherited anchor a child's part can be proven
+    beside: its spec and tests are as they are now, the command that took it
+    runs its tests now, nothing was uncommitted, and the results of the
+    project that owns the anchor (`evidence.own_results`) all passed or found
+    nothing to check. What another run saw over a child decides nothing."""
+    return (not [part for part in fingerprint_module.differing_parts(
+                section['fingerprint'], now) if part != 'code']
+            and fingerprint_module.same_command(section, now.command)
+            and section.get('dirty') is not True
+            and all(entry.get('manual')
+                    or entry.get('env') and entry['env'] != os_name
+                    or evidence_reader.entry_result(entry) in (
+                        'pass', evidence_reader.NOTHING_TO_CHECK)
+                    for entry in evidence_writer.own_results(section)))
+
+
 def _prove_part(project_root, ancestor, features, due, key, part, os_name,
-                commit, log, timeout):
+                commit, log, timeout, before):
     """Run the tests of the anchors `due`, `[(name, stored fingerprint,
     command)]`,
     of the project `ancestor` over its part `key`, and write each one's
-    section with that part as `part`. The files written, as paths from
-    `project_root`."""
+    section with that part as `part`, beside the results of `before`,
+    `{name: section}`. With changes not committed there nothing is written:
+    a section taken so would stand in place of one a sign-off counts. The
+    files written, as paths from `project_root`."""
     suites = markers_module.read_suites(ancestor)[0]
     scan = markers_module.scan(ancestor, suites)
     names = [name for name, _stored, _command in due]
@@ -3144,12 +3167,16 @@ def _prove_part(project_root, ancestor, features, due, key, part, os_name,
         section = evidence_writer.build_section(
             info, entries, os_name, commit, dirty, runner, made,
             machine=machine)
-        path = evidence_writer.write_section(ancestor, 'local', name, info,
-                                             os_name, section)
         rules = section.get('rules') or {}
         word = ('passed' if rules and all(
             states_passes(value) for value in rules.values()) else 'failed')
         print(PROVED_PART % (name, place, folder, word))
+        if dirty:
+            continue
+        path = evidence_writer.write_section(
+            ancestor, 'local', name, info, os_name,
+            evidence_writer.part_section(info, before[name], section, key,
+                                         os_name))
         written.append(os.path.relpath(
             os.path.join(os.path.realpath(ancestor), *path.split('/')),
             os.path.realpath(project_root)).replace(os.sep, '/'))
