@@ -45,7 +45,8 @@ purlin:spec login: it should also reject an expired token
 A request typed without the command may not reach it, and the agent may then edit the file by
 hand.
 
-Before a sign-off the developer runs and commits every test: `purlin:test --all --commit`.
+Before a sign-off the developer runs and commits every test: `purlin:test --all --commit`, or
+`purlin:test --clean --commit` for a version meant for release.
 Anyone may sign, the developer included.
 
 ## After every pull, `purlin:drift` says what changed

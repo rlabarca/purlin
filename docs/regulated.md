@@ -24,7 +24,8 @@ flowchart LR
 - **The proofs steer the build.** The AI writes the code and the tests to the proofs. Quality
   is set at the start. It is not inspected in at the end.
 - **Automated is the default.** Each proof gets a test that runs on every build. A check by
-  hand is the exception, tagged `@manual`.
+  hand is the exception, tagged `@manual`. It records a result, pass, fail or not done, and only
+  a pass is signed.
 - **More cases cost one sentence each.** A new case is a new proof line. The test follows.
 - **Nothing passes quietly.** A rule with no test is listed. A result stops counting when its
   rule, proof, test or code changes.
@@ -44,12 +45,12 @@ work.
 | The requirement | the rule in its own words, with your requirement number if you wrote one into it |
 | The test case | each proof, with its expected result |
 | The test | its file and name |
-| The execution | pass or fail, the commit, the time, the machine, the operating system, who ran it, and what the test tool reported |
+| The execution | pass or fail, the commit, the time, the machine, the operating system, who ran it, and what the test tool reported. A run lists every commit its results came from and how many came from each |
 | The source, for a result your build's report gave | that it came from a report and not from a run by Purlin, when its tests ran, and the report's path and sha256 |
 | The model, for an AI proof | each model named, every model run on it, and for a graded one the grader and its reason |
 | The strength of the test | what the audit found, and the bug a test missed |
-| The authors | who wrote and last changed each rule, proof and test, and any co-author git names on those commits, such as an AI |
-| The sign-off | who signed, when, with which key, what they were shown, every note they typed |
+| The authors | who wrote and last changed each rule, proof and test, and any co-author git names on those commits, such as an AI. A test's last change counts the helper files Purlin finds, in Python alone, and the package says for each test whether it found one |
+| The sign-off | who signed, when, with which key, what they were shown, the result and the note of each hand check |
 
 The package carries a fingerprint, so anyone can check a copy is unchanged:
 `purlin:sign --check <file>`. [The sign-off](sign-off.md) walks through it.
@@ -139,6 +140,9 @@ records that your own process can use.
   with its rules.
 - **The run you release on.** A full run carries forward results for code that did not
   change. For a version meant for release, run every test: `purlin:test --clean --commit`.
+- **Which versions of your tools a record must name.** Purlin records the operating system and its
+  own version for each run. It does not record the versions of your language or test tool. The test
+  tool's report, which Purlin keeps with the package, usually carries them.
 - **Which models.** A proof passes on the models it names and says nothing about any other.
   Decide which models a requirement must be shown on.
 - **How many runs.** Three passes of three show the behaviour held three times. They do not

@@ -93,10 +93,10 @@ Press a rule to open its screen. `Back to the board` returns.
   with the grader and its reason for each run it read. A rule that passes with a graded proof
   reads `graded`. [graded-by-ai.md](graded-by-ai.md) says what that means.
 
-A hand check, a `@manual` proof, shows the note of the newest sign-off that holds one:
+A hand check, a `@manual` proof, shows the result and the note of the newest sign-off that holds one:
 
 ```
-noted at the sign-off of 0.1.0 by quinn.qa@example.com, 4 commits since: the tube is red
+pass at the sign-off of 0.1.0 by quinn.qa@example.com, 4 commits since: the tube is red
 ```
 
 ## A root shows its projects
