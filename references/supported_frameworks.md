@@ -4,12 +4,12 @@ Purlin runs your project's own test command and reads the report it writes. A te
 to a proof by one comment above it, `purlin: <feature> PROOF-<n>`. `references/formats/marker_format.md` is the contract: the
 marker, the `tests` setting, the four report formats and how a result is tied to its marker.
 
-`purlin:init` writes the entry of each framework it is named with `--test-tool`, else of each it
-detects below, in the order they are listed, with the flag that writes the report already in
-each command. Where `tests` is still empty, the first test run does the same and goes on. Neither
-asks: each prints one line per entry, saying what it wrote and where to change it, and one more
-where a framework needs something added before it can write that report. Where it detects none,
-the run says to write an entry and stops, and the agent writes it.
+`purlin:init` writes the entry of each framework it is named with `--test-tool`, else of the one it
+detects below, with the flag that writes the report already in the command. Where `tests` is still
+empty, the first test run writes the one it detects and goes on. Neither asks: each prints one
+line per entry, saying what it wrote and where to change it, and one more where a framework needs
+something added before it can write that report. Where the run detects several, it prints their
+entries and stops; where it detects none, it says to write one and stops. The agent sets them.
 `references/purlin_commands.md`, "Exit codes", has the lines the run prints.
 
 On Windows the pytest entry's command starts `py -3 -m pytest` in place of

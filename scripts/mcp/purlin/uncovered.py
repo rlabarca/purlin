@@ -150,9 +150,9 @@ class View(object):
         suite = markers.suite_of(path, self.suites)
         if suite is None:
             return False
+        full = os.path.join(self.root, *path.split('/'))
         try:
-            with open(os.path.join(self.root, *path.split('/')),
-                      encoding='utf-8') as handle:
+            with open(full, encoding='utf-8') as handle:
                 text = handle.read()
         except (IOError, OSError, UnicodeDecodeError):
             return False

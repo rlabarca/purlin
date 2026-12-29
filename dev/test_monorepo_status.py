@@ -282,10 +282,12 @@ def test_a_child_folds_the_anchors_it_inherits_that_pass(built):
 @pytest.fixture(scope='module')
 def failing_anchor(built, tmp_path_factory):
     """The built repository with a file holding the word the root's anchor
-    forbids in `components/a`, and the root's tests run and committed."""
+    forbids in `components/a`, and that project's tests, then the root's,
+    run and committed."""
     copy = _copy(built, tmp_path_factory.mktemp('failing'))
     copy.write('components/a', 'src/leak.py', 'KEY = "pass' + 'word"\n')
     copy.commit('chore: a leak')
+    copy.run('components/a', '--all', '--test', '--commit')
     done = copy.run('', '--all', '--test', '--commit')
     assert 'security' in done.stdout + done.stderr
     return copy

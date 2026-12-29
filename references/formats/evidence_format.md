@@ -656,7 +656,9 @@ tracks nor ignores, except:
 - one in the folder of a project below, which is that project's.
 
 A section with `dirty` true is compared by when each such file was last
-written, against `at`. Where the clone does not hold the commit, as after a
+written, against `at`, and so is a file git does not track, whatever `dirty`
+is: what a test leaves behind ends none of its results. A path a section's
+`reports` lists is not compared. Where the clone does not hold the commit, as after a
 squash, the newest commit that wrote the evidence file stands for it; a
 shallow clone without either reads the section as out of date. An anchor's
 `code` covers these files already.

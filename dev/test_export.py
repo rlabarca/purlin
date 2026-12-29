@@ -1210,9 +1210,11 @@ class TestTheCommitsOfARun:
                 '\n\n# purlin: login PROOF-3\n'
                 'def test_a_locked_account_returns_423():\n'
                 '    assert True\n'))
-            earlier = made.head()
             write(os.path.join(made.root, 'VERSION'), '2.1.0\n')
             commit_all(made, 'chore: version')
+            earlier = made.head()
+            write(os.path.join(made.root, 'NOTES.md'), 'a note\n')
+            commit_all(made, 'docs: a note')
             recorded = made.head()
             passing(made, extra=[('PROOF-3', 'RULE-2',
                                   'test_a_locked_account_returns_423')],

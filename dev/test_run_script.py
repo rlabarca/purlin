@@ -139,14 +139,6 @@ def _ran(root, name='pytest'):
 # The command line
 # ---------------------------------------------------------------------------
 
-def _refused(tmp_path, *args):
-    """Run with `args`; assert exit 2 and the usage line; return the output."""
-    code, output = _run(_project(tmp_path), *args)
-    assert code == 2, output
-    assert any(line.startswith('Usage: purlin_run.py')
-               for line in output.splitlines()), output
-    return output
-
 
 class TestTheCommandLine:
     """A bad invocation exits 2 and says which part was wrong."""
@@ -1106,8 +1098,10 @@ class TestARunCoversWhatTheChangeTouched:
     def test_an_untracked_helper_beside_the_tests_selects_them_and_is_named(
             self, tmp_path):
         root, sha = _touched_project(tmp_path)
-        (root / 'tests' / 'helper.py').write_text('KEY = 1\n',
-                                                  encoding='utf-8')
+        helper = root / 'tests' / 'helper.py'
+        helper.write_text('KEY = 1\n', encoding='utf-8')
+        # Results are recorded to the second: the helper is written after.
+        os.utime(str(helper), (time.time() + 5,) * 2)
         code, output = _run(root, '--test')
         assert code == 0, output
         assert _selection(output) == {
@@ -1966,7 +1960,6 @@ class TestABrokenSpec:
         code, output = _run(root, '--test', '--all')
         assert 'latin: spec to repair. Its file is not UTF-8 text.' in output
         assert code == 1, output
-
 
 
 # ---------------------------------------------------------------------------

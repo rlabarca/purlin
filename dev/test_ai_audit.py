@@ -458,7 +458,8 @@ class TestThePrompt:
     def test_the_request_holds_the_scopes_files_and_no_other(self, claude):
         _install, directory = claude
         with passing_project(source=LOGIN_SOURCE) as made:
-            write(os.path.join(made.root, '.env'), 'KEY=s3cret\n')
+            # In `docs/`, so no result ends on it.
+            write(os.path.join(made.root, 'docs', '.env'), 'KEY=s3cret\n')
             git(made.root, 'add', '-A')
             git(made.root, 'commit', '-q', '-m', 'chore: a settings file')
             settle(made, 'RULE-1')
