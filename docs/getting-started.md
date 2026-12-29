@@ -60,7 +60,7 @@ recognises.
 It commits the results and ends on the status:
 
 ```text
-Purlin status: shop, plugin 0.10.4
+Purlin status: shop, plugin 0.11.0
 Tests: met
 Sign-off: not signed
 

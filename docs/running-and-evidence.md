@@ -70,7 +70,7 @@ Committed 373225b, the work these results describe:
 Evidence written to .purlin/evidence/local/cart.json.
 Evidence committed.
 
-Purlin status: shop, plugin 0.10.4
+Purlin status: shop, plugin 0.11.0
 Tests: met
 Sign-off: not signed
 
@@ -292,7 +292,7 @@ jobs:
           python-version: '3.11'
       - name: Get Purlin
         shell: bash
-        run: git clone --depth 1 --branch signed/0.10.4 https://github.com/rlabarca/purlin "$RUNNER_TEMP/purlin"
+        run: git clone --depth 1 --branch signed/0.11.0 https://github.com/rlabarca/purlin "$RUNNER_TEMP/purlin"
       - name: Install what the tests need
         shell: bash
         run: python3 -m pip install pytest

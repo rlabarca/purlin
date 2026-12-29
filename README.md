@@ -65,7 +65,7 @@ Coming from 0.9.5? See [Coming from 0.9.5](#coming-from-095).
    test command, and you confirm it. The run ends:
 
    ```text
-   Purlin status: shop, plugin 0.10.4
+   Purlin status: shop, plugin 0.11.0
    Tests: met
    Sign-off: not signed
 

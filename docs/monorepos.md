@@ -140,7 +140,7 @@ On a yes the run writes each project's setting, commits it in that project and r
 cart: met, 1 feature run, 0 carried
 search: met, 1 feature run, 0 carried
 
-Purlin status: shop, plugin 0.10.4
+Purlin status: shop, plugin 0.11.0
 Tests: met
 Sign-off: not signed
 Projects: 2 · 2 met · 0 signed
@@ -153,7 +153,7 @@ shows whole. Its anchors and integration tests come later ("Rules across the rep
 **5. Read the root.** `purlin:status` lists each project below:
 
 ```text
-Purlin status: shop, plugin 0.10.4
+Purlin status: shop, plugin 0.11.0
 Tests: met
 Sign-off: not signed
 Projects: 2 · 2 met · 0 signed
@@ -385,7 +385,7 @@ A folder that holds code reads `purlin:spec-from-code --project <name>` there in
 
 ```json
 {
-  "version": "0.10.4",
+  "version": "0.11.0",
   "name": "a",
   "tests": []
 }
@@ -589,7 +589,7 @@ b: 1 rule changed. Run purlin:drift --project b.
 At a root with children, the status adds one line after the two facts, and a table:
 
 ```text
-Purlin status: mono, plugin 0.10.4
+Purlin status: mono, plugin 0.11.0
 Tests: not met
 Sign-off: signed 1.2.0, 1 commit since
 Projects: 2 · 1 met · 1 signed
@@ -635,7 +635,7 @@ In a child, the status adds `Part of: <parent>` below the two facts. In `compone
 has a child of its own, it reads:
 
 ```text
-Purlin status: b, plugin 0.10.4
+Purlin status: b, plugin 0.11.0
 Tests: met
 Sign-off: not signed
 Projects: 1 · 1 met · 0 signed
@@ -682,13 +682,13 @@ Running pytest: python3 -m pytest -q -p no:cacheprovider tests/test_alpha.py --j
 ...
 alpha RULE-2: rule to fix. tests/test_alpha.py::test_two fails. Run purlin:build alpha --project a.
 ...
-Purlin status: a, plugin 0.10.4
+Purlin status: a, plugin 0.11.0
 Tests: not met
 ...
 Left to do:
   1 rule to fix: purlin:build --project a
 ...
-Purlin status: mono, plugin 0.10.4
+Purlin status: mono, plugin 0.11.0
 Tests: met
 ...
 ```
@@ -903,7 +903,7 @@ project named `dashboard`: its own `.purlin/config.json`, `VERSION`, specs under
 taken mid-change on a branch:
 
 ```text
-Purlin status: purlin, plugin 0.10.4
+Purlin status: purlin, plugin 0.11.0
 Tests: not met
 Sign-off: signed 0.10.3, 49 commits since
 Projects: 1 · 0 met · 0 signed
