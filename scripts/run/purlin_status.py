@@ -3,6 +3,7 @@
 
     purlin_status.py [--project-root DIR] [--project NAME]
                      [--spec NAME | --rules NAME | --projects
+                      | --covering PATH-or-NAME [...]
                       | --links [--all-projects]] [--against [REF]]
     purlin_status.py --help | -h
 
@@ -72,6 +73,10 @@ neither this project nor a project below it holds is looked for among the
 anchors of the projects above, the ones a child inherits. A name found
 nowhere is said so, and exits 1.
 
+`--covering PATH [...]` prints each rule that covers the paths, or the specs,
+named, one per line, then their count (`covering.py`), and exits 0. It reads
+the specs alone and writes nothing.
+
 `--project NAME` runs in the project below of that name, or at that path from
 this project or from the git top folder; a name no project below carries is
 said so, and exits 2. `--projects` shows every row of the project table,
@@ -106,6 +111,7 @@ from purlin import cache as cache_module                       # noqa: E402
 from purlin import collisions as collisions_module             # noqa: E402
 from purlin import console as console_module                   # noqa: E402
 from config_engine import config_problem                       # noqa: E402
+from purlin import covering as covering_module                 # noqa: E402
 from purlin import evidence as evidence_module                 # noqa: E402
 from purlin import links as links_module                       # noqa: E402
 from purlin import payload as payload_module                   # noqa: E402
@@ -116,7 +122,8 @@ from purlin import states as states_module                     # noqa: E402
 from purlin import status as status_module                     # noqa: E402
 
 USAGE = ('Usage: purlin_status.py [--project-root DIR] [--project NAME] '
-         '[--spec NAME | --rules NAME | --projects | --links [--all-projects]] '
+         '[--spec NAME | --rules NAME | --covering PATH-or-NAME [...] | '
+         '--projects | --links [--all-projects]] '
          '[--against [REF]]')
 
 OLDER_SETUP = ('This project was set up by an older Purlin and not upgraded, '
@@ -131,13 +138,16 @@ def _count(number, word):
 
 # A flag that may stand with no value after it.
 BARE = 'bare'
+# A flag that takes every value up to the next flag, as a list.
+MANY = 'many'
 
 
 def parse_args(argv, flags):
     """`({flag: value}, error)` for a command line of `--flag VALUE` pairs.
 
     `flags` maps each flag to True where it takes a value, and to `BARE`
-    where it may: with none after it, its value is `''`. `--help` and `-h`
+    where it may: with none after it, its value is `''`. `MANY` takes one or
+    more and answers a list. `--help` and `-h`
     answer `{'--help': True}` alone.
     """
     found = {}
@@ -158,6 +168,12 @@ def parse_args(argv, flags):
             if index >= len(argv) or not argv[index].strip():
                 return found, '%s needs a value' % token
             found[token] = argv[index]
+            if flags[token] == MANY:
+                found[token] = [argv[index]]
+                while index + 1 < len(argv) \
+                        and not argv[index + 1].startswith('-'):
+                    index += 1
+                    found[token].append(argv[index])
         index += 1
     return found, None
 
@@ -354,7 +370,8 @@ def main(argv=None):
     console_module.force_utf8_stdio()
     found, error = parse_args(list(sys.argv[1:] if argv is None else argv),
                               {'--project-root': True, '--spec': True,
-                               '--rules': True, '--project': True,
+                               '--rules': True, '--covering': MANY,
+                               '--project': True,
                                '--projects': False, '--links': False,
                                '--all-projects': False, '--against': BARE})
     if found.get('--help'):
@@ -410,6 +427,14 @@ def _report(project_root, found):
     if '--links' in found:
         return _links(project_root, '--all-projects' in found,
                       found.get('--against'))
+    if '--covering' in found:
+        try:
+            print('\n'.join(covering_module.lines(project_root,
+                                                  found['--covering'])))
+        except projects_module.RouteError as error:
+            print(str(error))
+            return 1
+        return 0
     if '--rules' in found:
         lines = rule_lines(project_root, found['--rules'])
         if lines is None:

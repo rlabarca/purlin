@@ -31,7 +31,7 @@ Each person works on their own branch. The status and the dashboard show the sta
 
 | Who | What you do | With |
 |---|---|---|
-| Product | Describe a feature in plain language: a sentence, a ticket or a list of acceptance criteria. Purlin shows the rules with their proofs and asks before it saves. | `purlin:spec` |
+| Product | Describe a feature in plain language: a sentence, a ticket or a list of acceptance criteria. Purlin records what must never break as rules with their proofs, and names each in its reply. | `purlin:spec` |
 | QA | Write and review the proofs. A proof says in plain language how a rule is shown. The test arrives on the next build. | `purlin:spec` |
 | Developer | Build to the rules, run the tests, check the tests would catch a bug. | `purlin:build`, `purlin:test`, `purlin:audit` |
 | Whoever signs | Look at each hand check and sign the evidence package. You run no tests. | `purlin:sign` |
@@ -80,7 +80,7 @@ run tests at once without disturbing each other.
 |---|---|
 | Two branches both commit one feature's evidence, and the merge conflicts under `.purlin/evidence/` | Take either side, then run `purlin:test --commit`. The file is written again. |
 | Two branches took the same rule or proof number | Nothing by hand, most of the time. The number moves on the branch that has not merged; the next section shows when. |
-| A proof was reworded after its test was last changed | `Left to do` counts a test comment to correct. Run `purlin:build`. |
+| A proof was reworded after its test was last changed | `Left to do` counts a test not read against its reworded proof. Run `purlin:build`. |
 
 ## Two branches keep their numbers apart
 

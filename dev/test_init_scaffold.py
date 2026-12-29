@@ -470,6 +470,7 @@ class TestNothingInTheTests:
             after = tree(made.root)
             assert {rel: after.get(rel) for rel in before} == before
             assert sorted(set(after) - set(before)) == [
+                '.claude', '.claude/rules', '.claude/rules/purlin.md',
                 '.gitignore', '.purlin', '.purlin/config.json',
                 '.purlin/evidence', '.purlin/evidence/README.md',
                 'purlin-report.html', 'specs'], output
@@ -498,7 +499,10 @@ class TestWhatInitWrites:
                          if word in ('wrote', 'copied'))
         assert written, output
         assert [rel for rel in written if not project.has(rel)] == [], output
-        assert sorted(set(tree(project.root)) - set(before)) == written
+        holding = {rel.rsplit('/', n)[0] for rel in written
+                   for n in range(1, rel.count('/') + 1)}
+        added = set(tree(project.root)) - set(before)
+        assert added == set(written) | holding
 
     # purlin: scaffold PROOF-20
     def test_a_second_run_writes_nothing(self, project):
@@ -544,10 +548,11 @@ class TestTheCommit:
         at = lines.index(COMMIT)
         named = [index for index, line in enumerate(lines)
                  if line.split(' ', 1)[0] in ('wrote', 'kept', 'copied')]
-        assert named[-1] == at - 1, lines
-        assert lines[at - 1] == ('copied scripts/report/dist/'
-                                 'purlin-report.html to '
-                                 'purlin-report.html'), lines
+        # One line stands between: what the last file is for.
+        assert named[-1] == at - 2, lines
+        assert lines[at - 2] == 'wrote .claude/rules/purlin.md', lines
+        assert lines[at - 1].startswith(
+            'Wrote .claude/rules/purlin.md, which tells'), lines
         assert not [line for line in lines if line.startswith('Committed')]
         assert head(project.root) == before
 
@@ -567,9 +572,10 @@ class TestTheCommit:
         lines = output.splitlines()
         at = lines.index('Committed %s, the files setup wrote:'
                          % head(project.root)[:7])
-        assert lines[at + 1:at + 4] == [
+        assert lines[at + 1:at + 5] == [
             '  .purlin/config.json', '  .gitignore',
-            '  .purlin/evidence/README.md'], lines
+            '  .purlin/evidence/README.md',
+            '  .claude/rules/purlin.md'], lines
 
     # purlin: scaffold PROOF-160
     def test_a_project_with_no_commit_gets_setup_s_as_its_first(self):
@@ -589,8 +595,9 @@ class TestTheCommit:
         project.run()
         committed = git(project.root, 'show', '--name-only', '--format=',
                         'HEAD').stdout.split()
-        assert sorted(committed) == ['.gitignore', '.purlin/config.json',
-                                     '.purlin/evidence/README.md'], committed
+        assert sorted(committed) == [
+            '.claude/rules/purlin.md', '.gitignore', '.purlin/config.json',
+            '.purlin/evidence/README.md'], committed
         assert git(project.root, 'diff', '--cached',
                    '--name-only').stdout.split() == ['notes.txt']
 
@@ -605,9 +612,10 @@ class TestTheCommit:
             assert code == 0, out + err
             lines = masked(out, made.root).splitlines()
             at = lines.index('Committed <sha7>, the files setup wrote:')
-            assert lines[at + 1:at + 4] == [
+            assert lines[at + 1:at + 5] == [
                 '  .purlin/config.json', '  .gitignore',
-                '  .purlin/evidence/README.md'], lines
+                '  .purlin/evidence/README.md',
+                '  .claude/rules/purlin.md'], lines
             assert git(made.root, 'log', '--format=%s').stdout.splitlines() \
                 == ['chore(init): set up Purlin']
         finally:
@@ -632,7 +640,8 @@ class TestTheCommit:
             committed = git(made.root, 'show', '--name-only', '--format=',
                             'HEAD').stdout.split()
             assert sorted(committed) == [
-                '.gitignore', '.purlin/config.json',
+                '.claude/rules/purlin.md', '.gitignore',
+                '.purlin/config.json',
                 '.purlin/evidence/README.md'], committed
         finally:
             made.close()

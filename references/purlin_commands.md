@@ -128,14 +128,16 @@ home of the two names and the two scripts.
 
 | Tool | As a session lists it | The script |
 |------|-----------------------|------------|
-| `sync_status` | `mcp__plugin_purlin_purlin__sync_status` | `scripts/run/purlin_status.py [--project-root DIR] [--project NAME-or-path] [--spec NAME \| --rules NAME \| --projects \| --links [--all-projects]] [--against [REF]]` |
+| `sync_status` | `mcp__plugin_purlin_purlin__sync_status` | `scripts/run/purlin_status.py [--project-root DIR] [--project NAME-or-path] [--spec NAME \| --rules NAME \| --covering PATH-or-NAME [...] \| --projects \| --links [--all-projects]] [--against [REF]]` |
 | `drift` | `mcp__plugin_purlin_purlin__drift` | `scripts/run/purlin_drift.py [--project-root DIR] [--project NAME-or-path] [--since N-or-date] [--json]` |
 | `purlin_config` | `mcp__plugin_purlin_purlin__purlin_config` | none |
 
 `purlin_config` reads `.purlin/config.json` and writes its `name`, `tests`, `runs` or `base` setting.
 
 Where the session lists a tool as a deferred tool, load it with ToolSearch first. Where the
-session does not have it, run the script.
+session does not have it, run the script, as "Path resolution" below says, with
+`--project-root .` from the project folder. The dashboard page, `purlin-report.html`, is never
+read as the status: it holds what the last command saw.
 
 Every Purlin tool call names `project_root`, the project folder: the nearest folder at or above
 the files you work on that holds `.purlin/config.json`. In a repository of several projects it
@@ -158,6 +160,18 @@ to do, and its proof lines. A name no spec has prints only:
 ```
 login: no spec of this checkout has that name. Run purlin:status to see its specs.
 ```
+
+`--covering <path> [...]` prints the rules that already cover some files, and nothing else:
+
+```
+cart RULE-1: A discount never takes a total below zero
+security RULE-2: No log line holds a card number
+2 rules cover src/cart.py: 1 from 1 spec and 1 from 1 anchor.
+```
+
+A spec covers a path its `> Scope:` names, itself, by a folder or by a pattern, and the file need
+not exist yet; the anchors that apply are listed after. A spec's name stands for that spec. A path
+is read from the project folder. With nothing to list it prints `No rule covers src/cart.py.`
 
 `purlin_drift.py` prints the view's lines, one per line, and exits 0. `--json` prints the tool's
 answer. A `--since` drift refuses prints the reason and exits 2.
@@ -237,8 +251,8 @@ input, takes the end of input as no, and goes on only with a typed answer or the
 | The question | The script | What goes on |
 |--------------|------------|--------------|
 | `Commit the files setup wrote? [y/N]` | `scripts/init/scaffold.py` | `--yes` |
-| `Apply <id>, which will <what it does>? [y/N]`, once per migration | `scripts/init/update.py` | `--yes`, or `--apply <id>[,<id>...]` for those named |
-| `Restore <file>? [y/N]`, once per missing file | `scripts/init/update.py` | `--yes` |
+| `Apply <id>, which will <what it does>? [y/N]`, once per migration but `agent-rules` | `scripts/init/update.py` | `--yes`, or `--apply <id>[,<id>...]` for those named |
+| `Restore <file>? [y/N]`, once per missing file but `.claude/rules/purlin.md` | `scripts/init/update.py` | `--yes` |
 | `Remove <file>? [y/N]`, once per workflow file that names a proof file | `scripts/init/update.py` | a typed yes alone; under `--yes` and `--apply` the file is kept and named |
 | `Do it? [y/N]`, before renumbering one spec, or every spec with `--all`; `--against <ref>` moves this branch's numbers `<ref>` also took, or with no ref named the branch this checkout's work joins, and `<spec> --next` prints the next free numbers over every branch and asks nothing, 1 rule and 1 proof or as many as `--rules <n>` and `--proofs <m>` say. `--next`, and `--against` with no ref, fetch first, for 10 seconds at most and at most every 5 minutes | `scripts/spec/renumber.py` | `--yes` |
 | `Write this tests setting to .purlin/config.json and commit that file? [y/N]` | `scripts/run/purlin_run.py` | `--write-tests` |
@@ -250,9 +264,9 @@ input, takes the end of input as no, and goes on only with a typed answer or the
 
 | Command | Purpose | Who runs it, and when |
 |---------|---------|------------------------|
-| `purlin:spec <name> [--project <name\|path>]` | Write or change a spec: turn a requirement into rules and proofs, or add, sharpen, reword or remove a rule, a case or a proof of an existing spec. Use it for any change to a file under specs/, instead of editing the file by hand | A developer's agent, or product or QA in Claude Code, at intake and whenever a rule turns out to be wrong. It resolves a conflict in the spec where both sides only added lines |
-| `purlin:build [name] [--project <name\|path>]` | Write the code and the marked tests for a spec's rules, fix a failing rule, strengthen a weak test, and commit the changeset | A developer, on every change. With no name it reads the status and names the specs with rules that have no passing test. It repairs a marker comment that is nearly right, corrects a test whose proof was reworded, and ends by running `purlin:test` |
-| `purlin:test [feature ...] [--all \| --clean] [--commit] [--arm-timeout <seconds>] [--project <name\|path> \| --all-projects]`, `purlin:test --from-report <path> [...] [--machine <name>] [--system <os>] [--on-commit <commit>] [--commit]`, `purlin:test --list [feature ... \| --all \| --against [<ref>]] [--json]` | Run the project's marked tests and record the results as evidence; with --all --commit, the hand-off before a sign-off | A developer, constantly. Seconds; tests only, and never a slow proof's without `--all`. The first run in a project with no test command suggests one for each test tool it recognises, asks before it writes them, and runs on your yes. It writes the evidence, commits it with `--commit`, and never pushes. `purlin:test --all --commit` is the hand-off to a sign-off. With `--from-report` it starts no test: it records the reports the project's own build already wrote, here or on the machine and commit named. With `--list` it prints what a run would start, starting nothing ("What a run would start") |
+| `purlin:spec <name> [--project <name\|path>]` | Record what the software must never break. Use it when a person says what the software must do, must not do or should now do differently, before writing the code, and for any change to a file under specs/, instead of editing the file by hand. It adds, changes or removes rules and makes them agree with the ones already there | A developer's agent, or product or QA in Claude Code, at intake and whenever a rule turns out to be wrong. It resolves a conflict in the spec where both sides only added lines |
+| `purlin:build [name] [--project <name\|path>]` | Write the code and the marked tests for a spec's rules, fix a failing rule, strengthen a weak test, and commit the changeset | A developer, on every change. With no name it reads the status and names the specs with rules that have no passing test. It repairs a marker comment that is nearly right and corrects a test whose proof was reworded. The project's own tests run while it works, and it ends on one `purlin:test --commit` |
+| `purlin:test [feature ...] [--all \| --clean] [--commit] [--arm-timeout <seconds>] [--project <name\|path> \| --all-projects]`, `purlin:test --from-report <path> [...] [--machine <name>] [--system <os>] [--on-commit <commit>] [--commit]`, `purlin:test --list [feature ... \| --all \| --against [<ref>]] [--json]` | Run the project's marked tests and record the results as evidence; with --all --commit, the hand-off before a sign-off | A developer's agent, once when a piece of work is finished. Seconds; tests only, and never a slow proof's without `--all`. The first run in a project with no test command suggests one for each test tool it recognises, asks before it writes them, and runs on your yes. It writes the evidence, commits it with `--commit`, and never pushes. `purlin:test --all --commit` is the hand-off to a sign-off. With `--from-report` it starts no test: it records the reports the project's own build already wrote, here or on the machine and commit named. With `--list` it prints what a run would start, starting nothing ("What a run would start") |
 | `purlin:audit [feature ...] [--all] [--commit] [--arm-timeout <seconds>] [--project <name\|path> \| --all-projects]`, `purlin:audit <feature> RULE-N --settle [--sound PROOF-N]` | Check how much the tests are worth: heuristic spot tests and one planted bug per proof, written into the evidence | A developer, by hand, any time. It writes the evidence, commits it with `--commit`, and never pushes. Nothing waits on it. `purlin:build` runs it with `--settle` on a weak rule, and with `--sound` for a proof whose test it read and left as it was, as `references/review_criteria.md`, "Settling a finding", says |
 | `purlin:sign [--version <version>] [--project <name\|path>]` | Sign off a version: build the evidence package from the committed evidence, walk its hand checks with a person, and sign it in a signed commit; also check a package against its fingerprint | Anyone with a key to sign with, in any project, at any time, after the hand-off; the sign-off names them, and several people may sign. The first sign-off of a version writes `signed/<version>`, or `signed/<name>/<version>` in a child project |
 | `purlin:drift [--project <name\|path>]` | Report what a pull, a merge, a rebase or a checkout changed in the rules, the proofs and the tests, and name a number two branches both took | Everyone, after a pull, a merge, a rebase, a checkout, a clone or a reset |
@@ -263,7 +277,7 @@ input, takes the end of input as no, and goes on only with a typed answer or the
 |---------|---------|------------------------|
 | `purlin:init [--project <path\|name>]` | Set a project up for Purlin, bring a project Purlin 0.9.5 set up to this version, or restore a file setup writes | A developer, once. One question: whether to commit what it wrote |
 | `purlin:anchor <cmd> [--project <name\|path>]` | Write rules that hold across the whole project as an anchor, pull an anchor from another repository, and keep its pin current | A developer, or product in Claude Code |
-| `purlin:status [name] [--open] [--against [ref]] [--project <name\|path>]`, `purlin:status --links [--all-projects] [--against [ref]]` | Show where the project stands: whether the tests are met, whether it is signed, each rule's two cells, and what is left to do | Anyone with a checkout, any time; with a name, to see one spec's rules; with `--open`, to see the dashboard. After merging work from a worktree, in the main checkout. `--links` is for a push hook or a pull request check |
+| `purlin:status [name] [--open] [--against [ref]] [--project <name\|path>]`, `purlin:status --covering <path\|name> [...]`, `purlin:status --links [--all-projects] [--against [ref]]` | Show where the project stands: whether the tests are met, whether it is signed, each rule's two cells, and what is left to do | Anyone with a checkout, any time; with a name, to see one spec's rules; with `--open`, to see the dashboard. After merging work from a worktree, in the main checkout. `--links` is for a push hook or a pull request check |
 | `purlin:spec-from-code [dir] [--project <name\|path>]` | Write the specs for a codebase that has none, from the code and the tests it already has | A developer, once, on a codebase that has no specs. Optional |
 
 ## Syntax
@@ -321,6 +335,7 @@ input, takes the end of input as no, and goes on only with a typed answer or the
   purlin:status --project <name|path>  The status of a project below this one, by its name or path
   purlin:status --projects        The status with every row of the project table
   purlin:status --rules <name>    One spec's rule lines alone, an inherited anchor's included
+  purlin:status --covering <path|name> [...]  Each rule that covers those files, or that spec, one line each
   purlin:status --links           The links between specs and tests alone, for a hook or a check
   purlin:status --links --all-projects  The same, for this project and each below
   purlin:status --links --against [ref]  The same, failing only on what this branch added since its merge base with <ref>, or, with none given, with the branch its work joins; takes --all-projects too
@@ -355,7 +370,7 @@ agent runs.
 | `purlin:test` | Each suite's report under `.purlin/runtime/reports/`, which is not committed, with `--all` or `--clean` the output of each model run under `.purlin/runtime/ai/<feature>/<PROOF-N>/<model>/<n>/`, which is not committed either, and this system's section of `.purlin/evidence/local/<feature>.json`. `--commit` makes two commits: the specs of the features run, the test files carrying their markers and `.purlin/config.json` as `purlin: specs, tests and settings for <feature>, ...`, then the evidence as `purlin: evidence at <sha7>`; it never pushes. On the first run it writes the `tests` entry once you answer yes, or with `--write-tests`, and commits `.purlin/config.json` alone. With `--from-report` it writes the same section from the reports given, each listed under `reports` with its sha256, keeps each report's bytes under `.purlin/runtime/kept/`, and never changes a report file; `--commit` then commits the evidence alone, as `purlin: evidence at <sha7>`. `scripts/run/purlin_run.py --ci --from-report` writes `.purlin/evidence/ci/<feature>.json` the same way. `--list` writes nothing |
 | `purlin:audit` | The same section, plus what the audit found under `audit`, in `.purlin/evidence/local/<feature>.json`, which `--commit` commits in the same two commits; it never pushes. A planted bug is made in a copy of the project and nowhere else |
 | `purlin:sign` | Once the signer answers yes, or types their address where the agent asks, one signed commit `sign(<version>): <signer email>`. The first sign-off of a version carries `.purlin/evidence/package/<version>.json`, `.purlin/evidence/package/<version>.signoffs/<signer-slug>.json` and, under `.purlin/evidence/package/<version>.outputs/`, each test report and each output of a model run the package lists that the machine keeps, and writes the signed tag `signed/<version>` on that commit, `signed/<name>/<version>` and the subject prefix `<name>: ` in a child project, which a person pushes; a later sign-off adds its own file alone. `--show` and `--check` write nothing. The skill writes the answers it collects to `.purlin/runtime/signoff-answers.json`, which is not committed. On any refusal it writes nothing |
-| `purlin:init` | `.purlin/`, `specs/`, `.purlin/config.json` holding `version` and an empty `tests` setting, a block in `.gitignore`, `.purlin/evidence/` with its README, and `purlin-report.html` at the project root. It commits the files it wrote in one commit, `chore(init): set up Purlin`, once you agree or with `--yes`. `--update` commits what it applied as `chore(update): migrate to <VERSION> (<ids>)`. `--split <folder> --apply` writes the new project's setup files in the folder, moves the specs and tests `references/projects.md` says, and commits them as `chore(init): split <folder> into project <name>` |
+| `purlin:init` | `.purlin/`, `specs/`, `.purlin/config.json` holding `version` and an empty `tests` setting, a block in `.gitignore`, `.purlin/evidence/` with its README, `purlin-report.html` at the project root, and `.claude/rules/purlin.md`, a few lines telling an agent the project has rules (`references/projects.md`, "The words an agent reads"). It commits the files it wrote in one commit, `chore(init): set up Purlin`, once you agree or with `--yes`. `--update` commits what it applied as `chore(update): migrate to <VERSION> (<ids>)`. `--split <folder> --apply` writes the new project's setup files in the folder, moves the specs and tests `references/projects.md` says, and commits them as `chore(init): split <folder> into project <name>` |
 | `purlin:anchor` | `specs/_anchors/<name>.md`, creating `specs/_anchors/` with the first anchor |
 | `purlin:status` | `purlin-report.html`, the dashboard page, with the data it shows written into it, where git ignores the page or it is already there; git ignores it. It removes the `.purlin/report-data.js` an earlier version wrote. `purlin:test`, `purlin:audit` and `purlin:sign` write the same page when they finish. `--links` writes nothing: it reads no evidence, takes no fingerprint and walks no history |
 | `purlin:drift` | Nothing. It reads only this checkout and never fetches |
@@ -416,7 +431,8 @@ A run names each rule where it reports the problem:
 `scripts/mcp/purlin/wording.py [--project-root <dir>] [--file <path> ...]` is what `purlin:build`
 runs to list the test comments to correct. It prints one line per comment, then
 `<n> test comments to correct.`, `1 test comment to correct.` or `No test comment to correct.`,
-and exits 0.
+and exits 0. A commit message line, `references/commit_conventions.md`, "Tests read", clears one whose
+test still shows the proof.
 
 `scripts/mcp/purlin/markers.py --near-misses [--project-root <dir>]` is what `purlin:build` runs
 to find a marker comment that is nearly right. It prints one JSON array;
@@ -453,5 +469,7 @@ On a project 0.9.5 set up, `purlin:init --update` names one migration per line w
 it does and the files it counted, ends with `→ Run: purlin:init --update`, and asks before
 applying each one. On any other project it names each file setup writes that is missing, and
 `.purlin/config.json` where its `version` is not this release's, and asks before restoring each
-one. Restoring the settings file writes this release's `version` and keeps `name`, `tests`,
-`runs` and `base`.
+one. On either it writes `.claude/rules/purlin.md` without asking, once a migration is applied on
+the first, and says so in one line. A file there that Purlin did not write, or that was edited
+since, is moved to `.claude/rules/purlin-kept.md` first, and setup does the same. Restoring the
+settings file writes this release's `version` and keeps `name`, `tests`, `runs` and `base`.

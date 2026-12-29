@@ -7,17 +7,17 @@ Sign this version of the code. `purlin:sign` reads the committed evidence, build
 package `.purlin/evidence/package/<version>.json`, walks it with the person, stopping only at
 hand checks, and when they confirm adds their sign-off over the package in one signed commit. Any
 project may run it, at any time. The first sign-off of a version writes the signed tag
-`signed/<version>`, as `references/evidence_and_signoff.md` defines it. Several people may sign
+`signed/<version>`, as `${CLAUDE_PLUGIN_ROOT}/references/evidence_and_signoff.md` defines it. Several people may sign
 the same package.
 
 **Paths in this skill:** every `references/`, `templates/`, `scripts/` and `agents/` path below
-is relative to the plugin root; see `references/purlin_commands.md#path-resolution`. Pass
+is relative to the plugin root; see `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md#path-resolution`. Pass
 `project_root` on every Purlin tool call: the project folder, the nearest folder at or above the files you work on that holds `.purlin/config.json`.
 
-Where the status shows Projects: or Part of:, or with --project, read references/projects.md, "On every task".
+Where the status shows Projects: or Part of:, or with --project, read ${CLAUDE_PLUGIN_ROOT}/references/projects.md, "On every task".
 
 **Pending migrations:** when the status opens with a pending-migrations advisory, stop and
-follow `references/purlin_commands.md#pending-migrations` before doing this skill's work.
+follow `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md#pending-migrations` before doing this skill's work.
 
 A line marked **Stop and ask** is a question for the person: print it, end your turn, and act
 only on their answer. Never answer it yourself.

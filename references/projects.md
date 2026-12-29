@@ -471,6 +471,18 @@ The first test run in a project with an empty `tests` setting suggests one and a
 where the test setup is at the git top folder the suggestion carries `"cwd": "."` ("The `tests`
 setting in a child"). `docs/monorepos.md`, "Set it up", shows each case's output.
 
+## The words an agent reads
+
+Setup writes `.claude/rules/purlin.md`, a few lines telling an agent the project has rules, in
+the folder of the project with no project above it. A child writes none and its status says
+nothing of one: the file above serves it.
+
+Claude Code loads the file of the folder a session starts in and of each folder above, so a
+session started in a child has it. Where one folder of a bigger repository uses Purlin, the file
+is in that folder: a session started there has it, one started above it has it once it works on
+a file there, and work elsewhere in the repository is told nothing. A child that had the file
+before a project was set up above it keeps its copy, which no update refreshes; delete it.
+
 ## Splitting a project
 
 `purlin:init --split <folder>` makes a folder of a project into a child. `<folder>` is a path

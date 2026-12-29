@@ -9,9 +9,9 @@ commit; it writes the dashboard page, `purlin-report.html`, with its data in it,
 while its upgrade is pending, it writes nothing.
 
 **Paths in this skill:** every `references/`, `templates/`, `scripts/` and `agents/` path below
-is relative to the plugin root; see `references/purlin_commands.md#path-resolution`.
+is relative to the plugin root; see `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md#path-resolution`.
 
-Where the status shows Projects: or Part of:, or with --project, read references/projects.md, "On every task".
+Where the status shows Projects: or Part of:, or with --project, read ${CLAUDE_PLUGIN_ROOT}/references/projects.md, "On every task".
 
 ## Usage
 
@@ -22,11 +22,11 @@ purlin:status --open            The status, then the dashboard opened
 purlin:status --project <name>  A child
 purlin:status --projects        Every child row
 purlin:status --rules <name>    Rules only
+purlin:status --covering <path>  Rules that cover those files
 purlin:status --links           Broken links only; exits 1 on any
 ```
 
-Plain language reaches the same place: "where are we", "what is left", "show the board". "Show
-me the dashboard" and "open the board" are `purlin:status --open`.
+"Show me the dashboard" and "open the board" are `purlin:status --open`.
 
 ## Step 1: call the tool
 
@@ -39,7 +39,7 @@ script, which prints the same status:
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/run/purlin_status.py" --project-root .
 ```
 
-For `--links` or `--against`, run the script; `references/purlin_commands.md` gives its options.
+For `--covering`, `--links` or `--against`, run the script; `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md` gives its options.
 
 Never read `purlin-report.html` as the status: it holds what the last command saw.
 
@@ -71,7 +71,7 @@ login                           11     20              11 of 11
 
 `Tests:` reads `met` when every rule passes its tests on the committed evidence, else `not met`.
 `Sign-off:` reads `signed <version> at <sha7>`, `signed <version>, <n> commits since` or
-`not signed`. `references/evidence_and_signoff.md` defines both.
+`not signed`. `${CLAUDE_PLUGIN_ROOT}/references/evidence_and_signoff.md` defines both.
 
 The table has a row per spec, most work left first, the anchors under `Anchors` above the rest
 under `Specs`. `Rules` counts the spec's rules. `Proofs` counts every proof line, then
@@ -115,19 +115,13 @@ and its command. Print the lines the status holds. Never recount them: the comma
 the dashboard must show one answer from one computation.
 
 The line `<n> features whose results are not committed: purlin:test --commit` shows only once
-nothing else stops the tests being met. While a rule is still to fix, to test or to write a test
-for, results that are written and not committed are not listed: the run that clears that work
-writes them again.
+nothing else stops the tests being met: the run that clears the other work writes them again.
 
-Anything the tool prints between the table and the sentence is its own: a rule of an anchor that
-passes with nothing to check, a spec whose scope names files not written yet, an anchor behind its
-source, each test comment to correct, its warnings
-and `→ Run: purlin:init --update`. Print them
-as they are, or nothing when the tool returned nothing. Where a warning says a number is written
+Print anything between the table and the sentence as it is. Where a warning says a number is written
 twice, follow `Renumbering` in `skills/spec/SKILL.md`; taken or retired on another branch, its
 `Before a commit`.
 
-Every line takes the shape `references/writing_style.md`, "A warning's shape", gives: what it
+Every line takes the shape `${CLAUDE_PLUGIN_ROOT}/references/writing_style.md`, "A warning's shape", gives: what it
 is about, its kind, what is wrong, what to run. Three or more of one kind fold into one line,
 such as `proof line not read: 4 specs, export, invoice and 2 more. Run purlin:status for each.`
 `purlin:status <name>` prints each of that spec's lines whole.
@@ -189,7 +183,7 @@ specs/auth/login.md: 2 rules
 
 A rule passes only where its AI proof passed on every model it names. Give a pass bar with its
 count.
-`references/spec_quality_guide.md`, "When a rule is stuck", has each reason.
+`${CLAUDE_PLUGIN_ROOT}/references/spec_quality_guide.md`, "When a rule is stuck", has each reason.
 
 The script prints first every line the status has about the spec, its warnings and then its
 lines of information, each whole and none folded. The view writes nothing. The next step is the Step 4 row for the first kind of work

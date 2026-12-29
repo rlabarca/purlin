@@ -79,7 +79,9 @@ _GLOB_CHARS = ('*', '?', '[')
 
 # What no anchor's code part reads: the records Purlin itself writes, the
 # results of every run, the evidence package and its sign-offs; and the
-# settings file, so a settings edit alone ends no result.
+# settings file, so a settings edit alone ends no result. Nor the file Purlin
+# writes for the project's agent (`projects.is_written`), at any depth, so an
+# update that writes it ends none either.
 RECORDS = (':(exclude).purlin/evidence', ':(exclude).purlin/config.json')
 
 
@@ -597,20 +599,25 @@ def code_hash(project_root, scope):
     """The `code` part: sha256 over `<path> <blob>` for each file in scope.
 
     A scope naming nothing, or naming only paths that reach no file,
-    hashes to the sha256 of the empty string.
+    hashes to the sha256 of the empty string. The file Purlin writes for the
+    project's agent counts only where an entry names it, not a folder of it.
     """
     files, _ = expand_scope(project_root, scope)
-    return _files_part(project_root, files)
+    named = {entry.strip() for entry in scope or ()}
+    return _files_part(project_root, [
+        path for path in files
+        if path in named or not projects_module.is_written(path)])
 
 
 def project_files(project_root):
     """Every tracked file but `RECORDS`, and each file of code git does not
-    track (`_loose_code`), sorted: what an anchor covers. The
-    folders of the projects below are covered too, less Purlin's records
-    at any depth (`projects.is_record`)."""
+    track (`_loose_code`), sorted: what an anchor covers. The folders of the
+    projects below are covered too, less, at any depth, Purlin's records
+    (`projects.is_record`) and the file it writes for the agent."""
     found = _git_lines(project_root, ['ls-files', '-z', '--'] + list(RECORDS))
     return sorted(set(_loose_code(project_root)).union(
-        path for path in found or () if not projects_module.is_record(path)))
+        path for path in found or () if not projects_module.is_record(path)
+        and not projects_module.is_written(path)))
 
 
 def project_hash(project_root, skip=()):
@@ -636,6 +643,7 @@ def project_hash(project_root, skip=()):
     for entry in staged:
         head, _, path = entry.partition('\t')
         if projects_module.is_record(path) \
+                or projects_module.is_written(path) \
                 or projects_module.pruned(path, skip):
             continue
         fields = head.split()
@@ -855,6 +863,7 @@ def changed_folders(project_root, folders, settings=False):
     for path in [path for _code, path in entries or ()] \
             + _loose_code(project_root):
         if projects_module.is_record(path) \
+                or projects_module.is_written(path) \
                 or projects_module.is_settings(path) and not settings:
             continue
         for folder in folders:
@@ -866,11 +875,12 @@ def changed_folders(project_root, folders, settings=False):
 def _file_lines(project_root, folder):
     """`{path: blob id}`, read from the working tree, for the tracked files
     under `folder` and the files of code git does not track there, Purlin's
-    records left out."""
+    records and the file it writes for the agent left out."""
     listed = _git_lines(project_root,
                         ['ls-files', '-z', '--', ':(literal)' + folder])
     return blob_ids(project_root, sorted({
         path for path in listed or () if not projects_module.is_record(path)
+        and not projects_module.is_written(path)
     }.union(path for path in _loose_code(project_root)
             if projects_module.pruned(path, {folder}))))
 
@@ -883,7 +893,8 @@ def tree_lines(project_root, folder, holders):
     each folder between it and a project folder inside it, and of that
     project's `.purlin/`, leaving out `.purlin/evidence/` and
     `.purlin/runtime/`. Every other entry is named by its own object id, a
-    folder by its tree's: one git call, whatever the size of the folder.
+    folder by its tree's: one git call, whatever the size of the folder, and
+    one more where a project folder holds `.claude/` (`_without_written`).
     `holders` is `projects.prune_dirs(project_root)`.
     """
     inside = sorted(holder for holder in set(holders) | {folder}
@@ -906,7 +917,50 @@ def tree_lines(project_root, folder, holders):
                 or projects_module.is_record(path + '/'):
             continue
         lines[path] = fields[2]
+    for holder in inside:
+        if holder + '/.claude' in lines:
+            _without_written(project_root, holder, lines)
     return lines
+
+
+def _without_written(project_root, holder, lines):
+    """Give `lines`' entry for the `.claude/` of `holder` the id git would
+    give that folder without the file Purlin writes in it, and take the entry
+    out where the folder holds nothing else. A folder without the file keeps
+    its own id."""
+    path = holder + '/' + projects_module.WRITTEN
+    folder = path.rsplit('/', 1)[0]
+    claude = folder.rsplit('/', 1)[0]
+    listed = _git_lines(project_root, ['ls-tree', '-z', 'HEAD', '--',
+                                       claude + '/', folder + '/'])
+    held = {}
+    for entry in listed or ():
+        head, _, name = entry.partition('\t')
+        held[name] = head.split()
+    if path not in held:
+        return
+
+    def tree(of):
+        # git lists a tree's entries in the order it hashes them in.
+        body = b''.join(
+            ('%s %s' % (fields[0].lstrip('0'), name[len(of) + 1:])).encode(
+                'utf-8', 'surrogateescape') + b'\0'
+            + bytes.fromhex(fields[2])
+            for name, fields in held.items() if name.rsplit('/', 1)[0] == of)
+        return hashlib.new(
+            'sha256' if len(lines[claude]) == 64 else 'sha1',
+            b'tree %d\0' % len(body) + body).hexdigest() if body else None
+    del held[path]
+    for of in (folder, claude):
+        made = tree(of)
+        if of == claude:
+            lines[claude] = made
+            if made is None:
+                del lines[claude]
+        elif made is None:
+            held.pop(of, None)
+        elif of in held:
+            held[of][2] = made
 
 
 def stale_parts(stored, now):

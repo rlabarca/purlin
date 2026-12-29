@@ -15,7 +15,7 @@
 
 ## Rules
 
-- RULE-1: The status prints and returns, as text and as the dashboard's data, exactly what Purlin 0.10.4 printed and returned for the same checkout, but for the `carried_at` time the dashboard's data adds to a kept result, where no spec writes a number twice and the `tests` setting has not changed since the evidence was written
+- RULE-1: The status prints and returns, as text and as the dashboard's data, exactly what Purlin 0.10.4 printed and returned for the same checkout, but for the `carried_at` time the dashboard's data adds to a kept result, where no spec writes a number twice, the `tests` setting has not changed since the evidence was written and `.claude/rules/purlin.md` stands as setup writes it
 - RULE-2: The fingerprint of every feature is the one Purlin 0.10.4 took for the same working tree, files with CRLF on Windows and files whose committed content git's line-ending settings, attributes or filters would now write differently included, but for the `tests` setting line its `tests` part no longer covers (`evidence` RULE-7); read as a section with no `version` is read, it equals 0.10.4's, so a section 0.10.4 wrote stays current after the upgrade; a status and the run before it take the same one
 - RULE-3: A status runs `git ls-files -s` once per project, a project with a sign-off included, and `git hash-object` only on files git reports changed or untracked and files whose committed content git would now write differently
 - RULE-4: A status with the cache present prints exactly what a status with `PURLIN_NO_CACHE=1` prints, after any sequence of commits, reverts, merges, edits, checkouts, rebases, amends, `.gitattributes` changes and changes to how much history the clone holds
@@ -44,7 +44,7 @@
 - PROOF-11 (RULE-9): A cache file holding `{` is ignored, the status matches the uncached one, and the file is written again
 - PROOF-12 (RULE-9): A cache file whose `version` names another Purlin version is ignored
 - PROOF-13 (RULE-1): The MCP tool `sync_status` returns the same text as the script for the same checkout
-- PROOF-14 (RULE-1): Purlin's own repository at the commit the golden captures name, its status taken with the code of `signed/0.10.4` and with this code, each with the project stamped at its own version, reads the same text and payload, root and dashboard, apart from the version and the payload's `carried_at`, which this code adds
+- PROOF-14 (RULE-1): Purlin's own repository at the commit the golden captures name, with `.claude/rules/purlin.md` put in it, its status taken with the code of `signed/0.10.4` and with this code, each with the project stamped at its own version, reads the same text and payload, root and dashboard, apart from the version and the payload's `carried_at`, which this code adds
 - PROOF-15 (RULE-4): A marker added in an untracked test file appears in the next status with the cache present
 - PROOF-16 (RULE-10): In the repository of `dev/monorepo_project.py`, after each child's status, a root status with `PURLIN_NO_CACHE=1` builds the payload of both children
 - PROOF-17 (RULE-2): A scoped file and its marked test are committed with CRLF, then `* text=auto` is written to `.gitattributes` and committed; after `--all --test --commit` the status reads `Tests: met` and no `out of date`, and the feature's `code` part equals the sha256 over the path and what `git hash-object` gives

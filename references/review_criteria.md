@@ -543,8 +543,8 @@ is read against the test the proof names, never on the proof text alone:
 
 **Notes.** A proof holds one case: one starting situation, one action and the results seen from
 it, in at most 60 words, as `references/spec_quality_guide.md`, "One proof, one case", says. A
-proof longer than 60 words, or one holding a second case, such as a refusal beside the case that
-is allowed, is written under `notes:`, one sentence naming the proof.
+refusal or a boundary stands in the same proof as the case that is allowed. A proof longer than
+60 words, or one holding a second action, is written under `notes:`, one sentence naming the proof.
 
 **The call.** Each request is written to the command's standard input and given 300 seconds:
 

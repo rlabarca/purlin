@@ -33,6 +33,7 @@ Choose something else when:
 ## What it touches
 
 - A settings file, `.purlin/config.json`, a folder for evidence and a few lines in `.gitignore`.
+- `.claude/rules/purlin.md`, a few lines that tell your agent the project has rules.
 - Your specs: Markdown files you write, under `specs/`.
 - One comment above a test: `# purlin: cart PROOF-1`. The test itself does not change.
 - Your own test command. Nothing is installed in your test suite.
@@ -57,10 +58,11 @@ Coming from 0.9.5? See [Coming from 0.9.5](#coming-from-095).
 ## The first run
 
 1. `purlin:init` sets the project up. Answer yes to commit the files it wrote.
-2. `purlin:spec cart` writes the rules and proofs from what you say the feature must do.
-3. `purlin:build cart` writes the code and a test for each proof, and runs the tests. The first
-   run suggests your test command, and you confirm it.
-4. `purlin:test --commit` commits the work and its evidence. The run ends:
+2. Ask for what you want in your own words: "Add discount codes. Each customer can use a code
+   once." Your agent runs `purlin:spec`, which records what must never break as rules.
+3. `purlin:build` writes the code and a test for each proof, and commits them with the rules.
+4. `purlin:test --commit` runs those tests and commits the results. The first run suggests your
+   test command, and you confirm it. The run ends:
 
    ```text
    Purlin status: shop, plugin 0.10.4
@@ -75,6 +77,9 @@ Coming from 0.9.5? See [Coming from 0.9.5](#coming-from-095).
    3 rules. 3 pass their tests.
    Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
    ```
+
+The reply ends by naming each rule recorded and what was left as an ordinary test. Those are
+judgment calls: say which to change.
 
 When a test fails, the run names the rule and the test, and `Left to do` names the command that
 fixes it. [docs/getting-started.md](docs/getting-started.md) walks the same path.
@@ -121,7 +126,7 @@ To upgrade, after the plugin updates:
 | Command | Purpose |
 |---------|---------|
 | `purlin:init` | Set a project up for Purlin, bring a project Purlin 0.9.5 set up to this version, or restore a file setup writes |
-| `purlin:spec <name>` | Write or change a spec: turn a requirement into rules and proofs, or add, sharpen, reword or remove a rule, a case or a proof of an existing spec. Use it for any change to a file under specs/, instead of editing the file by hand |
+| `purlin:spec <name>` | Record what the software must never break. Use it when a person says what the software must do, must not do or should now do differently, before writing the code, and for any change to a file under specs/, instead of editing the file by hand. It adds, changes or removes rules and makes them agree with the ones already there |
 | `purlin:build [name]` | Write the code and the marked tests for a spec's rules, fix a failing rule, strengthen a weak test, and commit the changeset |
 | `purlin:test [feature ...] [--all \| --clean] [--commit] [--arm-timeout <seconds>]`, `purlin:test --from-report <path>`, `purlin:test --list [--against [<ref>]]` | Run the project's marked tests and record the results as evidence; with --all --commit, the hand-off before a sign-off |
 | `purlin:audit [feature ...] [--all] [--commit] [--arm-timeout <seconds>]`, `purlin:audit <feature> RULE-N --settle [--sound PROOF-N]` | Check how much the tests are worth: heuristic spot tests and one planted bug per proof, written into the evidence |

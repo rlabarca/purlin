@@ -6,10 +6,9 @@ description: Set a project up for Purlin, bring a project Purlin 0.9.5 set up to
 # purlin:init
 
 Set a project up for spec-driven development. **Paths.** Every `references/`, `templates/` and
-`scripts/` path below is inside the plugin and is reached through `${CLAUDE_PLUGIN_ROOT}`; a
-project carries none of them. Pass `project_root` on every Purlin tool call: the project folder, the nearest folder at or above the files you work on that holds `.purlin/config.json`.
+`scripts/` path below is inside the plugin and is reached through `${CLAUDE_PLUGIN_ROOT}`. Pass `project_root` on every Purlin tool call: the project folder, the nearest folder at or above the files you work on that holds `.purlin/config.json`.
 
-Where the status shows Projects: or Part of:, or with --project, read references/projects.md, "On every task".
+Where the status shows Projects: or Part of:, or with --project, read ${CLAUDE_PLUGIN_ROOT}/references/projects.md, "On every task".
 
 A line marked **Stop and ask** is a question for the person: print it, end your turn, and act
 only on their answer. Never answer it yourself.
@@ -37,8 +36,7 @@ the script with its input empty, `< /dev/null`, so the question takes its defaul
 | `--update` | Brings a project Purlin 0.9.5 set up to the installed version, and restores a file setup writes to any other project that lacks one. See below |
 | `--split <folder>` | Makes the folder a project of its own. **Stop and ask** before `--apply` |
 
-A second run writes no file: what is there is kept. With `--yes` it commits what the first run
-wrote.
+A second run writes nothing; with `--yes` it commits what the first run wrote.
 
 ## What setup writes
 
@@ -46,9 +44,9 @@ It writes `.purlin/` and `specs/`; `.purlin/config.json`; a block in `.gitignore
 `.purlin/evidence/` with one README saying what the folder holds. The folder for anchors,
 `specs/_anchors/`, is made when the first anchor is written. It installs nothing in the project's
 tests, and adds no git hook, no background job and no pipeline. The `.gitignore` block covers `.purlin/runtime/`, where a run's reports
-land, and `purlin-report.html`, the dashboard page, which holds its own data and opens from
-disk. `.purlin/evidence/` stays tracked. It prints every file it wrote, kept or copied, one per
-line, then asks its question.
+land, and `purlin-report.html`, the dashboard page. `.purlin/evidence/` stays tracked. It writes `.claude/rules/purlin.md` too, unasked: a few
+lines telling an agent the project has rules. What a person wrote there is kept beside it. It
+prints every file it wrote, kept or copied, then asks its question.
 
 The settings file holds two keys and no other; `version` is the plugin's `VERSION` file:
 
@@ -61,8 +59,8 @@ The settings file holds two keys and no other; `version` is the plugin's `VERSIO
 
 `tests` starts empty. The first `purlin:test` suggests a command for each test tool it recognises,
 each with the flag that writes the report Purlin reads, and writes them together once the person
-agrees. `references/supported_frameworks.md` shows every entry, and
-`references/formats/marker_format.md` is the contract. Read and change the file with the
+agrees. `${CLAUDE_PLUGIN_ROOT}/references/supported_frameworks.md` shows every entry, and
+`${CLAUDE_PLUGIN_ROOT}/references/formats/marker_format.md` is the contract. Read and change the file with the
 `purlin_config` tool rather than by hand, so a key the installed Purlin does not read is reported
 instead of kept.
 
@@ -103,7 +101,8 @@ you put each of its questions to the person. Three steps:
 
 2. **Stop and ask** the person about each migration listed and each proposed test command:
    whether to apply the migration, by what it does, and whether the command is the one the
-   project uses. Take a corrected command word for word.
+   project uses. Ask nothing of `agent-rules`, written with the first one applied. Take a
+   corrected command word for word.
 
 3. **Apply.** Pass each answer as a flag, so the script asks nothing:
 
@@ -149,19 +148,19 @@ It commits what it applied in one commit, `chore(update): migrate to <version> (
 It prints `Applying <n> migrations: <ids>.`, one line of totals for each migration, then
 `Purlin left these for you:` with the files that still hold text 0.9.5 used, and last
 `These need you:` with the lines the person has to act on. Read those two parts to the person
-as they are. A `CLAUDE.md`, an `AGENTS.md` or a file under `.claude/` stands first among what is
-left, and is the one to change first: it tells the agent to write what this version does not
-read. While a migration is pending the
+as they are. Change a `CLAUDE.md`, an `AGENTS.md` or a file under `.claude/` first: it tells the
+agent to write what this version does not read. While a migration is pending the
 status prints `→ Run: purlin:init --update`, and a test run stops and names it.
 
 ## Restoring a file setup writes
 
 On a project 0.9.5 did not set up, the status prints `→ Run: purlin:init --update` where a file
 setup writes is to restore: Purlin's lines in `.gitignore`, `.purlin/evidence/README.md`, the
-`version` in `.purlin/config.json`, or the dashboard page at the project root. The same script
-restores it, and none of the part above applies. Two steps:
+`version` in `.purlin/config.json`, `.claude/rules/purlin.md`, or the dashboard page at the
+project root. The same script restores it, and none of the part above applies. Two steps:
 
-1. **List.** Run the line of step 1 above. It prints `<n> files to restore in <folder>:` and one
+1. **List.** Run the line of step 1 above. It writes `.claude/rules/purlin.md`
+   unasked, then, where others are missing, prints `<n> files to restore in <folder>:` and one
    line per file, `<file>: <what the file is for>`, and ends on `→ Run: purlin:init --update`
    and `Nothing was restored. Add --yes to restore each file.`
 2. **Stop and ask** the person whether to restore them, naming each file. On a yes, run it with

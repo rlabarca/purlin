@@ -11,8 +11,8 @@
 >   system it runs on. The reader never writes.
 > Scope: scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/evidence.py
 > Stack: python/stdlib, hashlib, json, subprocess (list-only)
-> Highest-Rule: 58
-> Highest-Proof: 150
+> Highest-Rule: 66
+> Highest-Proof: 156
 
 ## Rules
 
@@ -23,7 +23,7 @@
 - RULE-6: A spec with no `> Scope:` line is reported incomplete with the reason `no > Scope: line`, and its fingerprint is still taken, with a `code` part that is the sha256 of the empty string
 - RULE-7: The `tests` part covers every tracked test file, one a suite of the `tests` setting names, carrying a marker for the feature; editing such a file changes `tests` and no other part; a marker for another feature is not counted, and neither is any key of the settings file, the `tests` setting included
 - RULE-8: A file git neither tracks nor ignores counts by its content on the disk like a tracked one: under a feature's scope in its `code` part and, where it carries one of its markers, in its `tests` part, so committing it as it is changes neither; a file git ignores and the report a suite writes are in no part, and an untracked file no part covers in the directory of a marker file is listed
-- RULE-30: An anchor's `code` part covers every file git tracks but the records Purlin writes and the settings file `.purlin/config.json`, and every file of code git neither tracks nor ignores; an edit to the settings file or a new untracked file that is not code changes no part
+- RULE-30: An anchor's `code` part covers every file git tracks but the records Purlin writes, the settings file `.purlin/config.json` and the file RULE-66 names, and every file of code git neither tracks nor ignores; an edit to the settings file or a new untracked file that is not code changes no part
 - RULE-31: Writing Purlin's records, the evidence under `.purlin/evidence/`, the evidence package and its sign-offs, leaves an anchor's `code` part as it was
 - RULE-32: An anchor's `code` part is taken the same on Windows, where git writes each text file out with CRLF, as the blob ids the commit holds
 - RULE-11: The reader loads `.purlin/evidence/local/<feature>.json` and `.purlin/evidence/ci/<feature>.json`; a source with no file reads as no evidence and adds no warning
@@ -57,6 +57,7 @@
 - RULE-52: A run that leaves out a slow or an AI proof's test keeps no result for it from a section whose `command` differs from the one taken now, so the proof reads `not run`
 - RULE-53: A section recorded from reports holds no `command`, but for one that keeps a result of the section it replaces, which holds that section's
 - RULE-58: An anchor's section stored with `parts` and no `version`, as 0.10.4 wrote it, each part covering the child's settings files, is current while everything else each part covers is as it was, whatever this branch's commits did to those settings files since
+- RULE-66: The file Purlin writes for a project's agent, `.claude/rules/purlin.md`, is no part of any fingerprint: writing, editing or removing it, in a project or in one below it, puts no result out of date
 
 
 ## Proof
@@ -155,3 +156,4 @@
 - PROOF-141 (RULE-58): After both commits of PROOF-140, `purlin:test --all --commit` in `components/a` prints `Ran the tests of security, an anchor of the root, over components/a: passed.`, the section holds `version` 2 and the parts taken now, and the cell reads `passed`
 - PROOF-149 (RULE-8): `tests/test_more.py`, holding a test marked `login PROOF-1`, is written and not added to git; the fingerprint of `login` differs from the one taken before in `tests` alone, and is the same once the file is committed as it is
 - PROOF-150 (RULE-30): In a root with the child `components/a`, an untracked `components/a/notes.txt` leaves the fingerprint of the root anchor `security` as it was, and an untracked `components/a/src/new.py` puts the part `components/a` alone out of date
+- PROOF-156 (RULE-66): Over the example monorepo with no such file, `security`, an anchor of the root, and `integration`, whose scope is widened to the whole folder, are fingerprinted; the file is written and committed at the root and in `components/a`, which holds a second file under `.claude/`, and in `components/b`, which holds none, then edited in each; both fingerprints read as before every time, the one taken as 0.10.4 took it included, and a change to that second file changes `security`'s

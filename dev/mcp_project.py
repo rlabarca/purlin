@@ -21,6 +21,7 @@ import pytest
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.insert(0, os.path.join(PROJECT_ROOT, 'scripts', 'mcp'))
 
+import suites
 from purlin import PURLIN_VERSION
 from purlin import evidence as purlin_evidence
 from purlin import fingerprint as purlin_fingerprint
@@ -108,6 +109,8 @@ class Project(object):
                json.dumps(config))
         _write(os.path.join(self.root, '.gitignore'),
                '.purlin/runtime/\n/purlin-report.html\n')
+        _write(os.path.join(self.root, *suites.AGENT_RULES.split('/')),
+               suites.agent_rules())
         if spec:
             _write(os.path.join(self.root, 'specs', 'auth', 'login.md'), spec)
         _write(os.path.join(self.root, 'src', 'login.py'), 'def login():\n    return 200\n')

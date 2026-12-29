@@ -17,6 +17,18 @@ _TEMPLATE = os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), 'templates', 'gitignore.purlin')
 
 
+AGENT_RULES = '.claude/rules/purlin.md'
+
+
+def agent_rules():
+    """The words setup leaves an agent at `AGENT_RULES`, in the folder of the
+    topmost project, so a built project does not read as one lacking them."""
+    with open(os.path.join(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__))), 'templates', 'agent-rules.md'),
+            encoding='utf-8') as handle:
+        return handle.read()
+
+
 def ignored():
     """What `purlin:init` has git ignore, as setup writes it: the text of
     `templates/gitignore.purlin`. A project a test builds takes its ignore

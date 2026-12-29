@@ -190,8 +190,8 @@ A test comment is named where its proof's wording, at the commit that last chang
 differs from its wording now, and where the range changed that proof or that test's file. A
 test is last changed at the newest commit `git blame` names for the lines below its comment down
 to the test's last line, or for any line of its file when the file is run whole. A test with a
-line not yet committed is never named, and the line clears once the test itself changes. The
-check is `scripts/mcp/purlin/wording.py`'s, the same the status and every test run make.
+line not yet committed is never named, and the line clears once the test itself changes or a later commit
+says the test was read (`references/commit_conventions.md`, "Tests read"). The check is `scripts/mcp/purlin/wording.py`'s, the same the status and every test run make.
 
 The line ends `Move the comment to PROOF-6, which holds the old wording.` in place of the build,
 where a proof of the same spec now holds the old wording exactly.

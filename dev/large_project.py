@@ -311,7 +311,8 @@ def history(repo, specs, projects, order, anchor_source, anchor_pin):
     proc = subprocess.Popen(['git', 'fast-import', '--quiet'], cwd=repo,
                             stdin=subprocess.PIPE)
     stream = proc.stdin
-    first = [('.gitignore', GITIGNORE)]
+    first = [('.gitignore', GITIGNORE),
+             (suites.AGENT_RULES, suites.agent_rules())]
     for project in projects:
         prefix = project + '/' if project else ''
         first.append((prefix + '.purlin/config.json',

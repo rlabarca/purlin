@@ -150,6 +150,7 @@ class Monorepo(object):
                             ('commit.gpgsign', 'false')):
             git(self.top, 'config', name, value)
         write(self.top, '.gitignore', suites.ignored())
+        write(self.top, suites.AGENT_RULES, suites.agent_rules())
         for rel in sorted(projects or PROJECTS):
             self.add_project(rel, *PROJECTS.get(rel, (os.path.basename(rel),
                                                       os.path.basename(rel),

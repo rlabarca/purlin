@@ -12,12 +12,19 @@ must do, and your own tests show it.
 | The proof | `PROOF-4 (RULE-3): A wrong password is entered five times. The sixth attempt is refused with the message "Account locked"` |
 | The test | `# purlin: login PROOF-4` above your own test |
 
-- A **rule** is one line in a spec saying what the software must do.
+- A **rule** is one line in a spec saying one thing the software must never break.
 - A **proof** says in plain language how that is shown.
 - A **test** is any test in your own suite with one comment above it naming the proof.
 
 Purlin runs your own test command and reads its report. It says which rules pass on the code as
 it is now.
+
+## Your agent keeps the rules in step
+
+`.claude/rules/purlin.md` tells it the project has rules. Before it writes code, it records what
+your request says must never break, and changes a rule the request conflicts with. Its reply ends
+by naming each. [musts.md](../references/musts.md) says what is a rule and what stays an ordinary
+test.
 
 ## A proof is shown one of four ways
 

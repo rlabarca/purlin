@@ -83,7 +83,8 @@ from purlin import facts, states                               # noqa: E402
 # in the words of `to_test_model` the one model its line is about. `to_repair` counts
 # the specs that write a number twice or hold a line left from a merge
 # conflict, `to_move` the numbers this branch added that the branch it joins
-# took too, `to_correct` the comments above tests, `to_run_slow` the proofs
+# took too, `to_correct` the comments above tests, on a line of its own the
+# tests not read against a reworded proof (`UNREAD`), `to_run_slow` the proofs
 # that are slow and read `not run`, an AI proof among them until a run has
 # tried it, `to_commit` the features whose results are written and not
 # committed; every other kind counts rules.
@@ -432,6 +433,12 @@ def sentence(summary, anchors=None):
     return ' '.join(parts)
 
 
+# The line of the kind `to_correct` for tests whose proof was reworded and that
+# nobody has said still show it (`wording`).
+UNREAD = ('test not read against its reworded proof',
+          'tests not read against their reworded proofs')
+
+
 def systems_text(systems):
     """The systems in display words, Linux/Unix, macOS, Windows, joined ` and `.
 
@@ -441,13 +448,16 @@ def systems_text(systems):
     return states.systems_text(systems)
 
 
-def left(features, here_os, corrections=0, uncommitted=(), to_move=0):
+def left(features, here_os, corrections=0, uncommitted=(), to_move=0,
+         unread=0):
     """`[{kind, count, text, command}]`: the work left, in the order it is done.
 
     `features` is the payload's feature entries; each rule is counted once,
     under the spec that owns it and lists it. `corrections` is how many
     comments above tests name something no spec has, a rule that has
-    proofs, or a proof reworded since the test last changed. `uncommitted`
+    proofs, or a proof whose old wording another now holds, and `unread` how
+    many tests nobody has read against their reworded proof: both are of the
+    kind `to_correct`, each with its line. `uncommitted`
     names the features whose results are written and not committed, counted
     once no other work stops the tests being met. `to_move` is how many
     numbers `collisions.status_lines` names. `to_run_slow` counts the
@@ -456,8 +466,8 @@ def left(features, here_os, corrections=0, uncommitted=(), to_move=0):
     `model`. A kind at zero is left out.
     """
     counts = {}
-    if corrections:
-        counts['to_correct'] = corrections
+    if corrections or unread:
+        counts['to_correct'] = corrections + unread
     if to_move:
         counts['to_move'] = to_move
     slow = slow_to_run(features, here_os)
@@ -502,6 +512,13 @@ def left(features, here_os, corrections=0, uncommitted=(), to_move=0):
                             one, many, models[name]) % name),
                         'command': command, 'model': name}
                        for name in sorted(models))
+            continue
+        if kind == 'to_correct':
+            out.extend({'kind': kind, 'count': number,
+                        'text': '%d %s' % (number, _words(*words, number)),
+                        'command': command}
+                       for number, words in ((corrections, (one, many)),
+                                             (unread, UNREAD)) if number)
             continue
         words = _words(one, many, count)
         if kind == 'to_test_remote':

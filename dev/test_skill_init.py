@@ -129,7 +129,8 @@ def test_a_reader_finds_the_files_setup_writes_and_the_two_references():
     assert [name for name in ('.purlin/config.json', '.purlin/evidence/',
                               'specs/', 'references/supported_frameworks.md',
                               'references/formats/marker_format.md')
-            if '`%s`' % name not in text] == []
+            if not re.search('`(\\$\\{CLAUDE_PLUGIN_ROOT\\}/)?%s`'
+                             % re.escape(name), text)] == []
 
 
 # --- bringing a 0.9.5 project forward ----------------------------------------
@@ -172,6 +173,8 @@ def test_the_upgrade_part_lists_then_asks_then_passes_each_answer():
     assert lines[asked].strip() == (
         '2. **Stop and ask** the person about each migration listed and '
         'each proposed test command:'), lines[asked]
+    # One is not asked about: the update writes it with the first applied.
+    assert 'Ask nothing of `agent-rules`' in flat(' '.join(lines)), lines
     applied = _line_with(lines, [RUN_PATH, '--update', '--apply',
                                  '--test-command'])
     assert listed < asked < applied
@@ -226,7 +229,7 @@ def test_the_flags_the_upgrade_part_hands_apply_one_migration_unasked(
               'pytest=<command>': 'pytest=pytest {files}'}
     assert [filled.get(word, word) for word in given] == done.args[2:]
     assert [item['id'] for item in update.pending(root)] == [
-        name for name in before if name != 'evidence']
+        name for name in before if name not in ('evidence', 'agent-rules')]
 
 
 # --- restoring a file setup writes --------------------------------------------
@@ -243,11 +246,12 @@ def test_the_restoring_part_names_the_files_then_lists_asks_and_restores():
     text = flat('\n'.join(lines))
     assert [name for name in RESTORED if name not in text] == []
     listed = _line_with(lines, ['**List.**'])
-    # The four are named before the `List` step.
+    # The five are named before the `List` step.
     opening = flat('\n'.join(lines[:listed]))
     at = [opening.find(name) for name in (
         '`.gitignore`', '`.purlin/evidence/README.md`',
-        '`.purlin/config.json`', 'the dashboard page')]
+        '`.purlin/config.json`', '`.claude/rules/purlin.md`',
+        'the dashboard page')]
     assert -1 not in at, (at, opening)
     asked = _line_with(lines, ['**Stop and ask**', 'restore'])
     restored = _line_with(lines, ['--update', '--yes'])

@@ -5,7 +5,8 @@ For a developer putting Purlin on a project. The example is a Python project tha
 ## Purlin changes little in your project
 
 - **A settings file.** `.purlin/config.json` holds your test command. Setup also writes a
-  folder for evidence, an empty `specs/` and a few lines in `.gitignore`.
+  folder for evidence, an empty `specs/`, a few lines in `.gitignore`, and
+  `.claude/rules/purlin.md`, which tells your agent the project has rules.
 - **Your specs.** Markdown files you write, under `specs/`. Each holds the rules of one
   feature.
 - **One comment per test.** `# purlin: cart PROOF-1` above the test. The test itself does not
@@ -40,22 +41,23 @@ Start Claude Code in the project, or run `/reload-plugins` in a session that is 
 **2. Set up.** Type `purlin:init`. It names each file it wrote and asks one thing:
 `Commit the files setup wrote? [y/N]`. Answer yes.
 
-**3. Write the rules.** Type `purlin:spec cart` and say what the cart must do: a sentence, a
-ticket or a list of criteria. It shows you the rules and proofs it drafted. Once you agree, it
-commits the spec and ends on `Spec saved: cart. Next: purlin:build cart`.
+**3. Ask for software.** Say what you want in your own words: a sentence, a ticket or a list of
+criteria. Your agent runs `purlin:spec`, which records what must never break as rules, one line
+each. The rest it tests with ordinary tests of your project, which Purlin leaves alone.
 
-**4. Build.** Type `purlin:build cart`. It writes the code and a test for each proof, with one
-comment above each test naming the proof. Where a test you already have shows the proof, it
-adds the comment there. It commits them and runs `purlin:test cart`.
+**4. It builds.** `purlin:build` writes the code and a test for each proof, with one comment above
+each test naming the proof. Where a test you already have shows the proof, it adds the comment
+there. It runs your own test command while it works, then commits the rules, the code and the
+tests together.
 
-The first test run has no test command, so it suggests one:
+**5. It proves the rules.** `purlin:test --commit` runs the tests that prove a rule. The first run
+has no test command, so it suggests one:
 `Suggested for pytest: python3 -m pytest {files} --junitxml={report}`. Say yes. It writes the
 command to `.purlin/config.json`, commits that file and runs the tests.
 [supported_frameworks.md](../references/supported_frameworks.md) lists the test tools it
 recognises.
 
-**5. Commit the results.** Type `purlin:test --commit`. It commits the work and its evidence,
-and ends on the status:
+It commits the results and ends on the status:
 
 ```text
 Purlin status: shop, plugin 0.10.4
@@ -70,6 +72,9 @@ cart  3      3       3 of 3
 3 rules. 3 pass their tests.
 Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
 ```
+
+**Read the end of the reply.** It names each rule recorded or changed, and what was left as an
+ordinary test. Those are judgment calls: say which to change.
 
 In a project that already holds code, run `purlin:spec-from-code` once after step 2. It reads
 the code and writes the specs that code already implies.
@@ -105,7 +110,7 @@ Open `purlin-report.html` in a browser to see each rule on its own line.
 | Command | What it does |
 |---|---|
 | `purlin:drift` | says which rules and proofs your last pull changed |
-| `purlin:spec <name>` | turns a requirement into rules and proofs |
+| `purlin:spec <name>` | records what the software must never break, as rules with their proofs |
 | `purlin:build <name>` | writes the code and the tests, or marks a test you already have |
 | `purlin:test` | runs what changed; `purlin:test --all` covers every feature, slow tests included |
 

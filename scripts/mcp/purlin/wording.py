@@ -12,7 +12,11 @@ longer show it, so the comment is named until the test itself changes. A
 test is last changed at the newest commit `git blame` names for the lines
 below its comment down to the test's last line, or for any line of its file
 when the file is run whole. A test with a line not yet committed is never
-named: the person changing it is the one who reads the new wording.
+named: the person changing it is the one who reads the new wording. A later
+commit whose message holds the line `Tests read: <spec> PROOF-N`, or
+`<name>:<spec>` in a child project, says its author read the test against the
+proof as that commit words it, and the test still shows it: the comment is not
+named until the proof is reworded again.
 
 The payload carries each line in its warnings and counts it under
 `to_correct`; a test run prints them after its `Markers:` line; drift reads
@@ -52,15 +56,21 @@ MANY_TO_CORRECT = '%d test comments to correct.'
 # of date through the fingerprint instead.
 _PROOF_RE = re.compile(r'^-\s+(PROOF-\d+)\s*\([^)]*\)[^:\n]*:[ \t]*(.*)$', re.M)
 _UNCOMMITTED = '0' * 40
+# The line of a commit message naming the proofs of one spec whose tests its
+# author read: `Tests read: login PROOF-4, PROOF-7`.
+_READ_RE = re.compile(r'^Tests read:[ \t]*(\S+)[ \t]+(.+)$', re.M)
 
 
-def stale_comments(project_root, features, scanned=None):
+def stale_comments(project_root, features, scanned=None, read_in=None):
     """One entry per test comment naming a proof whose wording, at the commit that last
     changed the test, differs from its wording now. A test is last changed at the newest
     commit git blame names for the lines below its comment down to the test's last line,
     or for any line of its file when the file is run whole. A test with an uncommitted
-    line is never named. By file, then line.
-    Each: {'file','line','feature','id','commit' (sha7),'old','new','now_under','text'}."""
+    line is never named, nor is one a later commit's `Tests read:` line names while the
+    proof reads as that commit had it; that commit is added to the list `read_in`.
+    By file, then line.
+    Each: {'file','line','feature','id','commit' (sha7),'old','new','now_under','text','last'}, `last` the
+    test's last line, None for a file run whole."""
     from purlin import markers as markers_module
     if scanned is None:
         scanned = markers_module.scan(project_root)
@@ -79,11 +89,11 @@ def stale_comments(project_root, features, scanned=None):
                 continue
             blamed = reader.last_change(path, first, last)
             if blamed is not None:
-                candidates.append((path, marker, blamed[0]))
+                candidates.append((path, marker, blamed[0], last))
     reader.fetch_specs({(sha, features[marker.feature]['spec_path'])
-                        for _path, marker, sha in candidates})
+                        for _path, marker, sha, _last in candidates})
     found = []
-    for path, marker, sha in candidates:
+    for path, marker, sha, last in candidates:
         words = now[marker.feature]
         old = reader.words_at(sha, features[marker.feature]['spec_path']).get(
             marker.id)
@@ -92,12 +102,20 @@ def stale_comments(project_root, features, scanned=None):
             continue
         now_under = next((other for other in sorted(words, key=_number)
                           if other != marker.id and words[other] == old), None)
+        said = None if now_under else next(
+            (commit for commit in reader.read_in(sha, marker.feature, marker.id)
+             if reader.words_at(commit, features[marker.feature][
+                 'spec_path']).get(marker.id) == new), None)
+        if said:
+            if read_in is not None:
+                read_in.append(said)
+            continue
         text = stale_line(features[marker.feature], path, marker, sha[:7],
                           old, new, now_under)
         found.append({'file': path, 'line': marker.line,
                       'feature': marker.feature, 'id': marker.id,
                       'commit': sha[:7], 'old': old, 'new': new,
-                      'now_under': now_under, 'text': text})
+                      'now_under': now_under, 'text': text, 'last': last})
     found.sort(key=lambda entry: (entry['file'], entry['line'], entry['id']))
     return found
 
@@ -209,6 +227,7 @@ class _Reader(object):
         self.root = project_root
         self.blames = {}
         self.specs = {}
+        self.said = {}
         # A status keeps each clean file's blame for the next (`cache`).
         self.kept = cache.Blames(project_root) if cache.active() else None
 
@@ -298,6 +317,23 @@ class _Reader(object):
                 text = self._moved(sha, spec_path)
             self.specs[key] = proof_words(text)
         return self.specs[key]
+
+    def read_in(self, sha, feature, proof_id):
+        """The commits after `sha`, newest first, whose `Tests read:` line
+        names `proof_id` of this project's spec `feature`."""
+        if sha not in self.said:
+            log = self._git('log', '--no-show-signature', '--basic-regexp',
+                            '--grep=^Tests read:', '--format=%H%n%B%x00',
+                            '%s..HEAD' % sha) or ''
+            self.said[sha] = [entry.strip().partition('\n')[::2]
+                              for entry in log.split('\0') if entry.strip()]
+        if not self.said[sha]:
+            return []
+        name = ('%s:%s' % (projects.project_label(self.root), feature)
+                if projects.is_child(self.root) else feature)
+        return [commit for commit, body in self.said[sha]
+                if any(spec == name and proof_id in re.split(r'[\s,]+', ids)
+                       for spec, ids in _READ_RE.findall(body))]
 
     def _moved(self, sha, spec_path):
         """The spec's text at `sha` where it then sat in another folder."""

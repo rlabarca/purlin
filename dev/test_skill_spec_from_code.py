@@ -12,7 +12,7 @@ SKILL = skill_path('spec-from-code')
 COMMANDS = ('sync_status', 'purlin:init', 'purlin:anchor create',
             'purlin:build', 'purlin:test')
 FILES = ('.purlin/runtime/spec-from-code.json',
-         'references/spec_quality_guide.md',
+         'references/musts.md', 'references/spec_quality_guide.md',
          'references/formats/spec_format.md',
          'references/commit_conventions.md')
 

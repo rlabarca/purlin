@@ -82,6 +82,7 @@ def _repository(root, top):
     os.makedirs(root, exist_ok=True)
     if not os.path.isdir(os.path.join(top, '.git')):
         git(top, 'init', '-q', '-b', 'main')
+        write(root, suites.AGENT_RULES, suites.agent_rules())
         for name, value in (('user.name', 'Quinn'),
                             ('user.email', 'quinn.qa@example.com'),
                             ('commit.gpgsign', 'false')):

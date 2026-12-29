@@ -1,90 +1,56 @@
 ---
 name: spec
-description: "Write or change a spec: turn a requirement into rules and proofs, or add, sharpen, reword or remove a rule, a case or a proof of an existing spec. Use it for any change to a file under specs/, instead of editing the file by hand"
+description: Record what the software must never break. Use it when a person says what the software must do, must not do or should now do differently, before writing the code, and for any change to a file under specs/, instead of editing the file by hand. It adds, changes or removes rules and makes them agree with the ones already there
 ---
 
 # purlin:spec
 
-Turn what someone wants into rules and proofs. The person describes the software; you write
-the spec. Nothing here needs a particular input format: a sentence in chat, a product
-description, a ticket, a block of pasted acceptance criteria and a screenshot all reach this
-skill.
+Record what the software must never break, as rules, before the code is written. A sentence in
+chat, a product description, a ticket, pasted acceptance criteria and a screenshot all reach
+this skill.
 
 **Paths.** Every `references/` and `scripts/` path below is inside the plugin and is reached
 through `${CLAUDE_PLUGIN_ROOT}`. A project carries none of them.
 
-Where the status shows Projects: or Part of:, or with --project, read references/projects.md, "On every task".
+Where the status shows Projects: or Part of:, or with --project, read ${CLAUDE_PLUGIN_ROOT}/references/projects.md, "On every task".
 
 A line marked **Stop and ask** is a question for the person: print it, end your turn, and act
 only on their answer. Never answer it yourself.
 
-For the syntax, read `references/formats/spec_format.md`. For what makes a rule worth writing,
-read `references/spec_quality_guide.md`. Neither is restated here.
+Read `${CLAUDE_PLUGIN_ROOT}/references/musts.md` first: it says what is a rule, what stays a plain test, what to do
+when a request conflicts with a rule, and how your reply ends. This page shows every form most
+rules need. Read `${CLAUDE_PLUGIN_ROOT}/references/formats/spec_format.md` only for a form it does not show, and
+`${CLAUDE_PLUGIN_ROOT}/references/spec_quality_guide.md` only for a proof about what an AI does, or one you cannot
+word from "Proofs" below.
 
 ## Procedure
 
-1. Get the status from the tool `mcp__plugin_purlin_purlin__sync_status`, passing `project_root`:
-   the project folder, the nearest folder at or above the files you work on that holds `.purlin/config.json`. Where the session lists it as a
-   deferred tool, load it with ToolSearch first. Where the session does not have it, run the
-   script, which prints the same status:
+1. Read the input whole, an image included. Take no `purlin:status` first. Where more than one
+   folder of the repository holds `.purlin/config.json`, read "On every task" now.
+2. For each thing the input asks for, put the question of `${CLAUDE_PLUGIN_ROOT}/references/musts.md`,
+   "What makes a rule a must". Most requests hold one or two musts, and some hold none: then no
+   spec changes.
+3. Before you write a rule, list the rules that already cover the files the request touches, or
+   will create:
 
    ```bash
-   sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/run/purlin_status.py" --project-root .
+   sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/run/purlin_status.py" --project-root . --covering <path> [<path>...]
    ```
 
-   Never read `purlin-report.html` as the status: it holds what the last command saw.
+   It prints one line per rule. Open a spec only to change it. Where a rule listed covers the
+   must, widen its line where it names only the old case, and the new case becomes a row in its
+   test. Only a must nothing records yet becomes a rule.
+4. A new command's spec holds only what is new about it. A refusal or guarantee it shares with
+   another command stays in that command's rule, widened, and is not restated. Name a new spec
+   `specs/<category>/<name>.md`, one word or several joined by `-` or `_`.
+5. Write the rules in "The shape" below, with ids as "Ids" says, then check the spec with the same
+   script and `--spec <name>` in place of `--covering`. It prints each mistake first and exits 1,
+   or, with none, exits 0. Fix every mistake and run it again.
 
-   Read the state of the feature, if it already has one.
-2. Read the input whole before writing anything.
-3. Decide the feature name and the category folder: `specs/<category>/<name>.md`, never
-   `specs/<name>.md`. `references/formats/spec_format.md` says what a name may hold.
-4. Write the metadata, `> Scope:` included, then the rules, then one proof for every rule.
-5. Allocate ids as "Ids" below says.
-6. Print each rule with its proofs under it. **Stop and ask** whether to change any. Change
-   what the person asks and print them again.
-7. Save the spec when the person is satisfied, then check it:
-
-   ```bash
-   sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/run/purlin_status.py" --project-root . --spec <name>
-   ```
-
-   It prints each mistake Purlin sees in the spec first and exits 1, or, with none, opens on the
-   spec's path and its rule count and exits 0. Fix every mistake and run it again. Only then commit the spec on its own and
-   name `purlin:build` as the next step. This skill never starts building.
-
-## Intake
-
-| What you are given | What you do |
-|--------------------|-------------|
-| One sentence | Split it into the claims it actually makes. "Users sign in with email and password, and five failures lock the account for fifteen minutes" is two rules, not one |
-| A product description or a ticket | Read it whole, then write only the claims a test could settle. Leave the background in `> Description:` |
-| Pasted acceptance criteria | One rule per criterion |
-| A screenshot | Read the image. Write rules about what a person would see on the screen |
-| An existing spec plus a change | Edit in place. Never renumber |
-
-Ask at most one round of questions, and only where no test could settle a claim or two rules
-contradict. "Fast" and "secure" always need a number; most other gaps can wait for the build.
-
-Before adding or changing a rule, read the spec's other rules. Where it contradicts one, or makes
-an exception one denies, name both and **Stop and ask** which holds.
-
-One sentence in, at least three rules out:
-
-> "Users sign in with email and password. After five failed attempts the account is locked for
-> fifteen minutes."
-
-becomes at least a rule for the success path, a rule for the wrong password, and a rule for the
-lockout, because each of the three can fail on its own and each needs its own test. A single
-rule covering all three would pass while two thirds of the behaviour was missing.
-
-## Reconciling
-
-When rules arrive from more than one direction, run this skill on the feature with no new
-input. It reads the spec as it now stands, lists what changed since the last time it was
-written, and reports three things: rules that lost their proof, proofs that name a rule id
-that does not exist, and numbers written twice or test comments whose proof's wording changed
-after the test last changed. Fix the first two here, a number written twice as "Renumbering"
-below says, and a reworded proof's test with `purlin:build`.
+What is a must is your call, and the person overrules it from your closing report. Do not stop
+for a yes, unless they told you to ask about each choice. **Stop and ask**, once, only where the
+request's main intent is unclear, or a claim such as "fast" or "secure" has no number. Decide a
+consequence it leaves unsaid, build it and report it.
 
 ## The shape
 
@@ -92,92 +58,59 @@ below says, and a reworded proof's test with `purlin:build`.
 # Feature: login
 
 > Description: Email and password sign-in with a lockout after repeated failures.
-> Scope: src/auth.py, src/session.py
-> Stack: python/flask, bcrypt
+> Scope: src/auth/
 
 ## Rules
 
-- RULE-1: Return 200 and a session cookie for a correct email and password
-- RULE-2: Return 401 for a wrong password
-- RULE-3: Lock the account for 15 minutes after 5 consecutive failures
+- RULE-1: A wrong password never signs anybody in
+- RULE-2: An account locks for 15 minutes after 5 wrong passwords in a row
 
 ## Proof
 
-- PROOF-1 (RULE-1): A known user signs in with the right password; the answer is 200 and it sets a session cookie
-- PROOF-2 (RULE-2): A known user signs in with a wrong password; the answer is 401 and it sets no cookie
-- PROOF-3 (RULE-3): After 5 wrong passwords in a row, the right password is refused with 423
+- PROOF-1 (RULE-1): A known user with a wrong password is answered 401 and gets no session cookie
+- PROOF-2 (RULE-2): After 5 wrong passwords the right one is refused, and 15 minutes later it signs in
 ```
 
-Write `> Scope:` on every spec you create: the files the requirement touches, or the paths
-`purlin:build` will create for it. The evidence carries a fingerprint of those files, so a
-change to one of them reads `out of date` and selects the feature for the next `purlin:test`.
-A spec written before its code is the normal order: until the files exist the status prints one
-line of information naming them, with `purlin:build <name>` first.
+A rule is one line stating the must, and its proof one line saying how it is shown. The test's
+comment names the proof, `purlin: login PROOF-1`. More cases of a rule, such as an empty password,
+are rows in that test's table. A second proof is for another action, another system, a check by hand
+or a slow test.
 
-A spec that carries `> Requires:` or `> Global:`, or an anchor that carries `> Scope:`, is warned
-of: take the line out. Where a rule of an anchor holds only for some features, write it in each
-of their specs instead.
-
-## Rules
-
-One claim per line, in the present tense, saying what the software does rather than how. A
-rule line carries the claim and nothing else.
-
-A rule about what the software must never do is an ordinary rule with a proof that asserts
-absence.
+Write `> Scope:` on every spec: the folder the behaviour lives in (`src/clinic/`), not single
+files, even where older specs list them. A change in it reads `out of date`. Files not written yet
+are the normal order: the status names them for information. `> Requires:` and `> Global:`, and a
+`> Scope:` on an anchor, are not read: write a rule only some features need in each of their specs.
 
 ## Proofs
 
-Draft every proof against `references/spec_quality_guide.md`, "Writing proofs", the one home
-of what a good proof is: what is done, what is observed, the expected value, at least one
-failure case, and no file path or function name, so a person who cannot read code can judge
-it. QA reads every proof you draft. Write each proof as one case, one starting situation and
-one action in at most 60 words, and a refusal or a boundary as a proof of its own, as the
-guide's "One proof, one case" says. Write at least one proof for every rule: a rule without
-one is left to write a proof for. Several
-proofs may name one rule, and one proof may name several rules when it drives a flow through
-all of them: `- PROOF-7 (RULE-2, RULE-3, RULE-4): ...`.
+A proof names the starting situation, what is done and the exact result seen, so that a person who
+cannot read code can judge it. `${CLAUDE_PLUGIN_ROOT}/references/spec_quality_guide.md`, "Writing
+proofs", is its one home. One proof may name several rules when it drives a flow through all of
+them: `- PROOF-7 (RULE-2, RULE-3): ...`.
 
-A tag stands at the end of the proof line, after the text, never before the rule ids:
+A tag stands at the end of the proof line, after the text:
 
-```
-- PROOF-7 (RULE-7): A technician reads the rejection message and finds it clear @manual
-- PROOF-8 (RULE-8): A batch of 500 samples is taken in; every sample has a result @slow
-```
-
-Tag a proof `@manual` when only human judgment settles it. A `@manual` proof has no test: a
-person checks it in the sign-off walk of `purlin:sign` and may type what they saw. Until then
-it reads `checked at sign-off`.
-
-Tag a proof `@slow` when its test takes a long time, like an integration test or an
-acceptance test;
-`references/spec_quality_guide.md`, "A test that takes a long time", says when, and
-`references/purlin_commands.md` which run starts it.
-
-Add `@env(windows)`, `@env(macos)` or `@env(linux)` when the claim can only be proved on one
-operating system. Those three are the whole vocabulary. A proof with no `@env` is satisfied by
-a run on any operating system; a proof with one has its passed cell met only when a run on
-that system passes it.
-
-A proof about what an AI does with a prompt, a skill, an agent definition or a Claude
-project's instructions is an AI proof. Its tag names the model it is shown on, and a second
-tag names the model that grades it, where one does:
+| Tag | For |
+|-----|-----|
+| `@manual` | A must only a person can judge. It has no test: they check it in the walk of `purlin:sign` |
+| `@slow` | A test too slow to run between edits |
+| `@env(windows)`, `@env(macos)`, `@env(linux)` | A claim that could differ on that system. A run there has to pass it |
+| `@ai(<model>)` | What an AI does with a prompt, a skill, an agent definition or a project's instructions |
+| `@graded(<model>)`, beside `@ai` | The same, where a second model reads the output against the proof |
 
 ```
 - PROOF-9 (RULE-9): With the sample report, the reply names the three findings by their ids @ai(claude-opus-5-5)
 - PROOF-10 (RULE-10): Asked for a refund over the limit, the reply refuses and blames nobody @ai(claude-opus-5-5) @graded(claude-haiku-4-5-20251001)
 ```
 
-`references/spec_quality_guide.md`, "A proof about what an AI does", sets the three kinds of
-check side by side, exact, graded and by hand, and says what a good one names;
-`references/formats/spec_format.md`, "The AI tags", is the syntax. Write each as an exact
-check where the proof can name the thing to look for in the output. Where a sentence about
-what an AI does could be checked exactly, graded or by hand, **Stop and ask** which. In the
-same question, ask which model or models each AI proof is shown on, and which model
-grades a graded one. Where you may ask, never pick a model yourself: the model is what is being
-validated. Where you may not ask, because the person said to ask nothing or nobody is there to
-answer, name the model you are running on in each `@ai(...)` tag, pick a grader for a graded
-proof, and say so as the first thing in your reply: `These proofs are shown on <model> and
+`${CLAUDE_PLUGIN_ROOT}/references/spec_quality_guide.md`, "A proof about what an AI does", sets the three kinds of
+check side by side. Write an exact check where the proof can name the thing to look for in the
+output. Where a sentence about what an AI does could be checked exactly, graded or by hand, **Stop
+and ask** which. In the same question, ask which model or models each AI proof is shown on, and
+which model grades a graded one. Where you may ask, never pick a model yourself: the model is what
+is being validated. Where you may not ask, because the person said to ask nothing or nobody is
+there to answer, name the model you are running on in each `@ai(...)` tag, pick a grader for a
+graded proof, and say so as the first thing in your reply: `These proofs are shown on <model> and
 graded by <grader>, which I chose. Change the tags if you validate on another model.`
 Write `runs=<n>` or a pass bar, `pass=<k>`, only where the person asks for it.
 
@@ -193,20 +126,12 @@ Add `--rules <n> --proofs <m>` for the numbers you need, 0 for none; each is cla
 worktree of this clone. Ask once: until written, this worktree gets the same ones.
 
 Write the highest number used into `> Highest-Rule:` and `> Highest-Proof:`, so no deleted
-number is reused.
-
-In a spec that has neither line, both go after the last `>` line of the header:
-`> Highest-Rule:` first, then `> Highest-Proof:`. Where one is there, the other goes beside it.
+number is reused. In a spec that has neither line, both go after the last `>` line of the header:
+`> Highest-Rule:` first, then `> Highest-Proof:`.
 
 A deleted rule leaves its number vacant and every other rule keeps its number. Renumbering
 by hand silently repoints every test comment naming the old id, so a number moves only as
 "Renumbering" below says.
-
-## Editing a rule during a build
-
-`purlin:build` calls this skill when a rule turns out to be wrong while the code is being
-written: the claim contradicts another rule, or it cannot be observed as stated. Fix the rule
-text in place, keep the id, and say in the commit what changed and why.
 
 ## After a merge conflict
 
@@ -239,8 +164,8 @@ sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scrip
 
 It reads this checkout alone and changes nothing. Show every line it prints: the
 spec line that moves to the next free number, the side not already on the default branch; each
-proof line that follows a moved rule; each test comment in this checkout that moves; the raised
-`> Highest-` line; and each comment on another branch that names the moved id. Where it prints
+proof line that follows a moved rule; each test comment in this checkout that moves; the raised `> Highest-` line; and each comment on
+another branch that names the moved id. Where it prints
 `<name>: nothing to renumber.`, say so and ask nothing. Otherwise **Stop and ask**, exactly:
 
 ```
@@ -271,15 +196,8 @@ It moves each number the branch you merge into also took. Where it exits 1, show
 
 ## When you are done
 
-Once the person is satisfied with the rules and proofs you printed, write the file, check it as
-step 7 says, commit it with the `spec(<name>):` prefix from `references/commit_conventions.md`, then end with exactly
-this and nothing after it:
-
-```
-Spec saved: <name>. Next: purlin:build <name>
-```
-
-Never start the build yourself: the person runs `purlin:build` when they choose to.
-
-When you edited an existing spec rather than creating one, say what moved before the offer:
-which rules were added and which text changed.
+- Where the person asked for the software to change, a tidy-up included, go on with
+  `purlin:build` before you commit. Your reply ends once, after the build.
+- Where they asked for the spec alone, commit it as `spec(<name>):`
+  (`${CLAUDE_PLUGIN_ROOT}/references/commit_conventions.md`), then end on the closing report of
+  `${CLAUDE_PLUGIN_ROOT}/references/musts.md` and `Spec saved: <name>. Next: purlin:build <name>`.

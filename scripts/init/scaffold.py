@@ -25,7 +25,8 @@ Init asks one question, and nothing about how the tests run:
 
 It writes, in this order and naming every one in the summary: `.purlin/` and
 `specs/`, the settings file, the `.gitignore` block, `.purlin/evidence/` with
-its README, and the dashboard. The settings file holds `version`, the
+its README, the dashboard, and `.claude/rules/purlin.md`, the words an agent
+working in the project reads (`purlin.agent_rules`). The settings file holds `version`, the
 plugin's `VERSION` file, and `tests`, an empty list where the project carried
 none: the first test run suggests the command. In a folder below another
 project it also holds `name`, and setup says the project is nested (see
@@ -57,7 +58,8 @@ if _MCP not in sys.path:
     sys.path.insert(0, _MCP)
 
 import config_engine                                          # noqa: E402
-from purlin import (console as console_module,                # noqa: E402
+from purlin import (agent_rules,                              # noqa: E402
+                    console as console_module,
                     projects as projects_module,
                     status as status_module)
 
@@ -302,6 +304,22 @@ def write_evidence(plan):
     plan.directory(EVIDENCE_DIR)
     plan.write(EVIDENCE_DIR + '/README.md',
                _read_bytes(PLUGIN_ROOT, EVIDENCE_README), exact=True)
+
+
+def write_agent_rules(plan):
+    """The words an agent working here reads: the lines saying so where this
+    run wrote them, else []. What stood there and was not Purlin's is kept
+    beside it. A child's are those of the project above it."""
+    state = agent_rules.state(plan.root)
+    if state == agent_rules.NOT_OURS:
+        return []
+    if state == agent_rules.CURRENT:
+        plan.name('kept', agent_rules.FILE)
+        return []
+    lines, paths = agent_rules.write(plan.root)
+    for path in paths:
+        plan.name('wrote' if path == agent_rules.FILE else 'kept', path)
+    return lines
 
 
 def git_message(done):
@@ -603,12 +621,15 @@ def main(argv=None):
     write_evidence(plan)
     plan.copy(os.path.join(PLUGIN_ROOT, 'scripts', 'report', 'dist',
                            'purlin-report.html'), 'purlin-report.html')
+    told = write_agent_rules(plan)
     if created:
         print(created)
     for line in plan.lines:
         print(line)
     if nested:
         print(nested)
+    for line in told:
+        print(line)
 
     # The one question: whether setup may commit its files, asked while one
     # of them is on disk and not committed. `--yes` answers yes without asking.
