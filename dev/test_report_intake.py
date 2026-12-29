@@ -391,6 +391,7 @@ class TestWhatIsRecorded:
         assert _bytes(_file(root, 'signup')) == before
 
     # purlin: report_intake PROOF-9
+    # purlin: report_intake PROOF-52
     def test_a_report_is_read_as_a_run_reads_it(self, tmp_path):
         root = _project(tmp_path)
         _pytest(root, 'out/core.xml', ['tests/test_login.py'], BREAK='2',
@@ -625,15 +626,18 @@ class TestSeveralProjects:
         assert code == 0, out
 
     # purlin: report_intake PROOF-19
+    # purlin: report_intake PROOF-53
     def test_a_path_from_the_top_ties_in_its_own_child(self, tmp_path):
         root = _two_children(tmp_path)
         _pytest(root, 'out/all.xml', ['alpha/tests/test_api.py',
                                       'beta/tests/test_api.py'],
                 extra=['-o', 'junit_family=xunit1', '--import-mode=importlib'],
                 BREAK='1')
-        text = _bytes(str(root / 'out' / 'all.xml'))
-        assert b'file="alpha/tests/test_api.py"' in text
-        assert b'file="beta/tests/test_api.py"' in text
+        # pytest writes the path with this system's own separator.
+        text = _bytes(str(root / 'out' / 'all.xml')).decode('utf-8')
+        for name in ('alpha', 'beta'):
+            assert 'file="%s"' % os.path.join(
+                name, 'tests', 'test_api.py') in text
         code, out = _intake(root, 'out/all.xml', more=['--all-projects'])
         assert 'tied in' not in out, out
         assert _results(root / 'alpha', 'alpha_api') == {'PROOF-1': 'fail'}
@@ -1059,6 +1063,7 @@ class TestAReportOlderThanTheCode:
                 'from_report'] == {'at': timestamp or '', 'machine': HERE}
 
     # purlin: report_intake PROOF-30
+    # purlin: report_intake PROOF-54
     def test_a_file_edited_after_the_report_refuses_its_feature(self,
                                                                tmp_path):
         root = _project(tmp_path, (('login', 3), ('signup', 2)))
@@ -1094,6 +1099,7 @@ class TestAReportOlderThanTheCode:
         assert set(_results(root, 'login').values()) == {'pass'}
 
     # purlin: report_intake PROOF-48
+    # purlin: report_intake PROOF-55
     @pytest.mark.parametrize('case', [
         'committed after its tests ran', 'the branch it ran on',
         'another branch, broken here', 'another branch, its file gone here',

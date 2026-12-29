@@ -13,7 +13,7 @@
 > Scope: scripts/run/evidence.py, references/formats/evidence_format.md, templates/gitignore.purlin
 > Stack: python/stdlib (json, subprocess, datetime, platform), git
 > Highest-Rule: 55
-> Highest-Proof: 134
+> Highest-Proof: 135
 
 ## Rules
 
@@ -129,3 +129,4 @@
 - PROOF-123 (RULE-46): A merge leaves the file conflicted, `PROOF-1` checked on both sides at two times; after a run, `graders` holds the newer
 - PROOF-133 (RULE-54): The marked test of a feature, as it runs, adds a line to the code its spec covers, to its own file, or to the spec's rule, with and without `--commit`; each time the run prints `feat: files changed during the run.` and the rule reads out of date after it; with nothing changed no such line is printed and the rule passes; and a file changed as the run started and put back as it ended leaves the results recorded as taken with changes not committed
 - PROOF-134 (RULE-55): While a run's suite is running, the suite's command is replaced by one that writes no report and a second run starts; it prints `Waiting for another run of this project to finish its suite.` once, exits 1 with `evidence missing`, and the rule does not read passed over the first run's report
+- PROOF-135 (RULE-55): On Windows, a second run started while the first's suite is running prints `Waiting for another run of this project to finish its suite.` once and does not read the first run's report @env(windows)

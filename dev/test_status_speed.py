@@ -836,6 +836,7 @@ def test_an_edit_that_keeps_size_and_time_is_seen(app):
 
 
 # purlin: summary PROOF-103
+# purlin: summary PROOF-105
 def test_broken_code_git_does_not_track_is_never_read_as_met(app):
     _write(app, 'tests/test_app.py',
            '# purlin: app PROOF-1\ndef test_app():\n'

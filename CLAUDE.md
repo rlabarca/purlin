@@ -110,6 +110,15 @@ pull request touching a version-bearing file, then the `purlin_version` proofs. 
 command locally before committing a bump. `specs/instructions/purlin_version.md` covers every
 location plus the script itself.
 
+## Running the tests
+
+`bash dev/run_tests.sh` is the whole sweep, about an hour on one machine; its header names the
+flags. `.github/workflows/tests.yml` runs the same sweep on every pull request and every push to
+`main`, split over five macOS machines, and is the one thing that runs the plain tests. A test that
+can behave differently on Windows is tied to a proof tagged `@env(windows)`: that workflow runs
+those tests alone on a Windows machine, and so does `python3 dev/windows_run.py`, which also brings
+their results back. `PURLIN_TESTS_FOR=windows python3 -m pytest dev --co -q` lists them.
+
 ## Nested project: the dashboard
 
 The dashboard, `scripts/report/`, is a Purlin project of its own, named `dashboard`, nested in

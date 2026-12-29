@@ -16,7 +16,7 @@
 > Scope: scripts/run/purlin_run.py, scripts/mcp/purlin/frameworks.py, references/supported_frameworks.md, scripts/mcp/purlin/projects.py
 > Stack: python/stdlib (subprocess, re, hashlib), bash, pytest, sqlite3
 > Highest-Rule: 170
-> Highest-Proof: 435
+> Highest-Proof: 436
 
 ## Rules
 
@@ -324,3 +324,4 @@
 - PROOF-431 (RULE-87): Beside `login`, whose tests pass, `latin` is saved in Latin-1; `--test --all` prints `latin: spec to repair. Its file is not UTF-8 text.` and exits 1, and exits 0 without that spec
 - PROOF-434 (RULE-169): `login`, `export` and a slow proof pass under `--all`; the code of `login` is then changed so that the tests cannot load, once each as pytest, vitest, `go test` and `dotnet test` report it; `--test`, with and without `--all`, exits 1, shows the tool's error, says `Its tests could not be loaded`, carries nothing forward, and no rule of either feature passes; with the change undone the next run passes both
 - PROOF-435 (RULE-170): The root passes `security`, whose test skips with `nothing to check:` where a folder holds no script; after a commit in `components/a` and its `--test --all --commit` the root's rule reads `passed`, its one result `carried` from the root's run; a script there that breaks the rule makes it read `failed`, the root's own result kept beside the child's; the child's next change and the repair are each proven by the child's own runs, no run says `out of date beyond this project`, and a run over the repair before it is committed leaves the root's section as it was
+- PROOF-436 (RULE-170): On Windows, a child's runs over a change with nothing to check, a violation and its repair leave the root's own result of `security` in place, the violation's `fail` beside it until the repair @env(windows)

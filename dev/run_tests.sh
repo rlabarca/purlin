@@ -6,24 +6,37 @@
 # names.
 #
 # `--fast` holds out the shell suites and the dashboard's browser suites
-# (scripts/report/tests/), nearly all of the wall clock.
+# (scripts/report/tests/). `--held` runs what `--fast` holds out, alone.
+#
+# `--part N/M` runs the Nth of M parts of the pytest files, dealt by size, and
+# nothing else: all M parts and `--held` together are the whole sweep. This is
+# how `.github/workflows/tests.yml` splits it over several machines.
 #
 # dev/test_install.py is held out of both: it installs the plugin with the real
 # `claude` program and sends one prompt to a model. `--install` runs it, alone.
 set -euo pipefail
 
-FAST=0
-INSTALL=0
-for arg in "$@"; do
-  case "$arg" in
-    --fast) FAST=1 ;;
-    --install) INSTALL=1 ;;
-    *) echo "usage: $0 [--fast | --install]" >&2; exit 2 ;;
-  esac
-done
-if [[ $FAST -eq 1 && $INSTALL -eq 1 ]]; then
-  echo "usage: $0 [--fast | --install]" >&2; exit 2
-fi
+USAGE="usage: $0 [--fast | --held | --part N/M | --install]"
+MODE=all
+PART=1
+PARTS=1
+case "${1:-}" in
+  "") ;;
+  --fast) MODE=fast ;;
+  --held) MODE=held ;;
+  --install) MODE=install ;;
+  --part)
+    MODE=part
+    if ! [[ "${2:-}" =~ ^[1-9][0-9]*/[1-9][0-9]*$ ]]; then
+      echo "$USAGE" >&2; exit 2
+    fi
+    PART="${2%%/*}"
+    PARTS="${2##*/}"
+    if [[ $PART -gt $PARTS ]]; then echo "$USAGE" >&2; exit 2; fi
+    shift ;;
+  *) echo "$USAGE" >&2; exit 2 ;;
+esac
+if [[ $# -gt 1 ]]; then echo "$USAGE" >&2; exit 2; fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -49,43 +62,49 @@ run_suite() {
 
 # ── Shell suites first ───────────────────────────────────────────────
 # Held out by `--fast`: these invocations are most of the sweep's wall clock.
-if [[ $INSTALL -eq 1 ]]; then
+if [[ $MODE == install ]]; then
   run_suite "The install the docs give" pytest "$SCRIPT_DIR/test_install.py" -v -rs
   printf '\n━━━━━━━━━━━━━━━━━━━━━━━━━\nSuites: %d passed, %d failed\n━━━━━━━━━━━━━━━━━━━━━━━━━\n' "$PASS" "$FAIL"
   if [[ $FAIL -eq 0 ]]; then exit 0; else exit 1; fi
 fi
 
-if [[ $FAST -eq 0 ]]; then
+if [[ $MODE == all || $MODE == held ]]; then
 # The dog-food external reference repo; idempotent, creates it once.
 bash "$SCRIPT_DIR/setup-external-refs.sh"
 run_suite "E2E External Refs" bash "$SCRIPT_DIR/test_e2e_external_refs.sh"
 run_suite "E2E Anchor Rules" bash "$SCRIPT_DIR/test_e2e_anchor_rules.sh"
 run_suite "E2E Anchor Authority" bash "$SCRIPT_DIR/test_e2e_anchor_authority.sh"
 else
-  echo "--fast: skipping the shell suites"
+  echo "--$MODE: skipping the shell suites"
 fi
 
 # ── All pytest tests in a single session ─────────────────────────────
 # One session for speed. Correctness does not depend on it.
 # Every dev/test_*.py, found rather than listed, so a new test file joins the
-# sweep. test_install.py runs under `--install` alone.
+# sweep. test_install.py runs under `--install` alone. Dealt from the largest
+# down, each to the part with the least so far.
 PYTEST_FILES=()
-for test_file in "$SCRIPT_DIR"/test_*.py; do
-  case "$(basename "$test_file")" in
-    test_install.py) ;;
-    *) PYTEST_FILES+=("$test_file") ;;
-  esac
-done
-run_suite "All Pytest Tests" pytest "${PYTEST_FILES[@]}" -v -rs
+while read -r name; do
+  PYTEST_FILES+=("$SCRIPT_DIR/$name")
+done < <(cd "$SCRIPT_DIR" && wc -c test_*.py | sort -k1,1nr -k2 |
+  awk -v part="$PART" -v parts="$PARTS" '
+    $2 == "total" || $2 == "test_install.py" { next }
+    { least = 1
+      for (i = 2; i <= parts; i++) if (sum[i] < sum[least]) least = i
+      sum[least] += $1
+      if (least == part) print $2 }' | sort)
+if [[ $MODE != held ]]; then
+  run_suite "All Pytest Tests" pytest "${PYTEST_FILES[@]}" -v -rs
+fi
 
 # ── The dashboard, a project of its own at scripts/report/ ───────────
 # Its suites drive a headless browser and add roughly 80s. They run from its
-# own folder, as its tests setting runs them. Only --fast holds them out.
-if [[ $FAST -eq 0 ]]; then
+# own folder, as its tests setting runs them. --fast and --part hold them out.
+if [[ $MODE == all || $MODE == held ]]; then
   run_suite "Dashboard (scripts/report)" \
     bash -c 'cd "$1/scripts/report" && python3 -m pytest -v -rs -p no:cacheprovider tests/' _ "$ROOT"
 else
-  echo "--fast: skipping the dashboard's browser suites (scripts/report/tests/)"
+  echo "--$MODE: skipping the dashboard's browser suites (scripts/report/tests/)"
 fi
 
 printf '\n━━━━━━━━━━━━━━━━━━━━━━━━━\nSuites: %d passed, %d failed\n━━━━━━━━━━━━━━━━━━━━━━━━━\n' "$PASS" "$FAIL"

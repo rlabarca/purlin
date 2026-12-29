@@ -564,6 +564,7 @@ SCRIPTS_TEST = (
 
 
 # purlin: run_script PROOF-435
+# purlin: run_script PROOF-436
 def test_a_childs_run_keeps_the_roots_own_result(ran):
     ran.write('', 'tests/test_security.py', SCRIPTS_TEST)
     ran.write('', 'deploy.sh', 'echo ship\n')

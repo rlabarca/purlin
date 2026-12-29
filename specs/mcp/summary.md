@@ -11,7 +11,7 @@
 > Scope: scripts/mcp/purlin/summary.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/status.py, scripts/mcp/purlin/board.py, scripts/mcp/purlin/nested.py, scripts/run/purlin_status.py, scripts/mcp/purlin/payload.py
 > Stack: python/stdlib
 > Highest-Rule: 46
-> Highest-Proof: 104
+> Highest-Proof: 105
 
 ## Rules
 
@@ -108,3 +108,4 @@
 - PROOF-99 (RULE-42): The next step of a child whose tests are met, whose code is not signed and whose `left` holds one `to_move` is `1 number to move: purlin:spec --project <name>`, and `purlin:sign --project <name>` with nothing left
 - PROOF-103 (RULE-46): `src/app.py`, the one file the scope names, is on the disk and not added to git, and its test passes; the run counts `1 rule. 1 passes its tests.` and names no file as not written; with the file then broken the status reads `1 rule. 0 pass their tests.`, holds neither `Tests: met` nor `is not written yet`, and with the file removed it names `src/app.py` as not written yet
 - PROOF-104 (RULE-46): On committed evidence that passes, the scope `src/` gains `src/extra.py`, not added to git; the status no longer reads `Tests: met` and counts no rule that passes; with the file removed it reads `Tests: met` again
+- PROOF-105 (RULE-46): On Windows, `src/app.py`, which git does not track, is broken after a passing run; `Tests:` reads no `met`, and no line says the file is not written yet @env(windows)

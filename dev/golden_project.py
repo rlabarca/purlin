@@ -52,6 +52,7 @@ for _path in (DEV, os.path.join(ROOT, 'scripts', 'mcp')):
 
 import large_project  # noqa: E402
 import projects_project  # noqa: E402
+import suites  # noqa: E402
 from purlin import evidence as purlin_evidence  # noqa: E402
 from purlin import fingerprint as purlin_fingerprint  # noqa: E402
 from purlin import payload as purlin_payload  # noqa: E402
@@ -89,7 +90,9 @@ def _projects(top):
 
 def _volatile(top, scratch):
     pairs = projects_project._volatile(top)
-    extra = [(sys.executable, '<python>'),
+    # The settings hold it quoted for the shell, as JSON writes it.
+    quoted = json.dumps(suites.PYTHON)[1:-1]
+    extra = [(sys.executable, '<python>'), (quoted, '<python>'),
              (os.path.realpath(sys.executable), '<python>'),
              (PURLIN_MACHINE, '<machine>')]
     for folder in {scratch, os.path.realpath(scratch)}:
