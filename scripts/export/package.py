@@ -1381,8 +1381,7 @@ class _Authors(object):
             return None, None
         if suite.key() not in self._suite_changes:
             self._suite_changes[suite.key()] = self._newest(sorted(
-                markers_module.test_files(self.tree, [suite],
-                                          tracked_only=True)))
+                markers_module.test_files(self.tree, [suite], by_git=True)))
         change = self._suite_changes[suite.key()]
         return (suite.name, change) if change else (None, None)
 

@@ -20,7 +20,7 @@
 - RULE-6: A slow proof the run would leave out is not listed as a proof that starts; the line a run prints for it, `Left out <n> slow proofs: ...`, names it
 - RULE-7: `--json` prints one JSON object and nothing else on stdout: `against`, `features`, each with `project`, `name`, `reason`, `proofs` and `left_out`, and `files`, the test files of the listed `proofs`, sorted, each once; a proof is `id`, `tags` and `tests`, each test its `file` and `name`; every path is from the git top folder
 - RULE-8: `--list --against <ref>` lists a feature where its spec file, a file under its `> Scope:` or a test file carrying one of its markers differs between the merge base of `HEAD` and `<ref>` and the working tree, uncommitted and untracked files included; a file none of these names, such as a `conftest.py` or a helper outside the scope, is not seen, so a feature it breaks is not listed
-- RULE-9: With `--against` an anchor, which covers the whole project, is listed where any file of the project or of a project below it differs, Purlin's own records and the project's settings file apart
+- RULE-9: With `--against` an anchor, which covers the whole project, is listed where any file of the project or of a project below it differs, Purlin's own records, the project's settings file and `.claude/rules/purlin.md` apart
 - RULE-10: `--list --against` reads no evidence, takes no fingerprint and starts no `git blame`, `git log` or `git hash-object` and no network call
 - RULE-11: `--against` with no ref compares with the branch this checkout's work joins; where the checkout knows none it prints one line saying there is no branch to compare with, prints no object under `--json`, and exits 1, since the comparison is the whole answer
 - RULE-12: `--against` with a ref this clone does not have, or with no merge base, prints the line `purlin:status --links --against` prints for it and exits 1
@@ -55,7 +55,7 @@
 - PROOF-18 (RULE-8): On a branch with nothing committed, a new untracked `tests/test_extra.py` carrying `login PROOF-2` lists `login` with the reason `tests changed since <sha7>`
 - PROOF-19 (RULE-8): An uncommitted edit to `specs/a/export.md` lists `export` with the reason `spec changed since <sha7>`
 - PROOF-20 (RULE-8): A file the branch deleted under the glob `src/**/*.py` of a scope lists that feature, and one changed at `src/deep/b.py` lists no feature whose scope is `src/*.py`
-- PROOF-21 (RULE-9): On a branch that changed `README.md` alone, a project with the anchor `house` lists `house`; on one that changed only `.purlin/config.json` and files under `.purlin/evidence/`, it lists nothing
+- PROOF-21 (RULE-9): On a branch that changed `README.md` alone, a project with the anchor `house` lists `house`; on one that changed only `.purlin/config.json`, `.claude/rules/purlin.md` and files under `.purlin/evidence/`, it lists nothing
 - PROOF-22 (RULE-10): Under a `PATH` whose `git` logs each subcommand, `--list --against main` logs no `blame`, `log`, `fetch`, `ls-remote` or `hash-object`
 - PROOF-23 (RULE-10): With `.purlin/evidence/local/login.json` holding text that is not JSON, `--list --against main` answers as it does with the file taken away
 - PROOF-24 (RULE-11): In a clone whose `origin/main` is its default branch, `--list --against` answers what `--list --against origin/main` answers

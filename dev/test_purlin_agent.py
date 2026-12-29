@@ -276,7 +276,7 @@ def test_no_skill_and_no_agent_definition_restates_the_helpers_line():
 
 CUE = ('Where the status shows Projects: or Part of:, or with --project, read '
        '${CLAUDE_PLUGIN_ROOT}/references/projects.md, "On every task".')
-# The commit Purlin 0.10.3 was released at, each skill's words then the base
+# The commit Purlin 0.10.4 was released at, each skill's words then the base
 # its growth is counted from.
 RELEASED = 'b0f401334'
 GROWTH = 40
@@ -305,8 +305,7 @@ def tree_lines(text):
     lines, naming a child, a parent or `--all-projects`."""
     allowed = _usage_commands(text) | {CUE}
     return [line for line in text.splitlines()
-            if line not in allowed and TREE_WORDS.search(line)
-            and line != CUE.replace('${CLAUDE_PLUGIN_ROOT}/', '')]
+            if line not in allowed and TREE_WORDS.search(line)]
 
 
 # purlin: purlin_agent PROOF-62
@@ -314,11 +313,7 @@ def test_each_skill_holds_the_cue_once_and_grows_by_40_words_at_most():
     skills = skill_files()
     assert len(skills) == 10, skills
     assert RELEASED == 'b0f401334'  # the commit signed as 0.10.4
-    # The sign skill's words move with the sign-off's own work.
-    old = CUE.replace('${CLAUDE_PLUGIN_ROOT}/', '')
-    once = {rel: read(rel).splitlines().count(CUE)
-            + (read(rel).splitlines().count(old) if '/sign/' in rel else 0)
-            for rel in skills}
+    once = {rel: read(rel).splitlines().count(CUE) for rel in skills}
     assert once == {rel: 1 for rel in skills}
     grown = {rel: len(read(rel).split()) - len(_released(rel).split())
              for rel in skills}
@@ -380,8 +375,8 @@ def test_every_reference_a_skill_names_resolves_from_the_skill():
     def bare(text):
         return re.findall(
             r'(?<!\$\{CLAUDE_PLUGIN_ROOT\}/)\breferences/\w[^\s`]*', text)
-    skills = [rel for rel in skill_files() if '/sign/' not in rel]
-    assert len(skills) == 9
+    skills = skill_files()
+    assert len(skills) == 10
     assert {rel: bare(read(rel)) for rel in skills if bare(read(rel))} == {}
     named = {path for rel in skills for path in re.findall(
         r'\$\{CLAUDE_PLUGIN_ROOT\}/(references/[\w/-]+\.md)', read(rel))}

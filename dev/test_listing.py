@@ -501,6 +501,7 @@ def test_an_anchor_is_listed_for_any_file_but_a_record(tmp_path):
     write(root, '.purlin/config.json', json.dumps(
         {'version': PURLIN_VERSION, 'runs': 5,
          'tests': [suites.pytest_suite()]}))
+    write(root, '.claude/rules/purlin.md', 'Another wording.\n')
     assert listed(root, '--against', 'main') == []
     write(root, 'README.md', 'Another line.\n')
     assert listed(root, '--against', 'main') == ['house']

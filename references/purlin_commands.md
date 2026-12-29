@@ -76,7 +76,7 @@ and untracked files included. A test file is read as the merge base holds it too
 branch deleted or renamed lists the feature it tested, with `a test file was removed since
 <sha7>`. Where `.purlin/config.json` changed, a feature another command now tests is listed with
 `test command changed since <sha7>`. An anchor covers the whole project, so any changed file lists
-it, Purlin's own records and `.purlin/config.json` apart. An edit to a spec's description lists
+it, Purlin's own records, `.purlin/config.json` and `.claude/rules/purlin.md` apart. An edit to a spec's description lists
 its feature. Slow and AI proofs are listed with their tags. With no `<ref>` it compares with the
 branch this checkout's work joins, and exits 1 where there is none.
 

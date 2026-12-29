@@ -339,6 +339,8 @@ class Changed(object):
             paths = self._outside if entry.startswith('../') else self.own
         entry = posixpath.normpath(entry.strip('/') if entry.strip('/')
                                    else '.')
+        paths = [path for path in paths
+                 if path == entry or not projects_module.is_written(path)]
         if any(char in entry for char in projects_module._GLOB_CHARS):
             # A glob matches a whole path, `*` within one folder, as git's
             # `:(glob)` does.
@@ -349,8 +351,10 @@ class Changed(object):
 
     def project(self):
         """True where a file an anchor's `code` part reads is among them:
-        any in the folder but Purlin's records and the settings files."""
+        any in the folder but Purlin's records, the file it writes for the
+        agent and the settings files."""
         return any(not projects_module.is_record(path)
+                   and not projects_module.is_written(path)
                    and not projects_module.is_settings(path)
                    for path in self.inside)
 
