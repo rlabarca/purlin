@@ -707,7 +707,7 @@ def _signed_with_a_note(made, note='the tube is red'):
     `login RULE-2`, by the walk: the sign-off's commit and `signed/0.1.0`
     on it."""
     _ready_to_sign(made, ('PROOF-1',), signer=QUINN)
-    _walk_signs(made, '0.1.0', answers=(note, 'y'))
+    _walk_signs(made, '0.1.0', answers=('pass', note, 'y'))
 
 
 class TestAHandCheck:
@@ -722,7 +722,7 @@ class TestAHandCheck:
             made.close()
         assert cell['word'] == 'checked at sign-off', cell
         assert cell['reasons'] == [
-            'noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
+            'pass at the sign-off of 0.1.0 by quinn.qa@example.com, '
             'at this commit: the tube is red'], cell
 
     # purlin: states PROOF-295
@@ -735,12 +735,12 @@ class TestAHandCheck:
             made.close()
         assert cell['word'] == 'passed', cell
         assert cell['reasons'] == [
-            'noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
+            'pass at the sign-off of 0.1.0 by quinn.qa@example.com, '
             'at this commit: the tube is red'], cell
 
     # purlin: states PROOF-296
     def test_a_rule_reworded_since_its_note_is_checked_at_sign_off_again(self):
-        note = ('noted at the sign-off of 0.1.0 by '
+        note = ('pass at the sign-off of 0.1.0 by '
                 'quinn.qa@example.com, 1 commit since: the tube is red')
         result = purlin_states.rule_cells({
             'proofs': [{'id': 'PROOF-1', 'manual': True, 'env': None,
@@ -766,12 +766,12 @@ class TestAHandCheck:
         assert read['word'] == 'checked at sign-off', read
         assert read['reasons'] == [
             "the rule's wording changed since its last note",
-            'noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
+            'pass at the sign-off of 0.1.0 by quinn.qa@example.com, '
             '1 commit since: the tube is red'], read
 
     # purlin: states PROOF-297
     def test_a_proof_reworded_since_its_note_says_so_in_the_strong_cell(self):
-        note = ('noted at the sign-off of 0.1.0 by '
+        note = ('pass at the sign-off of 0.1.0 by '
                 'quinn.qa@example.com, 1 commit since: the name shows')
         result = purlin_states.rule_cells({
             'proofs': [{'id': 'PROOF-1', 'manual': True, 'env': None,
@@ -794,7 +794,7 @@ class TestAHandCheck:
             _commit_tests(made, 'PROOF-2')
             made.evidence([_entry('PROOF-2', 'RULE-1')])
             signing_key(made.root, QUINN)
-            _walk_signs(made, '0.1.0', answers=('the name shows', 'y'))
+            _walk_signs(made, '0.1.0', answers=('pass', 'the name shows', 'y'))
             _write(os.path.join(made.root, 'specs', 'auth', 'login.md'),
                    HAND_AND_TEST_SPEC.replace('verify the name is shown',
                                               'verify the full name is shown'))
@@ -806,7 +806,7 @@ class TestAHandCheck:
         assert read['strong']['word'] == 'checked at sign-off', read
         assert read['strong']['reasons'] == [
             "the proof's wording changed since its last note",
-            'noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
+            'pass at the sign-off of 0.1.0 by quinn.qa@example.com, '
             '1 commit since: the name shows'], read
 
     # purlin: states PROOF-277
@@ -822,7 +822,7 @@ class TestAHandCheck:
         finally:
             made.close()
         assert cell['reasons'] == [
-            'noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
+            'pass at the sign-off of 0.1.0 by quinn.qa@example.com, '
             '4 commits since: the tube is red'], cell
 
 

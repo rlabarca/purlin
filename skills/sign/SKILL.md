@@ -137,13 +137,13 @@ run the walk again.
 - A tag typed by hand is no sign-off, and the script signs nothing while one stands for the
   version. **Stop and ask** before you delete a tag. The script does not know whether the tag
   was pushed.
-- **Stop and ask** before you run what a refusal names. Show the refusal, ask whether to run
-  that command, and run it only on a yes.
+- **Stop and ask** before you run what a refusal names. Show the refusal and run the command only
+  on a yes.
 - The wrong-key line comes after the commit: the script reads the key that signed it, and takes
   the commit back where it is not the key this checkout names.
 - `purlin:test --all --commit` records this machine's results on this version: it runs what
   changed and carries the rest forward. A carried result counts, a slow proof's included, and
-  the walk names the commit it was taken at.
+  the walk names the commit it was taken at. For a release run `purlin:test --clean --commit`.
 - A package that does not match its fingerprint was changed after it was signed.
 - `purlin:build <feature>` writes the test for a rule with no test.
 - `purlin:test on <System>` is an instruction, not a command line. For another system's results,
@@ -162,41 +162,42 @@ No key to sign with. These commands set one up:
 ```
 
 The `ssh-keygen` line shows only when that key file does not exist. Show the person the commands,
-**Stop and ask** whether to run them, and once they say yes and the commands ran, carry on with
-the walk.
+**Stop and ask** whether to run them, and after a yes run them and carry on with the walk.
 
 ## Step 4: the stops and their answers
 
 Show the person the opening lines as printed. Where a rule reads weak the walk asks `To read
 before you sign: 1 weak. list / go on:`; ask the person which. `list` shows each weak rule with its
-findings, one line each, and records that they opened it; `go on` leaves it closed. What the
-audit found never blocks the sign-off and is no stop.
+findings, one line each, and records that they opened it; `go on` leaves it closed. The
+audit never blocks the sign-off.
 
 The list also names each proof settled with its test unchanged, whatever its rule reads, after
 the weak rules' findings:
 `sample_age RULE-2: PROOF-6 was settled with its test unchanged: it was judged to assert what the proof names.`
 The question then counts them, as `To read before you sign: 1 weak, 1 proof settled with its test
 unchanged. list / go on:`, and is asked where no rule is weak too. A planted bug got past that
-proof's test, and `purlin:build` judged the test sound and left it: a judgment cleared the
-finding, not a stronger test. Show the line as printed.
+proof's test and `purlin:build` judged the test sound: a judgment cleared the finding, not a
+stronger test. Show the line as printed.
 
 The walk stops only at hand checks, one at a time, in the order printed. Each stop opens on its
 head, such as `accession_screen RULE-1   hand check`, then `Rule`, `Proof`, `Results` and, where
 the audit found the rule weak, `What the audit found`. Where an earlier sign-off noted the rule,
 the stop ends on `Last note` and that note, with the version it was signed at and how many
-commits have come since. Where a stop shows `The rule's wording changed since this note.`, say
-so to the person: the note was written about other words. Show the stop as printed, adding
+commits have come since. Where a stop shows `The rule's wording changed since this note.`, tell
+the person. Show the stop as printed, adding
 nothing. Then **Stop and ask** what the walk asks:
+`accession_screen RULE-1   result: pass, fail or not done, or stop:`
+and after a pass
 `accession_screen RULE-1   what did you see, in one line, or Enter for no note, or stop:`
 
 | The person's answer | What it does |
 |---------------------|--------------|
-| One line saying what they saw | It becomes the hand check's note, kept in the sign-off |
-| Nothing | The note is recorded as `no note` |
+| `pass`, then a line or nothing | The result and the note are kept, nothing as `no note` |
+| `fail` or `not done` | Nothing is signed: `No sign-off: the hand check <feature> <RULE-N> reads fail. ...` |
 | `stop` | The walk ends with nothing signed: `Stopped at <feature> <RULE-N>: nothing was signed. After the fix, run purlin:test --all --commit, then purlin:sign.` |
 
-Never narrow a rule or a proof to make a finding disappear. Every answer and every note is the
-person's own.
+Never narrow a rule or a proof to make a finding disappear. Every result and every note is the
+person's own. Where they give no result, ask for it.
 
 After the last stop, **Stop and ask**, in these words:
 `Sign the evidence package for <version> as <email>? Type that address to sign:`
@@ -209,21 +210,21 @@ Write the answers to `.purlin/runtime/signoff-answers.json`, each stop keyed `<f
 
 ```json
 {"audit": "go on",
- "stops": {"accession_screen RULE-1": {"answer": "note", "note": "the tube is red"},
-           "sample_age RULE-6": {"answer": "note", "note": ""}},
+ "stops": {"accession_screen RULE-1": {"answer": "pass", "note": "the tube is red"},
+           "sample_age RULE-6": {"answer": "pass", "note": ""}},
  "sign": "quinn.qa@example.com"}
 ```
 
-`audit` is `list` or `go on`. A hand check takes `note` with the line seen, empty for no note, or
-`stop`. `sign` is what the person typed at the last question. `projects` holds the answers of each
-project signed first, by its name, with its `version` where it states none. Then run:
+`audit` is `list` or `go on`. A hand check's `answer` is `pass`, `fail`, `not done` or `stop`; its
+`note` is empty for no note. `sign` is what the person typed last. `projects` holds the answers
+of each project signed first, by its name, with its `version` where it states none. Then run:
 
 ```bash
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/review/sign.py" --answers .purlin/runtime/signoff-answers.json [--version <version>] --project-root .
 ```
 
-It walks with those answers, printing each after its question. A stop with no answer refuses with
-nothing written: `No sign-off: sample_age RULE-6 has no answer in .purlin/runtime/signoff-answers.json. Answer every stop, then run purlin:sign --answers .purlin/runtime/signoff-answers.json again.`
+It walks with those answers, printing each after its question. A stop with no result refuses with
+nothing written: `No sign-off: sample_age RULE-6 has no result in .purlin/runtime/signoff-answers.json. Answer every stop pass, fail, not done or stop, then run purlin:sign --answers .purlin/runtime/signoff-answers.json again.`
 Where `sign` is not the signer's address it signs nothing and ends on
 `Nothing was signed: "sign" in .purlin/runtime/signoff-answers.json must hold quinn.qa@example.com, typed by the person signing.`
 A person at a terminal may instead run `sign.py` with no option and answer each question there.
@@ -242,17 +243,14 @@ Tagged signed/0.1.0 at 8de0b6e.
 Push the branch and the tag: git push origin main signed/0.1.0
 ```
 
-The sign-off holds the package's fingerprint, what the person was shown and every note. It holds
-no answer word and records no judgment. A later sign-off adds its own file alone and leaves the
-tag where it is:
+The sign-off holds the package's fingerprint, what the person was shown and each result and
+note. It records no judgment of the package. A later sign-off adds its own file alone and leaves
+the tag where it is:
 `signed/0.1.0 stays at 8de0b6e; this sign-off is added after it. Push it: git push origin main`.
-Pushing is a person's act; this skill never pushes. Hand over the `git push origin` line as
-printed.
+Pushing is a person's act; this skill never pushes. Hand over that line as printed.
 
 Where git could not write the tag, the script says so and exits 1. Fix what git named and run
 `purlin:sign` again: it writes the tag on the signed commit and signs nothing twice.
-
-`references/evidence_and_signoff.md`, "When a sign-off counts", says what makes a sign-off count.
 
 ## Checking a package
 
@@ -263,17 +261,15 @@ sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scrip
 It reads the file, writes nothing and needs no key. It prints `The package matches its
 fingerprint.` and exits 0, or `The package does not match its fingerprint: <why>.` and exits 1.
 Where the package lists test reports it then prints `Reports beside the package that match their
-sha256: <k> of <n>.` A report that is not beside the package fails nothing. One that is there and
-was changed prints `A report beside the package does not match it: ...` and the command exits 1.
-Where the package lists AI outputs it prints the same of them, each sha256 worked out again from
-the folder's files:
+sha256: <k> of <n>.` A report that is not beside the package fails nothing. A changed one prints
+`A report beside the package does not match it: ...`, exit 1. Where the package lists AI outputs
+it prints the same of them, each sha256 worked out again from the folder's files:
 
 ```
 AI outputs beside the package that match their sha256: 59 of 60.
 ```
 
-A folder that was changed prints `An AI output beside the package does not match it: ...` and the
-command exits 1.
+A changed folder prints `An AI output beside the package does not match it: ...`, exit 1.
 
 ## Step 7: name the next step
 
@@ -285,17 +281,16 @@ command exits 1.
 | `Nothing was signed.` | `→ Run: purlin:sign` when the person is ready |
 | `Nothing was signed: "sign" in` | `→ Ask the person the last question again, then run: purlin:sign --answers <file>` |
 | `No sign-off: the commit was signed with` | `→ Run: git config gpg.ssh.program ssh-keygen, then purlin:sign` |
-| `No sign-off:` naming `purlin:test --all --commit` or `purlin:test --commit` | `→ Run:` the command it names |
+| `No sign-off:` naming `purlin:test --all --commit`, `purlin:test --commit` or `purlin:status` | `→ Run:` the command it names |
 | `No sign-off:` naming `purlin:test on <System>` | `→ Run purlin:test on <System>`, as `skills/test/SKILL.md`, Step 5 says, then `purlin:sign` |
-| `No sign-off:` naming `purlin:status` | `→ Run: purlin:status` |
 | `No sign-off:` ending `Pull, then run purlin:sign.` | `→ Pull, then run: purlin:sign` |
 | `No sign-off:` naming `purlin:sign --version <version>` | `→ Ask the person for the new version, then run: purlin:sign --version <version>` |
-| `No sign-off: <rule> has no answer` | `→ Ask the person about that stop, then run: purlin:sign --answers <file>` |
+| `No sign-off: the hand check` | `→ Run: purlin:build <feature>` after a fail, else ask for the check |
+| `No sign-off: <rule> has no result` | `→ Ask the person about that stop, then run: purlin:sign --answers <file>` |
 | `No sign-off:` naming `git tag -d` | `→ Ask the person whether to delete the tag, then run: purlin:sign` |
 | `has already signed` | `→ Ask another person to run: purlin:sign` |
 | `newer than this plugin` | `→ Ask the person to update the plugin, then run: purlin:sign` |
 | `No version:` | `→ Write the version the person gives to VERSION, then run: purlin:sign` |
 | `No key to sign with.` | `→ Run the commands it printed, then run: purlin:sign` |
-| `The sign-off commit was not made:` or `The evidence package was not written:` | `→ Fix what it named, then run: purlin:sign` |
-| `No tag: git could not write signed/<version>:` | `→ Fix what git named, then run: purlin:sign` |
+| `The sign-off commit was not made:`, `The evidence package was not written:` or `No tag: git could not write signed/<version>:` | `→ Fix what it named, then run: purlin:sign` |
 | `signed/<version> is not written yet:` | `→ Run: purlin:sign` |

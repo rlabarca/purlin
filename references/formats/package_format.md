@@ -1,4 +1,4 @@
-> Format-Version: 21
+> Format-Version: 22
 
 # Package format
 
@@ -13,7 +13,7 @@ for a reviewer who cannot open the repository. It holds, in this order:
   operating system with what the test tool reported for each test, what the
   audit found, who wrote and last changed the rule, each proof and each
   test, and the co-authors git names on those commits;
-- every hand check;
+- every hand check, with its result;
 - every output its results name: each test report, and each folder holding
   what an AI produced in one run.
 
@@ -103,13 +103,19 @@ built at the tag again reads the same commit.
   "runs": [
     {"at": "2026-10-01T12:17:13Z", "by": "dana.dev@example.com",
      "commit": "1cf829e4b2d9c8e7f6a5b4c3d2e1f0a9b8c7d6e5",
+     "commits": [
+       {"at": "2026-10-01T12:17:13Z",
+        "commit": "1cf829e4b2d9c8e7f6a5b4c3d2e1f0a9b8c7d6e5", "results": 58},
+       {"at": "2026-09-29T09:40:02Z",
+        "commit": "7ab3e1d0c4f5968778695a4b3c2d1e0f9a8b7c6d", "results": 3}
+     ],
      "carried": false, "machine": "dana-laptop", "os": "linux",
      "rules": 42, "source": "local"}
   ],
   "features": [],
   "hand_checks": [
     {"checked": "in the sign-offs", "feature": "accession_screen",
-     "proofs": ["PROOF-3"], "rule": "RULE-2"}
+     "proofs": ["PROOF-3"], "result": "pass", "rule": "RULE-2"}
   ],
   "outputs": [
     {"file": ".purlin/evidence/package/0.1.0.outputs/ai-outputs/<sha256>",
@@ -164,6 +170,7 @@ Each `runs` entry, local first, then by system in the order `linux`, `macos`,
 | `source` | string | `local` or `ci` |
 | `at` | string | when the newest of the runs that took the group's results finished |
 | `commit` | string | the full sha that run's tests ran at |
+| `commits` | array | `{at, commit, results}` per commit a result of the group was taken at, newest first: the full sha, the newest time a result was taken there, and how many of the group's results came from it. A result is one test read for one proof, and an AI proof has one per model. A result carried forward is counted at the commit of the run that took it, also where it stands beside results the recording run took itself. After `purlin:test --clean` it is one commit. A rule checked by hand alone has no result to count |
 | `rules` | int | how many rules the group holds a result for |
 | `carried` | bool | true for results an earlier run took and a later run carried forward: `by`, `machine`, `at` and `commit` then name the newest of the runs that took them. False for results the run that recorded them took |
 | `from_report` | string or null | optional: present only on a group of results a report a build wrote gave, not a run by Purlin (`--from-report`): the newest time those reports hold, null where they hold none. `by` and `machine` then name who recorded them and where |
@@ -272,7 +279,25 @@ null.
 |---|---|---|
 | `rule` | object | `{written_by, commit, co_authors}`: the oldest commit whose diff adds the rule's words, whatever id they stood under, so a renumber does not move it |
 | `proofs` | array | `{id, written_by, written_commit, written_co_authors, changed_by, changed_commit, changed_co_authors}` per proof: the commit that first wrote the proof's line, followed through each later edit of it, and the commit that last changed it |
-| `tests` | array | `{file, name, changed_by, changed_commit, changed_co_authors}` per test in `tests`: the newest commit that changed the lines from the test's comment to its last line, or any line of a file run whole |
+| `tests` | array | `{file, name, changed_by, changed_commit, changed_co_authors, covers}` per test in `tests`: the newest commit that changed the lines from the test's comment to its last line, or any line of a file run whole, or that changed a helper file found for the test |
+
+**What a test's last change covers.** `covers` reads one of two things:
+
+| `covers` | What the last change was read over |
+|---|---|
+| `the test's own lines and the helper files found` | the test and at least one helper file |
+| `the test's own lines, no helper file` | the test alone. A change to a helper behind it is not in this record |
+
+Purlin looks for helpers in Python alone. A helper is a `conftest.py` in the
+test's folder or one above it, and a file the test or another helper imports
+that a suite's `files` patterns match or that sits in the test's own folder or
+below it. A file there that the spec's `> Scope:` covers is code under test
+and is no helper, unless a suite's patterns match it. For a test at the
+project's top folder only a `conftest.py` and a file the patterns match are
+found. A file a test opens as data, a module it loads by a name it works out
+as it runs, and a helper imported from anywhere else are not found. A change
+to shared lines of the test's own file, outside the test, is not in the
+record either.
 
 **Co-authors.** `co_authors`, `written_co_authors` and `changed_co_authors`
 are arrays of strings: the value of each `Co-Authored-By` trailer of the
@@ -342,6 +367,7 @@ Each `hand_checks` entry:
 | `rule` | string | `RULE-N` |
 | `proofs` | array of strings | the rule's `@manual` proofs, by number |
 | `checked` | string | `in the sign-offs`: what each signer saw is in that signer's sign-off |
+| `result` | string | what the first sign-off of the version answered: `pass`. A check answered `fail` or `not done` ends the walk with nothing signed, so no package holds either |
 
 Every time is ISO 8601 UTC with `Z`.
 
@@ -371,6 +397,13 @@ entries are never null.
 `purlin-package/4`, which Purlin 0.10.3 and earlier wrote, has no
 `projects` and is otherwise this format. `purlin:sign --check` reads it
 with its own keys, so a package signed then still matches.
+
+**A package Purlin 0.10 wrote** holds no `commits` on a run, no `covers` on a
+test and no `result` on a hand check. It checks out as it was written: a run
+then names its newest commit alone, and a hand check was recorded before
+results existed. Purlin 0.10.4 reads a package that holds the three: the
+schema is the same, `--check` works out the same fingerprint, a sign-off of
+it counts there, and the three fields are not shown.
 
 ## Met
 

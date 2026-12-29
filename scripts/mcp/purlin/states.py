@@ -108,9 +108,12 @@ LAST_AUDIT = 'the last audit found it %s on %s'    # strong, 2026-09-13
 
 # The strong cell's word for a rule with a hand check, and the reason each
 # note of the newest sign-off holding one gives it: the version, the signer,
-# `at this commit`, `1 commit since` or `4 commits since`, the note.
+# `at this commit`, `1 commit since` or `4 commits since`, the note. The
+# result opens the line; a sign-off Purlin 0.10 made holds none.
 CHECKED_AT_SIGNOFF = 'checked at sign-off'
-HAND_NOTE = 'noted at the sign-off of %s by %s, %s: %s'
+HAND_RESULT = '%s at the sign-off of %s by %s, %s: %s'
+HAND_NOTE = ('noted at the sign-off of %s by %s, %s, before hand checks had a '
+             'result: %s')
 
 # The passed cell's reason for a rule checked by hand alone that no sign-off
 # that counts has noted, and the reasons a cell reading `checked at sign-off`
@@ -225,7 +228,7 @@ def rule_cells(inp):
                     it, carrying its `path` and `out_of_date`, the parts
                     that changed since it was written; or None
     `hand_notes`    the reasons the newest sign-off holding a note on this
-                    rule gives it, `HAND_NOTE` filled; [] before any
+                    rule gives it, `HAND_RESULT` filled; [] before any
     `hand_changed`  what was reworded since that sign-off, `'rule'` then
                     `'proof'`, as `signatures.hand_notes` names it; [] where
                     the note is on the wording as it is

@@ -82,6 +82,7 @@ from purlin import (PURLIN_VERSION,                            # noqa: E402
                     evidence as evidence_module,
                     facts as facts_module,
                     fingerprint as fingerprint_module,
+                    helpers as helpers_module,
                     markers as markers_module,
                     outputs as outputs_module,
                     payload as payload_module,
@@ -534,6 +535,18 @@ def build(project_root, version):
     return package
 
 
+def with_results(package, notes):
+    """`package` with the result its first sign-off gives each hand check
+    `notes` names, and its fingerprint worked out again."""
+    given = {(note['feature'], note['rule']): note['result'] for note in notes}
+    checks = [dict(check, result=given[(check['feature'], check['rule'])])
+              if (check['feature'], check['rule']) in given else check
+              for check in package['hand_checks']]
+    made = dict(package, hand_checks=checks)
+    made['fingerprint'] = fingerprint_of(made)
+    return made
+
+
 def _rule_number(rule_id):
     digits = str(rule_id).rsplit('-', 1)[-1]
     return int(digits) if digits.isdigit() else 0
@@ -586,7 +599,8 @@ def _features(tree, payload, features, commit, seen):
             'scope': [] if anchor else list(feature.get('scope') or ()),
             'anchor': anchor,
             'rules': [_rule(rule, loaded, sections, same,
-                            authors.of(name, spec, rule), code)
+                            authors.of(name, spec, rule,
+                                       feature.get('scope')), code)
                       for rule in own],
         })
     return out
@@ -706,10 +720,36 @@ def _carried(section, ids):
     return out
 
 
+# The results a test gave; an entry with any other was not taken anywhere.
+_GIVEN = ('pass', 'fail', NOTHING_TO_CHECK)
+
+
+def _commits(section, entries):
+    """`[(commit, at)]`, one per result among `entries`: the commit it was
+    taken at and when, which for a result carried forward is where the run
+    that took it stood. An AI proof has one result per model."""
+    own = {'commit': section.get('commit'), 'at': section.get('at')}
+    out = []
+    for entry in entries:
+        if not entry.get('test') or entry.get('result') not in _GIVEN:
+            continue
+        whole = entry.get('carried')
+        whole = whole if isinstance(whole, dict) else own
+        models = [model for model in entry.get('models') or ()
+                  if isinstance(model, dict)]
+        for held in models or [entry]:
+            taken = held.get('carried')
+            taken = taken if isinstance(taken, dict) else whole
+            out.append((taken.get('commit') or None,
+                        str(taken.get('at') or '')))
+    return out
+
+
 def _taken(section, ids):
-    """`{by, machine, at, commit, carried, from_report}`: the run a rule's
-    results in one section were taken in, and the newest time a report that
-    gave one of them holds, None where no report did.
+    """`{by, machine, at, commit, carried, from_report, commits}`: the run a
+    rule's results in one section were taken in, the newest time a report
+    that gave one of them holds, None where no report did, and `_commits`'
+    answer for them.
 
     Where every entry the section holds for the rule was carried forward,
     that is the newest of the runs that took them, and `carried` is true.
@@ -722,18 +762,19 @@ def _taken(section, ids):
     given = max(times) if times else None
     carried = [entry['carried'] for entry in entries
                if isinstance(entry.get('carried'), dict)]
+    commits = _commits(section or {}, entries)
     if entries and len(carried) == len(entries):
         newest = max(carried, key=lambda one: str(one.get('at') or ''))
         return {'by': str(newest.get('email') or 'unknown'),
                 'machine': newest.get('machine') or None,
                 'at': str(newest.get('at') or ''),
                 'commit': newest.get('commit') or None, 'carried': True,
-                'from_report': given}
+                'from_report': given, 'commits': commits}
     return {'by': str((section or {}).get('email') or 'unknown'),
             'machine': (section or {}).get('machine') or None,
             'at': str((section or {}).get('at') or ''),
             'commit': (section or {}).get('commit'), 'carried': False,
-            'from_report': given}
+            'from_report': given, 'commits': commits}
 
 
 def _results(rule_id, proofs, sections, same):
@@ -939,7 +980,9 @@ def runs_of(seen):
     `seen` is `(section entry, feature, rule id, taken)` per result, `taken`
     being `_taken`'s answer. Each run names `by`, `machine`, `os`, `source`,
     `at` and `commit`, those of the newest run its results were taken in,
-    `rules`, how many rules it holds a result for, and `carried`. One of
+    `rules`, how many rules it holds a result for, `carried`, and `commits`,
+    `[{commit, at, results}]`, every commit one of its results was taken at,
+    newest first, with how many came from it. One of
     results a report gave also names `from_report`, the newest time one of
     those reports holds.
     """
@@ -950,8 +993,12 @@ def runs_of(seen):
                taken['from_report'] is not None)
         group = groups.setdefault(key, {'rules': set(), 'at': '',
                                         'commit': None, 'given': '',
+                                        'commits': {},
                                         'machine': taken['machine']})
         group['rules'].add((feature, rule_id))
+        for commit, at in taken['commits']:
+            known = group['commits'].setdefault(commit, ['', 0])
+            known[0], known[1] = max(known[0], at), known[1] + 1
         group['given'] = max(group['given'], taken['from_report'] or '')
         if group['commit'] is None or taken['at'] > group['at']:
             group['at'], group['commit'] = taken['at'], taken['commit']
@@ -967,7 +1014,12 @@ def runs_of(seen):
         out.append({'by': by, 'machine': group['machine'], 'os': os_name,
                     'source': source, 'at': group['at'] or None,
                     'commit': group['commit'], 'rules': len(group['rules']),
-                    'carried': carried})
+                    'carried': carried,
+                    'commits': [
+                        {'commit': commit, 'at': at or None, 'results': count}
+                        for commit, (at, count) in sorted(
+                            group['commits'].items(), reverse=True,
+                            key=lambda item: (item[1][0], str(item[0])))]})
         if given:
             out[-1]['from_report'] = group['given'] or None
     return out
@@ -992,14 +1044,24 @@ CARRIED_REPORT_LINE = ('Carried forward, taken from a report, not from a run by 
                        'recorded by %s on %s, the newest at %s on %s, its tests '
                        'run at %s: %s on %s.')
 NO_TIME = 'a time it does not hold'
+# Under a run's line, where its results were taken at more than one commit:
+# how many commits, then COMMIT_WORDS for each.
+COMMITS_LINE = '  Its results were taken at %d commits: %s.'
+COMMIT_WORDS = '%s at %s'                       # 2 results, a sha7
 
 
 def _rules_words(count):
     return '1 rule' if count == 1 else '%d rules' % count
 
 
+def _results_words(count):
+    return '1 result' if count == 1 else '%d results' % count
+
+
 def run_lines(package):
-    """K8's run lines, local first."""
+    """K8's run lines, local first, each followed by the commits its results
+    were taken at where they are more than one. A package Purlin 0.10 wrote
+    names one commit per run."""
     lines = []
     for run in package.get('runs') or ():
         at = time_words(str(run.get('at') or ''))
@@ -1013,6 +1075,12 @@ def run_lines(package):
                       else NO_TIME,)
         lines.append(words % (named + (_rules_words(run.get('rules') or 0),
                                        system)))
+        commits = run.get('commits') or ()
+        if len(commits) > 1:
+            lines.append(COMMITS_LINE % (len(commits), ', '.join(
+                COMMIT_WORDS % (_results_words(one['results']),
+                                str(one['commit'] or 'no commit')[:7])
+                for one in commits)))
     return lines
 
 
@@ -1124,6 +1192,10 @@ def _sections_where(package, project_root, test):
 # Who wrote and last changed each rule, proof and test
 # ---------------------------------------------------------------------------
 
+# What a test's last change was read over.
+COVERS_HELPERS = "the test's own lines and the helper files found"
+COVERS_TEST = "the test's own lines, no helper file"
+
 _PROOF_LINE = r'^\s*-\s+%s\s*\('
 
 # What git prints per commit a rule or a proof is read from: the sha, the
@@ -1148,6 +1220,9 @@ class _Authors(object):
         self._reader = None
         self._changes = {}
         self._co_authors = {}
+        self._finder = None
+        self._scopes = {}
+        self._order = None
 
     def prefetch(self, features):
         """Ask git every question `of` will ask for these features, several
@@ -1176,7 +1251,8 @@ class _Authors(object):
                    for rule in feature.get('rules') or ()
                    if rule.get('feature') == feature.get('name')
                    for test in _tests(rule)
-                   for found in [self._change(feature.get('name'), test)]
+                   for found in [self._last_change(
+                       feature.get('name'), test, feature.get('scope'))[0]]
                    if found}
         self._ask_co_authors(sorted(changed))
 
@@ -1200,12 +1276,13 @@ class _Authors(object):
                         '-L%d,%d:%s' % (index, index, spec))
         return None
 
-    def of(self, feature, spec, rule):
-        """`{rule, proofs, tests}` for one payload rule entry."""
+    def of(self, feature, spec, rule, scope=()):
+        """`{rule, proofs, tests}` for one payload rule entry, `scope` its
+        spec's `> Scope:` entries."""
         return {'rule': self._rule(spec, rule.get('text') or ''),
                 'proofs': [self._proof(spec, proof.get('id'))
                            for proof in rule.get('proofs') or ()],
-                'tests': [self._test(feature, test)
+                'tests': [self._test(feature, test, scope)
                           for test in _tests(rule)]}
 
     def _lines(self, spec):
@@ -1273,17 +1350,51 @@ class _Authors(object):
             for sha in batch:
                 self._co_authors.setdefault(sha, [])
 
-    def _test(self, feature, test):
-        """Who last changed one tied test, as `wording.test_last_change` reads it."""
-        found = self._change(feature, test)
+    def _test(self, feature, test, scope):
+        """Who last changed one tied test or a helper file found for it, and
+        which of the two the answer covers."""
+        found, helped = self._last_change(feature, test, scope)
         return {'file': test['file'], 'name': test['name'],
                 'changed_by': found[1] if found else None,
                 'changed_commit': found[0] if found else None,
-                'changed_co_authors': self._named(found)}
+                'changed_co_authors': self._named(found),
+                'covers': COVERS_HELPERS if helped else COVERS_TEST}
+
+    def _last_change(self, feature, test, scope):
+        """`((sha, email) or None, whether a helper was found)`: the newest
+        commit among the one that last changed the test's own lines and the
+        ones that last changed each helper file found for it."""
+        own = self._change(feature, test)
+        helpers = self._helpers(test['file'], tuple(scope or ()))
+        if own is None or not helpers:
+            return own, bool(helpers)
+        if self._order is None:
+            self._order = {sha: index for index, sha in enumerate(_git_out(
+                self.tree, 'rev-list', '--topo-order', 'HEAD').split())}
+        found = [own] + [change for change in map(self._file_change, helpers)
+                         if change]
+        return min(found, key=lambda change: self._order.get(
+            change[0], len(self._order))), True
+
+    def _helpers(self, path, scope):
+        """The helper files of one test file, as `purlin.helpers` finds them."""
+        if self._finder is None:
+            self._finder = helpers_module.Finder(
+                self.tree, markers_module.read_suites(self.tree)[0])
+        key = (path, scope)
+        if key not in self._scopes:
+            covered = set(fingerprint_module.expand_scope(self.tree, scope)[0])
+            self._scopes[key] = self._finder.of(path, covered)
+        return self._scopes[key]
+
+    def _file_change(self, path):
+        """`(sha, email)` of the newest commit that changed a file, or None."""
+        listed = self._log(('log', '-n', '1', _COMMIT_FORMAT, '--', path))
+        return self._commit(listed.splitlines()[0]) if listed else None
 
     def _change(self, feature, test):
-        """`(sha, email)` of the commit that last changed one tied test, or
-        None, each test read once."""
+        """`(sha, email)` of the commit that last changed one tied test's own
+        lines, or None, each test read once."""
         key = (feature, test['file'], test['name'], test['proof'])
         if key not in self._changes:
             span = self._span(feature, test)

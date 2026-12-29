@@ -9,10 +9,10 @@
 >   those commits, gives the same bytes for the
 >   same commit, and carries a fingerprint of itself. It is evidence handed to a regulated
 >   system of record; Purlin makes no claim of compliance.
-> Scope: scripts/export/package.py, scripts/mcp/purlin/outputs.py
+> Scope: scripts/export/package.py, scripts/mcp/purlin/outputs.py, scripts/mcp/purlin/helpers.py
 > Stack: python/stdlib (json, hashlib, subprocess), git worktree
-> Highest-Rule: 62
-> Highest-Proof: 140
+> Highest-Rule: 76
+> Highest-Proof: 155
 
 ## Rules
 
@@ -32,8 +32,8 @@
 - RULE-23: Where the package cannot be written, `purlin:sign` prints one line naming why, makes no commit and no tag, and exits 1
 - RULE-25: The evidence package states whether every rule's tests pass, as `met`, and no field of it says that the software complies with a regulation
 - RULE-26: Each feature entry holds exactly `name`, `spec`, `scope`, `anchor` and `rules`, and an anchor's `scope` is `[]`
-- RULE-29: The package carries `audit`, the five counts `strong`, `weak`, `spot_checked`, `out_of_date` and `not_audited` as `purlin:status` gives them, over the rules that pass their tests and have a tested proof, and `hand_checks`, one entry per rule with a `@manual` proof naming its feature, rule and proofs
-- RULE-32: The package carries `runs`, one entry per group of counted results sharing a source, a system, who took them, a machine and whether they were carried forward, local first and then by system, each naming `by`, the email of the run that took them, `machine`, `os`, `source`, `at`, `commit`, the count of `rules` and `carried`; a group of carried results names the person, machine, time and commit of the newest run they were taken in
+- RULE-29: The package carries `audit`, the five counts `strong`, `weak`, `spot_checked`, `out_of_date` and `not_audited` as `purlin:status` gives them, over the rules that pass their tests and have a tested proof, and `hand_checks`, one entry per rule with a `@manual` proof naming its feature, rule and proofs, and the `result` the first sign-off gave it
+- RULE-32: The package carries `runs`, one entry per group of counted results sharing a source, a system, who took them, a machine and whether they were carried forward, local first and then by system, each naming `by`, the email of the run that took them, `machine`, `os`, `source`, `at`, `commit`, the count of `rules`, `carried` and `commits`; a group of carried results names the person, machine, time and commit of the newest run they were taken in
 - RULE-33: Each result carries `same_code`, true when every commit from the one its section names to the package's `commit` changes only Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`, a change to the project's own `.purlin/config.json` counting as one of those records too, and the feature's tests are run now by the command that took the result (`evidence` RULE-50); a result a run carried forward into such a section reads true
 - RULE-38: Each result carries `carried`, one entry per proof of the rule whose result the section's own run did not take, by proof number, naming the `proof` and the `commit`, `at`, `machine` and `email` of the run that took it; `[]` where the section's own run took every result
 - RULE-34: `project` is the name the project's own files give it, read when the package is built
@@ -64,6 +64,8 @@
 - RULE-60: The package says which results a report a build wrote gave: each such test under a result's `tests` carries `from_report`, whose `at` is the time that report holds, null where it holds none, beside the report's path and sha256 under `reported`; and they are a group of their own under `runs`, which carries `from_report`, the newest of those times; a result a run took carries no such key in either
 - RULE-61: A proof with a pass bar carries it in the package as `bar`, beside `runs`, on each of its `models` and on each model a result's test holds, and `steps` counts the rules at one as `at_bar`; a package with no such proof holds neither key
 - RULE-62: A graded proof whose grader was checked against a person carries the check in the package as `grader_check`, as the evidence holds it; one whose grader was not carries none
+- RULE-75: Each run in the package names every commit its results were taken at, newest first, with how many results came from each: a result carried forward counts at the commit that took it, one beside results the run took itself included
+- RULE-76: A test's last change in the package is the newest commit that changed the test or a helper file found for it, and the entry says which it covers: a helper is looked for in Python alone, and a test with none found reads `covers` `the test's own lines, no helper file`
 
 ## Proof
 
@@ -94,8 +96,8 @@
 - PROOF-56 (RULE-26): In a signed project's package, the `login` entry holds exactly the five fields `name`, `spec`, `scope`, `anchor` and `rules`, reading `login`, `specs/auth/login.md`, `["src/login.py"]` and `false`
 - PROOF-57 (RULE-26): Beside `login`, an anchor `secure` whose file carries `> Scope: src/login.py` is signed with it; its entry reads `anchor` `true` and `scope` `[]`
 - PROOF-61 (RULE-29): Both rules pass, `RULE-1` is audited `strong` and `RULE-2` `weak`, and the project is signed; the package's `audit` reads `{"strong": 1, "weak": 1, "spot_checked": 0, "out_of_date": 0, "not_audited": 0}`
-- PROOF-62 (RULE-29): `PROOF-2` is marked `@manual` and the project signed; `hand_checks` holds exactly `{"feature": "login", "rule": "RULE-2", "proofs": ["PROOF-2"], "checked": "in the sign-offs"}`
-- PROOF-65 (RULE-32): `dana.dev@example.com` runs every test on `dana-laptop`, a Linux machine, and commits them; the package's `runs` holds one entry reading `by` `dana.dev@example.com`, `machine` `dana-laptop`, `os` `linux`, `source` `local`, the run's time and commit, `rules` `2` and `carried` `false`
+- PROOF-62 (RULE-29): `PROOF-2` is marked `@manual` and the project signed; `hand_checks` holds exactly `{"feature": "login", "rule": "RULE-2", "proofs": ["PROOF-2"], "checked": "in the sign-offs", "result": "pass"}`
+- PROOF-65 (RULE-32): `dana.dev@example.com` runs every test on `dana-laptop`, a Linux machine, and commits them; the package's `runs` holds one entry reading `by` `dana.dev@example.com`, `machine` `dana-laptop`, `os` `linux`, `source` `local`, the run's time and commit, that commit alone under `commits`, `rules` `2` and `carried` `false`
 - PROOF-66 (RULE-32): Beside Dana's local run, `PROOF-3` tagged `@env(windows)` ran under the source `ci` on the machine `build-7` as `runner@example.com`; `runs` holds two entries, the local one first, then one reading `by` `runner@example.com`, `machine` `build-7`, `source` `ci`, `os` `windows` and `rules` `1`
 - PROOF-85 (RULE-32): Dana's run records three rules' results, of which `feat RULE-2`'s was taken by `pat.product@example.com` on `pat-laptop` at the commit `<c>` and carried forward; `runs` holds Dana's entry with `rules` `3` and `carried` `false`, then one reading `by` Pat's address, `machine` `pat-laptop`, `commit` `<c>`, `rules` `1` and `carried` `true`
 - PROOF-67 (RULE-33): The tests run and are committed at `<c>`, then a commit changes only `.purlin/evidence/ci/login.json`, the results a run on another system committed; the project is signed and every result in its package reads `same_code` `true`
@@ -169,3 +171,8 @@
 - PROOF-138 (RULE-61): `PROOF-4` ends `@ai(claude-opus-5-5, runs=4, pass=3)` and passed 3 of 4; the package's proof and its model hold `bar` 3, the result's test's model holds `bar` 3, and `steps` holds `at_bar` 1
 - PROOF-139 (RULE-61): `PROOF-4` ends `@ai(claude-opus-5-5)` and passed 3 of 3; no object of the package holds the key `bar`, and `steps` holds `passed` and `graded` alone
 - PROOF-140 (RULE-62): `PROOF-4` is graded and its evidence holds a check of its grader; the package's proof holds the same entry as `grader_check`, and with no check in the evidence it holds no such key
+- PROOF-151 (RULE-75): One run records `login PROOF-1` and `PROOF-2` under `RULE-1` and `RULE-2`, and `PROOF-3`, also of `RULE-2`, carried forward from the earlier commit `<c>`; the package's one run reads `commits` as the run's own commit with `results` 2, then `<c>` with `results` 1
+- PROOF-152 (RULE-75): Every result was taken by one run at one commit; the package's one run reads `commits` as exactly that commit, the run's time and `results` 2
+- PROOF-153 (RULE-76): `tests/test_login.py` imports `tests/helpers.py`, and a later commit by `pat.product@example.com` changes the helper alone; in the signed package the test reads `changed_by` Pat's address, `changed_commit` that commit and `covers` `the test's own lines and the helper files found`
+- PROOF-154 (RULE-76): A Vitest test imports `./helpers.js`, and a later commit changes the helper alone; the package reads the test's `changed_commit` as the commit that wrote the test and `covers` as `the test's own lines, no helper file`
+- PROOF-155 (RULE-76): A Python test imports `src/login.py`, which the spec's scope covers, and a helper that imports a second helper, in `tests/`; after commits changing the second helper and then `src/login.py`, the test's `changed_commit` is the commit that changed the second helper

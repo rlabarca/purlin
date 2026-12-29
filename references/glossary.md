@@ -96,9 +96,9 @@ behaves.
 
 | Word | Meaning | Detail |
 |------|---------|--------|
-| hand check | A proof marked `@manual`, which no test runs: a person looks at it in the sign-off walk | `formats/spec_format.md`, "The manual tag"; `evidence_and_signoff.md`, "When a sign-off counts" |
+| hand check | A proof marked `@manual`, which no test runs: a person looks at it in the sign-off walk and records `pass`, `fail` or `not done` | `formats/spec_format.md`, "The manual tag"; `evidence_and_signoff.md`, "When a sign-off counts" |
 | sign-off walk | The steps of `purlin:sign` that show a person the package and stop at each hand check | `evidence_and_signoff.md`, "When a sign-off counts" |
-| note | What a person types at a hand check, kept in the sign-off | `formats/signature_format.md`, "Fields" |
+| note | What a person types at a hand check beside its result, kept in the sign-off | `formats/signature_format.md`, "Fields" |
 | version | The name of what is signed, read from the project or given as `purlin:sign --version <version>` | `evidence_and_signoff.md`, "When a sign-off counts" |
 | evidence package | One data file describing one version of the code, `.purlin/evidence/package/<version>.json`, which `purlin:sign` builds from the committed evidence | `formats/package_format.md` |
 | sign-off | One person's signature over an evidence package: a file in a signed commit | `formats/signature_format.md`; `evidence_and_signoff.md`, "When a sign-off counts" |
