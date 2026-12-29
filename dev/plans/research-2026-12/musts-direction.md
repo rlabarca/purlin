@@ -105,6 +105,7 @@ Purlin and 72% in KODA were honest, and of 48 read one was a real weakening.
 | A product whose instructions are its behaviour | A behaviour the agent must follow is a must, proven by a session, not by matching the instruction's text |
 | The highest-number lines | Changed only when a rule or proof is removed, so two branches that both add one no longer conflict there |
 | Purlin's own pull requests | A check runs on each |
+| How the 75 words reach the agent | A file Purlin owns, `.claude/rules/purlin.md`, which Claude Code loads by itself alongside `CLAUDE.md`, again after compaction and for helper agents. Setup writes it without asking and says in one line what it wrote and how to remove it. An update rewrites it. The status says when it is out of date. The project's own `CLAUDE.md` is never edited. No hook, and no text handed over by Purlin's server |
 
 ## Open
 
