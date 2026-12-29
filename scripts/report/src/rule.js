@@ -181,7 +181,7 @@ function proofWord(proof) {
 
 /* What a `@manual` proof no test carries says under its tests:
    `checked at sign-off`, and beneath it each note of the newest sign-off
-   that holds one, `noted at the sign-off of <version> by <signer>, <since>:
+   that holds one, `pass at the sign-off of <version> by <signer>, <since>:
    <note>`, which the payload writes as the reasons of the rule's strong cell
    while that cell reads `checked at sign-off`. Where the rule or the proof
    was reworded since that note, the payload writes one reason saying so

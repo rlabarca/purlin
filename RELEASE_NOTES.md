@@ -116,6 +116,19 @@ time, with a link check fast enough for a push hook.
 - **A number written twice fails only the rule it touches.** A line left from a merge conflict
   still fails every rule of its spec, and a run still exits 1.
 
+### The evidence a sign-off carries
+
+- **A hand check records a result.** The walk asks for `pass`, `fail` or `not done`, then for the
+  note. Only a pass is signed: any other result ends the walk with nothing signed and names the
+  check. The package, the status and the dashboard show the result. In an answers file a stop's
+  `answer` is the result, in place of `note`. A sign-off 0.10 made still counts, and its note reads
+  `before hand checks had a result`.
+- **A run names every commit its results came from**, with how many came from each, in the package
+  and under the run's line in the walk.
+- **A test has two last changes in the package**: its own lines, as before, and any file the
+  `tests` setting lists for its suite. A change to a shared helper the setting lists shows in the
+  second. Each says what it covers.
+
 ### Commands added
 
 - `purlin:test --from-report <path> [...]`, with `--commit` and `--all-projects`;
@@ -134,7 +147,8 @@ time, with a link check fast enough for a push hook.
 |---|---|---|
 | `evidence_format.md` | 20 to 21 | `reports` on a section recorded from reports; a `ci/` section holds what its run ran or read; proofs carried within a section; the fingerprint's `tests` part without the `tests` setting, and its `version`; `command` on a section, the sha256 of how the feature's tests were run; `from_report` on a result a report gave |
 | `marker_format.md` | 7 to 8 | reading a report a build wrote: the format from its content, which proofs a report updates, the `cwd` a report's names are read from |
-| `package_format.md` | 20 to 21 | `from_report` on a run and on a test whose result a report gave |
+| `package_format.md` | 20 to 22 | `from_report` on a run and on a test whose result a report gave; `commits` on a run; `result` on a hand check; `covers` and `suite_change` on a test |
+| `signature_format.md` | 19 to 21 | `shown.ai_proofs`, the lines on the AI proofs; `result` in `notes`; `commits` in `shown.runs` |
 | `spec_format.md` | unchanged | `> Highest-Rule:` and `> Highest-Proof:` stay |
 
 ### Upgrading

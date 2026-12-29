@@ -534,6 +534,18 @@ def build(project_root, version):
     return package
 
 
+def with_results(package, notes):
+    """`package` with the result its first sign-off gives each hand check
+    `notes` names, and its fingerprint worked out again."""
+    given = {(note['feature'], note['rule']): note['result'] for note in notes}
+    checks = [dict(check, result=given[(check['feature'], check['rule'])])
+              if (check['feature'], check['rule']) in given else check
+              for check in package['hand_checks']]
+    made = dict(package, hand_checks=checks)
+    made['fingerprint'] = fingerprint_of(made)
+    return made
+
+
 def _rule_number(rule_id):
     digits = str(rule_id).rsplit('-', 1)[-1]
     return int(digits) if digits.isdigit() else 0
@@ -706,10 +718,36 @@ def _carried(section, ids):
     return out
 
 
+# The results a test gave; an entry with any other was not taken anywhere.
+_GIVEN = ('pass', 'fail', NOTHING_TO_CHECK)
+
+
+def _commits(section, entries):
+    """`[(commit, at)]`, one per result among `entries`: the commit it was
+    taken at and when, which for a result carried forward is where the run
+    that took it stood. An AI proof has one result per model."""
+    own = {'commit': section.get('commit'), 'at': section.get('at')}
+    out = []
+    for entry in entries:
+        if not entry.get('test') or entry.get('result') not in _GIVEN:
+            continue
+        whole = entry.get('carried')
+        whole = whole if isinstance(whole, dict) else own
+        models = [model for model in entry.get('models') or ()
+                  if isinstance(model, dict)]
+        for held in models or [entry]:
+            taken = held.get('carried')
+            taken = taken if isinstance(taken, dict) else whole
+            out.append((taken.get('commit') or None,
+                        str(taken.get('at') or '')))
+    return out
+
+
 def _taken(section, ids):
-    """`{by, machine, at, commit, carried, from_report}`: the run a rule's
-    results in one section were taken in, and the newest time a report that
-    gave one of them holds, None where no report did.
+    """`{by, machine, at, commit, carried, from_report, commits}`: the run a
+    rule's results in one section were taken in, the newest time a report
+    that gave one of them holds, None where no report did, and `_commits`'
+    answer for them.
 
     Where every entry the section holds for the rule was carried forward,
     that is the newest of the runs that took them, and `carried` is true.
@@ -722,18 +760,19 @@ def _taken(section, ids):
     given = max(times) if times else None
     carried = [entry['carried'] for entry in entries
                if isinstance(entry.get('carried'), dict)]
+    commits = _commits(section or {}, entries)
     if entries and len(carried) == len(entries):
         newest = max(carried, key=lambda one: str(one.get('at') or ''))
         return {'by': str(newest.get('email') or 'unknown'),
                 'machine': newest.get('machine') or None,
                 'at': str(newest.get('at') or ''),
                 'commit': newest.get('commit') or None, 'carried': True,
-                'from_report': given}
+                'from_report': given, 'commits': commits}
     return {'by': str((section or {}).get('email') or 'unknown'),
             'machine': (section or {}).get('machine') or None,
             'at': str((section or {}).get('at') or ''),
             'commit': (section or {}).get('commit'), 'carried': False,
-            'from_report': given}
+            'from_report': given, 'commits': commits}
 
 
 def _results(rule_id, proofs, sections, same):
@@ -939,7 +978,9 @@ def runs_of(seen):
     `seen` is `(section entry, feature, rule id, taken)` per result, `taken`
     being `_taken`'s answer. Each run names `by`, `machine`, `os`, `source`,
     `at` and `commit`, those of the newest run its results were taken in,
-    `rules`, how many rules it holds a result for, and `carried`. One of
+    `rules`, how many rules it holds a result for, `carried`, and `commits`,
+    `[{commit, at, results}]`, every commit one of its results was taken at,
+    newest first, with how many came from it. One of
     results a report gave also names `from_report`, the newest time one of
     those reports holds.
     """
@@ -950,8 +991,12 @@ def runs_of(seen):
                taken['from_report'] is not None)
         group = groups.setdefault(key, {'rules': set(), 'at': '',
                                         'commit': None, 'given': '',
+                                        'commits': {},
                                         'machine': taken['machine']})
         group['rules'].add((feature, rule_id))
+        for commit, at in taken['commits']:
+            known = group['commits'].setdefault(commit, ['', 0])
+            known[0], known[1] = max(known[0], at), known[1] + 1
         group['given'] = max(group['given'], taken['from_report'] or '')
         if group['commit'] is None or taken['at'] > group['at']:
             group['at'], group['commit'] = taken['at'], taken['commit']
@@ -967,7 +1012,12 @@ def runs_of(seen):
         out.append({'by': by, 'machine': group['machine'], 'os': os_name,
                     'source': source, 'at': group['at'] or None,
                     'commit': group['commit'], 'rules': len(group['rules']),
-                    'carried': carried})
+                    'carried': carried,
+                    'commits': [
+                        {'commit': commit, 'at': at or None, 'results': count}
+                        for commit, (at, count) in sorted(
+                            group['commits'].items(), reverse=True,
+                            key=lambda item: (item[1][0], str(item[0])))]})
         if given:
             out[-1]['from_report'] = group['given'] or None
     return out
@@ -992,14 +1042,24 @@ CARRIED_REPORT_LINE = ('Carried forward, taken from a report, not from a run by 
                        'recorded by %s on %s, the newest at %s on %s, its tests '
                        'run at %s: %s on %s.')
 NO_TIME = 'a time it does not hold'
+# Under a run's line, where its results were taken at more than one commit:
+# how many commits, then COMMIT_WORDS for each.
+COMMITS_LINE = '  Its results were taken at %d commits: %s.'
+COMMIT_WORDS = '%s at %s'                       # 2 results, a sha7
 
 
 def _rules_words(count):
     return '1 rule' if count == 1 else '%d rules' % count
 
 
+def _results_words(count):
+    return '1 result' if count == 1 else '%d results' % count
+
+
 def run_lines(package):
-    """K8's run lines, local first."""
+    """K8's run lines, local first, each followed by the commits its results
+    were taken at where they are more than one. A package Purlin 0.10 wrote
+    names one commit per run."""
     lines = []
     for run in package.get('runs') or ():
         at = time_words(str(run.get('at') or ''))
@@ -1013,6 +1073,12 @@ def run_lines(package):
                       else NO_TIME,)
         lines.append(words % (named + (_rules_words(run.get('rules') or 0),
                                        system)))
+        commits = run.get('commits') or ()
+        if len(commits) > 1:
+            lines.append(COMMITS_LINE % (len(commits), ', '.join(
+                COMMIT_WORDS % (_results_words(one['results']),
+                                str(one['commit'] or 'no commit')[:7])
+                for one in commits)))
     return lines
 
 
@@ -1124,6 +1190,15 @@ def _sections_where(package, project_root, test):
 # Who wrote and last changed each rule, proof and test
 # ---------------------------------------------------------------------------
 
+# What each last change of a test was read over: the test's own, the same
+# where there is no other beside it, and the suite's.
+COVERS_TEST = "the test's own lines"
+COVERS_TEST_ONLY = "the test's own lines only: no suite lists its file"
+COVERS_SUITE = 'every file the tests setting lists for the suite'
+
+# How many paths one `git log` is asked about: a command line has a limit.
+_PATH_BATCH = 200
+
 _PROOF_LINE = r'^\s*-\s+%s\s*\('
 
 # What git prints per commit a rule or a proof is read from: the sha, the
@@ -1148,6 +1223,8 @@ class _Authors(object):
         self._reader = None
         self._changes = {}
         self._co_authors = {}
+        self._suites = None
+        self._suite_changes = {}
 
     def prefetch(self, features):
         """Ask git every question `of` will ask for these features, several
@@ -1274,16 +1351,61 @@ class _Authors(object):
                 self._co_authors.setdefault(sha, [])
 
     def _test(self, feature, test):
-        """Who last changed one tied test, as `wording.test_last_change` reads it."""
+        """Who last changed one tied test, as `wording.test_last_change` reads
+        it, and under `suite_change` who last changed any file of its suite.
+        `suite_change` is left out where no suite lists the test's file."""
         found = self._change(feature, test)
-        return {'file': test['file'], 'name': test['name'],
-                'changed_by': found[1] if found else None,
-                'changed_commit': found[0] if found else None,
-                'changed_co_authors': self._named(found)}
+        suite, change = self._suite_change(test['file'])
+        entry = {'file': test['file'], 'name': test['name'],
+                 'changed_by': found[1] if found else None,
+                 'changed_commit': found[0] if found else None,
+                 'changed_co_authors': self._named(found),
+                 'covers': COVERS_TEST if change else COVERS_TEST_ONLY}
+        if change:
+            entry['suite_change'] = {
+                'suite': suite, 'changed_by': change[1],
+                'changed_commit': change[0],
+                'changed_co_authors': self._named(change),
+                'covers': COVERS_SUITE}
+        return entry
+
+    def _suite_change(self, path):
+        """`(suite name, (sha, email))` of the newest commit that changed a
+        tracked file the suite of the test file at `path` lists, `(None,
+        None)` where no suite lists it. `markers.test_files` is asked for the
+        one suite, so a file two suites list counts for each."""
+        if self._suites is None:
+            self._suites = markers_module.read_suites(self.tree)[0]
+        suite = markers_module.suite_of(path, self._suites)
+        if suite is None:
+            return None, None
+        if suite.key() not in self._suite_changes:
+            self._suite_changes[suite.key()] = self._newest(sorted(
+                markers_module.test_files(self.tree, [suite],
+                                          tracked_only=True)))
+        change = self._suite_changes[suite.key()]
+        return (suite.name, change) if change else (None, None)
+
+    def _newest(self, paths):
+        """`(sha, email)` of the newest commit that changed one of `paths`,
+        or None."""
+        found = []
+        for start in range(0, len(paths), _PATH_BATCH):
+            listed = self._log(('log', '-n', '1', _COMMIT_FORMAT, '--')
+                               + tuple(':(literal)' + path for path in
+                                       paths[start:start + _PATH_BATCH]))
+            if listed:
+                found.append(self._commit(listed.splitlines()[0]))
+        if len(found) < 2:
+            return found[0] if found else None
+        newest = _git_out(self.tree, 'rev-list', '--no-walk=sorted',
+                          *sorted({change[0] for change in found}))
+        return next(change for change in found
+                    if change[0] == newest.splitlines()[0])
 
     def _change(self, feature, test):
-        """`(sha, email)` of the commit that last changed one tied test, or
-        None, each test read once."""
+        """`(sha, email)` of the commit that last changed one tied test's own
+        lines, or None, each test read once."""
         key = (feature, test['file'], test['name'], test['proof'])
         if key not in self._changes:
             span = self._span(feature, test)

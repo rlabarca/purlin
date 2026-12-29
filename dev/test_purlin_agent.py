@@ -186,7 +186,7 @@ def test_the_answers_file_the_sign_skill_shows_is_walked():
         with open(signoffs[0], encoding='utf-8') as handle:
             notes = json.load(handle)['notes']
         assert {'feature': 'accession_screen', 'rule': 'RULE-1',
-                'note': 'the tube is red'} in notes
+                'result': 'pass', 'note': 'the tube is red'} in notes
         assert [(note['feature'], note['rule']) for note in notes] == [
             ('accession_screen', 'RULE-1'), ('sample_age', 'RULE-6')]
     finally:

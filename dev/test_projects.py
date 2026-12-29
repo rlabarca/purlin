@@ -414,7 +414,8 @@ def _signable(root, top=None):
     return root
 
 
-ANSWERS = {'audit': 'go on', 'audit_again': 'go on', 'hand': 'checked',
+ANSWERS = {'audit': 'go on', 'audit_again': 'go on', 'hand': 'pass',
+           'hand_note': 'checked',
            'sign': 'y'}
 
 

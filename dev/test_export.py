@@ -202,10 +202,10 @@ def made_project(spec=SPEC, version='2.1.0', strong=('RULE-1', 'RULE-2'),
     return made
 
 
-# The walk's answers: go on past the audit's findings, a note at each hand
-# check, and yes.
-ANSWERS = {'audit': 'go on', 'audit_again': 'go on', 'hand': 'checked',
-           'sign': 'y'}
+# The walk's answers: go on past the audit's findings, a pass and a note at
+# each hand check, and yes.
+ANSWERS = {'audit': 'go on', 'audit_again': 'go on', 'hand': 'pass',
+           'hand_note': 'checked', 'sign': 'y'}
 
 
 def sign(made, version=None):
@@ -610,7 +610,7 @@ class TestTheContent:
         try:
             assert signed_package(made)['hand_checks'] == [
                 {'feature': 'login', 'rule': 'RULE-2', 'proofs': ['PROOF-2'],
-                 'checked': 'in the sign-offs'}]
+                 'checked': 'in the sign-offs', 'result': 'pass'}]
         finally:
             made.close()
 
@@ -771,7 +771,9 @@ class TestTheRuns:
         assert runs == [{'by': 'dana.dev@example.com',
                          'machine': 'dana-laptop', 'os': 'linux',
                          'source': 'local', 'at': AT, 'commit': ran_at,
-                         'rules': 2, 'carried': False}]
+                         'rules': 2, 'carried': False,
+                         'commits': [{'commit': ran_at, 'at': AT,
+                                      'results': 2}]}]
 
     # purlin: package PROOF-66
     def test_a_run_under_ci_follows_the_local_one(self):
@@ -1192,6 +1194,139 @@ class TestTheAuthors:
             assert rule_of(signed_package(made), 'RULE-6')['authors'][
                 'rule'] == {'written_by': 'pat.product@example.com',
                             'commit': pats, 'co_authors': []}
+        finally:
+            made.close()
+
+
+class TestTheCommitsOfARun:
+
+    # purlin: package PROOF-151
+    def test_a_run_names_each_commit_and_its_results(self):
+        spec = SPEC + '- PROOF-3 (RULE-2): Lock the account; verify 423\n'
+        made = Project(spec=spec)
+        try:
+            made.edit_test(TEST_FILE + (
+                '\n\n# purlin: login PROOF-3\n'
+                'def test_a_locked_account_returns_423():\n'
+                '    assert True\n'))
+            earlier = made.head()
+            write(os.path.join(made.root, 'VERSION'), '2.1.0\n')
+            commit_all(made, 'chore: version')
+            recorded = made.head()
+            passing(made, extra=[('PROOF-3', 'RULE-2',
+                                  'test_a_locked_account_returns_423')],
+                    carried={'PROOF-3': {
+                        'commit': earlier, 'at': '2026-09-12T08:00:00Z',
+                        'machine': MACHINE, 'email': DANA}})
+            commit_all(made)
+            key(made.root)
+            [run] = signed_package(made)['runs']
+            assert run['commits'] == [
+                {'commit': recorded, 'at': AT, 'results': 2},
+                {'commit': earlier, 'at': '2026-09-12T08:00:00Z',
+                 'results': 1}]
+        finally:
+            made.close()
+
+    # purlin: package PROOF-152
+    def test_one_run_at_one_commit_names_it_alone(self):
+        made = made_project()
+        try:
+            [run] = signed_package(made)['runs']
+            assert run['commits'] == [
+                {'commit': run['commit'], 'at': AT, 'results': 2}]
+        finally:
+            made.close()
+
+
+OWN_LINES = "the test's own lines"
+OWN_LINES_ONLY = "the test's own lines only: no suite lists its file"
+LISTED_FILES = 'every file the tests setting lists for the suite'
+
+
+def suite(name, *files):
+    return {'name': name, 'run': name + ' {files}', 'report': None,
+            'format': 'junit', 'files': list(files)}
+
+
+def tied_tests(made, rule='RULE-1'):
+    """`authors.tests` of a rule in the package signed over the project as it
+    stands."""
+    write(os.path.join(made.root, 'VERSION'), '2.1.0\n')
+    commit_all(made, 'chore: version')
+    passing(made)
+    commit_all(made)
+    key(made.root)
+    return rule_of(signed_package(made), rule)['authors']['tests']
+
+
+class TestTheLastChangeOfASuitesFiles:
+
+    # purlin: package PROOF-153
+    def test_a_listed_file_changed_alone_shows_beside_the_test(self):
+        made = Project(config={'tests': [suite('pytest', 'tests/**')]})
+        try:
+            words = os.path.join(made.root, 'tests', 'words.txt')
+            write(words, 'secret\n')
+            commit_all(made, 'test(login): the words')
+            made.edit_test(TEST_FILE.replace('secret', 'word'))
+            written = made.head()
+            write(words, 'other\n')
+            commit_all(made, 'test(login): the words alone', author=PAT)
+            pats = made.head()
+            [test] = tied_tests(made)
+            assert (test['changed_commit'], test['covers']) == (
+                written, OWN_LINES)
+            assert test['suite_change'] == {
+                'suite': 'pytest', 'changed_by': PAT, 'changed_commit': pats,
+                'changed_co_authors': [], 'covers': LISTED_FILES}
+        finally:
+            made.close()
+
+    # purlin: package PROOF-154
+    def test_a_test_no_suite_lists_says_the_record_covers_it_alone(self):
+        made = Project(config={'tests': []})
+        try:
+            passing(made)
+            commit_all(made)
+            package = purlin_package.build(made.root, '2.1.0')
+            [test] = rule_of(package, 'RULE-1')['authors']['tests']
+            assert 'suite_change' not in test
+            assert test['covers'] == OWN_LINES_ONLY
+        finally:
+            made.close()
+
+    # purlin: package PROOF-155
+    def test_a_file_the_suite_does_not_list_is_not_in_it(self):
+        made = Project(config={'tests': [suite('pytest', 'tests/**')]})
+        try:
+            made.edit_test(TEST_FILE.replace('secret', 'word'))
+            written = made.head()
+            with open(os.path.join(made.root, 'src', 'login.py'), 'a',
+                      encoding='utf-8') as handle:
+                handle.write('# changed\n')
+            commit_all(made, 'fix(login): the code')
+            [test] = tied_tests(made)
+            assert test['suite_change']['changed_commit'] == written
+        finally:
+            made.close()
+
+    # purlin: package PROOF-156
+    def test_a_file_two_suites_list_counts_for_each(self):
+        made = Project(config={'tests': [
+            suite('unit', 'unit/**', 'shared/words.txt'),
+            suite('browser', 'tests/**', 'shared/words.txt')]})
+        try:
+            words = os.path.join(made.root, 'shared', 'words.txt')
+            write(words, 'secret\n')
+            commit_all(made, 'test(login): the words')
+            write(words, 'other\n')
+            commit_all(made, 'test(login): the words alone')
+            shared = made.head()
+            [test] = tied_tests(made)
+            assert (test['suite_change']['suite'],
+                    test['suite_change']['changed_commit']) == (
+                        'browser', shared)
         finally:
             made.close()
 

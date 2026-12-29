@@ -357,7 +357,7 @@ class Person(object):
         rel = '.purlin/runtime/signoff-answers.json'
         self.write(rel, json.dumps({
             'audit': 'go on',
-            'stops': {HAND_CHECK: {'answer': 'note', 'note': ''}},
+            'stops': {HAND_CHECK: {'answer': 'pass', 'note': ''}},
             'sign': self.email}))
         return rel
 
@@ -671,7 +671,7 @@ def test_three_people_reach_a_signed_version(tmp_path):
         (pat.email, True), (quinn.email, True)], signoffs
     for entry in signoffs:
         assert entry['notes'] == [{'feature': 'sample_age', 'rule': 'RULE-3',
-                                   'note': 'no note'}], entry
+                                   'result': 'pass', 'note': 'no note'}], entry
 
     #     The status opens on both facts and carries no warning seen before.
     status = check.status()

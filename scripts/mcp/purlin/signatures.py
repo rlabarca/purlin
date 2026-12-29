@@ -19,8 +19,9 @@ sign-off and an edit not committed is not read.
 A sign-off **counts** when the last commit that touched its file carries a
 signature, that signature verifies over the commit, made with any key, and
 its `package_hash` equals the fingerprint computed over the package HEAD
-holds for its version. The key is not compared with the signer: who signed is
-recorded, not checked.
+holds for its version, and it records no result but `pass` for a hand check.
+A sign-off Purlin 0.10 made records none and still counts. The key is not
+compared with the signer: who signed is recorded, not checked.
 
 **Where the status reads `signed`.** `standing` decides it for a tag:
 `signed/<version>` names a commit that holds the package for that version,
@@ -244,11 +245,30 @@ def _load_signoffs(project_root, version, kinds):
         kinds.append(ssh)
         if ok and (not fingerprint or data.get('package_hash') != fingerprint):
             ok, reason = False, OTHER_PACKAGE
+        if ok:
+            reason = _not_passed(data)
+            ok = not reason
         data['counts'], data['count_reason'] = ok, reason
         found.append(data)
     found.sort(key=lambda item: (str(item.get('timestamp') or ''),
                                  item['path']))
     return found
+
+
+# The results a hand check may have. Only `PASS` is signed.
+PASS, FAIL, NOT_DONE = 'pass', 'fail', 'not done'
+HAND_RESULTS = (PASS, FAIL, NOT_DONE)
+
+
+def _not_passed(data):
+    """Why a sign-off whose notes record a result other than `PASS` does not
+    count, or ''. A note with no result, as Purlin 0.10 wrote it, says
+    nothing here."""
+    for note in data.get('notes') or ():
+        if isinstance(note, dict) and note.get('result', PASS) != PASS:
+            return OTHER_RESULT % (note['result'], note.get('feature'),
+                                   note.get('rule'))
+    return ''
 
 
 # Why a `signed/<version>` tag is passed over, each one warning: the tag and
@@ -328,6 +348,7 @@ def signed_versions(project_root):
 NOT_SIGNED = 'the commit that added it is not signed'
 NOT_VERIFIED = 'the signature on the commit that added it does not verify'
 OTHER_PACKAGE = 'it signs another evidence package than the one committed'
+OTHER_RESULT = 'it records %s for the hand check %s %s'      # fail, spec, RULE-N
 
 # The commit header that carries a signature, by the length of the commit id:
 # SHA-1 and SHA-256 repositories.
@@ -341,7 +362,7 @@ def counts(project_root, signature):
     This answers how the file was committed: it is tracked, the last commit
     touching it carries a signature header, and that signature verifies over
     the commit. Nothing about the key or the author is read.
-    `load_signoffs` adds the package's hash.
+    `load_signoffs` adds the package's hash and the hand checks' results.
     """
     return _counted(project_root, signature)[:2]
 
@@ -571,17 +592,18 @@ def _fingerprint_of(public_key):
 
 def hand_notes(project_root, features=None):
     """`{(feature, rule): {'notes': [line, ...], 'changed': [...]}}` from the newest
-    sign-off that counts and holds a note on each rule. `notes` are `states.HAND_NOTE`
-    lines. `changed` names what was reworded since that sign-off's package was built,
+    sign-off that counts and holds a note on each rule. `notes` are `states.HAND_RESULT`
+    lines, `states.HAND_NOTE` where the sign-off records no result. `changed` names what
+    was reworded since that sign-off's package was built,
     `'rule'` then `'proof'`: the rule's text, and the text of each of its `@manual`
     proofs, are compared, white space runs read as one space, with the package HEAD
     holds for that version; a rule or proof the package does not hold counts as
     changed. `features` is `specs.scan_specs`' answer; None reads it.
 
     Every sign-off HEAD holds, of every version, is read, whatever code it
-    was taken on, and only one that counts is shown. Each note becomes
-    `states.HAND_NOTE`: the version, the signer, how far HEAD is from the
-    signed commit, the note. The signed commit is the one `signed/<version>`
+    was taken on, and only one that counts is shown. Each line holds
+    the result, the version, the signer, how far HEAD is from the
+    signed commit and the note. The signed commit is the one `signed/<version>`
     names, or the commit that added the file.
     """
     signoffs = []
@@ -602,7 +624,7 @@ def hand_notes(project_root, features=None):
         for note in data['notes']:
             if isinstance(note, dict) and note.get('feature') and note.get('rule'):
                 held.setdefault((note['feature'], note['rule']), []).append(
-                    str(note.get('note') or ''))
+                    note)
         for key, notes in held.items():
             if key in found:
                 continue
@@ -615,11 +637,20 @@ def hand_notes(project_root, features=None):
             if features is None:
                 features = specs_module.scan_specs(project_root)
             found[key] = {
-                'notes': [states.HAND_NOTE % (version, data.get('signer'),
-                                              distances[rel], note)
+                'notes': [_hand_line(note, (version, data.get('signer'),
+                                            distances[rel],
+                                            str(note.get('note') or '')))
                           for note in notes],
                 'changed': _changed(packages[version], features, key)}
     return found
+
+
+def _hand_line(note, said):
+    """One hand check's line: its result, then `said`. A note Purlin 0.10
+    wrote holds no result, and its line says so."""
+    if 'result' not in note:
+        return states.HAND_NOTE % said
+    return states.HAND_RESULT % ((note['result'],) + said)
 
 
 def _one_space(text):

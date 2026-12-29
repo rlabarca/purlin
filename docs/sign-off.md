@@ -9,8 +9,8 @@ that never signs keeps its evidence all the same.
 flowchart LR
     T["<b>Run and commit</b><br>a developer"] --> S["<b>purlin:sign</b><br>the walk"]
     S --> H{"Each hand check"}
-    H -->|"stop"| N(["Nothing is signed"])
-    H -->|"a note, or Enter"| Q["One signature"]
+    H -->|"fail, not done or stop"| N(["Nothing is signed"])
+    H -->|"pass"| Q["One signature"]
     Q --> C["<b>Signed commit</b><br>package and sign-off"]
     C --> G(["<b>Tag signed/0.1.0</b><br>you push it"])
 ```
@@ -21,18 +21,20 @@ Product, QA and developers improve rules, proofs and tests on their branches. `L
 lists only work. The sign-off is the final check, once everybody is done.
 
 A judgment call a person must make takes a proof tagged `@manual`. It is a hand check: no test
-runs for it, and the walk stops at it. [specs-and-anchors.md](specs-and-anchors.md) says when to tag one.
+runs for it, and the walk stops at it. It records a result: pass, fail or not done. [specs-and-anchors.md](specs-and-anchors.md) says when to tag one.
 
 ## Before you sign, a developer runs and commits every test
 
-You run no tests. The developer runs them and commits the results:
+You run no tests. For a version meant for release, the developer runs every test and commits the
+results:
 
 ```
-purlin:test --all --commit
+purlin:test --clean --commit
 ```
 
-It runs what changed and carries the rest forward, results from other operating systems
-included. The status then reads `Tests: met`. The developer pushes the branch and you pull it.
+[Purlin in regulated work](regulated.md#what-your-procedures-decide) gives the reason. For any
+other version `purlin:test --all --commit` is enough: it runs what changed and carries the rest
+forward. The status then reads `Tests: met`. The developer pushes the branch and you pull it.
 
 `purlin:sign` checks the commit before it shows anything. It signs only when:
 
@@ -74,15 +76,33 @@ Proof
   PROOF-5: Read the error messages against the brand voice guide @manual
 Results
   No test runs for this rule: you check it here.
+login RULE-2   result: pass, fail or not done, or stop: pass
 login RULE-2   what did you see, in one line, or Enter for no note, or stop: 
 ```
 
 | The walk asks | You answer |
 |---|---|
 | `list / go on` | `list` prints each weak rule with what the audit found, then each graded model run. The list adds no stop. |
-| `what did you see` | One line: the hand check's note. Enter records `no note`. |
-| | `stop` ends the walk. Nothing is signed. |
+| `result` | `pass`, `fail` or `not done`: the hand check's result. Any other line is asked again. |
+| `what did you see` | One line, after a pass: the hand check's note. Enter records `no note`. |
+| | `stop`, at either question, ends the walk. Nothing is signed. |
 | `Sign the evidence package for 0.1.0 as <you>? [y/N]` | `y` signs. Any other answer prints `Nothing was signed.` |
+
+**Every hand check must pass.** `fail` and `not done` end the walk with nothing signed, on a line
+that names the check:
+
+```text
+No sign-off: the hand check login RULE-2 reads not done. Nothing was signed. Make the check, then run purlin:sign.
+```
+
+**The walk names every commit the results came from.** A run that carries results forward leaves
+results from several commits in one package. The line under the run counts them:
+
+```text
+  Its results were taken at 2 commits: 21 results at 1cf829e, 3 results at 7ab3e1d.
+```
+
+After `purlin:test --clean` it is one commit, the one the first line names.
 
 Where your build's report gave the results, the first line says so instead:
 
@@ -157,10 +177,10 @@ and the outputs this machine still holds:
 | File | What it holds |
 |---|---|
 | The evidence package, `.purlin/evidence/package/<version>.json` | Every rule, its proofs, its tests, the results, each AI proof's model runs on each model, what the audit found, who ran the tests and who wrote what. It carries a fingerprint of itself. |
-| Your sign-off, `.purlin/evidence/package/<version>.signoffs/<signer>.json` | The package's fingerprint, your name and email as git holds them, your key's fingerprint, the time, what the walk showed and every note you typed. |
+| Your sign-off, `.purlin/evidence/package/<version>.signoffs/<signer>.json` | The package's fingerprint, your name and email as git holds them, your key's fingerprint, the time, what the walk showed, and each hand check's result and note. |
 | The outputs, `.purlin/evidence/package/<version>.outputs/` | Each test report, and each folder holding what an AI produced in one model run with what it was given. The package lists each with its sha256. |
 
-The sign-off records no judgment and no answer word.
+The sign-off records no judgment of the package.
 [package_format.md](../references/formats/package_format.md) and
 [signature_format.md](../references/formats/signature_format.md) have every field.
 

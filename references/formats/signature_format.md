@@ -1,11 +1,11 @@
-> Format-Version: 20
+> Format-Version: 21
 
 # Signature Format
 
 A sign-off is one person's signature over a version's evidence package. It is
 a committed file, added in a signed commit, carrying the package's
-`fingerprint`, what the signer was shown in the sign-off walk and every note
-they typed. Who signed which package and when is in git history. A run writes
+`fingerprint`, what the signer was shown in the sign-off walk, and the result
+and the note they gave each hand check. Who signed which package and when is in git history. A run writes
 no sign-off, ever: every file in the folder was written by a person, through
 `purlin:sign`.
 
@@ -53,13 +53,17 @@ same version writes over it.
       "ai_outputs": {"named": 36, "kept": 36}
     },
     "runs": [{"at": "2026-10-01T12:17:13Z", "by": "dana.dev@example.com",
-              "commit": "<40 hex>", "machine": "dana-laptop", "os": "linux",
+              "carried": false, "commit": "<40 hex>",
+              "commits": [{"at": "2026-10-01T12:17:13Z",
+                           "commit": "<40 hex>", "results": 24}],
+              "machine": "dana-laptop", "os": "linux",
               "rules": 19, "source": "local"}],
     "models": [{"model": "claude-opus-5-5", "proofs": 12, "runs": [3, 3]}],
     "hand_checks": [{"feature": "accession_screen", "rule": "RULE-1"}],
     "audit_list_opened": false
   },
   "notes": [{"feature": "accession_screen", "rule": "RULE-1",
+             "result": "pass",
              "note": "the tube colour is red on an expired sample"}]
 }
 ```
@@ -77,14 +81,14 @@ Every field is REQUIRED, in this order, but for `shown.ai_proofs`.
 | `key_fingerprint` | string | `SHA256:` and the unpadded base64 of the sha256 of the key that signed the sign-off's commit, as `ssh-keygen -l` prints it |
 | `timestamp` | string | ISO 8601 UTC with `Z`, when the file was written |
 | `shown` | object | what the walk showed the signer. See below |
-| `notes` | array | every note typed, one per hand check walked, in the order walked: `{feature, rule, note}`. An empty answer is recorded as `no note` |
+| `notes` | array | one per hand check walked, in the order walked: `{feature, rule, result, note}`. `result` is `pass`: a check answered `fail` or `not done` ends the walk with nothing written. `note` is what the signer typed, an empty line recorded as `no note`. `signer` and `timestamp` say who gave the result and when |
 
 `shown`:
 
 | Field | Type | What it holds |
 |---|---|---|
 | `overview` | object | the overview's numbers: `systems`, one `{os, rules, passing, hand_checks}` per operating system the package holds results for, in the order `linux`, `macos`, `windows`, `passing` counting the rules that pass their tests, a rule checked by hand alone not among them; and `audit`, `{strong, weak, spot_checked, out_of_date, not_audited}` as the package counts them, or null where the audit read no rule. The walk prints them as `  The audit: 34 strong, 4 weak, 2 spot-checked.`, a count of zero left out but `strong`; and `co_authors`, `{rules, proofs, tests}`, how many rules, proofs and tests the package's `authors` give a co-author for on the last change, a test counted once, printed as `  A co-author is named on the last change of 2 rules, 5 proofs and 14 tests.`; and `reports`, `{named, kept}`, how many test reports the package lists and how many are committed with it, printed as `  Test reports kept with the package: 2 of 3.`; and `graded`, one `{grader, proofs}` per model that grades a proof, in the order the package first names them, printed after the systems as `  Graded by an AI: 6 proofs, by claude-haiku-4-5-20251001.`, `[]` where no proof is graded; and `ai_outputs`, `{named, kept}`, how many folders of what an AI produced the package lists and how many are committed with it, printed last, where the package lists one, as `  AI outputs kept with the package: 36 of 36.` |
-| `runs` | array | the package's `runs`, as the walk's opening lines named them |
+| `runs` | array | the package's `runs`, as the walk's opening lines named them. Under the line of a run whose `commits` holds more than one, the walk prints `  Its results were taken at 2 commits: 58 results at 1cf829e, 3 results at 7ab3e1d.` |
 | `models` | array | one `{model, proofs, runs}` per model the package's AI proofs name, in the order it first names them: how many proofs ran on it, and `runs`, the least and the most model runs one of them holds on it. The walk prints each after the run lines, as `AI proofs run on claude-opus-5-5: 12 proofs, 3 runs each.`, or `3 to 10 runs each` where the two differ. `[]` where the package holds no AI proof |
 | `ai_proofs` | array of strings | optional: what the walk said of the AI proofs by themselves, one string per line as printed, without its indent. Present only where it printed one. See below |
 | `hand_checks` | array | every hand check walked, in the order walked: `{feature, rule}` |
@@ -102,8 +106,14 @@ Every field is REQUIRED, in this order, but for `shown.ai_proofs`.
 The two rates are the ends of the 95% Wilson score interval of the count, the low one rounded
 down to a whole percentage and the high one up. None of these lines stops the walk.
 
-The file records what was shown and what was typed, and no answer word: it
-holds no judgment.
+The file records what was shown, each hand check's result and what was typed.
+It holds no other answer word and no judgment of the package.
+
+**A sign-off Purlin 0.10 made** holds no `result` in `notes`. It still counts,
+and its note is shown as `noted at the sign-off of 0.1.0 by
+quinn.qa@example.com, 4 commits since, before hand checks had a result: the
+tube is red`. Purlin 0.10.4 reads a sign-off that holds results: it counts
+there, and the note is shown without its result.
 
 ## The commit and the tag
 

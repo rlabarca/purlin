@@ -19,7 +19,9 @@ list to read before signing, which the signer may open: the audit's
 findings, each proof settled with its test unchanged after them, then each
 graded proof's runs with the grader and its reason; then one stop per hand check,
 which shows the rule's last note where a sign-off holds one, and where the
-person types what they saw or presses Enter for no note. On yes to
+person answers pass, fail or not done, and after a pass types what they saw or
+presses Enter for no note. Any result but a pass ends the walk with nothing
+signed, naming the check. On yes to
 the last question it writes one file in one signed commit:
 
     .purlin/evidence/package/<version>.signoffs/<signer-slug>.json
@@ -77,8 +79,8 @@ package the project at that folder and each project below it hold. `--version <v
 the one the project states.
 
 Exit codes: 0 signed, shown, checked and matching, stopped, or declined; 1
-refused, no key, the package or the commit not written, the commit signed
-with another key, the tag not written, or not matching; 2 the command line
+refused, a hand check that is no pass, no key, the package or the commit
+not written, the commit signed with another key, the tag not written, or not matching; 2 the command line
 was wrong.
 """
 
@@ -235,8 +237,17 @@ GRADED_ONE = '1 proof graded by an AI'
 GRADED_MANY = '%d proofs graded by an AI'
 AUDIT_AGAIN = 'go on: '
 STOP_HEAD = '%s %s   hand check'
-HAND_ASK = '%s %s   what did you see, in one line, or Enter for no note, or stop: '
+HAND_ASK = '%s %s   result: pass, fail or not done, or stop: '
+HAND_NOTE_ASK = '%s %s   what did you see, in one line, or Enter for no note, or stop: '
 NO_NOTE = 'no note'
+# A hand check that is no pass: the feature, RULE-N.
+NOT_PASSED = {
+    signatures_module.FAIL: (
+        'No sign-off: the hand check %s %s reads fail. Nothing was signed. After the fix, '
+        'run purlin:test --all --commit, then purlin:sign.'),
+    signatures_module.NOT_DONE: (
+        'No sign-off: the hand check %s %s reads not done. Nothing was signed. Make the '
+        'check, then run purlin:sign.')}
 STOPPED = ('Stopped at %s %s: nothing was signed. After the fix, run purlin:test --all '
            '--commit, then purlin:sign.')
 SIGN_ASK = 'Sign the evidence package for %s as %s? [y/N] '
@@ -299,8 +310,8 @@ NOTE_CHANGED = {('rule',): "  The rule's wording changed since this note.",
                 ('rule', 'proof'): "  The rule's and the proof's wording changed since this note."}
 
 # The agent's walk.
-ANSWERS_MISSING = ('No sign-off: %s has no answer in %s. Answer every stop, '
-                   'then run purlin:sign --answers %s again.')
+ANSWERS_MISSING = ('No sign-off: %s has no result in %s. Answer every stop pass, '
+                   'fail, not done or stop, then run purlin:sign --answers %s again.')
 ANSWERS_UNREAD = 'No sign-off: %s cannot be read: %s.'
 
 NOT_A_DIRECTORY = 'sign.py: %s is not a directory.'
@@ -1336,8 +1347,8 @@ def walk(project_root, name=None, ask=None, out=None, below=None):
     """The sign-off walk. Returns the exit code.
 
     `ask(kind, key, prompt)` returns the line given, or None where input
-    ended: `kind` is `audit`, `audit_again`, `hand` or `sign`, and `key` is
-    `<feature> <RULE-N>` at a hand check. The default reads the terminal.
+    ended: `kind` is `audit`, `audit_again`, `hand`, `hand_note` or `sign`,
+    and `key` is `<feature> <RULE-N>` at a hand check. The default reads the terminal.
     Nothing is written until the person says yes to the last question.
     """
     out = sys.stdout if out is None else out
@@ -1384,7 +1395,12 @@ def _walk(project_root, info, ask, out, answers_path=None):
         for stop in shown['stops']:
             print('', file=out)
             _say(render_stop(stop), out)
-            notes.append(_at_stop(ask, stop))
+            noted = _at_stop(ask, stop)
+            if noted['result'] != signatures_module.PASS:
+                print(NOT_PASSED[noted['result']] % (stop['feature'],
+                                                     stop['rule']), file=out)
+                return EXIT_NOTHING
+            notes.append(noted)
             walked.append({'feature': stop['feature'], 'rule': stop['rule']})
     except Stopped as stopped:
         print(STOPPED % (stopped.stop['feature'], stopped.stop['rule']),
@@ -1422,13 +1438,26 @@ def _choose(ask, kind, prompt, answers):
 
 
 def _at_stop(ask, stop):
-    """Ask at one hand check. The note it takes; raises `Stopped` on stop."""
-    key = '%s %s' % (stop['feature'], stop['rule'])
-    given = ask('hand', key, HAND_ASK % (stop['feature'], stop['rule']))
-    if given is None or given.strip().lower() == 'stop':
-        raise Stopped(stop)
-    return {'feature': stop['feature'], 'rule': stop['rule'],
-            'note': given.strip() or NO_NOTE}
+    """Ask at one hand check: its result, and after a pass what the person
+    saw. `{feature, rule, result, note}`, with no `note` where it is no pass.
+    A line that is none of the three results is asked again, an empty one
+    too. Raises `Stopped` on `stop` or the end of input."""
+    about = (stop['feature'], stop['rule'])
+
+    def line(kind, prompt):
+        given = ask(kind, '%s %s' % about, prompt % about)
+        if given is None or given.strip().lower() == 'stop':
+            raise Stopped(stop)
+        return given.strip()
+
+    result = None
+    while result not in signatures_module.HAND_RESULTS:
+        result = ' '.join(line('hand', HAND_ASK).lower().split())
+    noted = {'feature': stop['feature'], 'rule': stop['rule'],
+             'result': result}
+    if result == signatures_module.PASS:
+        noted['note'] = line('hand_note', HAND_NOTE_ASK) or NO_NOTE
+    return noted
 
 
 # ---------------------------------------------------------------------------
@@ -1516,6 +1545,10 @@ def subject(project_root, version, email):
 
 def _sign(project_root, info, record, notes, out):
     version, email = info['version'], info['email']
+    if info['written']:
+        # The package this sign-off writes says what each hand check gave.
+        info = dict(info, package=package_module.with_results(
+            info['package'], notes))
     package = info['package']
     rels = []
     kept = {}
@@ -1627,11 +1660,19 @@ def _stop_answer(answers, key):
     return one if isinstance(one, dict) else {}
 
 
+def _stop_word(answers, key):
+    """What one stop's `answer` says: a result, `stop`, or None where it is
+    neither, a note with no result among them."""
+    said = ' '.join(str(_stop_answer(answers, key).get('answer') or '')
+                    .lower().split())
+    return said if said in signatures_module.HAND_RESULTS + ('stop',) else None
+
+
 def missing_answer(answers, stops):
-    """The first stop, as `<feature> <RULE-N>`, the answers leave unanswered."""
+    """The first stop, as `<feature> <RULE-N>`, the answers give no result."""
     for stop in stops:
         key = '%s %s' % (stop['feature'], stop['rule'])
-        if _stop_answer(answers, key).get('answer') not in ('note', 'stop'):
+        if _stop_word(answers, key) is None:
             return key
     return None
 
@@ -1655,9 +1696,9 @@ def answers_ask(answers, out, email):
         elif kind == 'audit_again':
             given = 'go on'
         elif kind == 'hand':
-            one = _stop_answer(answers, key)
-            given = ('stop' if one.get('answer') == 'stop'
-                     else str(one.get('note') or ''))
+            given = _stop_word(answers, key)
+        elif kind == 'hand_note':
+            given = str(_stop_answer(answers, key).get('note') or '')
         else:
             given = 'y' if signs else 'n'
             held = ('' if typed is None else typed if isinstance(typed, str)

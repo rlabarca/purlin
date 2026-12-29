@@ -43,6 +43,7 @@ for _path in (os.path.join(ROOT, 'scripts', 'mcp'),
         sys.path.insert(0, _path)
 
 import sign as sign_module  # noqa: E402
+import package as package_module  # noqa: E402
 from purlin import PURLIN_VERSION  # noqa: E402
 from purlin import evidence as purlin_evidence  # noqa: E402
 from purlin import fingerprint as purlin_fingerprint  # noqa: E402
@@ -600,7 +601,7 @@ class TestWhereItReadsSigned:
     # purlin: signatures PROOF-253
     def test_a_sign_off_changed_in_an_unsigned_commit_is_no_sign_off(
             self, hand_checked):
-        assert walked(hand_checked, ['go on', 'the tube is red', 'y'])[0] == 0
+        assert walked(hand_checked, ['go on', 'pass', 'the tube is red', 'y'])[0] == 0
         assert signoff_and_warnings(hand_checked) == (
             'signed 2.1.0 at %s' % hand_checked.head()[:7], [])
         rel = '%s/jane.json' % SIGNOFFS
@@ -1308,10 +1309,12 @@ class TestTheWalk:
 
     # purlin: signatures PROOF-211
     def test_a_hand_check_stops_under_its_head_and_asks(self, hand_checked):
-        code, lines, asked = walked(hand_checked, ['go on'])
+        code, lines, asked = walked(hand_checked, ['go on', 'pass'])
         assert [line for line in lines if line.startswith('login RULE-')] == [
             'login RULE-2   hand check']
-        assert asked[1] == ('login RULE-2   what did you see, in one line, or '
+        assert asked[1] == ('login RULE-2   result: pass, fail or not done, '
+                            'or stop: ')
+        assert asked[2] == ('login RULE-2   what did you see, in one line, or '
                             'Enter for no note, or stop: ')
 
     # purlin: signatures PROOF-200
@@ -1360,7 +1363,7 @@ class TestTheWalk:
             stop = stop_lines(lines, 'login RULE-2   hand check')
             found = stop.index('What the audit found')
             assert stop[found + 1] == '  PROOF-3 reads the status alone.'
-            assert asked[-1].startswith('login RULE-2   what did you see')
+            assert asked[-1].startswith('login RULE-2   result: ')
         finally:
             made.close()
 
@@ -1485,12 +1488,12 @@ class TestTheWalk:
                    '--untracked-files=all').stdout == ignored
 
     # purlin: signatures PROOF-219
-    def test_an_empty_line_at_every_question_signs_nothing(self, hand_checked):
+    def test_an_empty_line_at_every_question_but_a_result_signs_nothing(self, hand_checked):
         before = hand_checked.head()
         refs = git(hand_checked.root, 'for-each-ref').stdout
         ignored = git(hand_checked.root, 'status', '--porcelain', '--ignored',
                       '--untracked-files=all').stdout
-        code, lines, asked = walked(hand_checked, ['', '', ''])
+        code, lines, asked = walked(hand_checked, ['', 'pass', '', ''])
         assert asked[-1] == ('Sign the evidence package for 2.1.0 as '
                              'jane@acme.com? [y/N] ')
         assert lines[-1] == 'Nothing was signed.'
@@ -1684,8 +1687,8 @@ class TestTheSignOff:
 
     # purlin: signatures PROOF-214
     def test_it_records_what_was_shown_and_the_note(self, hand_checked):
-        assert walked(hand_checked, ['go on', 'the lockout page read 401',
-                                     'y'])[0] == 0
+        assert walked(hand_checked, ['go on', 'pass',
+                                     'the lockout page read 401', 'y'])[0] == 0
         body = signed_off(hand_checked)
         package = read_json(hand_checked.root, PACKAGE)
         assert body['package_hash'] == package['fingerprint']
@@ -1693,6 +1696,7 @@ class TestTheSignOff:
             body['shown']['hand_checks']
         assert body['shown']['audit_list_opened'] is False
         assert body['notes'] == [{'feature': 'login', 'rule': 'RULE-2',
+                                  'result': 'pass',
                                   'note': 'the lockout page read 401'}]
         # What was shown is these five and nothing beside them.
         assert sorted(body['shown']) == ['audit_list_opened', 'hand_checks',
@@ -1727,9 +1731,10 @@ class TestTheSignOff:
 
     # purlin: signatures PROOF-235
     def test_an_empty_answer_is_recorded_as_no_note(self, hand_checked):
-        assert walked(hand_checked, ['go on', '', 'y'])[0] == 0
+        assert walked(hand_checked, ['go on', 'pass', '', 'y'])[0] == 0
         assert signed_off(hand_checked)['notes'] == [
-            {'feature': 'login', 'rule': 'RULE-2', 'note': 'no note'}]
+            {'feature': 'login', 'rule': 'RULE-2', 'result': 'pass',
+             'note': 'no note'}]
 
     # purlin: signatures PROOF-75
     def test_it_records_the_signer_as_git_holds_them_and_the_key(self):
@@ -1978,7 +1983,7 @@ def noted_by_quinn():
     """`login RULE-2` is a hand check, and Quinn signed `0.1.0` with a note."""
     made = ready(spec=MANUAL_SPEC, test_file=MANUAL_TEST_FILE, version='0.1.0',
                  signer=False)
-    assert sign_as(made, QUINN, 'Quinn', answers=('the tube is red', 'y'))[0] == 0
+    assert sign_as(made, QUINN, 'Quinn', answers=('pass', 'the tube is red', 'y'))[0] == 0
     return made
 
 
@@ -1999,7 +2004,7 @@ class TestTheLastNote:
                 file='pat')
             assert shown_stop(made)[-2:] == [
                 'Last note',
-                '  noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
+                '  pass at the sign-off of 0.1.0 by quinn.qa@example.com, '
                 'at this commit: the tube is red']
         finally:
             made.close()
@@ -2013,7 +2018,7 @@ class TestTheLastNote:
                 commit_all(made, 'docs: note %d' % number)
             manual_results(made)
             assert shown_stop(made, '0.2.0')[-1] == (
-                '  noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
+                '  pass at the sign-off of 0.1.0 by quinn.qa@example.com, '
                 '4 commits since: the tube is red')
         finally:
             made.close()
@@ -2043,7 +2048,7 @@ class TestTheLastNote:
             stop = shown_stop(made, '0.2.0')
             assert stop[stop.index('Last note') + 1:] == [
                 "  The rule's wording changed since this note.",
-                '  noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
+                '  pass at the sign-off of 0.1.0 by quinn.qa@example.com, '
                 '2 commits since: the tube is red']
         finally:
             made.close()
@@ -2062,7 +2067,7 @@ class TestTheLastNote:
             stop = shown_stop(made, '0.2.0')
             assert stop[stop.index('Last note') + 1:] == [
                 "  The proof's wording changed since this note.",
-                '  noted at the sign-off of 0.1.0 by quinn.qa@example.com, '
+                '  pass at the sign-off of 0.1.0 by quinn.qa@example.com, '
                 '2 commits since: the tube is red']
         finally:
             made.close()
@@ -2088,6 +2093,156 @@ class TestTheLastNote:
             made.close()
 
 
+class TestAHandChecksResult:
+
+    # purlin: signatures PROOF-370
+    def test_a_failed_hand_check_signs_nothing(self, hand_checked):
+        before = hand_checked.head()
+        refs = git(hand_checked.root, 'for-each-ref').stdout
+        code, lines, _asked = walked(hand_checked, ['go on', 'fail', '', 'y'])
+        assert lines[-1] == (
+            'No sign-off: the hand check login RULE-2 reads fail. Nothing was '
+            'signed. After the fix, run purlin:test --all --commit, then '
+            'purlin:sign.')
+        assert (code, hand_checked.head(), status(hand_checked.root)) == (
+            1, before, '')
+        assert git(hand_checked.root, 'for-each-ref').stdout == refs
+
+    # purlin: signatures PROOF-371
+    def test_a_hand_check_not_done_signs_nothing(self, hand_checked, capsys):
+        path = os.path.join(hand_checked.root, *ANSWERS.split('/'))
+        write(path, json.dumps({
+            'audit': 'go on',
+            'stops': {'login RULE-2': {'answer': 'not done', 'note': 'x'}},
+            'sign': EMAIL}))
+        code, lines = run_main(hand_checked, capsys, ['--answers', path])
+        assert lines[-1] == (
+            'No sign-off: the hand check login RULE-2 reads not done. Nothing '
+            'was signed. Make the check, then run purlin:sign.')
+        assert (code, status(hand_checked.root)) == (1, '')
+
+    # purlin: signatures PROOF-372
+    def test_a_line_that_is_no_result_is_asked_again(self, hand_checked):
+        code, lines, asked = walked(hand_checked, [
+            'go on', 'FAILED: the tube is blue', '', 'pass', 'red', 'y'])
+        assert code == 0, lines
+        assert [prompt.split('   ')[1].split(',')[0]
+                for prompt in asked[1:5]] == [
+            'result: pass', 'result: pass', 'result: pass',
+            'what did you see']
+        assert signed_off(hand_checked)['notes'] == [
+            {'feature': 'login', 'rule': 'RULE-2', 'result': 'pass',
+             'note': 'red'}]
+
+    # purlin: signatures PROOF-373
+    def test_a_committed_result_that_is_no_pass_does_not_count(
+            self, hand_checked):
+        assert walked(hand_checked, ['go on', 'pass', 'red', 'y'])[0] == 0
+        rel = '%s/jane.json' % SIGNOFFS
+        body = read_json(hand_checked.root, rel)
+        body['notes'][0]['result'] = 'fail'
+        write(os.path.join(hand_checked.root, *rel.split('/')),
+              json.dumps(body, indent=2) + '\n')
+        git(hand_checked.root, 'commit', '-q', '-S', '-am', 'chore: edited')
+        [found] = purlin_signatures.load_signoffs(hand_checked.root, VERSION)
+        assert (found['counts'], found['count_reason']) == (
+            False, 'it records fail for the hand check login RULE-2')
+        word, warned = signoff_and_warnings(hand_checked)
+        assert word == 'not signed'
+        assert 'it records fail for the hand check login RULE-2' in warned[0]
+
+    # purlin: signatures PROOF-374
+    def test_a_sign_off_0_10_4_made_still_counts(self, capsys):
+        made = noted_by_quinn()
+        try:
+            # What 0.10.4 wrote is what this version writes less the fields
+            # added since, so both files are written again without them.
+            rel = '.purlin/evidence/package/0.1.0.json'
+            package = read_json(made.root, rel)
+            for check in package['hand_checks']:
+                del check['result']
+            for run in package['runs']:
+                del run['commits']
+            for feature in package['features']:
+                for rule in feature['rules']:
+                    for test in rule['authors']['tests']:
+                        del test['covers']
+                        del test['suite_change']
+            package['fingerprint'] = package_module.fingerprint_of(package)
+            path = os.path.join(made.root, *rel.split('/'))
+            with open(path, 'wb') as handle:
+                handle.write(package_module.canonical_bytes(package))
+            signoff = ('.purlin/evidence/package/0.1.0.signoffs/'
+                       'quinn-qa.json')
+            body = read_json(made.root, signoff)
+            for note in body['notes']:
+                del note['result']
+            for run in body['shown']['runs']:
+                del run['commits']
+            body['package_hash'] = package['fingerprint']
+            write(os.path.join(made.root, *signoff.split('/')),
+                  json.dumps(body, indent=2) + '\n')
+            git(made.root, 'commit', '-q', '-S', '-a', '--amend', '--no-edit')
+            git(made.root, 'tag', '-f', '-s', '-m', 'Signed 0.1.0.',
+                'signed/0.1.0')
+            assert signoff_and_warnings(made) == (
+                'signed 0.1.0 at %s' % made.head()[:7], [])
+            code, lines = run_main_check(path, capsys)
+            assert (code, lines) == (
+                0, ['The package matches its fingerprint.'])
+            cell = made.rule('RULE-2')['cells']['passed']
+            assert (cell['word'], cell['reasons']) == ('passed', [
+                'noted at the sign-off of 0.1.0 by quinn.qa@example.com, at '
+                'this commit, before hand checks had a result: the tube is '
+                'red'])
+        finally:
+            made.close()
+
+
+def run_main_check(path, capsys):
+    """`sign.py --check` over one file: `(exit, lines)`."""
+    capsys.readouterr()
+    code = sign_module.main(['--check', path])
+    return code, capsys.readouterr().out.splitlines()
+
+
+class TestTheCommitsOfARun:
+
+    # purlin: signatures PROOF-375
+    def test_the_walk_names_each_commit_results_came_from(self):
+        made = ready()
+        try:
+            first = made.head()
+            write(os.path.join(made.root, 'README.md'), '# Login\n')
+            commit_all(made, 'docs: a readme')
+            second = made.head()
+            write(os.path.join(made.root, 'README.md'), '# Login page\n')
+            commit_all(made, 'docs: the readme')
+            rel = passing(made)
+            path = os.path.join(made.root, *rel.split('/'))
+            held = read_json(made.root, rel)
+            for entry, (sha, at) in zip(
+                    held['platforms']['linux']['proofs'],
+                    ((first, '2026-09-29T08:05:00Z'),
+                     (second, '2026-09-30T08:05:00Z'))):
+                entry['carried'] = {'commit': sha, 'at': at,
+                                    'machine': 'pat-laptop',
+                                    'email': 'pat.product@example.com'}
+            write(path, json.dumps(held, indent=2, sort_keys=True))
+            commit_all(made)
+            code, lines, _asked = walked(made, ['y'])
+            assert code == 0, lines
+            assert lines[0].startswith('Carried forward from earlier runs by '
+                                       'pat.product@example.com'), lines
+            assert lines[1] == (
+                '  Its results were taken at 2 commits: 1 result at %s, '
+                '1 result at %s.' % (second[:7], first[:7])), lines
+            [run] = signed_off(made)['shown']['runs']
+            assert [one['commit'] for one in run['commits']] == [second, first]
+        finally:
+            made.close()
+
+
 # ---------------------------------------------------------------------------
 # The agent's walk and the check
 # ---------------------------------------------------------------------------
@@ -2101,7 +2256,8 @@ class TestTheAgent:
         code, lines = run_main(hand_checked, capsys, ['--show'])
         assert '  login RULE-1   PROOF-1 reads the status alone.' in lines
         head = lines.index('login RULE-2   hand check')
-        assert not any('what did you see' in line for line in lines[head:])
+        assert not any('what did you see' in line or 'result:' in line
+                       for line in lines[head:])
         # A question of any kind ends where its answer is typed, on `: ` or
         # `] `: no line from the stop on does.
         assert not [line for line in lines[head:]
@@ -2148,18 +2304,20 @@ class TestTheAgent:
         path = os.path.join(hand_checked.root, *ANSWERS.split('/'))
         write(path, json.dumps({
             'audit': 'go on',
-            'stops': {'login RULE-2': {'answer': 'note',
+            'stops': {'login RULE-2': {'answer': 'pass',
                                        'note': 'the lockout page read 401'}},
             'sign': EMAIL}))
         code = sign_module.main(['--answers', path, '--project-root',
                                  hand_checked.root])
         lines = capsys.readouterr().out.splitlines()
+        assert ('login RULE-2   result: pass, fail or not done, or stop: pass'
+                ) in lines
         assert ('login RULE-2   what did you see, in one line, or Enter for no '
                 'note, or stop: the lockout page read 401') in lines
         assert code == 0
         assert signed_off(hand_checked)['notes'] == [
             {'feature': 'login', 'rule': 'RULE-2',
-             'note': 'the lockout page read 401'}]
+             'result': 'pass', 'note': 'the lockout page read 401'}]
 
     # purlin: signatures PROOF-264
     def test_answers_whose_sign_is_true_sign_nothing(self, hand_checked,
@@ -2168,7 +2326,7 @@ class TestTheAgent:
               json.dumps({
                   'audit': 'go on',
                   'stops': {'login RULE-2': {
-                      'answer': 'note', 'note': 'the lockout page read 401'}},
+                      'answer': 'pass', 'note': 'the lockout page read 401'}},
                   'sign': True}))
         monkeypatch.chdir(hand_checked.root)
         before = hand_checked.head()
@@ -2187,7 +2345,7 @@ class TestTheAgent:
               json.dumps({
                   'audit': 'go on',
                   'stops': {'login RULE-2': {
-                      'answer': 'note', 'note': 'the lockout page read 401'}},
+                      'answer': 'pass', 'note': 'the lockout page read 401'}},
                   'sign': 'quinn@acme.com'}))
         monkeypatch.chdir(hand_checked.root)
         before = hand_checked.head()
@@ -2208,8 +2366,8 @@ class TestTheAgent:
         before = hand_checked.head()
         code = sign_module.main(['--answers', ANSWERS])
         assert capsys.readouterr().out.splitlines() == [
-            'No sign-off: login RULE-2 has no answer in %s. Answer every stop, '
-            'then run purlin:sign --answers %s again.' % (ANSWERS, ANSWERS)]
+            'No sign-off: login RULE-2 has no result in %s. Answer every stop '
+            'pass, fail, not done or stop, then run purlin:sign --answers %s again.' % (ANSWERS, ANSWERS)]
         assert (code, hand_checked.head()) == (1, before)
         assert status(hand_checked.root) == ''
 

@@ -266,7 +266,7 @@ A project that needs the tests themselves to have run here runs them with `purli
 
 The developer's hand-off is therefore run and commit: `purlin:test --all --commit` here, the
 project's own run for any other system whose results changed, then the commit of the results
-that come back.
+that come back. For a version meant for release it is `purlin:test --clean --commit`.
 
 **An AI proof counts per model.** A proof tagged `@ai(<model>, ...)` is run several times on
 each model it names, and passes when every model run on every model passed, or, under a pass
@@ -343,10 +343,10 @@ machine that ran `purlin:test --clean --commit`.
 A **sign-off** is one file per signer per version,
 `.purlin/evidence/package/<version>.signoffs/<signer-slug>.json`, added in a signed commit by
 `purlin:sign` (`references/formats/signature_format.md`). It carries the package's fingerprint,
-what the walk showed and every note typed. It records no judgment: no approve or reject answer
-and no stated meaning of the signature.
+what the walk showed, and each hand check's result and note. It records no judgment of the
+package: no approve or reject answer and no stated meaning of the signature.
 
-A sign-off counts when two things are true:
+A sign-off counts when three things are true:
 
 - **The last commit that touched its file carries a signature, and that signature verifies over
   the commit.** The signature is the commit's `gpgsig` header, `gpgsig-sha256` in a SHA-256
@@ -360,12 +360,15 @@ A sign-off counts when two things are true:
   the file stores is not taken on trust. A package changed after it was signed no longer
   matches, so every sign-off of it stops counting, and a later sign-off is refused with
   `No sign-off: .purlin/evidence/package/<version>.json does not match its fingerprint: <why>. Restore it as it was signed, or name a new version: purlin:sign --version <version>.`
+- **It records no result but `pass` for a hand check.** A sign-off Purlin 0.10 made records none
+  and still counts.
 
 | What is read | The reason it does not count |
 |---|---|
 | The last commit touching the file carries no signature header, or the file is not tracked | `the commit that added it is not signed` |
 | That commit carries a signature that does not verify | `the signature on the commit that added it does not verify` |
 | `package_hash` is not the fingerprint computed over the committed package, or that package does not match its own fingerprint | `it signs another evidence package than the one committed` |
+| A note's `result` is not `pass` | `it records <result> for the hand check <feature> <RULE-N>` |
 
 A sign-off is read as `HEAD` holds it: the files are listed and read from `HEAD`'s tree. A file
 git does not track is no sign-off, and an edit that is not committed is not read. A note is
@@ -402,7 +405,8 @@ count for a sign-off ("Which evidence counts"), a rule has no test or does not p
 the evidence is changed and not committed, or the version's tag or the branch's copy on the host
 stands elsewhere. `references/purlin_commands.md`, "Exit codes", lists every refusal.
 
-Otherwise it names who ran the tests, where and when, and each model the AI proofs ran on, then
+Otherwise it names who ran the tests, where and when, every commit the results were taken at
+where they are more than one, with how many came from each, and each model the AI proofs ran on, then
 shows an overview; `references/formats/signature_format.md` gives each line it prints, under
 `shown`. Where a rule reads weak, a proof was settled with its test unchanged, or a proof is
 graded, it asks once whether to open a list, as
@@ -410,8 +414,10 @@ graded, it asks once whether to open a list, as
 findings, the settled proofs, then each graded proof's model runs with the grader and its
 reason. The overview itself names each proof at a pass bar with the model runs that failed and the
 true pass rates its count fits, the results a later one replaced on the same inputs, and whether
-each grader was checked against a person. A graded proof adds no stop. The walk stops only at hand checks, where the signer may
-type what they saw; an empty answer is recorded as `no note`. What the audit found never blocks
+each grader was checked against a person. A graded proof adds no stop. The walk stops only at hand checks. The signer answers each with
+`pass`, `fail` or `not done`, and after a pass may type what they saw; an empty line is recorded as
+`no note`. A version with a hand check that is no pass is not signed: the walk ends there, naming
+the check, with nothing written. What the audit found never blocks
 the sign-off, whatever its word. The first sign-off of a version is one signed commit carrying
 the package and the sign-off; a later one adds its own file alone.
 
@@ -424,8 +430,10 @@ the package and the sign-off; a later one adds its own file alone.
 | every proof `@manual`, noted, and the rule or the proof reworded since | `checked at sign-off`, with `the rule's wording changed since its last note` or `the proof's wording changed since its last note`, then the note's line | the same |
 | a `@manual` proof beside tested proofs | as its tests make it | `checked at sign-off`, with the same reasons, unless the audit reads `weak`, `spot-checked` or `out of date` |
 
-The note's line names the version it was signed at and how many commits have come since, as in
-`noted at the sign-off of 0.1.0 by quinn.qa@example.com, 4 commits since: the tube is red`.
+The note's line names the result, the version it was signed at and how many commits have come
+since, as in `pass at the sign-off of 0.1.0 by quinn.qa@example.com, 4 commits since: the tube is red`.
+A note Purlin 0.10 wrote has no result, and its line reads
+`noted at the sign-off of 0.1.0 by quinn.qa@example.com, 4 commits since, before hand checks had a result: the tube is red`.
 The rule shows it there and in its stop of the next walk, under `The rule's wording changed
 since this note.` where it was reworded; the reader judges whether it still holds. A note is
 compared with the wording through the package of the version it was signed at.
