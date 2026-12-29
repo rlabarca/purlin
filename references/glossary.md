@@ -13,7 +13,8 @@ behaves.
 | feature | What a spec describes, named by its file | `formats/spec_format.md` |
 | name | A spec's file name without `.md`, in letters, digits, `_` and `-` | `formats/spec_format.md`, "Location" |
 | scope | The optional `> Scope:` line: the files the feature's code lives in | `formats/spec_format.md`, "Metadata fields" |
-| rule | One line in a spec saying what must be true, `RULE-<n>` | `spec_quality_guide.md`, "Writing rules" |
+| must | What a rule states: one thing the software may never break | `musts.md`, "What makes a rule a must" |
+| rule | One line in a spec stating one must, `RULE-<n>` | `musts.md`; `spec_quality_guide.md`, "Writing rules" |
 | proof | One line in a spec saying in plain language how a rule is shown to hold, `PROOF-<n> (RULE-<n>)` | `spec_quality_guide.md`, "Writing proofs" |
 | `@manual` | The tag of a proof a person carries out by hand, with no test | `formats/spec_format.md`, "The manual tag" |
 | `@env(<os>)` | The tag of a proof that can only be shown on `windows`, `macos` or `linux` | `formats/spec_format.md`, "Operating system tags" |
@@ -38,7 +39,8 @@ behaves.
 
 | Word | Meaning | Detail |
 |------|---------|--------|
-| test | Any test in the project's own suite that carries a marker | `formats/marker_format.md` |
+| test | A test in the project's own suite that carries a marker, and so proves a rule | `formats/marker_format.md` |
+| plain test | A test tied to no rule: it carries no marker. The project manages it, and Purlin does not run, count or record it | `musts.md`, "Plain tests" |
 | marker, test comment | One comment above a test, `purlin: <feature> PROOF-<n>`, or `purlin: <feature> RULE-<n>` where the rule has no proof | `formats/marker_format.md`, "The marker" |
 | test comment to correct | A marker that ties its test to no proof or rule, or names a proof reworded after the test last changed | `formats/marker_format.md`, "What is reported"; `evidence_and_signoff.md`, "What is left to do" |
 | suite | One entry of the `tests` setting: the project's own test command, where its report lands, the report's format and the globs its test files live under | `formats/marker_format.md`, "The `tests` setting"; `supported_frameworks.md` |
