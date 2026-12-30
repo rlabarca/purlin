@@ -107,6 +107,20 @@ and its fixes; full sweep and the Windows run; then, on the owner's word, push a
 KODA's trial of 0.11.0 decides whether the gate at the merge works at scale. Later: the must
 format, the tie to a proof and the signed record work from any agent or CI without the plugin.
 
+## Ready for KODA, on the owner's word (2026-12-30)
+
+Head `1fa491b7b` plus this note. Since the stop: each must's line in `purlin:status` (every rule
+up to 40, above that `purlin:status <name>`); release notes with the direction; an independent
+review (`purlin-wt/briefs/review-r11/findings.txt`) and its seven fixes: results name the commit
+the tests started on, a report's commit is stored and counts as fresh only on this code, one
+lock per project with an atomic write. Formats: evidence 26, package 23.
+Full sweep 2,333 passed, 17 skipped, 0 failed; dashboard 174; golden `same`.
+
+Not done: the Windows run. Run 52818674235 sat queued 93 minutes, the Linux job too, and was
+cancelled: no runner was given, so look at the account's Actions limits, then rerun
+`python3 dev/windows_run.py`. The lock's `msvcrt` path has never run on Windows; `evidence_writer`
+PROOF-135 and PROOF-138 are the Windows-tagged tests that reach it.
+
 ## Where the branch stands (2026-12-30, stopped by the owner; nothing pushed, KODA not briefed)
 
 Head `03691e9bf`. Full sweep 2,319 passed, 17 skipped, 0 failed; dashboard 173; golden `same`.
