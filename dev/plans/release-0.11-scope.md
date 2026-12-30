@@ -64,6 +64,39 @@ Decided by the owner after it:
 | The `--covering` lookup | Named in the 90 words, then tried again; it comes out if reading does not fall |
 | Tidy as you go | Out: tried side by side, the agent never acted on it |
 
+## Where the branch stands (2026-12-30, stopped by the owner; nothing pushed, KODA not briefed)
+
+Head `03691e9bf`. Full sweep 2,319 passed, 17 skipped, 0 failed; dashboard 173; golden `same`.
+Trial records: `purlin-wt/trials-r11`, `trials-r12`, `trials-r13`; the design behind the rule
+wording: `purlin-wt/briefs/outcomes-not-code.md`.
+
+Decided after the second and third trials:
+
+| What | Decision |
+|------|----------|
+| Results reused from earlier runs | The status says so: `Tests: met` alone means committed code and every test run for it; otherwise `met, N results reused from earlier runs`, under `not met` too. Strict on purpose: a run with any file uncommitted counts as reused |
+| Detecting more kinds of change | Stopped. The uncovered-code check and the `helpers` setting are removed; the limits are stated once in `docs/running-and-evidence.md`. Add no detection without the owner |
+| A report from another machine | Must name `--on-commit`; its age is no longer guessed |
+| Old rules | Left as written. A new command that must keep one adds a row to that rule's test, and its `> Description:` says what it keeps |
+| A rule's words | Change only when the request makes the line untrue |
+| New rules | Said of the thing protected; a name appears only where a person types it or a program reads it |
+| Proofs | Sample data and the result; an exit code or a message's words only where the rule is about that |
+| `--covering` | Stays, named in the 90 words; reading fell on the upgraded project only |
+
+Ask 13 ("move an appointment") on the upgraded project: old rule lines reworded 16 to 19, now 0
+in four runs; rules added 2, 5, 1, 3 against a target of 2.
+
+Open, in order:
+1. The move path's quieter musts get no test case in most runs (the log only added to,
+   back-to-back times, a cancelled slot reused). Measure on KODA before changing wording.
+2. No independent review of this branch yet.
+3. The update's use of the loaded plugin is not retried in a live session.
+4. Before Purlin's own release evidence: `skill_build` PROOF-55 and PROOF-56 and the other
+   real-session proofs are out of date; `tests.yml` has never run on GitHub; the deck source
+   still shows the old lockout example and "carries the rest forward".
+5. Then, on the owner's word only: push the branch, brief KODA with what to measure (rules added
+   per request, old rules edited, how often `reused` shows, collisions between lanes).
+
 ## What counts as good enough to show KODA
 
 No false pass and no test that proves a rule weakened. Rules the agent should not have written
