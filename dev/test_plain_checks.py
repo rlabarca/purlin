@@ -15,6 +15,7 @@ _ROOT = os.path.dirname(_HERE)
 sys.path.insert(0, os.path.join(_ROOT, 'scripts', 'review'))
 sys.path.insert(0, _HERE)
 
+import audit_run  # noqa: E402
 import fake_claude  # noqa: E402
 import plain_checks  # noqa: E402
 
@@ -295,6 +296,26 @@ def test_a_value_the_proof_names_and_the_file_never_holds(tmp_path):
     ''')
     assert findings(tmp_path, path, 'test_age', AGE_PROOF) == [
         'tests/test_age.py::test_age: the proof expects 90 and the test never checks it.']
+
+
+# purlin: plain_checks PROOF-37
+@pytest.mark.parametrize('value,flagged', [('90', []), ('80', [
+    'tests/test_%s.py::test_%s: the proof expects 90 and the test never '
+    'checks it.' % (name, name) for name in ('age', 'moved')])])
+def test_the_tests_of_one_proof_are_read_together(tmp_path, value, flagged):
+    write(tmp_path, 'tests/test_age.py', """
+        def test_age():
+            assert age("2026-01-01") == %s
+    """ % value)
+    write(tmp_path, 'tests/test_moved.py', """
+        def test_moved():
+            assert moved("2026-01-01") is None
+    """)
+    reading = {'feature': 'age', 'proofs': [AGE_PROOF], 'tests': [
+        {'proof': AGE_PROOF['id'], 'file': 'tests/test_%s.py' % name,
+         'name': 'test_%s' % name, 'body': ''} for name in ('age', 'moved')]}
+    found = audit_run.spot_tests(str(tmp_path), reading, set())
+    assert [line for line in found if 'the proof expects' in line] == flagged
 
 
 # purlin: plain_checks PROOF-26

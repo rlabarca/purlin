@@ -144,9 +144,9 @@ people do ([an empirical study of coding agents, 2026](https://arxiv.org/pdf/260
 
 #### 6. The test never checks the result the proof expects
 
-**Flags** a test whose file holds none of the values its proof names. A proof marks its expected
-values in backticks, as in "has an age of `90` minutes"; if `90` appears nowhere in the test's
-file, the test cannot be checking it.
+**Flags** a proof's tests where none of their files holds a value the proof names. A proof marks
+its expected values in backticks, as in "has an age of `90` minutes"; if `90` appears in none of
+the files, no test can be checking it.
 
 **Does not flag** a proof that names no value in backticks; an empty pair of backticks, which
 marks an empty value and names nothing to look for; the same number written another way (`90` and

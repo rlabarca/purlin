@@ -344,8 +344,9 @@ def spot_tests(project_root, reading, not_read, not_found=None):
     """The spot tests' findings for one rule, in order and once each.
     `not_read` gains `(check, language)` for each check a test's language
     cannot be read for, and `not_found`, a list, `(file, name)` once for each
-    marked test whose source was not found, which no check reads."""
-    findings = []
+    marked test whose source was not found, which no check reads. A proof's
+    value is looked for in the files of all its tests together."""
+    findings, read = [], []
     proofs = {proof['id']: proof for proof in reading['proofs']}
     for test in reading.get('tests') or ():
         if test.get('manual') or not test.get('file'):
@@ -362,7 +363,13 @@ def spot_tests(project_root, reading, not_read, not_found=None):
              'graded': (proofs.get(test['proof']) or {}).get('graded')},
             {'file': test['file'], 'name': test['name'],
              'source': test['body']})
-        for check, finding in found or ():
+        read.append((test, dict(found)))
+    never = plain_checks.NEVER
+    held = {test['proof'] for test, found in read if never not in found}
+    for test, found in read:
+        for check, finding in found.items():
+            if check == never and test['proof'] in held:
+                continue
             if finding is None:
                 not_read.add((check, language_of(test['file'])))
             elif finding not in findings:
