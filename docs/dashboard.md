@@ -72,7 +72,8 @@ when it ran, who ran it and on which operating system.
 
 **Rows.** Anchors have a section of their own, headed `ANCHORS`. The other specs are grouped by
 category under a band, such as `▼ BILLING 2 specs 4 of 5 rules pass`. A spec with a failing
-rule is listed first. Press a band to fold it. Press a spec to see its rules.
+rule is listed first. Press a band to fold it. Press a spec to see its
+rules, one line each with its state. A long rule ends on an ellipsis: press it to read it whole.
 
 ## One rule shows why it reads what it reads
 

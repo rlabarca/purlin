@@ -260,13 +260,15 @@ def test_a_status_removes_the_data_file_an_earlier_version_wrote(browser,  # noq
 
 def _between(text):
     """The lines a status report prints after its table's closing rule and
-    before its summary sentence, the empty ones left out."""
+    before its summary sentence, the empty ones and each rule's own line
+    left out."""
     lines = text.splitlines()
     closing = [index for index, line in enumerate(lines)
                if line.startswith('─')][1]
     sentence = next(index for index, line in enumerate(lines)
                     if index > closing and re.match(r'\d+ rules?\. ', line))
-    return [line for line in lines[closing + 1:sentence] if line]
+    return [line for line in lines[closing + 1:sentence] if line
+            and not re.match(r'\S+ RULE-\d+: .*  (passed|no test)$', line)]
 
 
 NO_SCOPE_SPEC = SPEC.replace('> Scope: src/login.py\n', '')

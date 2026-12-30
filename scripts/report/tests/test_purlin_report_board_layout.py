@@ -79,6 +79,32 @@ def test_both_screens_fit_every_width_in_the_dark_theme(browser, tmp_path):  # n
     assert wrong == [], wrong
 
 
+# A plain test: each rule's sentence is one line of its spec's list, two under
+# 1024 pixels, ended with an ellipsis where it is longer, and its screen gives
+# it whole.
+def test_a_long_rule_keeps_its_row_to_a_line_and_its_screen_whole(browser, tmp_path):  # noqa: F811
+    payload = payload_named('regulated')
+    (login,) = [f for f in payload['features'] if f['name'] == 'login']
+    login['rules'][1]['text'] = 'The account stays locked ' * 20 + 'to the end.'
+    for width in EVERY_WIDTH:
+        page = open_board(browser, tmp_path / str(width), payload,
+                          viewport={'width': width, 'height': 900})
+        page.click('[data-act="feature"][data-feature="login"]')
+        row = '.rule[data-feature="login"][data-rule="RULE-2"]'
+        lines, cut = page.evaluate("""(row) => {
+          const el = document.querySelector(row + ' .rt');
+          const one = document.createRange();
+          one.setStart(el.firstChild, 0); one.setEnd(el.firstChild, 1);
+          return [Math.round(el.clientHeight
+                    / one.getBoundingClientRect().height),
+                  getComputedStyle(el).textOverflow];
+        }""", row)
+        assert (lines, cut) == (1 if width > 1023 else 2, 'ellipsis'), width
+        page.click(row)
+        assert 'to the end.' in page.inner_text('body'), width
+        page.close()
+
+
 # How many parts of a model's line the selector above measures on the open
 # screen: its word, its count and its name, and the same of each run.
 MODEL_PARTS = """() => document.querySelectorAll('.models .nowrap').length"""
