@@ -78,6 +78,8 @@ OLD_PRE_PUSH = ('#!/usr/bin/env bash\n'
                 '# Purlin pre-push hook: proof coverage check.\n')
 
 VERSION = open(os.path.join(ROOT, 'VERSION'), encoding='utf-8').read().strip()
+# How the first line of a run told what to apply opens.
+UPDATING = 'Updating to Purlin %s. ' % VERSION
 NOTHING_PENDING = 'Nothing is pending: this project is at %s.' % VERSION
 
 ON_WINDOWS = pytest.mark.skipif(
@@ -269,7 +271,7 @@ def test_yes_asks_nothing_and_leaves_nothing_pending(tmp_path, capsys,
     assert _ids(root) == list(TEN)
     assert _apply(root) == 0
     printed = capsys.readouterr().out.splitlines()
-    assert printed[0] == 'Applying 10 migrations: %s.' % ', '.join(TEN)
+    assert printed[0] == UPDATING + 'Applying 10 migrations: %s.' % ', '.join(TEN)
     assert asked == []
     assert update.pending(root) == []
     assert _ids(root) == []
@@ -2214,7 +2216,7 @@ def test_a_run_with_yes_prints_one_line_in_place_of_the_pending_list(
     root = _project(tmp_path, V095)
     _apply(root)
     printed = capsys.readouterr().out.splitlines()
-    assert printed[0] == 'Applying 10 migrations: %s.' % ', '.join(TEN)
+    assert printed[0] == UPDATING + 'Applying 10 migrations: %s.' % ', '.join(TEN)
     assert printed[1].startswith('.github/workflows/') and \
         ' names a proof file: ' in printed[1], printed[1]
     assert printed[1] == (".github/workflows/windows-proofs.yml:11 names a "
@@ -2258,7 +2260,7 @@ def test_a_run_with_apply_names_the_migrations_it_applies(tmp_path, capsys):
     root = _project(tmp_path, V095)
     _apply(root, argv=('--apply', 'evidence'))
     printed = capsys.readouterr().out.splitlines()
-    assert printed[0] == 'Applying 1 migration: evidence.'
+    assert printed[0] == UPDATING + 'Applying 1 migration: evidence.'
     assert [line for line in printed if line.startswith('  evidence: ')]
     assert not [line for line in printed if 'pending in' in line]
 
@@ -2496,7 +2498,7 @@ def test_a_project_of_this_release_has_its_missing_files_restored_and_named(
     sha = _git(root, 'rev-parse', '--short', 'HEAD').stdout.strip()
     subject = 'chore(update): restore %s, %s' % (IGNORE, EVIDENCE_README)
     assert printed[:5] == [
-        'Restoring 2 files: %s, %s.' % (IGNORE, EVIDENCE_README),
+        UPDATING + 'Restoring 2 files: %s, %s.' % (IGNORE, EVIDENCE_README),
         '  restored %s: %s' % (IGNORE, FOR[IGNORE]),
         '  restored %s: %s' % (EVIDENCE_README, FOR[EVIDENCE_README]),
         '  committed %s as %s' % (sha, subject),
@@ -2619,7 +2621,7 @@ def test_a_stale_version_and_a_page_not_shipped_are_restored_too(tmp_path,
     printed = capsys.readouterr().out.splitlines()
     files = [IGNORE, SETTINGS, EVIDENCE_README, PAGE]
     assert printed[:5] == (
-        ['Restoring 4 files: %s.' % ', '.join(files)]
+        [UPDATING + 'Restoring 4 files: %s.' % ', '.join(files)]
         + ['  restored %s: %s' % (rel, FOR[rel]) for rel in files]), printed
     assert _config(root) == {'version': VERSION, 'tests': tests}
     assert _read_bytes(root, PAGE) == _read_bytes(
@@ -2671,7 +2673,8 @@ def test_settings_with_no_tests_setting_make_it_a_project_0_9_5_set_up(
     before = _git(root, 'rev-parse', '--short', 'HEAD').stdout.strip()
     _apply(root)
     printed = capsys.readouterr().out.splitlines()
-    assert printed[0] == ('Applying 3 migrations: untracked-files, config, '
+    assert printed[0] == (UPDATING +
+                          'Applying 3 migrations: untracked-files, config, '
                           'evidence.'), printed
     assert NOT_RUN in printed
     assert OLD_RECORD % before in printed
@@ -2691,7 +2694,8 @@ def test_a_line_0_9_5_wrote_in_gitignore_makes_it_a_project_0_9_5_set_up(
     _git(root, 'commit', '-qam', 'the line 0.9.5 wrote for its cache')
     _apply(root)
     printed = capsys.readouterr().out.splitlines()
-    assert printed[0] == 'Applying 2 migrations: untracked-files, evidence.'
+    assert printed[0] == (UPDATING +
+                          'Applying 2 migrations: untracked-files, evidence.')
     assert NOT_RUN in printed
     assert printed[-3:] == RUN_TESTS, printed
 

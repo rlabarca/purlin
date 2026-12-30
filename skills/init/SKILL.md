@@ -84,7 +84,8 @@ Each names what is wrong and what fixes it, and writes nothing more:
 
 ## Updating a project
 
-A person's request to update is the yes for all of it. Ask nothing first. Run:
+A person's request to update is the yes for all of it. Ask nothing first.
+This plugin is the release to update to: never look up, fetch or install another copy. Run:
 
 ```bash
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/init/scaffold.py" --update --project-root . --yes
@@ -132,7 +133,8 @@ Between them the migrations:
 Every file it rewrites is first copied to `.purlin/runtime/update-backup/`, which git ignores;
 a file it deletes is in git, at the commit before the update.
 It commits what it applied in one commit, `chore(update): migrate to <version> (<migrations>)`.
-It prints `Applying <n> migrations: <ids>.`, one line of totals for each migration, then
+It prints `Updating to Purlin <version>. Applying <n> migrations: <ids>.`,
+one line of totals for each migration, then
 `Purlin left these for you:` with the files that still hold text 0.9.5 used, and last
 `These need you:` with the lines the person has to act on. Read those two parts to the person
 as they are. Change a `CLAUDE.md`, an `AGENTS.md` or a file under `.claude/` first: it tells the
@@ -146,7 +148,8 @@ lines in `.gitignore`, `.purlin/evidence/README.md`, the `version` in `.purlin/c
 `.claude/rules/purlin.md`, and the dashboard page at the project root. Until then the status prints
 `→ Run: purlin:init --update`.
 
-It prints `Restoring <n> files: <files>.`, one line `restored <file>: <what the file is for>` for
+It prints `Updating to Purlin <version>. Restoring <n> files: <files>.`,
+one line `restored <file>: <what the file is for>` for
 each, and the commit, `chore(update): restore <files>`. It ends on the lines `purlin:status` ends
 on, and the next step is the one they name.
 

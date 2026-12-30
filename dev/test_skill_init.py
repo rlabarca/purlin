@@ -175,6 +175,14 @@ def test_the_request_is_the_yes():
     assert 'never pushes' in text
 
 
+# purlin: skill_init PROOF-105
+def test_the_update_uses_the_plugin_that_is_loaded():
+    lines = part(UPDATE_HEADING)
+    [ran] = [index for index, line in enumerate(lines) if RUN_PATH in line]
+    assert ('This plugin is the release to update to: never look up, fetch '
+            'or install another copy.') in flat('\n'.join(lines[:ran]))
+
+
 def _committed_empty(root):
     with open(os.path.join(root, 'main.py'), 'w', encoding='utf-8') as handle:
         handle.write('')
@@ -265,7 +273,7 @@ def test_the_lines_the_restoring_part_quotes_are_the_ones_the_script_prints(
     sys.path.insert(0, str(ROOT / 'dev'))
     import sample_lab
     text = flat('\n'.join(part(RESTORE_HEADING)))
-    quoted = ['`Restoring <n> files: <files>.`',
+    quoted = ['`Updating to Purlin <version>. Restoring <n> files: <files>.`',
               '`restored <file>: <what the file is for>`',
               '`chore(update): restore <files>`']
     assert [line for line in quoted if line not in text] == []
@@ -287,8 +295,8 @@ def test_the_lines_the_restoring_part_quotes_are_the_ones_the_script_prints(
         return done.stdout.splitlines()
 
     printed = run('--yes')
-    assert printed[0] == ('Restoring 2 files: .gitignore, '
-                          '.purlin/evidence/README.md.')
+    assert printed[0] == ('Updating to Purlin %s. Restoring 2 files: .gitignore, '
+                          '.purlin/evidence/README.md.' % update._version())
     assert printed[2] == ('  restored .purlin/evidence/README.md: says what '
                           'the evidence folder holds')
     assert printed[3].endswith('as chore(update): restore .gitignore, '

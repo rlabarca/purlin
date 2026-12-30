@@ -277,7 +277,7 @@ OLD_RECORD = ("The `verify:` commits 0.9.5 made stay in git as the earlier "
               "record, and its receipts can be read from the commit before "
               "the upgrade, %s.")
 UPDATE_LOG = BACKUP_DIR + '/update.log'
-APPLYING = 'Applying %d migration%s: %s.'
+APPLYING = 'Updating to Purlin %s. Applying %d migration%s: %s.'
 UNKNOWN_MIGRATION = ('%s is not a migration. The migrations are: %s.')
 BAD_TEST_COMMAND = ('--test-command takes <tool>=<command>, as in '
                     '--test-command "pytest=uv run pytest {files} '
@@ -297,7 +297,7 @@ RESTORED = {
                     'project has rules'),
 }
 TO_RESTORE = '%d file%s to restore in %s:'
-RESTORING = 'Restoring %d file%s: %s.'
+RESTORING = 'Updating to Purlin %s. Restoring %d file%s: %s.'
 RESTORE_QUESTION = 'Restore %s?'
 _RESTORE_COMMIT = 'chore(update): restore %s'
 NOTHING_RESTORED = 'Nothing was restored. Add --yes to restore each file.'
@@ -2848,10 +2848,11 @@ def main(argv=None):
               if chosen is None or item['id'] in chosen]
     told = not args.ask and bool(listed)
     if told and restoring:
-        print(RESTORING % (len(listed), _s(listed), ', '.join(
+        print(RESTORING % (_version(), len(listed), _s(listed), ', '.join(
             _restored(name)[0] for name in listed)))
     elif told:
-        print(APPLYING % (len(listed), _s(listed), ', '.join(listed)))
+        print(APPLYING % (_version(), len(listed), _s(listed),
+                          ', '.join(listed)))
     else:
         shown = [item for item in items
                  if not restoring or item['id'] != UNASKED]
