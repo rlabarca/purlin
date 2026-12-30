@@ -45,11 +45,11 @@ A failure on a model that is kept until something it was taken over changes
 says so under it, with the command that starts it again.
 
 Under
-a proof whose results a run carried forward, one line per system names the
+a proof whose results a run reused, one line per system names the
 commit they were taken at and how long ago:
 
         PROOF-1  passed  tests/test_login.py::test_proof_1
-          kept from 4f1c2ab on macOS, 3 days
+          reused from 4f1c2ab on macOS, 3 days
 
 Under a test that failed, where the evidence keeps the text its tool
 reported, one line gives that text's first line, at most 200 characters:
@@ -239,10 +239,10 @@ MODEL_RESULT = '%s  %s'              # passed, 3 of 3 on claude-opus-5-5
 # Under a model that failed on a complete set of runs, which `--all` keeps.
 FAILURE_KEPT = ('      kept until the spec, the code or the tests change; '
                 'purlin:test --clean starts it again')
-# Under a proof a run carried forward: the commit, the system and how long
+# Under a proof whose results a run reused: the commit, the system and how long
 # ago the results were taken, `today`, `1 day` or `<n> days`.
-CARRIED_LINE = '      kept from %s on %s, %s'      # 4f1c2ab, macOS, 3 days
-CARRIED_SHORT = '      kept from %s on %s'          # no time known
+CARRIED_LINE = '      reused from %s on %s, %s'      # 4f1c2ab, macOS, 3 days
+CARRIED_SHORT = '      reused from %s on %s'          # no time known
 # Under a failing test, the first line of the text its tool reported, a line
 # over FAILURE_SHOWN characters cut there and ended `...`.
 FAILURE_LINE = '      failed with: %s'
@@ -297,7 +297,7 @@ def _model_results(proof):
 
 
 def _carried_lines(carried, taken=None, now=None):
-    """One line per system whose results were carried forward, `carried`
+    """One line per system whose results were reused, `carried`
     being the payload's `{os: commit}` and `taken` its `{os: at}`, in the
     order a person reads the systems."""
     carried = carried or {}

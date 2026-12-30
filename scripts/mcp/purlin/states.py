@@ -649,11 +649,6 @@ def _passed_cell(inp):
         if newest is None or str(entry['section'].get('at') or '') > str(
                 newest['section'].get('at') or ''):
             newest = entry
-    if newest is not None and newest.get('current'):
-        # A proof whose result is held only apart from its section, kept
-        # over another fingerprint (`evidence.kept_apart`), is out of date
-        # though its section is current.
-        newest = _kept_out_of_date(proofs, answering) or newest
     if newest is not None and not newest.get('current'):
         cell['word'] = OUT_OF_DATE
         cell['source'] = newest.get('source')
@@ -857,27 +852,6 @@ def _rule_marked(sections, rule_id):
             if isinstance(listed, dict) and listed.get('id') == rule_id:
                 return True
     return False
-
-
-def _kept_out_of_date(proofs, answering):
-    """The newest kept entry out of date (`evidence.checked_sections`'
-    `kept`) holding a result for one of `proofs` that no current entry of
-    the same operating system lists, or None."""
-    ids = {proof.get('id') for proof in proofs}
-    found = None
-    for entry in answering:
-        if not entry.get('kept') or entry.get('current'):
-            continue
-        listed = set(_results(entry)) & ids
-        answered = set()
-        for other in answering:
-            if other.get('current') and other['os'] == entry['os']:
-                answered |= set(_results(other))
-        if listed - answered and (found is None or str(
-                entry['section'].get('at') or '') > str(
-                found['section'].get('at') or '')):
-            found = entry
-    return found
 
 
 def _word_of(proofs, entry):

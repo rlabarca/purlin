@@ -95,8 +95,7 @@ list with one entry per suite:
    "run": "python3 -m pytest {files} --junitxml={report}",
    "report": ".purlin/runtime/reports/pytest.xml",
    "format": "junit",
-   "files": ["**/test_*.py", "**/*_test.py"],
-   "helpers": ["**/tests/**", "**/test/**"]}
+   "files": ["**/test_*.py", "**/*_test.py"]}
 ]
 ```
 
@@ -107,7 +106,6 @@ list with one entry per suite:
 | `report` | string or null | where the report lands, relative to the project folder; a folder is read file by file; `-` is the command's standard output; null for an `exit` suite |
 | `format` | string | `junit`, `trx`, `gotest` or `exit` |
 | `files` | list of strings | globs naming where this suite's test files live, relative to the project folder |
-| `helpers` | list of strings, optional | globs naming what those tests share, such as helpers and data. They tie no test and start none; the evidence package counts them in the last change it gives the suite |
 | `cwd` | string, optional | the folder the command runs in, a path from the git top folder, `.` for the top itself. For a project nested in a workspace whose test configuration sits at the top (`references/projects.md`) |
 
 `run` takes three optional placeholders:
@@ -135,8 +133,7 @@ list with one entry per suite:
 suite's globs match is read for markers. `*` and `?` match within one path
 segment and `**` matches any number of segments; a glob with no `/` matches
 that file name in any directory. A file two suites match belongs to the
-first.
-With no suite set, the comments in every file, tracked or not ignored, of a language
+first. With no suite set, the comments in every file, tracked or not ignored, of a language
 Purlin reads tests in are read: Python, JavaScript, TypeScript, C# and Go.
 A glob never reaches into the folder of a project nested below this one
 (`references/projects.md`): its test files are that project's own.

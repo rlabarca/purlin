@@ -40,11 +40,6 @@ the report, and `{files}` is replaced by the test files that carry a marker of t
 run covers; `--all` covers every feature, so it hands over every marked file. A test file with no marker is never handed over, and a run with `--all` prints how many the `files` patterns match: `12 test files carry no marker and were not run.` In the jest entry `{files}` comes before `--reporters`, because
 jest reads every word after that option as another reporter.
 
-Each entry's `helpers` lists every file in a folder named `tests` or `test`, and for vitest and jest
-`__tests__`, so the evidence package shows when a helper the tests share last changed. It ties no
-test and starts none. List a helper kept elsewhere by its own path. An entry already written stays as
-it is: add `"helpers": ["**/tests/**"]` for the same.
-
 One limit holds. Windows refuses a command line longer than 32,767 characters, and Linux one
 argument longer than 131,072 bytes. So where a suite's command with its files would pass 30,000
 characters, on any system, the suite is started with no file list and the run prints
@@ -64,10 +59,6 @@ settings in a subfolder must name them in the command for that case: for pytest,
   "files": [
     "**/test_*.py",
     "**/*_test.py"
-  ],
-  "helpers": [
-    "**/tests/**",
-    "**/test/**"
   ]
 }
 ```
@@ -93,11 +84,6 @@ settings in a subfolder must name them in the command for that case: for pytest,
     "**/*.spec.cjs",
     "**/*.spec.ts",
     "**/*.spec.tsx"
-  ],
-  "helpers": [
-    "**/tests/**",
-    "**/test/**",
-    "**/__tests__/**"
   ]
 }
 ```
@@ -123,11 +109,6 @@ settings in a subfolder must name them in the command for that case: for pytest,
     "**/*.spec.cjs",
     "**/*.spec.ts",
     "**/*.spec.tsx"
-  ],
-  "helpers": [
-    "**/tests/**",
-    "**/test/**",
-    "**/__tests__/**"
   ]
 }
 ```
@@ -142,10 +123,6 @@ settings in a subfolder must name them in the command for that case: for pytest,
   "format": "trx",
   "files": [
     "**/*.cs"
-  ],
-  "helpers": [
-    "**/tests/**",
-    "**/test/**"
   ]
 }
 ```
@@ -160,10 +137,6 @@ settings in a subfolder must name them in the command for that case: for pytest,
   "format": "gotest",
   "files": [
     "**/*_test.go"
-  ],
-  "helpers": [
-    "**/tests/**",
-    "**/test/**"
   ]
 }
 ```
@@ -185,10 +158,6 @@ the stream `go test -json` prints on Go 1.27.1.
     "**/test_*.sql",
     "**/*_test.sql",
     "**/*.test.sql"
-  ],
-  "helpers": [
-    "**/tests/**",
-    "**/test/**"
   ]
 }
 ```
@@ -203,10 +172,6 @@ the stream `go test -json` prints on Go 1.27.1.
   "format": "exit",
   "files": [
     "**/*.test.sh"
-  ],
-  "helpers": [
-    "**/tests/**",
-    "**/test/**"
   ]
 }
 ```

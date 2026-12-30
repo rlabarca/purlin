@@ -7,7 +7,7 @@ home of the merge rules this module follows:
 
 - A test run reads the file from disk and replaces `platforms[<this os>]`
   whole. Every other section and `audit` stay as they are.
-- A run over every feature carries forward each section taken over the
+- A run over every feature reuses each section taken over the
   spec, code and tests as they are now: `carry_section` writes it again
   with the run's own `commit` and marks each result `carried`.
 - An audit run makes the same test-run write, then replaces
@@ -178,7 +178,7 @@ def build_section(info, entries_by_proof, host_os, commit, dirty, runner,
     rule with no proof whose test is marked by the rule's own id. Each entry
     is `{status, test_file, test_name, line, reason}`, `reason` the text a
     skipped test's tool gave or None, and `carried` where the result is one
-    an earlier run took and this run carried forward: the `commit`, `at`,
+    an earlier run took and this run reused: the `commit`, `at`,
     `machine` and `email` of that run, written on the entry as it is given.
     An entry's `reported`, what the suite's report holds for the test, is
     written on each result the test gave on this system, as it is given.
@@ -302,15 +302,11 @@ CARRIED_KEYS = ('commit', 'at', 'machine', 'email')
 
 
 def _with_carried(listed, entry):
-    """`listed` holding `carried` where the run handed the entry one, and
-    `fingerprint` where the entry was kept from a section taken over
-    another fingerprint than the one taken now."""
+    """`listed` holding `carried` where the run handed the entry one."""
     carried = entry.get('carried')
     if isinstance(carried, dict):
         listed['carried'] = {key: carried.get(key) or ''
                              for key in CARRIED_KEYS}
-        if isinstance(entry.get('fingerprint'), dict):
-            listed['fingerprint'] = dict(entry['fingerprint'])
     return listed
 
 
@@ -486,7 +482,7 @@ def carried_plan(project_root, plan, os_name):
 
 
 def can_carry(section, now):
-    """True for a section a run may carry forward: taken over the
+    """True for a section a run may reuse: taken over the
     fingerprint `now`, by the command it carries, with nothing
     uncommitted."""
     from purlin import fingerprint as fingerprint_module
@@ -591,7 +587,7 @@ def _same_observation(one, other):
     `commit` and `at` say when a run happened, not what it saw, and `email`
     is kept and never compared. A run on another `machine`, or over a tree
     whose `dirty` differs, replaces the section. A proof entry's `carried`
-    is left out, since a result this run carried forward is the result the
+    is left out, since a result this run reused is the result the
     other run took; but a result the new run took itself replaces one the
     section on disk holds as carried. Of an entry's `reported`, how long
     each case took and which report file it was read from are left out as
@@ -1046,7 +1042,7 @@ def _unique(items):
 
 def commit_local(project_root, work_sha, removed=(), carried=()):
     """Commit the `local/` files, what the run removed and the `ci/` files
-    it carried a section forward in, `carried`.
+    it reused a section in, `carried`.
 
     The second of a run's two commits. Its subject names `work_sha`, the
     commit `commit_work` made, or HEAD when it made none. The commit is the

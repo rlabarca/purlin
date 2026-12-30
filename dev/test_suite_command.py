@@ -23,7 +23,7 @@ from run_project import _pytest_project, _run, _spec  # noqa: E402
 HERE = purlin_evidence.host_os()
 OTHER = 'windows' if HERE != 'windows' else 'linux'
 SHA256 = re.compile('^[0-9a-f]{64}$')
-CARRIED_BOTH = 'on 0 features and carried 2 forward.'
+CARRIED_BOTH = 'on 0 features and reused the results of 2.'
 
 
 def _git(root, *args):
@@ -115,7 +115,7 @@ def test_a_command_that_selects_no_test_is_run_and_not_carried(tmp_path):
     assert len(_started(out)) == 1, out
     assert 'tests/test_login.py' in _started(out)[0], out
     assert 'tests/test_export.py' in _started(out)[0], out
-    assert ' forward' not in out, out
+    assert ' reused' not in out, out
     assert 'Tests: not met' in out, out
     assert '2 rules. 0 pass their tests.' in out, out
 
@@ -131,7 +131,7 @@ def test_a_changed_suite_runs_its_own_features_alone(tmp_path):
     assert code == 0, out
     assert [line.split(':')[0] for line in _started(out)] == ['Running two'], \
         out
-    assert 'on 1 feature and carried 1 forward.' in out, out
+    assert 'on 1 feature and reused the results of 1.' in out, out
 
 
 def _carries_both(root):

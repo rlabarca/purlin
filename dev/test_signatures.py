@@ -1414,13 +1414,37 @@ class TestTheWalk:
             ran_at = self._carried(made)
             code, lines, _asked = walked(made, [])
             assert lines[0] == (
-                'Carried forward from earlier runs by '
+                'Reused from earlier runs by '
                 'pat.product@example.com on pat-laptop, the newest at '
                 '2026-09-30 08:05 UTC on %s: 2 rules on Linux/Unix.'
                 % ran_at[:7]), lines
-            assert lines[1] == 'Signing %s at %s.' % (
+            assert lines[2] == 'Signing %s at %s.' % (
                 VERSION, git(made.root, 'rev-parse',
                              'HEAD').stdout.strip()[:7]), lines
+        finally:
+            made.close()
+
+    # purlin: signatures PROOF-376
+    @pytest.mark.parametrize('reused', [True, False])
+    def test_the_signer_is_told_how_many_results_are_reused(self, reused):
+        made = hand_check_with_a_test()
+        try:
+            if reused:
+                self._carried(made)
+            else:
+                section(made, [('PROOF-1', 'RULE-1', 'pass',
+                                TEST_NAMES['PROOF-1'], None),
+                               ('PROOF-3', 'RULE-2', 'pass',
+                                'test_lockout_page', None)],
+                        {'RULE-1': 'passed', 'RULE-2': 'passed'})
+                commit_all(made)
+                key(made.root)
+            lines = walked(made, [])[1]
+            assert (lines[1] == (
+                '2 results are reused from earlier runs: their tests did not '
+                'run on this version of the code. Before a release, stop and '
+                'run purlin:test --clean --commit.')) == reused, lines
+            assert ('reused' in '\n'.join(lines)) == reused, lines
         finally:
             made.close()
 
@@ -1431,7 +1455,7 @@ class TestTheWalk:
             ran_at = self._carried(made)
             stop = stop_lines(walked(made, [])[1], 'login RULE-2   hand check')
             assert stop[stop.index('Results') + 1] == (
-                '  Linux/Unix: passed on dana-laptop; PROOF-3 carried forward '
+                '  Linux/Unix: passed on dana-laptop; PROOF-3 reused '
                 'from %s' % ran_at[:7]), stop
         finally:
             made.close()
@@ -2232,7 +2256,7 @@ class TestTheCommitsOfARun:
             commit_all(made)
             code, lines, _asked = walked(made, ['y'])
             assert code == 0, lines
-            assert lines[0].startswith('Carried forward from earlier runs by '
+            assert lines[0].startswith('Reused from earlier runs by '
                                        'pat.product@example.com'), lines
             assert lines[1] == (
                 '  Its results were taken at 2 commits: 1 result at %s, '

@@ -60,7 +60,7 @@ covered, the test files carrying their markers, and `.purlin/config.json`.
 **The second commit** holds the evidence and nothing else:
 
 - the files under `.purlin/evidence/local/`;
-- each file under `.purlin/evidence/ci/` in which the run carried a section forward;
+- each file under `.purlin/evidence/ci/` in which the run reused a section;
 - any evidence file the run removed because its feature has no spec;
 - in a child, under `--all`, the evidence file of each anchor it inherits whose part over the
   child the run proved again, in the folder of the project that owns the anchor.

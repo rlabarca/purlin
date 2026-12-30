@@ -185,11 +185,9 @@ class FileMarkers(object):
 class Suite(object):
     """One entry of the `tests` setting."""
 
-    __slots__ = ('name', 'run', 'report', 'format', 'files', 'cwd', 'lead',
-                 'helpers')
+    __slots__ = ('name', 'run', 'report', 'format', 'files', 'cwd', 'lead')
 
-    def __init__(self, name, run, report, fmt, files, cwd=None, lead='',
-                 helpers=()):
+    def __init__(self, name, run, report, fmt, files, cwd=None, lead=''):
         self.name = name
         self.run = run
         self.report = report
@@ -201,15 +199,11 @@ class Suite(object):
         # handed to the command is `lead` and its path from the project.
         self.cwd = cwd
         self.lead = lead
-        # Globs naming what the tests share. They tie no test and start
-        # none: only `listed_files` reads them.
-        self.helpers = list(helpers)
 
     def key(self):
         """Every field, as a tuple: two suites read alike are equal here."""
         return (self.name, self.run, self.report, self.format,
-                tuple(self.files), self.cwd, self.lead,
-                tuple(self.helpers))
+                tuple(self.files), self.cwd, self.lead)
 
     def report_path(self):
         """Where this suite's report lands, `-` for standard output, or None.
@@ -275,11 +269,6 @@ def project_path(project_root):
     return projects_module.git_prefix(project_root).rstrip('/') or '.'
 
 
-def _globs(value):
-    return [glob for glob in value if isinstance(glob, str) and glob.strip()
-            ] if isinstance(value, list) else []
-
-
 def read_suites(project_root, config=None):
     """`(suites, problems)` from the `tests` setting.
 
@@ -340,7 +329,7 @@ def read_suites(project_root, config=None):
         suites.append(Suite(name, run, report if isinstance(
             report, str) and report.strip() else None, fmt,
             [f for f in files if isinstance(f, str) and f.strip()], cwd,
-            lead, _globs(entry.get('helpers'))))
+            lead))
     return suites, problems
 
 
@@ -1087,14 +1076,6 @@ def test_files(project_root, suites, by_git=False):
         if suite is not None:
             out[path] = suite
     return out
-
-
-def listed_files(project_root, suite):
-    """Every file git does not ignore that `suite`'s `files` or `helpers`
-    match, sorted."""
-    return [path for path in _listed(project_root) or ()
-            if any(glob_match(path, glob)
-                   for glob in suite.files + suite.helpers)]
 
 
 def may_hold_markers(path, suites):

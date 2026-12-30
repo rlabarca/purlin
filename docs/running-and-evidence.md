@@ -19,7 +19,7 @@ flowchart LR
 |---|---|
 | `purlin:test` | The features your change touched. Slow tests and AI proofs are left out. |
 | `purlin:test <feature>` | One feature, or several. |
-| `purlin:test --all` | Every feature: it runs what changed, slow tests and AI proofs included, and carries the rest forward. |
+| `purlin:test --all` | Every feature: it runs what changed, slow tests and AI proofs included, and reuses the results of the rest. |
 | `purlin:test --clean` | Every test of every feature. |
 | `purlin:test --list` | Nothing: it shows what a run would start. |
 | `--commit`, on any run | Also commits the work and the evidence the run wrote. |
@@ -38,9 +38,8 @@ It takes a feature or `--all`, as a run does. `purlin:test --list --against` lis
 branch changed instead, whatever the results say, slow tests and AI proofs included. It exits 1
 where it knows no branch to compare with.
 
-The listing is not a guarantee. It reads file names, not what a test calls, so a `conftest.py` or a
-helper that no `> Scope:` names is not seen. `purlin:test --all`
-does not see it either. Name it in the scope, or run `purlin:test --clean` after you change it.
+The listing is not a guarantee. It reads file names, not what a test calls: see
+[what Purlin does not see](#a-result-stops-counting-when-something-changes).
 
 **Your test command is set for you.** `purlin:init` finds the test tools the project uses, or takes
 the one you name. Where it could not, the first run finds them, says what it set, and runs:
@@ -107,7 +106,7 @@ Left to do:
 - **A missing result is never read as a pass.** Where a marked test was skipped, or a suite
   left no report, the run prints a line of the kind `evidence missing` and exits 1.
 - **Tests that cannot be loaded end the suite's earlier results.** The run says
-  `Its tests could not be loaded`, shows the tool's output, and carries nothing forward.
+  `Its tests could not be loaded`, shows the tool's output, and reuses no result.
 - **A run that exits 1 says why in one line.**
   [purlin_commands.md](../references/purlin_commands.md#exit-codes) lists each exit code, and
   [evidence_and_signoff.md](../references/evidence_and_signoff.md#what-is-left-to-do) each
@@ -156,12 +155,15 @@ one of them changes, the rule reads `out of date` and names what changed, such a
   runs a feature's tests, such as `DB=postgres pytest` for `DB=sqlite pytest`,
   `purlin:test --all` runs that feature again, and a sign-off refuses the old result. A result
   recorded from a build's report holds no command, so this does not reach it.
-- Purlin does not read a script your command calls, or a variable set outside the setting. Run
-  `purlin:test --clean` after you change one.
 - An anchor covers the whole project, so a change to any tracked file, or a new file of code, puts
   its rules out of date.
 
-## The full run covers every feature and carries forward what did not change
+**What Purlin does not see.** These changes end no result: a change to a file no `> Scope:` names,
+such as a helper two test files share; to a file git ignores; to a script your command calls, or to
+a variable set outside the setting. Name the file in a scope, or run `purlin:test --clean`, which
+runs every test.
+
+## The full run covers every feature and reuses the results that still count
 
 ```
 purlin:test --all --commit
@@ -175,21 +177,28 @@ This is the developer's hand-off before a sign-off. It runs:
 - each feature with a result from a report that holds no time of its own;
 - every anchor.
 
-Every other feature is carried forward. None of its tests run. Its results are recorded again
-on this commit, each marked `carried` with the commit, the time, the machine and the person
-of the run that took it. A result from another system, such as Windows, is carried the same
+Every other feature's results are reused. None of its tests run. Its results are recorded again
+on this commit, each marked with the commit, the time, the machine and the person
+of the run that took it. A result from another system, such as Windows, is reused the same
 way while nothing its feature covers changed.
 
 ```
-Ran pytest on 3 features and carried 62 forward. purlin:test --clean runs every test.
-Carried the Windows results of 9 features forward.
+Ran pytest on 3 features and reused the results of 62. purlin:test --clean runs every test.
+Reused the Windows results of 9 features.
 ```
 
-`purlin:test --clean` runs every test and carries nothing. After a change to a feature with a
+The status counts what was reused, so `Tests: met` alone means that every test ran on this code:
+
+```
+Tests: met, 27 results reused from earlier runs
+```
+
+`purlin:test --clean --commit` runs every test and reuses nothing. It is optional, except before a
+release. After a change to a feature with a
 proof tagged for another system, run the tests on that system again.
 
 **A sign-off counts only results recorded on this version of the code, with nothing
-uncommitted.** A carried result is one of them. Where a result does not count, `purlin:sign`
+uncommitted.** A reused result is one of them. Where a result does not count, `purlin:sign`
 refuses and names what to run again. [sign-off.md](sign-off.md) is the sign-off, and
 [evidence_and_signoff.md](../references/evidence_and_signoff.md#which-evidence-counts) the one
 definition.
@@ -213,7 +222,7 @@ Running triage_prompt PROOF-4 on claude-opus-5-5, 1 of 3
   `claude-sonnet-5-5: model not reached. The login expired. Run purlin:test --all.`
 - **The `runs` setting says how many.** `.purlin/config.json` holds `version`, `tests`, `runs` and
   `base`, the branch your work joins. A proof's own `runs=<n>`, in its tag, wins. Where neither says, it is 3.
-- **A full run keeps a model that passed every model run**, marked `carried`, and starts the rest.
+- **A full run reuses a model that passed every model run** and starts the rest.
   `purlin:test --clean` starts every model.
 
 | For each model, the evidence holds | |
@@ -346,7 +355,7 @@ reports, several in one call or one call after another: what each brings is adde
 build left one test out:
 
 ```
-login: 2 proofs updated, 1 kept from bf1cf09.
+login: 2 proofs updated, 1 reused from bf1cf09.
 Evidence written to .purlin/evidence/local/login.json.
 
 Updated 2 proofs of 1 feature from 1 report.
@@ -359,12 +368,11 @@ spec's view says where it came from. A report older than a failure of a test it 
 ```
   RULE-3  passed  not audited
     PROOF-3  passed  tests/test_login.py::test_locked
-      kept from bf1cf09 on macOS, today
+      reused from bf1cf09 on macOS, today
 ```
 
-A kept result lasts only while it is current. Once the feature's spec, code or tests change,
-the proof reads `out of date`, and its reason names what changed, until a report or a run covers
-its test. A result taken with changes not committed is not kept beside one recorded with none: it
+A result is kept only while it is current. Once the feature's spec, code or tests change, a proof
+the next report does not hold reads `not run`, until a report or a run covers its test. A result taken with changes not committed is not kept beside one recorded with none: it
 reads `not run`. An AI proof is never taken from a report: it needs its model runs.
 
 **The results name where they ran.** A report is recorded as run on this machine, at `HEAD`, unless
@@ -378,7 +386,7 @@ purlin:test --from-report win/ --machine build-07 --system windows --on-commit 9
 |---|---|
 | `--machine <name>` | the tests ran on another machine |
 | `--system windows`, `macos` or `linux` | that machine runs another system; each system gets its own results |
-| `--on-commit <commit>` | you know the commit they ran on: its files are then compared with yours |
+| `--on-commit <commit>` | the tests ran on another machine, or before this clone was made: the files of that commit are compared with yours |
 
 Where a report names another host and you gave none, the run says so. The results count for the
 status, and for a sign-off while the evidence names the report's time, path and sha256, the commit,
@@ -407,9 +415,8 @@ out/pytest.xml: not recorded for login. It was taken at 2026-12-28T18:42:54Z, be
   report, such as a `coverage.xml`, is passed over, and subfolders are not read.
 
 **The signer is told, and judges the rest.** The sign-off shows which results came from a
-report, who recorded them and on which machine. Purlin cannot tell a report written by hand, or
-the code a report from elsewhere ran on where you do not name it, and it does not decide whether
-that machine is one you trust. Where the tests must have run here, run them with `purlin:test`.
+report, who recorded them and on which machine. Purlin cannot tell a report written by hand, and
+it does not decide whether that machine is one you trust. Where the tests must have run here, run them with `purlin:test`.
 
 **Each test tool needs its report settings.** pytest needs `-o junit_family=xunit1`, so each case
 names its file. jest needs the four `JEST_JUNIT_*` variables of its suggested entry.
@@ -437,7 +444,7 @@ the results `purlin:test` gave them.
 In a repository with several projects, `purlin:test --all --commit --all-projects` runs each
 project below this one, deepest first, then this one. Each writes its own evidence and makes its
 own commits, and the run prints one line per project, such as
-`vision: met, 4 features run, 26 carried`. `--project <name>` runs one of them from where you
+`vision: met, 4 features run, 26 reused`. `--project <name>` runs one of them from where you
 are. [monorepos.md](monorepos.md#running-everything) says what each prints.
 
 ## Next

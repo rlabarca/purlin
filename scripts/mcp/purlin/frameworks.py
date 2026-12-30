@@ -34,11 +34,6 @@ REPORTS = '.purlin/runtime/reports'
 _JS_TEST_GLOBS = ['**/*.%s.%s' % (kind, ext) for kind in ('test', 'spec')
                   for ext in ('js', 'jsx', 'mjs', 'cjs', 'ts', 'tsx')]
 
-# Every file of the folders tests are kept in, whatever its name, so a helper
-# the tests share is on the suite's list and the evidence package shows when
-# it last changed. `helpers` ties no test and starts none.
-TEST_FOLDERS = ['**/tests/**', '**/test/**']
-
 # The entry of the `tests` setting suggested for each framework, in the order
 # detection tries them. Each command is the framework's own, with the flag
 # that writes the report Purlin reads.
@@ -53,7 +48,6 @@ ENTRIES = {
                 '--outputFile.junit={report} {files}'),
         'report': REPORTS + '/vitest.xml', 'format': 'junit',
         'files': list(_JS_TEST_GLOBS),
-        'helpers': TEST_FOLDERS + ['**/__tests__/**'],
     },
     'jest': {
         'run': ("JEST_JUNIT_OUTPUT_FILE={report} "
@@ -65,7 +59,6 @@ ENTRIES = {
                 "--reporters=jest-junit"),
         'report': REPORTS + '/jest.xml', 'format': 'junit',
         'files': list(_JS_TEST_GLOBS),
-        'helpers': TEST_FOLDERS + ['**/__tests__/**'],
     },
     'dotnet': {
         'run': 'dotnet test --logger trx --results-directory {report}',
@@ -271,8 +264,7 @@ def entry_for(framework):
     """The `tests` entry for one framework, as a new dict."""
     base = ENTRIES[framework]
     return {'name': framework, 'run': base['run'], 'report': base['report'],
-            'format': base['format'], 'files': list(base['files']),
-            'helpers': list(base.get('helpers', TEST_FOLDERS))}
+            'format': base['format'], 'files': list(base['files'])}
 
 
 def entries_for(frameworks):

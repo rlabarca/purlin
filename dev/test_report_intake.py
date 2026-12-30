@@ -98,12 +98,6 @@ def _written_at(root, when, *folders):
                 _aged(os.path.join(folder, name), when)
 
 
-def _made_since(root):
-    """Leave `root` as a checkout made after the reports it holds, whose
-    reflog says nothing of the time they were taken in."""
-    _git(root, 'reflog', 'expire', '--expire=all', '--all')
-
-
 def _checkout(root, when=None):
     _git(root, '-c', 'init.defaultBranch=main', 'init', '-q', '.')
     _git(root, 'config', 'user.email', 'dev@example.com')
@@ -370,33 +364,30 @@ class TestWhatIsRecorded:
         assert 'carried' not in _entry(root, 'login', 'PROOF-1')
 
     # purlin: report_intake PROOF-7
-    def test_a_kept_proof_reads_out_of_date_once_its_code_changes(
+    def test_a_proof_not_in_the_report_reads_not_run_once_its_code_changes(
             self, tmp_path):
         from purlin import payload as payload_module
-        root, taken = _recorded(tmp_path)
+        root, _taken = _recorded(tmp_path)
         _write(root, 'src/login.py', 'VALUE = 2\n')
         _commit(root, 'feat: login answers 2')
         code, out = self._two_of_three(root)
         assert code == 1, out
         assert _results(root, 'login') == {
-            'PROOF-1': 'pass', 'PROOF-2': 'fail', 'PROOF-3': 'pass'}
-        assert _entry(root, 'login', 'PROOF-3')['carried']['commit'] == taken
+            'PROOF-1': 'pass', 'PROOF-2': 'fail', 'PROOF-3': 'not run'}
         data = payload_module.build_payload(str(root))
         (login,) = [feature for feature in data['features']
                     if feature['name'] == 'login']
         cells = {rule['id']: rule['cells']['passed'] for rule in login['rules']}
         assert (cells['RULE-1']['word'], cells['RULE-2']['word']) == (
             'passed', 'failed'), cells
-        assert cells['RULE-3']['word'] == 'out of date', cells
-        assert cells['RULE-3']['reasons'] == [
-            'code changed since %s' % taken[:7]], cells
+        assert cells['RULE-3']['word'] == 'not run', cells
 
     # purlin: report_intake PROOF-8
     def test_the_kept_line_and_a_feature_left_alone(self, tmp_path):
         root, commit = _recorded(tmp_path, (('login', 3), ('signup', 2)))
         before = _bytes(_file(root, 'signup'))
         _code, out = self._two_of_three(root)
-        assert 'login: 2 proofs updated, 1 kept from %s.' % commit[:7] \
+        assert 'login: 2 proofs updated, 1 reused from %s.' % commit[:7] \
             in out.splitlines(), out
         assert _bytes(_file(root, 'signup')) == before
 
@@ -819,60 +810,6 @@ HERE = platform.node()
 
 class TestAReportOlderThanTheCode:
 
-    # purlin: report_intake PROOF-25
-    def test_a_report_taken_before_the_code_was_committed(self, tmp_path):
-        root = _project(tmp_path)
-        report = _pytest(root, 'out/core.xml', ['tests/test_login.py'])
-        assert b'timestamp="' in _bytes(report)
-        _write(root, 'src/login.py', 'VALUE = broken\n')
-        _write(root, 'tests/test_login.py',
-               _tests('login', 3) + '\n\nassert False\n')
-        when = int(time.time()) + 60
-        _git(root, 'add', 'src', 'tests')
-        _git(root, 'commit', '-q', '-m', 'break it', when=when)
-        _made_since(root)
-        code, out = _intake(root, 'out/core.xml', more=['--commit'])
-        (line,) = [line for line in out.splitlines()
-                   if 'not recorded' in line]
-        taken = line.split('It was taken at ')[1].split(',')[0]
-        assert 0 <= when - 60 - calendar.timegm(time.strptime(
-            taken, '%Y-%m-%dT%H:%M:%SZ')) < 60, line
-        assert line == (
-            'out/core.xml: not recorded for login. It was taken at %s, before '
-            'commit %s of %s changed its files. %s' % (taken, _head(root)[:7], _stamp(when), DO_AGAIN))
-        assert code == 1, out
-        assert _evidence_bytes(root) == {}
-
-    # purlin: report_intake PROOF-26
-    def test_one_line_for_each_commit_names_reports_and_features(self,
-                                                                 tmp_path):
-        both = _project(tmp_path, (('login', 3), ('signup', 2)))
-        _pytest(both, 'out/login.xml', ['tests/test_login.py'])
-        _pytest(both, 'out/signup.xml', ['tests/test_signup.py'])
-        one = tmp_path / 'one'
-        shutil.copytree(str(both), str(one))
-        when = int(time.time()) + 60
-        for root, names in ((both, ('login', 'signup')), (one, ('login',))):
-            for name in names:
-                _write(root, 'src/%s.py' % name, 'VALUE = 2\n')
-            _git(root, 'add', 'src')
-            _git(root, 'commit', '-q', '-m', 'change it', when=when)
-            _made_since(root)
-        code, out = _intake(both, 'out')
-        (line,) = [line for line in out.splitlines()
-                   if 'not recorded' in line]
-        assert line.startswith('out/login.xml and 1 more: not recorded for '
-                               'login, signup. The first was taken at '), line
-        assert line.endswith(', before commit %s of %s changed their files. %s'
-                             % (_head(both)[:7], _stamp(when), DO_AGAIN)), line
-        assert code == 1 and _evidence_bytes(both) == {}, out
-        code, out = _intake(one, 'out')
-        (line,) = [line for line in out.splitlines()
-                   if 'not recorded' in line]
-        assert line.startswith('out/login.xml: not recorded for login. '), line
-        assert code == 1 and not os.path.exists(_file(one, 'login')), out
-        assert set(_results(one, 'signup').values()) == {'pass'}
-
     # purlin: report_intake PROOF-42
     def test_a_commit_of_other_files_refuses_nothing(self, tmp_path):
         base = _project(tmp_path, (('login', 3), ('signup', 2)))
@@ -1092,22 +1029,6 @@ class TestAReportOlderThanTheCode:
         assert not os.path.exists(_file(root, 'login'))
         assert set(_results(root, 'signup').values()) == {'pass'}
 
-    # purlin: report_intake PROOF-31
-    def test_a_checkout_made_after_the_report_says_what_it_cannot_show(
-            self, tmp_path):
-        root = _project(tmp_path)
-        _pytest(root, 'out/core.xml', ['tests/test_login.py'])
-        _written_at(root, int(time.time()) + 3600, 'src', 'tests', 'specs')
-        _made_since(root)
-        code, out = _intake(root, 'out/core.xml')
-        assert code == 0, out
-        assert (
-            'out/core.xml: this checkout does not show which code it ran on. '
-            'No commit since changed the files it speaks for. Name its '
-            'commit with --on-commit to have them compared.'
-        ) in out.splitlines(), out
-        assert set(_results(root, 'login').values()) == {'pass'}
-
     # purlin: report_intake PROOF-48
     # purlin: report_intake PROOF-55
     @pytest.mark.parametrize('case', [
@@ -1316,7 +1237,7 @@ class TestWhatASignOffCounts:
         assert code == 0, out
         _code, lines = self._shown(root)
         assert [line for line in lines if line.startswith(
-            'Carried forward, taken from a report, not from a run by Purlin: '
+            'Reused, taken from a report, not from a run by Purlin: '
             'recorded by dev@example.com on %s, the newest at '
             % platform.node())], lines
 
@@ -1525,17 +1446,22 @@ class TestReportsOfOtherMachines:
         for more, said in (
                 (['--system', OTHER], 'Name the machine it ran on with '
                  '--machine.'),
+                (['--machine', 'build-9'], 'out/core.xml: report not read. It '
+                 'ran on another machine. Name the commit it ran on with '
+                 '--on-commit.'),
                 (['--system', 'beos'], '--system needs windows, macos or '
                  'linux'),
                 (['--machine'], '--machine needs a value')):
             code, out = _intake(root, 'out/core.xml', more=more)
-            assert code == (1 if OTHER in more else 2) and said in out, out
+            assert code == (1 if len(more) == 2 and 'beos' not in more
+                            else 2) and said in out, out
         code, out = _run(root, '--test', '--machine', 'build-9',
                          '--from-report', 'out/core.xml')
         assert code == 2 and '--machine goes after --from-report' in out, out
         assert _evidence_bytes(root) == before
         code, out = _intake(root, 'out/core.xml', more=[
-            '--machine', 'build-9', '--system', OTHER])
+            '--machine', 'build-9', '--system', OTHER,
+            '--on-commit', 'HEAD'])
         assert code == 0 and 'it names the host' not in out, out
         held = self._platforms(root)
         assert held[HERE_OS] == own
@@ -1552,8 +1478,8 @@ class TestReportsOfOtherMachines:
 
     # purlin: report_intake PROOF-51
     @pytest.mark.parametrize('second', [
-        [], ['--machine', 'build-9'],
-        ['--machine', 'build-9', '--system', OTHER]],
+        [], ['--machine', 'build-9', '--on-commit', 'HEAD'],
+        ['--machine', 'build-9', '--on-commit', 'HEAD', '--system', OTHER]],
         ids=['one machine', 'two machines', 'two systems'])
     def test_reports_given_together_are_recorded_together(self, tmp_path,
                                                           second):

@@ -6,7 +6,7 @@ project with no project above or below it reads exactly as a single
 project does:
 
 - `projects`: one row per direct child, rows with work left first, then by
-  name. Each is `{name, path, report, report_exists, met, signoff,
+  name. Each is `{name, path, report, report_exists, met, reused, signoff,
   rules: {total, passing}, next, stamp_drift, descendants}`: `path` from
   the git top folder; `report` the child's page as a link from this
   project's own; `next`, where the child has no spec, the command its own
@@ -265,6 +265,7 @@ def summary_from(root, payload):
         'name': name,
         'path': from_top(root),
         'met': bool(payload.get('met')),
+        'reused': payload.get('reused'),
         'signoff': signoff,
         'rules': {'total': summary.get('rules') or 0,
                   'passing': (summary.get('steps') or {}).get('passed') or 0},
@@ -449,6 +450,8 @@ def rows(root):
             'stamp_drift': bool(summary.get('stamp_drift')),
             'descendants': summary.get('descendants'),
         })
+        if summary.get('reused'):
+            found[-1]['reused'] = summary['reused']
     found.sort(key=lambda row: (settled(row) and not row['stamp_drift'],
                                 row['name'] or ''))
     return found

@@ -60,7 +60,7 @@ Decided by the owner after it:
 |------|----------|
 | Setup writes how to run the tests | In: a fresh project recorded no result in 24 asks. Lift from `trial-fixes` `d6930db00` |
 | "Update this project" | The request is the yes; the update goes ahead and says what it changed |
-| A break in code no rule's scope names | The simple fix: a run carries no earlier result forward when a code file that no rule covers has changed. Measure on KODA how often it forces a rerun |
+| A break in code no rule's scope names | Built, then taken out: it fired in 0 of 12 asks and the holes it left were others. The status says how many results were reused, and `purlin:test --clean` runs every test |
 | The `--covering` lookup | Named in the 90 words, then tried again; it comes out if reading does not fall |
 | Tidy as you go | Out: tried side by side, the agent never acted on it |
 

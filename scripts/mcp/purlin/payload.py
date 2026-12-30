@@ -127,7 +127,7 @@ rule that passes with one has a passed cell reading `graded`:
 result on, and each `to_test_model` entry of `left` carries `model`.
 
 Each proof carries `carried`, `{os: commit}`: for each operating system
-whose current section holds the proof's results as carried forward, every
+whose current section holds the proof's results as reused, every
 one of them, the full sha of the commit the newest was taken at
 (`_carried_from`). A system whose own run took a result is not in the map,
 so `{}` says every result was taken by the run that recorded it. A rule
@@ -362,6 +362,12 @@ def build_payload(project_root, generated_by='sync_status', config=None,
         payload['tests_read'] = {'waiting': unread, 'in': read_in}
     payload['notices'] = notice_entries(payload)
     payload['met'] = facts_module.tests_fact(payload) == facts_module.TESTS_MET
+    # How many results the tests are met with come from earlier runs, left
+    # out where every one is fresh.
+    reused = facts_module.reused_results(
+        project_root, evidence, payload['dirty']) if payload['met'] else 0
+    if reused:
+        payload['reused'] = reused
     if payload['last_line'] == summary_module.LAST_LINE:
         # The last line never names a sign-off `purlin:sign` would refuse,
         # whichever command writes the data.
@@ -590,10 +596,6 @@ def _read_evidence(project_root, features, warnings, names=None):
             code = now['code']
         newest = None
         for entry in sections:
-            if entry.get('kept'):
-                # Results kept apart from their section say nothing of
-                # whether the section is current.
-                continue
             if newest is None or str(entry['section'].get('at') or '') > str(
                     newest['section'].get('at') or ''):
                 newest = entry
@@ -610,13 +612,22 @@ def _read_evidence(project_root, features, warnings, names=None):
                     entry['os']: {'commit': entry['section'].get('commit'),
                                   'at': entry['section'].get('at'),
                                   'current': entry['current']}
-                    for entry in sections if entry['source'] == source
-                    and not entry.get('kept')},
+                    for entry in sections if entry['source'] == source},
             }
         out[name] = {'loaded': loaded, 'sections': sections, 'code': code,
                      'current': bool(newest and newest['current']),
                      'summary': summary}
     return out
+
+
+def reused_results(project_root):
+    """How many results that count come from tests that ran for an earlier
+    version of the code (`facts.reused_results`), for the sign-off, which
+    builds no payload."""
+    evidence = _read_evidence(project_root,
+                              specs_module.scan_specs(project_root), [])
+    return facts_module.reused_results(project_root, evidence,
+                                       _is_dirty(project_root))
 
 
 def _no_evidence(name):
@@ -833,7 +844,7 @@ def _machines(sections, proofs, rule_id):
 
 def _carried_from(sections, marker_id, env=None):
     """`{os: commit}` for the results one proof, or a rule's own id, has
-    that were carried forward: `_carried_runs`' commits."""
+    that were reused: `_carried_runs`' commits."""
     return {name: run[0] for name, run in
             _carried_runs(sections, marker_id, env).items()}
 
@@ -841,7 +852,7 @@ def _carried_from(sections, marker_id, env=None):
 def _with_carried_at(entry, sections, marker_id, env=None):
     """Give `entry`, a proof's or a rule's, `carried_at`, `{os: at}` for
     each system its `carried` names: when the newest run that took the
-    results it carried forward took them. Left out where nothing was
+    results it reused took them. Left out where nothing was
     carried, so the payload of a project whose runs carried nothing reads
     as before."""
     if entry.get('carried'):
@@ -852,7 +863,7 @@ def _with_carried_at(entry, sections, marker_id, env=None):
 
 def _carried_runs(sections, marker_id, env=None):
     """`{os: (commit, at)}` for the results one proof, or a rule's own
-    id, has that were carried forward.
+    id, has that were reused.
 
     A system is in the map where its current section lists a test against
     `marker_id` and every such entry holds `carried`; its commit is the one

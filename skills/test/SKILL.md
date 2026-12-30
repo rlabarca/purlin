@@ -23,7 +23,7 @@ only on their answer. Never answer it yourself.
 
 ```
 purlin:test                     Run the features your change touched
-purlin:test --all               Cover every feature: run what changed, carry the rest forward
+purlin:test --all               Cover every feature: run what changed, reuse the rest's results
 purlin:test --clean             Run every test of every feature
 purlin:test <feature> [...]     Run one feature, or several
 purlin:test --commit            Commit the work and the evidence the run wrote
@@ -51,13 +51,13 @@ sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scrip
 
 `--all` covers every feature. It runs each whose spec, code, tests or test
 command changed since its results were taken, each whose results here are not all passes, and
-every anchor. It carries the others forward: no test of one runs, and its results are
+every anchor. It reuses the results of the others: no test of one runs, and its results are
 recorded again on this commit, each marked `carried` with the commit, the time, the machine and
-the person of the run that took it. A result from another system is carried the same way. The
-run then prints `Ran <suite> on <n> features and carried <k> forward. purlin:test --clean runs
-every test.`, and `Carried the <System> results of <n> features forward.` for each other
-system. `--clean` runs every test of every feature and carries nothing.
-`${CLAUDE_PLUGIN_ROOT}/references/evidence_and_signoff.md` says when a carried result counts.
+the person of the run that took it. A result from another system is reused the same way. The
+run then prints `Ran <suite> on <n> features and reused the results of <k>. purlin:test --clean
+runs every test.`, and `Reused the <System> results of <n> features.` for each other
+system. `--clean` runs every test of every feature and reuses nothing.
+`${CLAUDE_PLUGIN_ROOT}/references/evidence_and_signoff.md` says when a reused result counts.
 
 With none of `--all`, `--clean` and a feature, the run selects a feature in any of these cases:
 
@@ -83,8 +83,8 @@ not run.`
 
 Without `--all` or `--clean` the run never starts a slow proof's test and prints `Left out <n>
 slow proofs`, naming each; `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md` says what each run starts, and the
-status then lists `<n> slow proofs to run: purlin:test --all`. A plain run keeps an earlier slow
-result while nothing its spec covers changed, marked `carried`, and it counts like any other.
+status then lists `<n> slow proofs to run: purlin:test --all`. A plain run reuses an earlier slow
+result while nothing its spec covers changed, and it counts like any other.
 
 An AI proof, one tagged `@ai(...)`, is a slow proof. With `--all` or `--clean` the run starts
 its test alone, after the suites, on each model the tag names, and prints
@@ -157,8 +157,8 @@ The run prints, in this order:
 1. `Markers: <n> tied to a test, <k> not tied.`, and under `--all` the line
    `<n> test files carry no marker and were not run.` where there are any.
 2. Each test comment to correct.
-3. `Ran <suite> on <n> features.`, ending ` and carried <k> forward. purlin:test --clean runs
-   every test.` where `--all` carried features forward.
+3. `Ran <suite> on <n> features.`, ending ` and reused the results of <k>. purlin:test --clean runs
+   every test.` where `--all` reused any.
 4. One line per rule that fails or has no test, as `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md`, "Exit codes",
    gives them: `<feature> <RULE-N>: rule to fix. ...` or
    `<feature> <RULE-N>: rule to write a test for. ...`

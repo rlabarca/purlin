@@ -9,7 +9,7 @@
 Any project may run it whenever it chooses. It reads the evidence committed
 at HEAD, builds the evidence package for the version and walks it with a
 person: who ran the tests, where and when, which results an earlier run
-took and a later one carried forward, and each model the AI proofs ran on,
+took and a later one reused, and each model the AI proofs ran on,
 with how many proofs and how many runs each; an overview counting per system
 the rules that pass their tests and the hand checks, the proofs a model
 graded, per grader, what the audit found, how many last changes name a
@@ -194,6 +194,13 @@ SIGNING_SETUP = (
 # The walk.
 OVERVIEW = 'Signing %s at %s.'
 OVERVIEW_RULES = '  %s on %s: %s, %s.'
+# Under the run lines, where results come from tests an earlier run ran.
+REUSED_ONE = ('1 result is reused from an earlier run: its test did not run on '
+              'this version of the code. Before a release, stop and run '
+              'purlin:test --clean --commit.')
+REUSED_MANY = ('%d results are reused from earlier runs: their tests did not '
+               'run on this version of the code. Before a release, stop and run '
+               'purlin:test --clean --commit.')
 OVERVIEW_AUDIT = '  The audit: %s.'             # summary.audit_words
 # What git holds of a co-author, such as an AI: the rules, the proofs and the
 # tests whose last change the package's `authors` give a co-author for.
@@ -296,9 +303,9 @@ NO_MATCH = 'The package does not match its fingerprint: %s.'
 # A stop.
 RESULT = '  %s: %s on %s'
 NOTHING = '; nothing to check for %s: %s'
-# The proofs whose result a run carried forward, and the sha7 of the commit
+# The proofs whose result a run reused, and the sha7 of the commit
 # the result was taken at.
-CARRIED = '; %s carried forward from %s'
+CARRIED = '; %s reused from %s'
 TIED_TO = '    tied to %s'
 TIED_TO_NONE = '    tied to no test'
 AUDIT_WEAK = 'What the audit found'
@@ -734,6 +741,7 @@ def refusal(project_root, name=None, children=True, below=None):
                          'package': package, 'written': written,
                          'head': head, 'email': email, 'tag_at': tag_at,
                          'tag_only': bool(signed and tag_at),
+                         'reused': payload_module.reused_results(project_root),
                          'kept': kept_outputs(project_root, package, written)}
 
 
@@ -1069,12 +1077,16 @@ def co_author_counts(rules):
 
 
 def overview_lines(info, shown):
-    """The run lines, a line per model the AI proofs ran on, then what is
+    """The run lines, how many results were reused from earlier runs where any
+    were, a line per model the AI proofs ran on, then what is
     signed, the rules per system, the proofs a model graded, what is to be
     read of the AI proofs by themselves (`ai_proof_lines`), the audit, the
     last changes that name a co-author and the outputs kept."""
     package = info['package']
     lines = package_module.run_lines(package)
+    if info['reused']:
+        lines.append(REUSED_ONE if info['reused'] == 1
+                     else REUSED_MANY % info['reused'])
     lines.extend(model_lines(shown['models']))
     lines.append(OVERVIEW % (info['version'],
                              str(package.get('commit') or '')[:7]))
@@ -1180,7 +1192,7 @@ def tied_lines(entry, proof_id, manual=False):
 def result_lines(entry):
     """One line per system: its words, the word its results read, the machine,
     each proof that found nothing to check, with its reason, and the proofs
-    whose result was carried forward, with the commit it was taken at. A
+    whose result was reused, with the commit it was taken at. A
     rule whose every proof is `@manual` has one line, saying no test runs
     for it."""
     if _by_hand_alone(entry):

@@ -21,7 +21,8 @@ Sign-off: signed 0.1.0, 4 commits since
 
 **The tests** read `met` when every rule passes its tests on the committed evidence, and
 `not met` while any kind of work that blocks is left, as the table under "What is left to do"
-marks. A rule checked by hand alone reads `checked at sign-off`, is counted under no kind of
+marks. They read `met` alone when every result comes from a test that ran on this version of the
+code, and else count the others: `met, 27 results reused from earlier runs`. A rule checked by hand alone reads `checked at sign-off`, is counted under no kind of
 work and never stops the tests reading `met`.
 
 **The sign-off** reads one of three things, for the newest version whose sign-off counts, found
@@ -177,17 +178,18 @@ facts" says. A result from a run on another system counts on the same terms. Whe
 machine's results, and `purlin:test on <System>` for another system's, the same instruction as in
 `Left to do`. A project tested in part is refused, so a tag always covers the whole project.
 
-**`purlin:test --all --commit` runs what changed and carries the rest forward.** It runs each
+**`purlin:test --all --commit` runs what changed and reuses the results of the rest.** It runs each
 feature whose spec, code or tests changed since its results were taken, each feature whose tests are
 now run by another command, each feature whose results are not all passes, each one with a result from
-a report that holds no time of its own, and every anchor. Every other feature it carries forward: its results are recorded again on this commit, each marked
+a report that holds no time of its own, and every anchor. The results of every other feature it reuses: they are recorded again on this commit, each marked
 `carried` with the commit, the time, the machine and the person of the run that took it, and none of
-its tests run. A result from another system is carried the same way, from whichever machine took it,
-and so is a slow proof's. A carried result counts for a sign-off like one taken now, and the
+its tests run. A result from another system is reused the same way, from whichever machine took it,
+and so is a slow proof's. A reused result counts for a sign-off like one taken now, and the
 evidence, the package, the status, the dashboard and the sign-off walk say which commit it was taken
-at. `purlin:test --clean` runs every test and carries nothing. A plain `purlin:test` that leaves a
-slow proof's test out carries its result the same way while nothing its spec covers and no command
-that runs it changed. `references/formats/evidence_format.md`, "Carried forward", gives the test a
+at. The status and the walk also count them ("The two facts"). `purlin:test --clean` runs
+every test and reuses nothing: optional, except before a release. A plain `purlin:test` that leaves a
+slow proof's test out reuses its result the same way while nothing its spec covers and no command
+that runs it changed. `references/formats/evidence_format.md`, "Reused results", gives the test a
 section must meet.
 
 **A result recorded from a report counts, and the signer is told it is one.** `purlin:test
@@ -216,7 +218,7 @@ For a sign-off the evidence must name the whole environment the result was taken
 
 Where any of these is missing `purlin:sign` refuses, naming it:
 `No sign-off: these results were recorded from a report with no time of its own: <feature> on <System>. Run purlin:test --all --commit, then purlin:sign.`
-`purlin:test --all` carries no such result: it runs those tests here, and leaves one under `ci/` as
+`purlin:test --all` reuses no such result: it runs those tests here, and leaves one under `ci/` as
 it was. So a tool that writes no time in its report gives results for the status alone.
 
 **What the signer is shown.** The walk opens with a line of its own for such results:
@@ -230,9 +232,8 @@ named is one the project trusts: nothing stops `--ci` being run on a laptop. The
 both from the lines above.
 
 A proof whose tests the reports hold takes their result. Every other proof keeps the result the
-section held, marked `carried`, and reads `out of date` once its spec, code or tests change. A
-result taken with changes not committed is not kept beside one recorded with none: it reads
-`not run`. An AI proof is never taken from a report. A change no commit holds, outside the report
+section held, marked `carried`, while that section counts, and else reads `not run`. A
+result taken with changes not committed is not kept beside one recorded with none. An AI proof is never taken from a report. A change no commit holds, outside the report
 files given, records the section with `dirty` true, and a sign-off refuses it as it refuses any
 such result.
 
@@ -242,13 +243,13 @@ spec, the files under its `> Scope:` and its marked test files:
 
 | The report | It is refused for a feature when |
 |------------|----------------------------------|
-| was taken in this checkout | one of those files was written on this disk after it. When the files were committed does not matter: tests run first and committed after stand, and a report of the branch you were on before does not |
+| ran on this machine | one of those files was written in this checkout after it. When the files were committed does not matter: tests run first and committed after stand, and a report of the branch you were on before does not |
 | was given its commit, `--on-commit <commit>` | one of those files holds something else in that commit |
-| comes from another machine, or from before this checkout was made | a commit since it changed one of those files. Nothing else here can say more, and the run prints that it cannot: `<path>: this checkout does not show which code it ran on. ...` |
 
-The run names the report, the feature and what changed, says what to run and exits 1. A build that
-checks out, tests and records passes. A checkout of another branch and back writes the files that
-differ again, so a report from before it is refused: run the tests again, or name its commit.
+The run names the report, the feature and the file, says what to run and exits 1. A build that
+checks out, tests and records passes. A fresh clone, or a checkout of another branch and back,
+writes files after the report: run the tests again, or name its commit. A report from another
+machine must name its commit, or the run stops.
 
 A time with no zone is read as the earlier of this machine's time and UTC, so a report may be
 refused wrongly by the machine's distance from UTC and is never taken to be newer than it is. A
@@ -257,8 +258,8 @@ report with no time is read by when its file was last modified.
 This stops a stale report and no more. It does not catch:
 
 - a report written by hand;
-- a report from another machine, given no `--on-commit`, of code no commit here shows; or one taken
-  in the same second as a file was written;
+- a file deleted since, one put here with an older date, or one written in the same second as the
+  report was taken;
 - a report of tests that ran over an uncommitted change since undone: nothing in the checkout
   shows the change was there.
 

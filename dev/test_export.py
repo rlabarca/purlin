@@ -104,7 +104,7 @@ def section(made, proofs, rules, source='local', os_name='linux', email=DANA,
     `proofs` is `[(id, rule, result, test name or None, reason or None)]`;
     `rules` is `{RULE-N: word}`. A section has the same fields under either
     source. `carried` is `{PROOF-N: where its test really ran}`, for a
-    result the section's own run carried forward.
+    result the section's own run reused.
     """
     entries = []
     for proof_id, rule, result, name, reason in proofs:
@@ -1281,28 +1281,6 @@ class TestTheLastChangeOfASuitesFiles:
             assert test['suite_change'] == {
                 'suite': 'pytest', 'changed_by': PAT, 'changed_commit': pats,
                 'changed_co_authors': [], 'covers': LISTED_FILES}
-        finally:
-            made.close()
-
-    # purlin: package PROOF-157
-    @pytest.mark.parametrize('tool', sorted(frameworks.ENTRIES))
-    def test_the_entry_suggested_for_each_tool_lists_a_helper(self, tool):
-        made = Project(config={'tests': [dict(
-            suite(tool, 'tests/test_login.py'),
-            files=['tests/test_login.py']
-            + frameworks.entry_for(tool)['files'],
-            helpers=frameworks.entry_for(tool)['helpers'])]})
-        try:
-            helper = os.path.join(made.root, 'tests', 'support', 'words.txt')
-            write(helper, 'secret\n')
-            commit_all(made, 'test(login): the words')
-            written = made.head()
-            write(helper, 'other\n')
-            commit_all(made, 'test(login): the words alone', author=PAT)
-            pats = made.head()
-            [test] = tied_tests(made)
-            assert test['changed_commit'] != pats, written
-            assert test['suite_change']['changed_commit'] == pats
         finally:
             made.close()
 

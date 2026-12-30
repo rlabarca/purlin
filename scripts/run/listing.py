@@ -374,12 +374,25 @@ class Reach(object):
     `> Scope:` or a test file carrying one of its markers."""
 
     def __init__(self, project_root, paths, scan):
+        self._root, self._paths, self._scan = project_root, paths, scan
         self._changed = Changed(project_root, paths)
         self._tested = _tested(scan, self._changed)
 
     def of(self, name, info):
         return any(changed_parts(self._changed, name, info,
                                  self._tested).values())
+
+    def first(self, name, info):
+        """The first of the paths, sorted, that reaches the feature, or
+        None. Found by halves, since a checkout may change thousands."""
+        if not self.of(name, info):
+            return None
+        paths = sorted(self._paths)
+        while len(paths) > 1:
+            half = paths[:len(paths) // 2]
+            paths = half if Reach(self._root, half, self._scan).of(
+                name, info) else paths[len(half):]
+        return paths[0]
 
 
 def _tested(scan, changed):

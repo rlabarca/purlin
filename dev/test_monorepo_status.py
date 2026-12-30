@@ -298,7 +298,7 @@ def test_a_child_shows_an_inherited_anchor_that_fails_without_counting_it(
     at = lines.index('Anchors from the root')
     assert _cells(lines[at + 1])[0] == 'security'
     assert _cells(lines[at + 1])[-1] == '0 of 1 · 1 failing'
-    assert 'Tests: met' in lines
+    assert 'Tests: met, 2 results reused from earlier runs' in lines
     assert '2 rules. 2 pass their tests.' in lines
     assert 'Left to do:' not in lines
 

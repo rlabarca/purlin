@@ -37,7 +37,7 @@ timezone. Beside it are two boxes:
 
 | Box | What it reads |
 |---|---|
-| `Tests` | `met` where every rule's tests pass on the committed evidence, `not met` otherwise |
+| `Tests` | `met` where every rule's tests pass on the committed evidence, `not met` otherwise. `met, 27 reused` where 27 results come from earlier runs |
 | `Sign-off` | `signed 0.1.0 at a1b2c3d`, in green; `signed 0.1.0, 4 commits since`, in amber; or `not signed` |
 
 ## The board counts the rules and lists every spec

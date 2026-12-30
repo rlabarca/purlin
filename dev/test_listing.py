@@ -198,7 +198,7 @@ def test_the_listing_of_all_is_what_the_same_run_then_runs(tmp_path):
     write(root, 'src/login.py', 'VALUE = 2\n')
     assert listed(root, '--all') == ['house', 'login']
     printed = ran(root, '--all')
-    assert 'Ran pytest on 2 features and carried 1 forward.' in printed, printed
+    assert 'Ran pytest on 2 features and reused the results of 1.' in printed, printed
 
 
 def command(root, rename=None, more=None, add=''):
@@ -240,7 +240,7 @@ def test_all_names_results_a_report_gave(current):
     assert [line.split('. ')[0] for line in found[:-1]] == [
         'login: its results are from a report with no time of its own'], found
     printed = ran(current, '--all')
-    assert 'Ran pytest on 1 feature and carried 1 forward.' in printed, printed
+    assert 'Ran pytest on 1 feature and reused the results of 1.' in printed, printed
     assert 'reports' not in section(current, 'login')
 
 

@@ -354,9 +354,9 @@ def test_all_projects_exits_on_the_worst_run(failing):
 def test_all_projects_prints_one_line_per_project(fanned):
     repo, done = fanned
     lines = done.stdout.splitlines()
-    assert lines[:3] == ['sub: met, 1 feature run, 0 carried',
-                         'a: met, 1 feature run, 0 carried',
-                         'b: met, 1 feature run, 0 carried']
+    assert lines[:3] == ['sub: met, 1 feature run, 0 reused',
+                         'a: met, 1 feature run, 0 reused',
+                         'b: met, 1 feature run, 0 reused']
     assert 'Purlin status: a,' not in done.stdout
     assert done.stdout.rstrip().splitlines()[-1].startswith('Every rule')
     with open(repo.path('components/a', '.purlin/runtime/run.log'),
@@ -368,7 +368,7 @@ def test_all_projects_prints_one_line_per_project(fanned):
 def test_all_projects_shows_a_project_not_met_whole(failing):
     _repo, done = failing
     text = done.stdout
-    assert 'b: not met, 1 feature run, 0 carried' in text.splitlines()
+    assert 'b: not met, 1 feature run, 0 reused' in text.splitlines()
     assert 'Purlin status: b,' in text
     lines = text.splitlines()
     assert '--- pytest output (last 60 lines) ---' in lines, text
@@ -381,7 +381,7 @@ def test_all_projects_shows_a_project_not_met_whole(failing):
     assert '1 failed, 1 passed' in '\n'.join(block), text
     # b's output opens on the line naming it, then its own first line, the
     # suite it ran.
-    after = lines[lines.index('b: not met, 1 feature run, 0 carried') + 1:]
+    after = lines[lines.index('b: not met, 1 feature run, 0 reused') + 1:]
     opening = [line for line in after if line.strip()]
     assert opening[0] == 'b:', text
     first = opening[1]
@@ -399,7 +399,7 @@ def test_all_projects_shows_a_project_not_met_whole(failing):
     printed = lines[at:at + len(logged)]
     assert [line.replace(' --project b', '') for line in printed] == logged, text
     assert 'Tests: not met' in printed, text
-    assert text.index('b: not met, 1 feature run, 0 carried') \
+    assert text.index('b: not met, 1 feature run, 0 reused') \
         < text.index('--- pytest output (last 60 lines) ---') \
         < text.index('FAILED tests/test_beta.py::test_two') \
         < text.index('--- end of pytest output ---') \
@@ -430,7 +430,7 @@ def test_all_projects_names_the_project_a_test_command_is_for(repo):
     repo.commit('chore: b sets no test command')
     done = repo.run('', '--all', '--test', '--commit', '--all-projects')
     lines = done.stdout.splitlines()
-    at = lines.index('b: met, 1 feature run, 0 carried')
+    at = lines.index('b: met, 1 feature run, 0 reused')
     assert lines[at + 1].startswith('b: Test command for pytest: '), lines
     assert done.stdout.count('Test command for ') == 1, done.stdout
 

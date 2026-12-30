@@ -121,9 +121,9 @@ below, then the root. A project set up before it
 had a test gets its test command, and the run says so:
 
 ```text
-cart: met, 1 feature run, 0 carried
+cart: met, 1 feature run, 0 reused
 cart: Test command for pytest: python3 -m pytest {files} --junitxml={report}. Change it under tests in .purlin/config.json.
-search: met, 1 feature run, 0 carried
+search: met, 1 feature run, 0 reused
 search: Test command for pytest: python3 -m pytest {files} --junitxml={report}. Change it under tests in .purlin/config.json.
 ...
 ```
@@ -201,8 +201,8 @@ reads the root's own folders alone, and names each project below that holds no s
 test command carries `"cwd": "."`, because the test setup is at the top folder:
 
 ```text
-cart: met, 1 feature run, 0 carried
-search: met, 1 feature run, 0 carried
+cart: met, 1 feature run, 0 reused
+search: met, 1 feature run, 0 reused
 ...
 ```
 
@@ -302,12 +302,12 @@ Left to do:
   1 rule to test: purlin:test --project ship
 ```
 
-`purlin:test --all --commit --all-projects` then carries forward what has not changed, sets
+`purlin:test --all --commit --all-projects` then reuses the results of what has not changed, sets
 the new project's test command and runs it. The root ends on:
 
 ```text
-search: met, 0 features run, 1 carried
-ship: met, 1 feature run, 0 carried
+search: met, 0 features run, 1 reused
+ship: met, 1 feature run, 0 reused
 ...
 Project                    Tests  Sign-off    Rules   Next
 ──────────────────────────────────────────────────────────────────────────────────
@@ -656,9 +656,9 @@ The output is one line per project, the full output of any project with work lef
 project's own output last:
 
 ```text
-sub: met, 0 features run, 1 carried
-a: not met, 1 feature run, 0 carried
-b: met, 1 feature run, 0 carried
+sub: met, 0 features run, 1 reused
+a: not met, 1 feature run, 0 reused
+b: met, 1 feature run, 0 reused
 
 Running pytest: python3 -m pytest -q -p no:cacheprovider tests/test_alpha.py --junitxml=.purlin/runtime/reports/pytest.xml
 ...

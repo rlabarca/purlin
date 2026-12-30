@@ -25,7 +25,7 @@ trial.
   session reads the spec and the code alone, so it guesses none of them.
 - **Each rule has a proof of its own.** A proof names several rules only where it drives one flow
   through all of them, so one weak test does not make several rules weak.
-- **Results carry forward.** `purlin:test` runs the features whose spec, code or tests changed,
+- **Results are reused.** `purlin:test` runs the features whose spec, code or tests changed,
   and the audit asks the model again only about the rules whose test or code changed.
 - **The evidence records each model that answered:** each model an AI proof ran on, each grader,
   and, for each planted bug, the model that wrote it.

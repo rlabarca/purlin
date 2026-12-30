@@ -311,9 +311,9 @@ each opening on the line `<name>:`, so a question it asks, such as the `tests` s
 its project, then this project's own full output last:
 
 ```
-sub: met, 0 features run, 1 carried
-a: not met, 1 feature run, 0 carried
-b: not met, 1 feature run, 0 carried
+sub: met, 0 features run, 1 reused
+a: not met, 1 feature run, 0 reused
+b: not met, 1 feature run, 0 reused
 ```
 
 This project's own output names its commands as run here, `Run purlin:build alpha.`. In the

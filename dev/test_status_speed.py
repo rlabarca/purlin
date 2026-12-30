@@ -61,7 +61,8 @@ def test_the_status_text_and_payload_equal_the_0_10_4_captures(captured,
     found, kept = captured[case]
     assert sorted(found) == sorted(kept)
     for key in found:
-        assert found[key]['status'] == kept[key]['status'], key
+        assert golden_project.comparable(
+            found[key]['status']) == kept[key]['status'], key
         assert _payload_matches(found[key], kept[key]), key
 
 
@@ -110,11 +111,12 @@ def test_the_0_10_4_evidence_of_purlin_reads_as_0_10_4_read_it(captured):
     # Purlin's tree at the commit 0.10.4 was signed at holds the evidence
     # 0.10.4 wrote, no section of it with a `version`; read by this code,
     # the status and the dashboard data are the ones 0.10.4 gave, but for
-    # the carried_at time of each kept result.
+    # what this code says of the results reused from earlier runs.
     found, kept = captured['purlin']
     assert sorted(found) == sorted(kept)
     for key in found:
-        assert found[key]['status'] == kept[key]['status'], key
+        assert golden_project.comparable(
+            found[key]['status']) == kept[key]['status'], key
         assert _payload_matches(found[key], kept[key]), key
     assert '516 pass their tests' in kept['root']['status']
 
@@ -292,10 +294,11 @@ data.pop('generated_at', None)
 
 
 def without_age(value):
-    # `carried_at`, when a carried result was taken, came after 0.10.4.
+    # When a result an earlier run took was taken, and how many the tests are
+    # met with, came after 0.10.4.
     if isinstance(value, dict):
         return {key: without_age(item) for key, item in value.items()
-                if key != 'carried_at'}
+                if key not in ('carried_at', 'reused')}
     if isinstance(value, list):
         return [without_age(item) for item in value]
     return value
@@ -330,7 +333,8 @@ def _taken(code, checkout, names):
              version],
             capture_output=True, text=True, encoding='utf-8',
             cwd=folder).stdout
-        found[key] = (projects_project.normalise(text, pairs),
+        found[key] = (golden_project.comparable(
+                          projects_project.normalise(text, pairs)),
                       projects_project.normalise(data, pairs))
     return found
 
@@ -350,8 +354,7 @@ def test_purlins_own_status_reads_as_0_10_4s_code_reads_it(monkeypatch):
             monkeypatch.setenv(name, value)
         names = golden_project._volatile(checkout, scratch)
         # `_taken` runs each code as a plugin of the version the checkout is
-        # stamped with, and leaves out the payload's `carried_at`, which this
-        # code adds.
+        # stamped with, and leaves out what this code says of reused results.
         then = _taken(old, checkout, names)
         now = _taken(ROOT, checkout, names)
         assert then['root'][0].startswith('Purlin status: ')

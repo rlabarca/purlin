@@ -139,14 +139,6 @@ def _ran(root, name='pytest'):
 # The command line
 # ---------------------------------------------------------------------------
 
-def _refused(tmp_path, *args):
-    """Run with `args`; assert exit 2 and the usage line; return the output."""
-    code, output = _run(_project(tmp_path), *args)
-    assert code == 2, output
-    assert any(line.startswith('Usage: purlin_run.py')
-               for line in output.splitlines()), output
-    return output
-
 
 class TestTheCommandLine:
     """A bad invocation exits 2 and says which part was wrong."""
@@ -1355,8 +1347,7 @@ def _pytest_entry_in_words():
             'run': launcher + ' -m pytest {files} --junitxml={report}',
             'report': '.purlin/runtime/reports/pytest.xml',
             'format': 'junit',
-            'files': ['**/test_*.py', '**/*_test.py'],
-            'helpers': ['**/tests/**', '**/test/**']}
+            'files': ['**/test_*.py', '**/*_test.py']}
 
 
 def _tests_setting(root):
@@ -1405,8 +1396,7 @@ class TestNoTestCommand:
                  'run': 'python3 -m pytest {files} --junitxml={report}',
                  'report': '.purlin/runtime/reports/pytest.xml',
                  'format': 'junit',
-                 'files': ['**/test_*.py', '**/*_test.py'],
-            'helpers': ['**/tests/**', '**/test/**']}
+                 'files': ['**/test_*.py', '**/*_test.py']}
         assert output.splitlines()[-4:] == [
             'No test command is set in .purlin/config.json, so nothing ran.',
             'Suggested for pytest: python3 -m pytest {files} '
@@ -1503,7 +1493,7 @@ class TestNoTestCommand:
         assert code == 0, output
 
     # purlin: run_script PROOF-325
-    def test_outside_a_git_checkout_the_written_setting_is_not_committed(
+    def test_outside_a_git_checkout_the_setting_is_written_and_runs(
             self, tmp_path):
         root = _one_passing_test(tmp_path)
         code, output = _run(root, '--all', '--test')
@@ -2134,8 +2124,12 @@ class TestSlowProofs:
     @staticmethod
     def _after_a_full_run(tmp_path):
         """A git checkout of the slow project after `--all --test` passed
-        PROOF-2, the file its test wrote taken away."""
+        PROOF-2, the file its test wrote taken away. git ignores what the
+        run leaves behind, so both runs start from the commit alone."""
         root = _slow_project(tmp_path)
+        (root / '.gitignore').write_text(
+            '.purlin/runtime/\n__pycache__/\n.pytest_cache/\nstarted\n',
+            encoding='utf-8')
         _git_repo(root)
         code, output = _run(root, '--all', '--test')
         assert code == 0 and _proof(root, 'PROOF-2')[0] == 'pass', output
@@ -2844,11 +2838,12 @@ class TestAChangedTestsSetting:
         after = purlin_status.sync_status(str(root)).splitlines()
         assert self._about_the_setting(after) == [], after
         assert not [line for line in after if 'out of date' in line], after
-        # Every line but the last and those naming the uncommitted settings
-        # file reads as it did.
+        # Every line but the last, those naming the uncommitted settings
+        # file and those counting the results as reused reads as it did.
         def same(lines):
-            return [line for line in lines[:-1] if 'config.json' not in line
-                    and 'not committed' not in line]
+            return [line.split(', 2 results reused')[0] for line in lines[:-1]
+                    if 'config.json' not in line and 'not committed' not in
+                    line and 'are reused from' not in line]
         assert same(after) == same(before), (before, after)
         assert after[-1] == (
             'Every rule passes its tests on the committed evidence. Before a '
@@ -3121,34 +3116,6 @@ class TestTheTestFilesAFullRunLeavesOut:
         assert lines[at + 1] == ('1 test file carries no marker and was not '
                                  'run.'), output
 
-    # purlin: run_script PROOF-437
-    def test_a_widened_setting_counts_no_helper_and_runs_nothing_again(
-            self, tmp_path):
-        root = _with_unmarked(tmp_path, 1)
-        (root / 'tests' / 'conftest.py').write_text('WORD = 1\n',
-                                                    encoding='utf-8')
-        (root / 'tests' / 'README.md').write_text(
-            '# purlin: feat PROOF-1\n', encoding='utf-8')
-        (root / 'src').mkdir(exist_ok=True)
-        (root / 'src' / 'feat.py').write_text('WORD = 1\n', encoding='utf-8')
-        (root / '.gitignore').write_text(suites.ignored(), encoding='utf-8')
-        _git_repo(root)
-        code, output = _run(root, '--all', '--test', '--commit')
-        assert code == 0, output
-        config = root / '.purlin' / 'config.json'
-        data = json.loads(config.read_text(encoding='utf-8'))
-        data['tests'][0]['helpers'] = ['**/tests/**']
-        config.write_text(json.dumps(data), encoding='utf-8')
-        code, output = _run(root, '--test')
-        assert code == 0 and 'Nothing to run' in output, output
-        code, output = _run(root, '--all', '--test')
-        assert code == 0, output
-        lines = output.splitlines()
-        at = lines.index('Markers: 1 tied to a test, 0 not tied.')
-        assert lines[at + 1] == ('1 test file carries no marker and was not '
-                                 'run.'), output
-        assert 'Running ' not in output, output
-
     # purlin: run_script PROOF-305
     def test_with_none_nothing_is_said(self, tmp_path):
         root = _with_unmarked(tmp_path, 0)
@@ -3182,7 +3149,7 @@ class TestTheTestFilesAFullRunLeavesOut:
 
 
 # ---------------------------------------------------------------------------
-# A run over every feature carries forward what did not change
+# A run over every feature reuses what did not change
 # ---------------------------------------------------------------------------
 
 def _readme_commit(root, text='two\n'):
@@ -3439,7 +3406,7 @@ class TestARunOverEveryFeatureCarriesForward:
             'machine': 'other-box', 'email': 'ci@example.com'}], section
         assert _git(root, 'status', '--porcelain', '--',
                     '.purlin/evidence').strip() == '', output
-        assert ('Carried the %s results of 1 feature forward.'
+        assert ('Reused the %s results of 1 feature.'
                 % purlin_evidence.os_word(OTHER_OS)) in output.splitlines()
 
     # purlin: run_script PROOF-316
@@ -3465,7 +3432,7 @@ class TestARunOverEveryFeatureCarriesForward:
         _git(root, 'commit', '-q', '-am', 'login returns 2')
         code, output = _run(root, '--all', '--test', '--commit')
         assert code == 0, output
-        assert ('Ran pytest on 1 feature and carried 1 forward. purlin:test '
+        assert ('Ran pytest on 1 feature and reused the results of 1. purlin:test '
                 '--clean runs every test.') in output.splitlines(), output
 
     # purlin: run_script PROOF-318
@@ -3474,7 +3441,7 @@ class TestARunOverEveryFeatureCarriesForward:
         _readme_commit(root)
         code, output = _run(root, '--all', '--test', '--commit')
         assert code == 0, output
-        assert ('Ran nothing on 0 features and carried 2 forward. '
+        assert ('Ran nothing on 0 features and reused the results of 2. '
                 'purlin:test --clean runs every test.'
                 ) in output.splitlines(), output
 
@@ -3554,7 +3521,7 @@ class TestASignOffAfterARunOverEveryFeature:
         code, lines = _shown(root)
         assert code == 0, lines
         assert not any(line.startswith('No sign-off') for line in lines), lines
-        assert lines[0].startswith('Carried forward from earlier runs by '
+        assert lines[0].startswith('Reused from earlier runs by '
                                    'dev@example.com on '), lines
 
     # purlin: signatures PROOF-293
@@ -4473,7 +4440,7 @@ def test_a_suite_that_cannot_load_leaves_no_rule_on_an_older_result(
         assert any('cannot load login' in line
                    for line in _tail(output, form)), output
         assert 'Its tests could not be loaded: it exited ' in output, output
-        assert ' forward' not in output, output
+        assert ' reused' not in output, output
         assert 'Tests: not met' in output, output
         assert re.search(r'\d rules\. 0 pass their tests\.', output), output
         (root / 'src' / 'login.py').write_text('VALUE = 1\n',

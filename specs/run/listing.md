@@ -35,7 +35,7 @@
 ## Proof
 
 - PROOF-1 (RULE-1): After a run of the features `login` and `export`, `src/login.py` is edited; `--list` names `login` alone, and the `--test` that follows prints `Selected 1 of 2 features: login`
-- PROOF-2 (RULE-1): In that checkout with an anchor `house` beside them, `--list --all` names `house` and `login`, and the `--test --all` that follows prints `Ran pytest on 2 features and carried 1 forward.`
+- PROOF-2 (RULE-1): In that checkout with an anchor `house` beside them, `--list --all` names `house` and `login`, and the `--test --all` that follows prints `Ran pytest on 2 features and reused the results of 1.`
 - PROOF-3 (RULE-1): With nothing out of date, `--list --feature export` names `export` alone
 - PROOF-4 (RULE-1): `--list --feature nope` exits 2 with `purlin: no spec named nope under specs/. Run purlin:status to see the specs this project has.`
 - PROOF-5 (RULE-1): In a child project whose commit put its part of the root's anchor `house` out of date, `--list --all` names `house` with its tests in the root, and the `--test --all` that follows prints `Ran the tests of house, an anchor of the root`

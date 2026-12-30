@@ -222,55 +222,9 @@ def check(section, now, project_root=None):
 
 
 def checked_sections(loaded, now, project_root=None):
-    """`sections(loaded)`, each entry carrying `check`'s keys as well.
-
-    A proof entry holding a `fingerprint` of its own that is not `now`, one
-    a recording from reports kept from a section taken over another
-    fingerprint, is read apart from its section (`kept_apart`): the section
-    is checked without it, and each such fingerprint gives one more entry
-    after it, carrying `kept` true, checked on its own.
-    """
-    out = []
-    for entry in sections(loaded):
-        section, apart = kept_apart(entry['section'], now)
-        found = dict(entry, section=section)
-        found.update(check(section, now, project_root))
-        out.append(found)
-        for kept in apart:
-            found = dict(entry, section=kept, kept=True)
-            found.update(check(kept, now, project_root))
-            out.append(found)
-    return out
-
-
-def kept_apart(section, now):
-    """`(section, [kept])`: `section` without its proof entries that hold a
-    `fingerprint` of their own other than `now`, and one section per such
-    fingerprint holding those entries, its `commit`, `at` and `machine`
-    the ones the first of them was carried from. `section` itself, and `[]`,
-    where it holds none."""
-    groups = {}
-    rest = []
-    for listed in section.get('proofs') or ():
-        own = listed.get('fingerprint') if isinstance(listed, dict) else None
-        if isinstance(own, dict) and not fingerprint_module.same(own, now):
-            groups.setdefault(json.dumps(own, sort_keys=True),
-                              (own, []))[1].append(listed)
-        else:
-            rest.append(listed)
-    if not groups:
-        return section, []
-    kept = []
-    for own, listed in groups.values():
-        carried = listed[0].get('carried')
-        carried = carried if isinstance(carried, dict) else {}
-        kept.append({'commit': _text(carried.get('commit')),
-                     'dirty': section.get('dirty'),
-                     'at': _text(carried.get('at')),
-                     'machine': _text(carried.get('machine')),
-                     'fingerprint': dict(own), 'rules': {},
-                     'proofs': listed})
-    return dict(section, proofs=rest), kept
+    """`sections(loaded)`, each entry carrying `check`'s keys as well."""
+    return [dict(entry, **check(entry['section'], now, project_root))
+            for entry in sections(loaded)]
 
 
 def newest(loaded):

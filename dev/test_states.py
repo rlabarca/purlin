@@ -427,34 +427,6 @@ class TestThePlatformsInThePassedCell:
         assert cell['word'] == 'passed', cell
         assert sorted(cell['platforms']) == ['macos'], cell
 
-    # purlin: states PROOF-363
-    def test_a_proof_kept_over_another_fingerprint_is_out_of_date(self):
-        from purlin import fingerprint as purlin_fingerprint
-        now = purlin_fingerprint.Fingerprint(spec='s', code='c', tests='t',
-                                             version=2)
-        kept_from = 'c' * 40
-        section = _section('local', 'macos',
-                           {'PROOF-1': 'pass', 'PROOF-2': 'pass'})['section']
-        section['fingerprint'] = dict(now)
-        section['proofs'][1].update(
-            rule='RULE-2', fingerprint=dict(now, code='d'),
-            carried={'commit': kept_from, 'at': '2026-09-01T00:00:00Z',
-                     'machine': 'm', 'email': 'e'})
-        loaded = {'files': {'local': {'platforms': {'macos': section}}},
-                  'paths': {'local': '.purlin/evidence/local/login.json'}}
-        sections = purlin_evidence.checked_sections(loaded, now)
-        cells = {}
-        for rule_id, proof_id in (('RULE-1', 'PROOF-1'),
-                                  ('RULE-2', 'PROOF-2')):
-            proofs = [dict(ONE_TESTED_PROOF[0], id=proof_id)]
-            cells[rule_id] = purlin_states.rule_cells({
-                'rule_id': rule_id, 'proofs': proofs,
-                'sections': sections})['cells']['passed']
-        assert cells['RULE-1']['word'] == 'passed', cells
-        assert cells['RULE-2']['word'] == 'out of date', cells
-        assert cells['RULE-2']['reasons'] == [
-            'code changed since %s' % kept_from[:7]], cells
-
     # purlin: states PROOF-50
     def test_a_ci_file_whose_source_field_reads_local_is_left_out(self,
                                                                   project):

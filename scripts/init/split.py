@@ -351,11 +351,6 @@ class Split(object):
                 continue
             made = dict(entry)
             made['files'] = files
-            if isinstance(entry.get('helpers'), list):
-                lead = self.folder + '/'
-                made['helpers'] = [
-                    glob[len(lead):] if glob.startswith(lead) else glob
-                    for glob in map(str, entry['helpers'])]
             if cwd is not None:
                 made['cwd'] = cwd
             out.append(made)

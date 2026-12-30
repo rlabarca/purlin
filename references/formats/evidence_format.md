@@ -28,7 +28,7 @@ that person's own git identity. A file under `ci/` holds the sections
 system runs. With `--commit` that run commits the file under the git
 identity its checkout sets, and the results come back with `git pull`. A
 `purlin:test --all` run takes no result into `ci/`; it records a section
-there again only to carry it forward. See "Carried forward".
+there again only to reuse it. See "Reused results".
 
 The file's `source` field repeats the folder. A file whose `source` disagrees
 with its folder is ignored, and the reader prints one warning naming it.
@@ -165,11 +165,10 @@ Each `proofs` entry:
 | `test` | string | `<file>::<name>` for the test that observed the proof, `""` when nothing did. The name is the test's own, as the marker format spells it |
 | `reason` | string | present only where `result` is `nothing to check`: the text after `nothing to check: ` in the reason the test's tool gave for its skip |
 | `reported` | object | optional: what the suite's report holds for the test, `{cases, report}`. See "What the report held" |
-| `carried` | object | optional: present only on an entry whose result the run that wrote the section's `commit` did not take. It names the run that took the result: `commit`, the full sha, `at`, `machine` and `email`, as that run's section held them. An entry with no `carried` was taken by the run the section names. See "Carried forward" |
+| `carried` | object | optional: present only on an entry whose result the run that wrote the section's `commit` did not take. It names the run that took the result: `commit`, the full sha, `at`, `machine` and `email`, as that run's section held them. An entry with no `carried` was taken by the run the section names. See "Reused results" |
 | `part` | string | optional: present only on an entry a child's run added to an inherited anchor's section. The child's folder, as `parts` names it. See "The fingerprint" |
 | `models` | array | present only on an entry of an AI proof, one tagged `@ai`, whose test a run has started: one entry per model the tag names, in the tag's order. See "The models of an AI proof" |
 | `from_report` | object | optional: present only on an entry whose result a recording from reports took. `at` is when the report was taken, in UTC, the earliest where its tests were read from several, and `""` where one holds no time of its own; `machine` is where its tests ran, every such machine joined by `, `, and an entry written before version 22 has none. A run that keeps or carries the entry keeps it, in a section with no `reports` too |
-| `fingerprint` | object | optional: present only on a `carried` entry a recording from reports kept from a section taken over another fingerprint than the section's own. It is that fingerprint, and the entry's result is read against it apart from the section. See "Recorded from reports" |
 
 A test is tied to its proof by the marker comment above it, as
 `references/formats/marker_format.md` says. Besides `pass` and `fail`, an
@@ -199,7 +198,7 @@ entry reads:
   model gave no answer, or a model holds fewer model runs than are asked. See
   "The models of an AI proof".
 
-A reader counts a carried result as the result it is: a carried `pass` is a
+A reader counts a reused result as the result it is: a carried `pass` is a
 `pass` in every cell, and at a sign-off, where it counts like any other
 result of a section recorded on the commit being signed.
 
@@ -262,7 +261,7 @@ does an entry whose test the run left out, one whose proof is tagged `@env`
 for another operating system, one with an empty `test`, or one whose test
 the report holds no case for.
 
-A result carried forward keeps the `reported` it had when it was taken: its
+A reused result keeps the `reported` it had when it was taken: its
 durations, its texts and the report it names are those of the run its
 `carried` names.
 
@@ -511,14 +510,14 @@ shown and not compared, so an entry taken at an earlier commit is still
 current. Where both sources hold an entry, a current one is read before one
 out of date, and then the later `at`.
 
-## Carried forward
+## Reused results
 
 `references/evidence_and_signoff.md`, "Which evidence counts", says which
-features `purlin:test --all` runs and which it carries forward: it records a
-carried feature's results again on the run's own commit and runs none of its
-tests. This section gives the test a section must meet and what is written.
+features `purlin:test --all` runs and whose results it reuses: it records
+those again on the run's own commit, each marked `carried`, and runs none of
+their tests. The status counts them (`references/glossary.md`, "reused"). This section gives the test a section must meet and what is written.
 
-A section is carried forward where its stored fingerprint equals the one
+A section is reused where its stored fingerprint equals the one
 taken now, its `dirty` is false, its `command`, where it holds one, equals
 the one taken now, and no entry from a report lacks a part of its
 environment ("Recorded from reports"). The run writes the section again:
@@ -527,7 +526,7 @@ environment ("Recorded from reports"). The run writes the section again:
 - Every `proofs` entry holds `carried`, the `commit`, `at`, `machine` and
   `email` of the run that took the result: the `carried` the entry already
   held, else the section's own four values as they stood. So a result
-  carried a second time still names the run that took it. Each model under
+  reused a second time still names the run that took it. Each model under
   an entry's `models` holds `carried` the same way.
 - `at`, `runner`, `email`, `machine`, `dirty`, `fingerprint`, `command` and
   `rules` stay as they were: the section still says who took it, where and when.
@@ -537,13 +536,13 @@ commit up to it changes only Purlin's records under `.purlin/evidence/` and
 `.purlin/runtime/`, is left byte for byte as it was.
 
 The same holds for every section of the feature's two files: the section
-another operating system wrote, and one under `ci/`, are carried forward by
+another operating system wrote, and one under `ci/`, are reused by
 the same test, from whichever machine took them, whether or not the feature
 itself runs on this machine. A section taken over another fingerprint, by
 another command, from such a report or with `dirty` true, is left as it was, and a run on its own system takes it
 again.
 
-This system's `local` section is carried only where the feature does not
+This system's `local` section is reused only where the feature does not
 run. A feature runs, and its section is replaced, where that section is
 missing, was taken over another fingerprint, by another command or with
 `dirty` true, or holds a result from a report that names no time or one other
@@ -556,7 +555,7 @@ than a model holds.
 A suite that exits non-zero and leaves no result for a test file it was given
 could not load its tests. Every feature that suite proves, run or not, then
 gets a `local` section whose results are `missing`, and none of its earlier
-results is carried.
+results is reused.
 
 ## Recorded from reports
 
@@ -573,12 +572,11 @@ four differences:
 - A feature none of whose tests is in the reports gets no section: its file
   is left as it was. A proof of a recorded feature whose tests are not in
   the reports keeps the entry this system's section of that source holds,
-  marked `carried` as under "Carried forward". Where that section was
-  taken over another fingerprint than the one taken now, the entry also
-  holds that fingerprint as its own `fingerprint`, and an entry that held
-  one already keeps it. An AI proof's entry is never taken from a report:
-  it is kept the same way. Where that section's `dirty` is true and the one
-  written has `dirty` false, no entry of it is kept: each reads `not run`.
+  marked `carried` as under "Reused results". No entry is kept from a
+  section taken over another fingerprint or by another command, nor from one
+  whose `dirty` is true where the one written has `dirty` false: each reads
+  `not run`. An AI proof's entry is never taken from a report: it is kept
+  the same way.
 - It carries no `command`, since the build ran the tests its own way. One
   that keeps an entry of the section it replaces carries that section's.
 - `commit` is `HEAD` of the checkout, and `dirty` leaves out the report
@@ -589,17 +587,9 @@ the report file the cases were read from, as a run's does, and
 `from_report`: `at`, when that report was taken, and `machine`, the machine
 it ran on. The section's `machine` names every machine of its reports, joined
 by `, `. An entry holding `from_report`
-is carried forward and counts for a sign-off only where the evidence names
+is reused and counts for a sign-off only where the evidence names
 the whole environment it was taken in, its `at` among it:
 `references/evidence_and_signoff.md`, "Which evidence counts", lists it.
-
-A reader reads an entry holding its own `fingerprint` apart from its
-section: where that fingerprint is not one taken now, as "The fingerprint"
-compares them, the entry's result is out of date, and so is its rule where
-no current section of the same operating system lists the proof. The reason
-names each part that differs since the entry's `carried.commit`. The
-section's other entries are read as before. A run that takes the proof's
-test again writes an entry without it.
 
 ## The fingerprint
 
@@ -625,7 +615,7 @@ setting as JSON with sorted keys and no spaces, read from the working tree,
 where `.purlin/config.json` holds `tests`. Such a fingerprint is compared
 with a `tests` part taken now that way, so a section 0.10.4 wrote reads as it
 read before the upgrade. The next run that writes the section writes
-`version` 2; a section carried forward keeps the fingerprint it holds.
+`version` 2; a reused section keeps the fingerprint it holds.
 
 **The command.** `command` says how the feature's tests were run. It is the
 sha256 of one line per suite of the `tests` setting that runs a file of the
@@ -635,7 +625,7 @@ that holds no quote and no backslash count as one. A suite's `name` and
 `files`, the order of its keys, the layout of the settings file and any other
 suite are not covered. `command` is no part of the fingerprint: a section
 taken by another command stays current, and the status reads its results. It
-is not carried forward, none of its results is kept for a proof a run leaves
+is not reused, none of its results is kept for a proof a run leaves
 out, and none counts for a sign-off, so `purlin:test --all` runs the feature
 again. A section with no `command` is compared on its fingerprint alone. A
 setting outside `.purlin/config.json`, such as an environment variable or a
@@ -716,13 +706,13 @@ projects").
   whole, so a run on another machine replaces the results of the one before.
   Every other section stays as it is, and so does `audit`, but for an
   anchor's entries under `purlin:test --all` and `--clean`, as "The audit"
-  says. One result is carried
+  says. One result is reused
   from the section replaced into the new one: that of a slow proof's test
   the run left out, where both sections have the same fingerprint and the
-  same command. Its entry is marked `carried`. An AI proof's models are carried the same way,
+  same command. Its entry is marked `carried`. An AI proof's models are reused the same way,
   as "The models of an AI proof" says.
-- A `purlin:test --all` run writes again each section it carries forward,
-  in either folder, as "Carried forward" says, and leaves every other
+- A `purlin:test --all` run writes again each section it reuses,
+  in either folder, as "Reused results" says, and leaves every other
   section it did not take as it was.
 - An audit run first makes the same test-run write. It then replaces
   `audit.rules[<rule>]` for each rule it read and leaves every other entry as
@@ -753,8 +743,7 @@ a second run finds nothing new to commit. Any other section replaces it,
 with its own `at`, `commit`, `dirty` and `email`. Three things are left out
 of that comparison:
 
-- `carried`, on an entry or a model, where the run carried the result
-  forward: the file stays as it was, with no `carried` in it. A result the
+- `carried`, on an entry or a model, where the run reused the result: the file stays as it was, with no `carried` in it. A result the
   run took itself replaces one the section on disk holds as `carried`.
 - Each case's `duration` and the `report` of a `reported`, a model run's
   included: they say when a run happened, not what it saw. A section left
@@ -773,7 +762,7 @@ section.
 `purlin:test` and `purlin:audit` write the files and do not commit them. With
 `--commit` a run makes two commits, the work and then the evidence, which
 holds the files under `local/` and each file under `ci/` in which the run
-carried a section forward.
+reused a section.
 `references/commit_conventions.md`, "The two commits of a run", says what each
 commit holds and how its subject reads. This section gives what the run
 prints:

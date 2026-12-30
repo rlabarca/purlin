@@ -33,8 +33,8 @@ purlin:test --clean --commit
 ```
 
 [Purlin in regulated work](regulated.md#what-your-procedures-decide) gives the reason. For any
-other version `purlin:test --all --commit` is enough: it runs what changed and carries the rest
-forward. The status then reads `Tests: met`. The developer pushes the branch and you pull it.
+other version `purlin:test --all --commit` is enough: it runs what changed and reuses the
+results of the rest. The status then reads `Tests: met`. The developer pushes the branch and you pull it.
 
 `purlin:sign` checks the commit before it shows anything. It signs only when:
 
@@ -95,14 +95,15 @@ that names the check:
 No sign-off: the hand check login RULE-2 reads not done. Nothing was signed. Make the check, then run purlin:sign.
 ```
 
-**The walk names every commit the results came from.** A run that carries results forward leaves
+**The walk names every commit the results came from.** A run that reuses results leaves
 results from several commits in one package. The line under the run counts them:
 
 ```text
   Its results were taken at 2 commits: 21 results at 1cf829e, 3 results at 7ab3e1d.
+3 results are reused from earlier runs: their tests did not run on this version of the code. Before a release, stop and run purlin:test --clean --commit.
 ```
 
-After `purlin:test --clean` it is one commit, the one the first line names.
+After `purlin:test --clean` it is one commit, the one the first line names, and the last line is gone.
 
 Where your build's report gave the results, the first line says so instead:
 

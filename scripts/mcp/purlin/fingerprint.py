@@ -1353,7 +1353,7 @@ def selection(project_root, features=None, os_name=None, index=None,
 @projects_module.held
 def carry_plan(project_root, features=None, os_name=None, index=None):
     """`[{feature, run, carry}]` for every spec, sorted: what a run over
-    every feature runs here, and which sections it carries forward.
+    every feature runs here, and which sections it reuses.
 
     `run` is true for a feature this machine runs: an anchor, always; a
     feature whose own evidence, the `local` file, holds no section for this
@@ -1398,7 +1398,7 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
                      and entry['os'] == os_name), None)
         run = bool(info.get('is_anchor')) or here is None \
             or not _all_pass(here, os_name,
-                             outputs_module.asked_runs(info, setting), now) \
+                             outputs_module.asked_runs(info, setting)) \
             or bool(incomplete_reason(project_root, name, features))
         if not run and look_for_untracked:
             run = bool(beside_tests(project_root, name, features, index))
@@ -1410,21 +1410,16 @@ def carry_plan(project_root, features=None, os_name=None, index=None):
     return out
 
 
-def _all_pass(section, os_name, asked=None, now=None):
+def _all_pass(section, os_name, asked=None):
     """True where every result the section holds for a proof this system
     can run, one that is not `@manual` and not tagged for another system,
     is a pass. `asked` is `{proof id: runs}` for the feature's AI proofs:
     an entry holding `models` is a pass where every model passed that many
-    runs (`evidence.entry_result`). With `now`, an entry holding a
-    `fingerprint` of its own that `now` is not (`same`) is no pass: its
-    result is out of date."""
+    runs (`evidence.entry_result`)."""
     from purlin import evidence as evidence_module
     for entry in section.get('proofs') or ():
         if not isinstance(entry, dict) or entry.get('manual'):
             continue
-        if now is not None and isinstance(entry.get('fingerprint'), dict) \
-                and not same(entry['fingerprint'], now):
-            return False
         if entry.get('env') and entry.get('env') != os_name:
             continue
         if evidence_module.entry_result(entry, asked) != 'pass':

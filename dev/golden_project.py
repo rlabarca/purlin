@@ -39,6 +39,7 @@ again and names each file whose capture differs, exiting 1 on any.
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -248,13 +249,45 @@ def payload_text(data):
     return json.dumps(data, indent=2, sort_keys=True) + '\n'
 
 
+_REUSED = re.compile(
+    r', \d+ results? reused from (?:an )?earlier runs?$'
+    r'|^\d+ results? (?:is|are) reused from (?:an )?earlier runs?\..*\n', re.M)
+
+
+def _narrower(text):
+    """`text` with `, <n> reused` out of each child's `Tests` cell, the
+    column and the table's lines cut to the width that leaves."""
+    cells = re.findall(r'(?:not )?met(?:, \d+ reused)?(?=\s)', text)
+    wide = max(len(cell) for cell in cells if 'reused' in cell)
+    then = max(len('Tests'), max(len(re.sub(', .*', '', cell))
+                                 for cell in cells))
+    out = []
+    for line in text.split('\n'):
+        found = re.search(r'(?<=  )(?:met(?:, \d+ reused)?|not met|Tests)'
+                          r'(?=  )', line)
+        if found and len(line) >= found.start() + wide:
+            word = re.sub(', .*', '', found.group())
+            line = (line[:found.start()] + word.ljust(then)
+                    + line[found.start() + wide:])
+        elif line and not line.strip('\u2500'):
+            line = line[wide - then:]
+        out.append(line)
+    return '\n'.join(out)
+
+
 def comparable(data):
-    """`data` with every `carried_at` taken out: the time a kept result was
-    taken, which this code adds to the dashboard's data and 0.10.4 did not
-    (`status_speed` RULE-1)."""
+    """`data`, a payload or a status's text, without what this code says of
+    results an earlier run took and 0.10.4 did not: when, `carried_at`, and
+    how many, `reused` and the words for it (`status_speed` RULE-1)."""
+    if isinstance(data, str):
+        data = _REUSED.sub('', data)
+        if re.search(r'met, \d+ reused', data):
+            # A child's cell, whose column is the narrower without it.
+            data = _narrower(data)
+        return data
     if isinstance(data, dict):
         return {key: comparable(value) for key, value in data.items()
-                if key != 'carried_at'}
+                if key not in ('carried_at', 'reused')}
     if isinstance(data, list):
         return [comparable(value) for value in data]
     return data
@@ -301,7 +334,7 @@ def differences(case):
         if now is None or then is None:
             named.append(stem)
             continue
-        if now['status'] != then.get('status'):
+        if comparable(now['status']) != then.get('status'):
             named.append(stem + '.status.txt')
         if now['fingerprints'] != then.get('fingerprints'):
             named.append(stem + '.fingerprints.json')

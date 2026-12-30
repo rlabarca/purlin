@@ -149,7 +149,7 @@ Whether the tests are met is the first thing a reader sees after the schema.
 | `project` | string | the name the project's own files give it, read when the package is built: `name` under `[project]` or `[tool.poetry]` in `pyproject.toml`, `name` in `package.json`, the first root `*.csproj` file's name, the last segment of the `origin` remote, else the folder's name |
 | `version`, `tag` | string, string | the version the file is named for, and `signed/<version>`, or `signed/<name>/<version>` in a child project (`signature_format.md`, "The commit and the tag") |
 | `commit` | string | the full sha the evidence was taken at. See "What it reads" |
-| `runs` | array | one entry per group of results sharing a source, a system, who took them, a machine, whether they were carried forward and whether a report gave them. See "Runs" |
+| `runs` | array | one entry per group of results sharing a source, a system, who took them, a machine, whether they were reused and whether a report gave them. See "Runs" |
 | `features` | array | one entry per spec, ordered by name |
 | `hand_checks` | array | one entry per rule with a `@manual` proof, by feature then rule number. See "Hand checks" |
 | `outputs` | array | one entry per test report and per AI output folder the results name, by `file`; `[]` where no result names one. See "Outputs" |
@@ -160,7 +160,7 @@ Whether the tests are met is the first thing a reader sees after the schema.
 ### Runs
 
 Each `runs` entry, local first, then by system in the order `linux`, `macos`,
-`windows`, the results a run took before the ones it carried forward:
+`windows`, the results a run took before the ones it reused:
 
 | Field | Type | What it holds |
 |---|---|---|
@@ -170,13 +170,13 @@ Each `runs` entry, local first, then by system in the order `linux`, `macos`,
 | `source` | string | `local` or `ci` |
 | `at` | string | when the newest of the runs that took the group's results finished |
 | `commit` | string | the full sha that run's tests ran at |
-| `commits` | array | `{at, commit, results}` per commit a result of the group was taken at, newest first: the full sha, the newest time a result was taken there, and how many of the group's results came from it. A result is one test read for one proof, and an AI proof has one per model. A result carried forward is counted at the commit of the run that took it, also where it stands beside results the recording run took itself. After `purlin:test --clean` it is one commit. A rule checked by hand alone has no result to count |
+| `commits` | array | `{at, commit, results}` per commit a result of the group was taken at, newest first: the full sha, the newest time a result was taken there, and how many of the group's results came from it. A result is one test read for one proof, and an AI proof has one per model. A result reused is counted at the commit of the run that took it, also where it stands beside results the recording run took itself. After `purlin:test --clean` it is one commit. A rule checked by hand alone has no result to count |
 | `rules` | int | how many rules the group holds a result for |
-| `carried` | bool | true for results an earlier run took and a later run carried forward: `by`, `machine`, `at` and `commit` then name the newest of the runs that took them. False for results the run that recorded them took |
+| `carried` | bool | true for results an earlier run took and a later run reused: `by`, `machine`, `at` and `commit` then name the newest of the runs that took them. False for results the run that recorded them took |
 | `from_report` | string or null | optional: present only on a group of results a report a build wrote gave, not a run by Purlin (`--from-report`): the newest time those reports hold, null where they hold none. `by` and `machine` then name who recorded them and where |
 
-A rule is in a carried group where every result its section holds for it was
-carried forward, and otherwise in the group of the run that recorded the
+A rule is in a reused group where every result its section holds for it was
+reused, and otherwise in the group of the run that recorded the
 section.
 
 ### A feature
@@ -213,7 +213,7 @@ Each `results` entry:
 | `source` | string | `local` or `ci` |
 | `result` | string | `passed`, `failed`, `no test` or `not run`, what that run saw for the rule; `checked at sign-off` for a rule whose every proof is `@manual`, whatever word the run wrote, since no test runs for it |
 | `at` | string | when the run that wrote the section finished, as the section records it |
-| `commit` | string | the full sha of the code the section is recorded on: the commit the run's tests ran at, or, for a section carried forward, the commit of the run that carried it |
+| `commit` | string | the full sha of the code the section is recorded on: the commit the run's tests ran at, or, for a reused section, the commit of the run that reused it |
 | `runner` | string | who ran it: the slug of the email the section records |
 | `machine` | string or null | the machine the tests ran on, as the evidence section records it: the host's name |
 | `current` | bool | whether the section's fingerprint matches the spec, code and tests at the package's own `commit` |
@@ -291,9 +291,9 @@ null.
 
 `suite_change` is `{suite, changed_by, changed_commit, changed_co_authors,
 covers}`: the suite's name, and the newest commit that changed any tracked
-file the suite's `files` and `helpers` patterns in the `tests` setting match. A file two
+file the suite's `files` patterns in the `tests` setting match. A file two
 suites list counts for each. A shared helper is in it when the patterns match
-the helper: with `**/tests/**` they do, with `tests/test_*.py` alone a change to
+the helper: with `tests/**` they do, with `tests/test_*.py` a change to
 `tests/words.txt` is not in the record. The files are the ones git tracks at
 the package's commit, so removing one is not in the record. Where no suite
 lists the test's file, `suite_change` is left out.

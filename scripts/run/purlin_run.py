@@ -48,7 +48,7 @@ on this run's commit, each result marked `carried` with the commit, time,
 machine and person of the run that took it. It carries a section another system or another source wrote the
 same way, into that section, where it was taken over the spec, code and
 tests as they are now. The run then prints how many features it ran and how
-many it carried forward. `--clean`, with `--test`, runs every test of every
+many it reused. `--clean`, with `--test`, runs every test of every
 feature and carries nothing. With none of these, `--test` and `--audit` run
 the features the change touched:
 `fingerprint.selection` selects a feature with no section for this
@@ -418,13 +418,13 @@ LEFT_OUT_MANY = ('Left out %d slow proofs: %s. purlin:test --all runs them '
 STARTED_SLOW = ('Started %s in the %s suite: its command gives Purlin no way '
                 'to leave one test out.')
 
-# What a run over every feature says where it carried features forward:
-# `RAN` without its full stop, then how many it carried and the run that
-# carries none. Then one line per other system whose results it carried, the
+# What a run over every feature says where it reused features' results:
+# `RAN` without its full stop, then for how many features and the run that
+# reuses none. Then one line per other system whose results it reused, the
 # system in the words a person reads.
 RAN = 'Ran %s on %s.'
-AND_CARRIED = ' and carried %d forward. purlin:test --clean runs every test.'
-CARRIED_SYSTEM = 'Carried the %s results of %s forward.'
+AND_REUSED = ' and reused the results of %d. purlin:test --clean runs every test.'
+REUSED_SYSTEM = 'Reused the %s results of %s.'
 
 # The start of the reason an anchor's test skips with where the project has
 # nothing it checks (`reports RULE-32`).
@@ -1309,47 +1309,27 @@ def slow_lines(plan, selected, given, started=()):
 
 
 def kept_results(project_root, name, os_name, fingerprint, source='local',
-                 keep_stale=False, dirty=False):
+                 dirty=False):
     """`({(id, test): entry}, taken)` for the feature's section for this
     system in `source`, where it was taken over `fingerprint` by the command
     that runs the feature's tests now (`same_command`): each proof
     entry it lists, and the `commit`, `at`, `machine` and `email` of the
     run that wrote it. `({}, {})` where there is no such section, and where
     it was taken with changes not committed and `dirty`, whether the one
-    asked for is, is false: it did not run on what a commit holds.
-
-    With `keep_stale`, as a recording from reports asks (`intake`), a
-    section taken over another fingerprint is read too, and each entry it
-    lists holds that fingerprint as its own `fingerprint`, so its result
-    reads out of date. An entry that already holds one keeps it where it is
-    not the fingerprint taken now; without `keep_stale` it is left out."""
+    asked for is, is false: it did not run on what a commit holds."""
     data = evidence_writer.read_file(project_root, source, name) or {}
     kept = (data.get('platforms') or {}).get(os_name)
     if not isinstance(kept, dict) \
-            or kept.get('dirty') is True and not dirty or not (
-            keep_stale or (
-                fingerprint_module.same(kept.get('fingerprint'), fingerprint)
-                and fingerprint_module.same_command(
-                    kept, getattr(fingerprint, 'command', None)))):
+            or kept.get('dirty') is True and not dirty \
+            or not fingerprint_module.same(kept.get('fingerprint'),
+                                           fingerprint) \
+            or not fingerprint_module.same_command(
+                kept, getattr(fingerprint, 'command', None)):
         return {}, {}
-    over = kept.get('fingerprint')
-    stale = not fingerprint_module.same(over, fingerprint)
     found = {}
     for listed in kept.get('proofs') or ():
         if not isinstance(listed, dict):
             continue
-        own = listed.get('fingerprint')
-        if isinstance(own, dict):
-            # Kept already from a section over another fingerprint.
-            if not fingerprint_module.same(own, fingerprint):
-                if not keep_stale:
-                    continue
-                listed = dict(listed, fingerprint=dict(own))
-            else:
-                listed = {key: value for key, value in listed.items()
-                          if key != 'fingerprint'}
-        elif stale and isinstance(over, dict):
-            listed = dict(listed, fingerprint=dict(over))
         # A child's own result for a part of an anchor stands beside the
         # project's own for one test, and only where it did not pass.
         if (listed.get('id'), listed.get('test')) not in found \
@@ -1374,16 +1354,12 @@ def replaced_results(project_root, name, os_name, fingerprint,
             continue
         return {(entry.get('id'), entry.get('test')): entry
                 for entry in section.get('proofs') or ()
-                if isinstance(entry, dict)
-                and (not isinstance(entry.get('fingerprint'), dict)
-                     or fingerprint_module.same(entry['fingerprint'],
-                                                fingerprint))
-                }, evidence_writer.taken_by(section)
+                if isinstance(entry, dict)}, evidence_writer.taken_by(section)
     return {}, {}
 
 
 def keep_slow_results(project_root, name, os_name, fingerprint, entries,
-                      source='local', keep_stale=False, dirty=False):
+                      source='local', dirty=False):
     """`entries` with each held test given the result the feature's local
     section for this system already holds for it, where that section was
     taken over the same fingerprint.
@@ -1398,16 +1374,14 @@ def keep_slow_results(project_root, name, os_name, fingerprint, entries,
     One that can be kept nothing of keeps what its models hold under
     `earlier` alone (`evidence.history_alone`).
     `source` is the folder whose section is read: `local`, or `ci` for a
-    `--ci` run that records reports (`intake`). `keep_stale` is
-    `kept_results`': an entry kept from a section over another fingerprint
-    holds it as its own `fingerprint`. `dirty` says whether the section
+    `--ci` run that records reports (`intake`). `dirty` says whether the section
     being made is taken with changes not committed.
     """
     if not any(entry.get('held') for found in entries.values()
                for entry in found):
         return entries
     known, taken = kept_results(project_root, name, os_name, fingerprint,
-                                source, keep_stale, dirty)
+                                source, dirty)
     results = (reports_module.PASS, reports_module.FAIL,
                evidence_reader.NOTHING_TO_CHECK)
     out = {}
@@ -1437,10 +1411,6 @@ def keep_slow_results(project_root, name, os_name, fingerprint, entries,
                 continue
             earlier = listed.get('carried')
             where = dict(earlier) if isinstance(earlier, dict) else dict(taken)
-            if isinstance(listed.get('fingerprint'), dict):
-                # Kept from a section over another fingerprint: it reads
-                # out of date.
-                entry = dict(entry, fingerprint=dict(listed['fingerprint']))
             if isinstance(models, list):
                 entry = dict(entry, models=evidence_writer.carried_models(
                     models, taken))
@@ -2091,23 +2061,23 @@ def carry_forward(project_root, features, plan, commit):
 
 def ran_line(ran, count, carried=None):
     """The line naming the suites a run started and how many features it
-    ran; `carried`, on a run over every feature that carried some forward,
+    ran; `carried`, on a run over every feature that reused some,
     is how many, and the line then names `purlin:test --clean`."""
     line = RAN % (', '.join(ran) or 'nothing',
                   '1 feature' if count == 1 else '%d features' % count)
     if not carried:
         return line
-    return line[:-1] + AND_CARRIED % carried
+    return line[:-1] + AND_REUSED % carried
 
 
 def carried_system_lines(by_os, os_name):
     """One line per system other than this machine's whose results a run
-    carried forward, in the order a person reads the systems."""
+    reused, in the order a person reads the systems."""
     lines = []
     for name in evidence_reader.PLATFORMS:
         count = len(by_os.get(name) or ()) if name != os_name else 0
         if count:
-            lines.append(CARRIED_SYSTEM % (
+            lines.append(REUSED_SYSTEM % (
                 evidence_reader.os_word(name),
                 '1 feature' if count == 1 else '%d features' % count))
     return lines
@@ -2264,7 +2234,7 @@ def changed_paths(project_root, paths):
 
 def commit_the_evidence(project_root, work, removed=(), carried=()):
     """The second commit, naming the first, or HEAD where nothing was.
-    `carried` is the files a section was carried forward in."""
+    `carried` is the files a section was reused in."""
     evidence_writer.commit_local(
         project_root, work or head_commit(project_root), removed, carried)
 
@@ -2722,7 +2692,7 @@ def main(argv=None):
     if args.commit and args.action != 'ci':
         print('')
         # A run over every feature commits every spec and marked test,
-        # those of the features it carries forward too.
+        # those of the features it reuses too.
         mine = work_paths(scan, features,
                           sorted(features) if args.all else selected)
         stood = {path for path in stood if path not in mine and not (
@@ -2814,11 +2784,13 @@ def main(argv=None):
 ALL_PROJECTS_ENV = 'PURLIN_ALL_PROJECTS'
 
 # One line per project below, after `--all-projects` ran each: its name,
-# `met` or `not met`, how many features it ran and how many it carried.
-PROJECT_LINE = '%s: %s, %s run, %d carried'
+# `met` or `not met`, how many features it ran and how many it reused.
+PROJECT_LINE = '%s: %s, %s run, %d reused'
 # The line that opens the whole output `--all-projects` shows of a project
 # below: its name.
 PROJECT_OUTPUT = '%s:'
+# A test command a project below set, where its output is not shown whole.
+PROJECT_SAID = '%s: %s'
 
 # The `Ran` line a run prints, read back for that count.
 _RAN_RE = None
@@ -2826,8 +2798,6 @@ _RAN_RE = None
 
 def project_argv(argv, folder):
     """`argv` for a run in the project `folder`: `--project`,
-# A test command a project below set, where its output is not shown whole.
-PROJECT_SAID = '%s: %s'
     `--all-projects` and `--project-root` taken out, `--project-root
     folder` put in."""
     out = []
@@ -2860,7 +2830,7 @@ def run_counts(text):
     global _RAN_RE
     if _RAN_RE is None:
         _RAN_RE = re.compile(r'^Ran .* on (\d+) features?'
-                             r'(?:\.| and carried (\d+) forward\.)', re.M)
+                             r'(?:\.| and reused the results of (\d+)\.)', re.M)
     found = _RAN_RE.search(text or '')
     if not found:
         return 0, 0
@@ -2868,15 +2838,16 @@ def run_counts(text):
 
 
 def tests_met(text):
-    """True where a run's output ends on the status line `Tests: met`."""
+    """True where a run's output ends on the status line `Tests: met`,
+    whether or not it goes on to count results reused from earlier runs."""
     from purlin import summary as summary_module
     lines = [line.strip() for line in (text or '').splitlines()]
     met = summary_module.TESTS_LINE % 'met'
-    return met in lines
+    return any(line == met or line.startswith(met + ', ') for line in lines)
 
 
 def project_line(name, text):
-    """`<name>: met, <n> features run, <m> carried` for one project's run."""
+    """`<name>: met, <n> features run, <m> reused` for one project's run."""
     ran, carried = run_counts(text)
     return PROJECT_LINE % (name, 'met' if tests_met(text) else 'not met',
                            '1 feature' if ran == 1 else '%d features' % ran,
@@ -2943,6 +2914,10 @@ def all_projects(project_root, argv):
             # setting, names the project it is about.
             shown.append(PROJECT_OUTPUT % name + '\n'
                          + with_project(text.rstrip('\n'), name))
+        else:
+            wrote = frameworks_module.WRITTEN.split('%s')[0]
+            lines += [PROJECT_SAID % (name, line)
+                      for line in text.splitlines() if line.startswith(wrote)]
         worst = max(worst, done.returncode)
     for line in lines:
         print(line)
@@ -2950,10 +2925,6 @@ def all_projects(project_root, argv):
         print('')
         print(text)
     if lines:
-        else:
-            wrote = frameworks_module.WRITTEN.split('%s')[0]
-            lines += [PROJECT_SAID % (name, line)
-                      for line in text.splitlines() if line.startswith(wrote)]
         print('')
     sys.stdout.flush()
     return max(worst, main(project_argv(argv, project_root)))
@@ -3254,7 +3225,7 @@ def run_selection(project_root, args, features, os_name):
     names them, and why. A run and `--list` both ask here.
 
     `carry` is `fingerprint.carry_plan`'s rows for a run over every feature
-    that carries results forward, as `evidence.carried_plan` leaves them,
+    that reuses results, as `evidence.carried_plan` leaves them,
     else empty. `rows` is
     `fingerprint.selection`'s for a run with no feature named, else None. A
     name no spec has is left out: `unknown_specs` words it.

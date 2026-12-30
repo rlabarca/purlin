@@ -263,26 +263,6 @@ def test_a_0_10_4_section_reads_out_of_date_on_a_setting_change_until_a_run(
     assert _state(root) == (True, [])
 
 
-# purlin: evidence PROOF-116
-def test_an_entry_kept_over_another_fingerprint_is_read_apart(root):
-    now = fingerprint.fingerprint(root, 'login')
-    section = _section(fp=dict(now))
-    kept = dict(section['proofs'][0], id='PROOF-2',
-                test='tests/test_login.py::test_other',
-                carried={'commit': 'c' * 40, 'at': '2026-08-01T00:00:00Z',
-                         'machine': 'm', 'email': 'e'},
-                fingerprint=dict(now, code='0' * 64))
-    section['proofs'].append(kept)
-    _put(root, 'local', _file('local', {'macos': section}))
-    found = evidence.checked_sections(evidence.load(root, 'login'), now)
-    assert [(entry['current'], entry['out_of_date'],
-             [listed['id'] for listed in entry['section']['proofs']])
-            for entry in found] == [(True, [], ['PROOF-1']),
-                                    (False, ['code'], ['PROOF-2'])]
-    assert found[1]['kept'] is True
-    assert found[1]['section']['commit'] == 'c' * 40
-
-
 # purlin: evidence PROOF-89
 def test_a_changed_version_leaves_the_section_current(root):
     _settings(root, version='0.10.0')

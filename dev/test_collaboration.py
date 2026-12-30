@@ -38,6 +38,8 @@ VERSION = '0.1.0'
 TAG = 'signed/' + VERSION
 PACKAGE = '.purlin/evidence/package/%s.json' % VERSION
 SIGNOFFS = '.purlin/evidence/package/%s.signoffs' % VERSION
+# The hand-off reuses the results of what did not change since they ran.
+MET_REUSED = 'Tests: met, 5 results reused from earlier runs'
 LAST_LINE = ('Every rule passes its tests on the committed evidence. Optional: '
              'sign this version with purlin:sign')
 NO_KEY = 'No key to sign with. These commands set one up:'
@@ -571,7 +573,7 @@ def test_three_people_reach_a_signed_version(tmp_path):
     assert 'Markers: 9 tied to a test, 0 not tied.' in out
     assert out.rstrip().endswith(LAST_LINE), out
     status = dana.status()
-    assert opening(status) == ('Tests: met', 'Sign-off: not signed')
+    assert opening(status) == (MET_REUSED, 'Sign-off: not signed')
     dana.git('push', '-q', 'origin', 'main')
     pat.git('checkout', '-q', 'main')
     pat.git('pull', '-q', '--no-edit', 'origin', 'main')
@@ -664,7 +666,7 @@ def test_three_people_reach_a_signed_version(tmp_path):
 
     #     The status opens on both facts and carries no warning seen before.
     status = check.status()
-    assert opening(status) == ('Tests: met',
+    assert opening(status) == (MET_REUSED,
                                'Sign-off: signed %s at %s' % (VERSION,
                                                              tagged[:7]))
     payload = page_data(read(check.path('purlin-report.html')))

@@ -131,6 +131,12 @@ PROJECTS_LINE = 'Projects: %d · %d met · %d signed'
 PART_OF = 'Part of: %s'
 PART_OF_ELSEWHERE = 'Part of: the project at %s, not in this checkout'
 LEFT_TO_DO = 'Left to do:'
+# The line after the sentence where the tests are met with results reused
+# from earlier runs: what makes every one fresh, and when that is needed.
+REUSED_ONE = ('1 result is reused from an earlier run. purlin:test --clean '
+              '--commit runs every test: optional, except before a release.')
+REUSED_MANY = ('%d results are reused from earlier runs. purlin:test --clean '
+               '--commit runs every test: optional, except before a release.')
 # The audit's five counts, in the order they are said: the key each is
 # counted under, and its word. `AUDIT_LINE` is the share followed by them.
 AUDIT_WORDS = (('strong', 'strong'), ('weak', 'weak'),
@@ -617,7 +623,7 @@ def opening(payload):
     """The status's opening lines: the project, the tests, the sign-off;
     then `PROJECTS_LINE` where the payload has `projects`, and
     `PART_OF` or `PART_OF_ELSEWHERE` where it has `parent`."""
-    word = facts.TESTS_MET if payload.get('met') else facts.TESTS_NOT_MET
+    word = facts.tests_word(payload.get('met'), payload.get('reused'))
     signoff = (payload.get('signoff') or {}).get('word') or facts.NOT_SIGNED
     lines = [OPENING % (payload.get('project'), payload.get('version')),
              TESTS_LINE % word, SIGNOFF_LINE % signoff]
@@ -646,10 +652,14 @@ def left_lines(payload, kinds=None):
 
 
 def ending(payload):
-    """The sentence where there is one, then `Left to do:` and its lines,
-    then the last line where there is one."""
+    """The sentence where there is one, then the line on reused results where
+    the tests are met with some, then `Left to do:` and its lines, then the
+    last line where there is one."""
     sentence = (payload.get('summary') or {}).get('sentence')
     lines = [sentence] if sentence or not payload.get('projects') else []
+    if payload.get('reused'):
+        lines.append(REUSED_ONE if payload['reused'] == 1
+                     else REUSED_MANY % payload['reused'])
     if payload.get('left'):
         lines.append(LEFT_TO_DO)
         lines.extend('  ' + line for line in left_lines(payload))

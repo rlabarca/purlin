@@ -12,6 +12,8 @@ import json
 import os
 import sys
 
+import pytest
+
 DEV = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(DEV)
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'mcp'))
@@ -28,6 +30,7 @@ from mcp_project import (NO_PROOF_SPEC, ONE_RULE_SPEC, OPUS,  # noqa: E402
 from sign_project import _Out, signing_key  # noqa: E402
 # `sign_project` puts `scripts/review` on the path.
 import sign as sign_module  # noqa: E402
+import monorepo_project  # noqa: E402
 
 HERE = 'macos'
 TWO_PROOFS_SPEC = (
@@ -769,6 +772,9 @@ def _refusal(made):
     return lines[0] if lines else ''
 
 
+TWO_REUSED = 'Tests: met, 2 results reused from earlier runs'
+
+
 class TestTheLastLineAgreesWithTheSignOff:
 
     # purlin: summary PROOF-64
@@ -782,7 +788,7 @@ class TestTheLastLineAgreesWithTheSignOff:
             refused = _refusal(made)
         finally:
             made.close()
-        assert lines[1] == 'Tests: met', lines
+        assert lines[1] == TWO_REUSED, lines
         assert lines[-1] == RUN_FIRST % 'purlin:test --all --commit', lines
         assert lines[-1].endswith('a sign-off counts only results recorded on '
                                   'this version of the code.'), lines
@@ -817,7 +823,8 @@ class TestTheLastLineAgreesWithTheSignOff:
             refused = _refusal(made)
         finally:
             made.close()
-        assert lines[1] == 'Tests: met', lines
+        assert lines[1] == 'Tests: met, 1 result reused from an earlier run', (
+            lines)
         assert lines[-1] == SIGN_OPTIONAL, lines
         assert not refused.startswith(NOT_THIS_CODE), refused
 
@@ -835,7 +842,7 @@ class TestTheLastLineAgreesWithTheSignOff:
             refused = _refusal(made)
         finally:
             made.close()
-        assert lines[1] == 'Tests: met', lines
+        assert lines[1] == TWO_REUSED, lines
         assert lines[-1] == RUN_FIRST % ('purlin:test on %s' % word), lines
         assert lines[-1].endswith('a sign-off counts only results recorded on '
                                   'this version of the code.'), lines
@@ -949,3 +956,81 @@ class TestTheLastLineAgreesWithTheSignOff:
         data = payload_module.page_data(written)
         assert data['last_line'] == lines[-1], data['last_line']
         assert data['last_line'] == RUN_FIRST % 'purlin:test --all --commit'
+
+
+# ---------------------------------------------------------------------------
+# Results an earlier run took
+# ---------------------------------------------------------------------------
+
+REUSED = ('2 results are reused from earlier runs. purlin:test --clean --commit '
+          'runs every test: optional, except before a release.')
+
+
+def _alpha():
+    """A repository with one project below its root, and that project's path."""
+    return monorepo_project.Monorepo(
+        projects=['', 'components/a']), 'components/a'
+
+
+# purlin: summary PROOF-106
+def test_met_alone_means_every_test_ran_on_this_code():
+    repo, child = _alpha()
+
+    def read():
+        lines = repo.status(child).stdout.splitlines()
+        return lines[1], REUSED in lines, 'reused' in '\n'.join(lines)
+    fresh = ('Tests: met', False, False)
+    reused = ('Tests: met, 2 results reused from earlier runs', True, True)
+    try:
+        repo.evidence(child, commit=True)
+        assert read() == fresh
+        repo.write(child, 'notes.txt', 'one\n')
+        repo.commit()
+        assert read() == reused
+        ran = repo.evidence(child, commit=True)
+        assert 'reused the results of 1.' in ran.stdout, ran.stdout
+        assert read() == reused
+        done = repo.run(child, '--clean', '--test', '--commit')
+        assert done.returncode == 0, done.stdout
+        assert read() == fresh
+        repo.write(child, 'notes.txt', 'two\n')
+        assert read() == reused
+    finally:
+        repo.close()
+
+
+# purlin: summary PROOF-107
+@pytest.mark.parametrize('first,said', [
+    ('pass', 'Tests: met, 1 result reused from an earlier run'),
+    ('fail', 'Tests: not met')])
+def test_one_reused_result_is_counted_only_where_the_tests_are_met(first,
+                                                                   said):
+    made = Project(spec=SPEC)
+    try:
+        made.evidence([dict(PASSING[0], status=first), PASSING[1]],
+                      commit_it=False)
+        path, data, section = _local_section(made)
+        section['proofs'][1]['carried'] = {
+            'commit': made.head(), 'at': '2026-09-12T12:00:00Z',
+            'machine': 'dev-machine', 'email': 'dev@example.com'}
+        _write(path, json.dumps(data, indent=2, sort_keys=True))
+        _commit_all(made, 'purlin: evidence at abc1234')
+        lines = _status(made)
+    finally:
+        made.close()
+    assert lines[1] == said, lines
+    assert ('reused' in '\n'.join(lines)) == (first == 'pass'), lines
+
+
+# purlin: summary PROOF-108
+def test_a_child_s_row_counts_what_it_reuses():
+    repo, child = _alpha()
+    try:
+        repo.evidence(child, commit=True)
+        repo.write(child, 'notes.txt', 'one\n')
+        repo.commit()
+        rows = [line for line in repo.status().stdout.splitlines()
+                if line.startswith('a ')]
+    finally:
+        repo.close()
+    assert len(rows) == 1 and '  met, 2 reused  ' in rows[0], rows

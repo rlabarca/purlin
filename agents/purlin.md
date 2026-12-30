@@ -51,8 +51,8 @@ merge, a rebase or a checkout brought in.
 `purlin:audit` says what the tests are worth, on a person's yes alone. A rule it found `weak` is
 `purlin:build`'s to strengthen.
 
-The hand-off to a sign-off is `purlin:test --all --commit`: it runs what changed, carries the rest
-forward and commits the specs, tests and settings, then the evidence that names them; the project's
+The hand-off to a sign-off is `purlin:test --all --commit`: it runs what changed, reuses the results of the
+rest and commits the specs, tests and settings, then the evidence that names them; the project's
 own run does the same for a proof tagged for another system. When a person chooses to, they run
 `purlin:sign`, which signs the evidence package; the first sign-off of a version writes the tag.
 Then hand over the `git push origin` line it printed.

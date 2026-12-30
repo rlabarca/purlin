@@ -92,8 +92,9 @@ with the package; it ends as the line on the test reports does where this machin
 one, and it is left out where the package lists none.
 
 There is one `Tests run by` line per run the results come from, this machine's first. Results
-`purlin:test --all` carried forward have a line of their own, `Carried forward from earlier runs
-by <who> on <machine>, the newest at <time> on <sha7>: <n> rules on <System>.` So do results a
+`purlin:test --all` reused have a line of their own, `Reused from earlier runs
+by <who> on <machine>, the newest at <time> on <sha7>: <n> rules on <System>.`, and one that
+counts them. So do results a
 build's report gave, `Taken from a report, not from a run by Purlin: ...`. The audit's line shows
 only where the audit read a rule. The co-author line counts the last changes whose
 commit carries a `Co-Authored-By` line, as a commit made with an AI's help usually does; it
@@ -142,7 +143,7 @@ run the walk again.
 - The wrong-key line comes after the commit: the script reads the key that signed it, and takes
   the commit back where it is not the key this checkout names.
 - `purlin:test --all --commit` records this machine's results on this version: it runs what
-  changed and carries the rest forward. A carried result counts, a slow proof's included, and
+  changed and reuses the results of the rest. A reused result counts, a slow proof's included, and
   the walk names the commit it was taken at. For a release run `purlin:test --clean --commit`.
 - A package that does not match its fingerprint was changed after it was signed.
 - `purlin:build <feature>` writes the test for a rule with no test.

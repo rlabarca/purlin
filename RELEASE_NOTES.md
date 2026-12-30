@@ -17,9 +17,8 @@ Nothing is required of a project coming from 0.10: see [Upgrading](#coming-from-
 - **A run names every commit its results came from**, with how many came from each, in the package
   and under the run's line in the walk.
 - **A test has two last changes in the package**: its own lines, as before, and any file the
-  `tests` setting lists for its suite. Each says what it covers. The setting suggested for a new
-  project lists every file in the tests folder, so a change to a shared helper shows. Yours stays
-  as it is: add `"helpers": ["**/tests/**"]` for the same. `helpers` ties no test.
+  `tests` setting lists for its suite. Each says what it covers. Add a shared helper to that list
+  and a change to it shows.
 - **One command for a release.** [The sign-off](docs/sign-off.md) and
   [Purlin in regulated work](docs/regulated.md) both give `purlin:test --clean --commit`, which
   runs every test. The second says which versions Purlin records, the operating system's and its
@@ -35,10 +34,10 @@ Nothing is required of a project coming from 0.10: see [Upgrading](#coming-from-
 
 ### Results and commands you can rely on
 
-- **A break in code no rule covers does not read as passing.** Once a file no `> Scope:` covers has
-  changed, no earlier result is carried: `purlin:test` runs the tests again and says why, and until
-  then the status reads `Tests: not met` and names the file. A project with files in no scope runs
-  its tests more often. Naming their folder in a scope limits that to one spec's features.
+- **The status says when results were reused.** `Tests: met` alone means every test ran on the code
+  as it is. Else it counts the others: `Tests: met, 27 results reused from earlier runs`. The
+  dashboard and the sign-off say it too. `purlin:test --clean --commit` runs every test: optional,
+  except before a release. "Reused" replaces "carried forward" and "kept" in every line a run prints.
 - **Your test command is set, not asked.** Setup writes the command of the test tool you name, with
   `--test-tool`, or of the one it finds. The first run does where setup could not. `--commit` commits
   the setting with the work.
@@ -55,15 +54,15 @@ Nothing is required of a project coming from 0.10: see [Upgrading](#coming-from-
   each brings is added. The format is read from the file's content.
 - **Each proof keeps its latest result.** A report updates the proofs whose tests it holds. Every
   other proof keeps its result while that result is current, and the spec's view shows its age:
-  `kept from bf1cf09 on macOS, 3 days`. A result taken with changes not committed is not kept beside
+  `reused from bf1cf09 on macOS, 3 days`. A result taken with changes not committed is not kept beside
   one recorded with none. An AI proof is never taken from a report.
 - **A report counts by the code it ran on.** Tests run first and committed after stand. A report is
   refused for a feature where the spec, a file in its scope or a marked test was written in this
   checkout after the tests ran, as an edit or a checkout of another branch does. The other features
   are recorded, and the run exits 1.
 - **A report from another machine** is recorded as that machine's with `--machine <name>` and
-  `--system <os>`. `--on-commit <commit>` names the commit it ran on, and its files are then
-  compared with yours.
+  `--system <os>`. It must name the commit it ran on, with `--on-commit <commit>`, and that commit's
+  files are compared with yours.
 - **An older pass never replaces a newer failure** over the same files: the run says so and exits 1.
 - **They count for a sign-off, and the signer is told.** The evidence must name the report's time,
   path and sha256, the commit, the machine, who recorded it and whether anything was uncommitted.
@@ -185,7 +184,7 @@ Nothing is required of a project coming from 0.10: see [Upgrading](#coming-from-
   file. Committing it as it is changes nothing. An anchor counts such a file where it is code.
 - **A spec that cannot be read is named, never skipped.** Where its file is not UTF-8 text, each
   rule still legible in it reads `failed`, and a test run exits 1.
-- **A suite that cannot load its tests** carries nothing forward: the run shows the tool's error,
+- **A suite that cannot load its tests** has no result reused: the run shows the tool's error,
   and no rule passes on an earlier result.
 - **A child project's run never replaces the root's own result** of an anchor it inherits. A
   violation in the child stands beside it and fails the rule until the child repairs it.
@@ -216,7 +215,7 @@ Nothing is required of a project coming from 0.10: see [Upgrading](#coming-from-
 | File | Format-Version | What changed |
 |---|---|---|
 | `spec_format.md` | 26 to 27 | `pass=` in an `@ai(...)` tag; a number written twice fails only the rules it touches; a spec that is not UTF-8 text is named |
-| `marker_format.md` | 7 to 8 | reading a report a build wrote: the format from its content, which proofs a report updates, the `cwd` a report's names are read from; `helpers` in a `tests` entry |
+| `marker_format.md` | 7 to 8 | reading a report a build wrote: the format from its content, which proofs a report updates, the `cwd` a report's names are read from |
 | `evidence_format.md` | 20 to 25 | 21: `reports` on a section recorded from reports; what a `ci/` section holds; proofs carried within a section; the fingerprint's `version`, and its `tests` part without the `tests` setting; `command`; `from_report`; `bar`, `earlier` and what each model run records; `graders`. 22: `machine` in `from_report`. 23: `part` on a result a child's run added. 24: files git does not track count. 25: `.claude/rules/purlin.md` counts in no part |
 | `package_format.md` | 20 to 22 | `from_report` on a run and on a test whose result a report gave; `commits` on a run; `result` on a hand check; `covers` and `suite_change` on a test |
 | `signature_format.md` | 19 to 21 | `shown.ai_proofs`, the lines on the AI proofs; `result` in `notes`; `commits` in `shown.runs` |
@@ -231,14 +230,14 @@ tests, if you renumber with a tool of your own, or if a hook of yours checks ids
 - **Your specs, tests and evidence stand.** Rules keep the form 0.10 reads, and nothing asks you to
   remove one. A result 0.10.4 recorded is compared as 0.10.4 compared it, so it stays current.
 - **Your sign-offs count.** One reads `1 commit since` after the update, because the update is a
-  commit. `purlin:test --all --commit` carries the unchanged results without running them; then
+  commit. `purlin:test --all --commit` reuses the unchanged results without running them; then
   sign again if you sign. A hand check signed under 0.10 reads `before hand checks had a result`.
 - **A status may name work 0.10 did not see**: an untracked file in a scope, or a spec that is not
   UTF-8 text.
 
 **Coming from 0.10.0 to 0.10.3**, run the same command;
 [its section](docs/upgrading.md#from-0100-to-0103) says what changes at once. An existing sign-off
-reads `1 commit since` after the update: `purlin:test --all --commit` carries the unchanged results
+reads `1 commit since` after the update: `purlin:test --all --commit` reuses the unchanged results
 without running them, then sign again if you sign.
 
 **Update the plugin on every machine, together.** A plugin older than the project now says so and

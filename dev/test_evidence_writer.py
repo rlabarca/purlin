@@ -340,34 +340,6 @@ def test_a_section_written_holds_version_2_and_a_carried_one_keeps_its_own(
     assert 'version' not in carried['fingerprint']
 
 
-# purlin: evidence_writer PROOF-119
-def test_an_entry_kept_over_another_fingerprint_holds_it(tmp_path):
-    root = _three(tmp_path)
-    # The report, left untracked, would make the run below one taken with
-    # changes not committed, and nothing of it would be kept.
-    with open(str(root / '.git' / 'info' / 'exclude'), 'a',
-              encoding='utf-8') as handle:
-        handle.write('out/\n')
-    code, out = _run(root, '--all', '--test', '--commit')
-    assert code == 0, out
-    earlier = _evidence(root)['platforms'][HERE]
-    taken = earlier['commit']
-    (root / 'src' / 'feat.py').write_text('VALUE = 3\n', encoding='utf-8')
-    _git(root, 'commit', '-q', '-am', 'feat: answers 3')
-    subprocess.run([sys.executable, '-m', 'pytest', '-q', '-p',
-                    'no:cacheprovider', 'tests/test_feat.py', '-k',
-                    'test_1 or test_2', '--junitxml=out/core.xml'],
-                   cwd=str(root), capture_output=True)
-    code, out = _run(root, '--test', '--from-report', 'out/core.xml')
-    assert code == 0, out
-    entries = {entry['id']: entry
-               for entry in _evidence(root)['platforms'][HERE]['proofs']}
-    assert entries['PROOF-3']['carried']['commit'] == taken
-    assert entries['PROOF-3']['fingerprint'] == earlier['fingerprint']
-    assert 'fingerprint' not in entries['PROOF-1']
-    assert 'fingerprint' not in entries['PROOF-2']
-
-
 # purlin: evidence_writer PROOF-41
 def test_a_run_names_the_machine_its_tests_ran_on(tmp_path):
     root = _project(tmp_path)

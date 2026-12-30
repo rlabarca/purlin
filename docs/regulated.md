@@ -50,7 +50,7 @@ work.
 | The source, for a result your build's report gave | that it came from a report and not from a run by Purlin, when its tests ran, and the report's path and sha256 |
 | The model, for an AI proof | each model named, every model run on it, and for a graded one the grader and its reason |
 | The strength of the test | what the audit found, and the bug a test missed |
-| The authors | who wrote and last changed each rule, proof and test, and any co-author git names on those commits, such as an AI. Each test has two last changes: its own lines, and any file your `tests` setting lists for its suite. The setting Purlin suggests for a new project lists every file in the tests folder, so a change to a shared helper shows; add `"helpers": ["**/tests/**"]` to an older setting for the same |
+| The authors | who wrote and last changed each rule, proof and test, and any co-author git names on those commits, such as an AI. Each test has two last changes: its own lines, and any file your `tests` setting lists for its suite. The command Purlin sets for a new project lists the test files alone. To have changes to a shared helper shown, add the helper to that list |
 | The sign-off | who signed, when, with which key, what they were shown, the result and the note of each hand check |
 
 The package carries a fingerprint, so anyone can check a copy is unchanged:
@@ -139,7 +139,7 @@ records that your own process can use.
   reads them.
 - **That every requirement has a rule.** Purlin does not compare your approved requirements
   with its rules.
-- **The run you release on.** A full run carries forward results for code that did not
+- **The run you release on.** A full run reuses the results of code that did not
   change. For a version meant for release, run every test: `purlin:test --clean --commit`.
 - **Which versions of your tools a record must name.** Purlin records the operating system and its
   own version for each run. It does not record the versions of your language or test tool. The test

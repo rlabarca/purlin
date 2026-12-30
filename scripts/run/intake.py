@@ -23,14 +23,12 @@ one passed over in silence could hold a failure. A file there that parses
 and is no report, such as a `coverage.xml`, is passed over.
 
 **The code it ran on.** Each report says when it was taken (`taken_at`), and
-is recorded for a feature only where nothing says the feature's files were
-others then (`Age`). A report taken in this checkout is refused where such a
-file was written on this disk since, whatever was committed when: tests run
-and then committed stand, and a report of another branch does not. One whose
-commit is given, `--on-commit`, is refused where such a file holds other
-content than that commit. For one from another machine, or from before this
-checkout was made, only the commits since can speak, and the run says so
-(`UNSEEN`). A refusal is said and exits 1. Times are compared in whole
+is refused for a feature a file of whose spec, scope or marked tests was
+written on this disk since (`other_code`), whatever was committed when: tests
+run and then committed stand, and a report of another branch does not. One
+whose commit is given, `--on-commit`, is refused where such a file holds other
+content than that commit, and one from another machine must name it
+(`NO_CODE`). A refusal is said and exits 1. Times are compared in whole
 seconds. Nothing in a report proves who wrote it.
 
 **Where it ran.** `--machine` and `--system`, after a `--from-report`, name
@@ -48,12 +46,9 @@ ignored; a report none of whose cases ties is named (`NONE_TIED`).
 
 **What is recorded.** A proof whose tests have a case in the reports takes
 the result those cases give, as a run reads them. Every other proof of the
-feature keeps the result this system's section holds, marked `carried`
-(`purlin_run.keep_slow_results`); where that section was taken over another
-fingerprint than the one taken now, the entry keeps that fingerprint as its
-own `fingerprint`, so its result reads `out of date`. A result taken with
-changes not committed is not kept in a section recorded with none. An AI
-proof is never
+feature keeps the result this system's section holds, marked `carried`, where
+that section still counts (`purlin_run.keep_slow_results`), and else reads
+`not run`. An AI proof is never
 taken from a report: its entry is kept the same way. A feature none of
 whose tests is in the reports is left as it was. In a project with
 children an anchor is not recorded (`ANCHOR_IN_PARTS`): it is proven in
@@ -94,6 +89,7 @@ for _path in (_HERE, _MCP_DIR):
 import evidence as evidence_writer                           # noqa: E402
 import reports as reports_module                             # noqa: E402
 from purlin import evidence as evidence_reader               # noqa: E402
+from purlin import fingerprint as fingerprint_module         # noqa: E402
 from purlin import markers as markers_module                 # noqa: E402
 from purlin import outputs as outputs_module                 # noqa: E402
 from purlin import projects as projects_module               # noqa: E402
@@ -108,15 +104,9 @@ CUT_LINE = 'Its last line is cut short.'
 # The extensions a report has: in a folder given, each such file that cannot
 # be parsed is named.
 REPORT_EXTENSIONS = ('.xml', '.trx', '.json', '.jsonl')
-# A report taken before a commit of the files it speaks for: its path, the
-# features, when it was taken, `ZONELESS` or nothing, the commit, its time and
-# `ITS` or `THEIR`; or the first of several and how many more.
+# What a line that refuses a report ends on.
 DO_AGAIN = ('Run the tests again and record the report they write, or run '
             'purlin:test.')
-OLD_ONE = ('%s: not recorded for %s. It was taken at %s, before commit %s of '
-           '%s changed %s files. ')
-OLD_MANY = ('%s and %d more: not recorded for %s. The first was taken at %s, '
-            'before commit %s of %s changed %s files. ')
 # One taken before a file of a feature was last changed: its path, or the
 # first of several, the feature, when it was taken and the file.
 OLD_FOR = ('%s: not recorded for %s. It was taken at %s, before %s was last '
@@ -125,11 +115,6 @@ OLD_FOR = ('%s: not recorded for %s. It was taken at %s, before %s was last '
 # path, or the first of several, the feature, the commit and the file.
 OTHER_CODE = ('%s: not recorded for %s. It ran on commit %s, and %s is not as '
               'that commit holds it. ')
-# One nothing here can say more of than that no commit since changed its
-# files: its path.
-UNSEEN = ('%s: this checkout does not show which code it ran on. No commit '
-          'since changed the files it speaks for. Name its commit with '
-          '--on-commit to have them compared.')
 # One that names another host than this machine, given no `--machine`: its
 # path, the host, this machine and its system.
 OTHER_HOST = ('%s: it names the host %s. Its results are recorded as run on '
@@ -138,6 +123,8 @@ OTHER_HOST = ('%s: it names the host %s. Its results are recorded as run on '
 NO_MACHINE = ('%s: report not read. Its system is %s and this machine is %s. '
               'Name the machine it ran on with --machine.')
 NO_COMMIT = '%s: report not read. %s is no commit of this repository.'
+NO_CODE = ('%s: report not read. It ran on another machine. Name the commit it '
+           'ran on with --on-commit.')
 # What such a line adds for a report whose time names no zone.
 ZONELESS = ('Its time names no zone, so it was read as the earlier of local '
             'time and UTC. ')
@@ -152,7 +139,7 @@ NONE_TIED = ('%s: 0 of %d cases tie to a marked test. Check its test '
              "tool's report settings in references/supported_frameworks.md.")
 # A feature some of whose proofs the reports updated and some of which
 # kept their result: the feature, the counts and the commit kept from.
-UPDATED_KEPT = '%s: %s updated, %d kept from %s.'
+UPDATED_KEPT = '%s: %s updated, %d reused from %s.'
 # A test that failed after the report that passes it was taken: the feature
 # and proof, and when each was.
 FAILED_SINCE = ('%s %s: feature not recorded. The report passes it and was taken at '
@@ -384,6 +371,7 @@ def place(project_root, reports, facts):
         if report.system != system and not given.get('machine'):
             stops.append(NO_MACHINE % (rel, evidence_reader.os_word(
                 report.system), evidence_reader.os_word(system)))
+            continue
         if given.get('commit'):
             found = projects_module._git(
                 project_root, 'rev-parse', '-q', '--verify',
@@ -391,6 +379,8 @@ def place(project_root, reports, facts):
             report.commit = (found or '').strip() or None
             if report.commit is None:
                 stops.append(NO_COMMIT % (rel, given['commit']))
+        elif report.elsewhere:
+            stops.append(NO_CODE % rel)
         if report.host and not given.get('machine') \
                 and _host(report.host) != _host(here) \
                 and report.host not in said:
@@ -516,7 +506,7 @@ def tie(project_root, suites, scan, reports, run_root=None):
         for number, report in enumerate(reports):
             proxy = markers_module.Suite(suite.name, suite.run, suite.report,
                                          report.fmt, suite.files, suite.cwd,
-                                         suite.lead, suite.helpers)
+                                         suite.lead)
             copies = [copy.copy(case) for case in report.cases]
             for index, case in enumerate(copies):
                 case.source = report.rel(project_root)
@@ -573,103 +563,32 @@ def none_tied_lines(project_root, reports, tied_keys):
 # A report older than the code
 # ---------------------------------------------------------------------------
 
-def commits_after(project_root, second):
-    """`[(sha, second, [paths from the git top folder])]`, newest first: each
-    commit of this branch made after `second`, by its committer time, and
-    what it changed. The branch is walked by first parents, so a merge is
-    one commit that changed what it brought in. Where git does not answer,
-    `HEAD` alone, its paths None: it may have changed any file."""
+def differing(project_root, commit):
+    """The files whose content here is not `commit`'s, or that git neither
+    tracks nor ignores, by path from the git top folder, sorted."""
     top = projects_module.toplevel(project_root) or project_root
     said = projects_module._git(
-        top, '-c', 'core.quotepath=false', '-c', 'log.showRoot=true', 'log',
-        '-m', '--first-parent', '--no-show-signature', '--no-renames',
-        '--name-only', '-z', '--format=%x01%H %ct',
-        '--since=%d +0000' % max(second, 100000000), 'HEAD')
-    if said is None:
-        head = projects_module._git(top, 'log', '-1', '--no-show-signature',
-                                    '--format=%H %ct', 'HEAD')
-        sha, made = (head or ' 0').split(' ')
-        return [(sha, int(made), None)] if int(made) > second else []
-    out = []
-    for block in (said or '').split('\x01')[1:]:
-        head, _, rest = block.replace('\n', '\0').partition('\0')
-        sha, made = head.split()
-        if int(made) > second:
-            out.append((sha, int(made),
-                        [path for path in rest.split('\0') if path]))
-    return out
+        top, '-c', 'core.quotepath=false', 'diff', '--name-only', '-z',
+        '--no-renames', commit)
+    return sorted({path for path in (said or '').split('\0') if path}
+                  | set(fingerprint_module.loose_files(project_root)))
 
 
-class _History(object):
-    """Which commit this checkout was at in a given second, from its reflog,
-    read once."""
-
-    def __init__(self, project_root):
-        self._top = projects_module.toplevel(project_root) or project_root
-        self._moves = None
-
-    def at(self, second):
-        """The commit, or None where the reflog does not say: a checkout
-        made since, as a build server's clone is."""
-        if self._moves is None:
-            said = projects_module._git(
-                self._top, 'log', '-g', '--no-show-signature', '--date=unix',
-                '--format=%H %gd', 'HEAD')
-            self._moves = [
-                (int(found.group(2)), found.group(1)) for found in re.finditer(
-                    r'^([0-9a-f]+) .*@\{(\d+)\}$', said or '', re.M)]
-        return next((sha for made, sha in self._moves if made <= second),
-                    None)
-
-
-class _Files(object):
-    """When each file git tracks here, and each it does not track and does not
-    ignore (`fingerprint.loose_files`) less the report files `given`, was last
-    written on this disk, by its path from the git top folder, read once."""
-
-    def __init__(self, project_root, given=()):
-        from purlin import fingerprint
-        top = projects_module.toplevel(project_root) or project_root
-        given = {os.path.realpath(path) for path in given}
-        self.loose = [path for path in sorted(
-            fingerprint.loose_files(project_root)) if os.path.realpath(
-                os.path.join(top, *path.split('/'))) not in given]
-        self._top = projects_module.toplevel(project_root) or project_root
-        self._times = None
-
-    def _names(self, *args):
-        said = projects_module._git(self._top, '-c', 'core.quotepath=false',
-                                    *args)
-        return [path for path in (said or '').split('\0') if path]
-
-    def _written(self, path):
-        """The second a file was written in, or, for one that is gone, the
-        nearest folder above it, which its removal wrote."""
-        full = os.path.join(self._top, *path.split('/'))
-        while not os.path.lexists(full) and len(full) > len(self._top):
-            full = os.path.dirname(full)
+def written(project_root):
+    """`{path from the git top folder: the second it was last written in}`
+    for each file git does not ignore."""
+    top = projects_module.toplevel(project_root) or project_root
+    said = projects_module._git(top, '-c', 'core.quotepath=false',
+                                'ls-files', '-z')
+    out = {}
+    for path in set((said or '').split('\0')) | set(
+            fingerprint_module.loose_files(project_root)):
         try:
-            return int(os.lstat(full).st_mtime)
+            out[path] = int(os.lstat(
+                os.path.join(top, *path.split('/'))).st_mtime)
         except OSError:
-            return 0
-
-    def since(self, second, commit):
-        """The files written in a later second, those `commit` held
-        and this folder no longer does among them, sorted."""
-        if self._times is None:
-            self._times = {path: self._written(path) for path
-                           in self._names('ls-files', '-z') + self.loose}
-        gone = {path: self._written(path) for path in self._names(
-            'diff', '--name-only', '-z', '--no-renames', '--diff-filter=D',
-            commit)}
-        return sorted(path for path, made in
-                      dict(self._times, **gone).items() if made > second)
-
-    def differing(self, commit):
-        """The files whose content here is not `commit`'s, sorted."""
-        return sorted(set(self._names(
-            'diff', '--name-only', '-z', '--no-renames', commit)
-            + self.loose))
+            continue
+    return out
 
 
 def tied_features(project_root, features, scan, tied):
@@ -692,140 +611,38 @@ def tied_features(project_root, features, scan, tied):
     return names
 
 
-def older_than_commits(project_root, features, scan, names, reports,
-                       commits):
-    """`{feature: {report number: (sha, second)}}`: the reports taken before
-    the newest of `commits` that changed a file of the feature's
-    fingerprint. `names` is `tied_features`' answer and `commits`
-    `commits_after`'s."""
+def other_code(project_root, features, scan, names, reports):
+    """`{feature: ([report number, ...], path)}`: the reports refused for
+    each feature, `path` a file of the feature's spec, scope or marked tests
+    that was another when they ran. Where a report's commit was given that is
+    a file holding something else here than there, else one written here after
+    the report was taken. `names` is `tied_features`' answer."""
     import listing
-    reads = {}
-
-    def reached(sha, paths, name):
-        if paths is None:
-            return True
-        if sha not in reads:
-            reads[sha] = listing.Reach(project_root, paths, scan)
-        return reads[sha].of(name, features.get(name) or {})
-    found = {}
+    given = {os.path.realpath(report.full) for report in reports}
+    top = projects_module.toplevel(project_root) or project_root
+    times = None
+    found, reaches = {}, {}
     for number in sorted(names):
+        report = reports[number]
+        if report.commit:
+            paths = differing(project_root, report.commit)
+        else:
+            times = written(project_root) if times is None else times
+            paths = [path for path, at in times.items() if at > report.taken]
+        paths = tuple(sorted(
+            path for path in paths if os.path.realpath(
+                os.path.join(top, *path.split('/'))) not in given))
+        if paths not in reaches:
+            reaches[paths] = listing.Reach(project_root, paths, scan)
         for name in sorted(names[number]):
-            newest = next(((sha, made) for sha, made, paths in commits
-                           if made > reports[number].taken
-                           and reached(sha, paths, name)), None)
-            if newest is not None:
-                found.setdefault(name, {})[number] = newest
+            path = reaches[paths].first(name, features.get(name) or {})
+            if path is not None:
+                found.setdefault(name, ([], path))[0].append(number)
     return found
-
-
-def old_lines(project_root, reports, older):
-    """One line per commit of `older_than_commits`' answer, naming the
-    reports it refuses and the features they are refused for."""
-    by_commit = {}
-    for name in sorted(older):
-        for number, commit in older[name].items():
-            names, numbers = by_commit.setdefault(commit, ([], set()))
-            numbers.add(number)
-            if name not in names:
-                names.append(name)
-    lines = []
-    for (sha, second), (names, numbers) in by_commit.items():
-        first = reports[min(numbers)]
-        ending = (_iso(first.taken), sha[:7], _iso(second),
-                  'its' if len(names) == 1 else 'their')
-        who = ', '.join(names)
-        said = (OLD_ONE % ((first.rel(project_root), who) + ending)
-                if len(numbers) == 1 else
-                OLD_MANY % ((first.rel(project_root), len(numbers) - 1, who)
-                            + ending))
-        lines.append(said + ('' if first.zoned else ZONELESS) + DO_AGAIN)
-    return lines
-
-
-def changed_files(project_root, loose=()):
-    """`{path from the git top folder: the second it was last modified in}`
-    for each file on disk that differs from `HEAD`, those of `loose`, which
-    git does not track, among them."""
-    top = projects_module.toplevel(project_root)
-    found = projects_module._git(top, 'diff', '--name-only', '-z',
-                                 '--no-renames', 'HEAD') if top else None
-    out = {}
-    for path in (found or '').split('\0') + list(loose):
-        full = os.path.join(top, *path.split('/')) if path else ''
-        if path and os.path.isfile(full):
-            out[path] = int(os.stat(full).st_mtime)
-    return out
-
-
-def reached_by(project_root, features, scan, names, changed):
-    """`{feature: ([report number, ...], path)}`: the reports `names` ties
-    to a feature a file of whose fingerprint is among `changed[number]`,
-    `path` the first that is."""
-    import listing
-    found, first = {}, {}
-
-    def reach(paths, name):
-        return listing.Reach(project_root, paths, scan).of(
-            name, features.get(name) or {})
-    whole = {}
-    for number in sorted(names):
-        paths = tuple(changed.get(number) or ())
-        if not paths:
-            continue
-        if paths not in whole:
-            whole[paths] = listing.Reach(project_root, paths, scan)
-        for name in sorted(names[number]):
-            if (paths, name) not in first:
-                left = paths if whole[paths].of(
-                    name, features.get(name) or {}) else ()
-                while len(left) > 1:
-                    half = left[:len(left) // 2]
-                    left = half if reach(half, name) else left[len(half):]
-                first[(paths, name)] = left[0] if left else None
-            if first[(paths, name)] is not None:
-                found.setdefault(name, ([], first[(paths, name)]))[0].append(
-                    number)
-    return found
-
-
-class Age(object):
-    """What this checkout can say of the code each report ran on.
-
-    A report whose commit was given (`--on-commit`) is compared with that
-    commit: `changed[number]` is each file whose content here is another.
-    One taken on this machine while this checkout was here is compared with
-    the disk: `changed[number]` is each file written since, by an edit, a
-    commit or a checkout alike, so tests run before the commit that holds
-    the same files stand, and a report of another branch does not. Of any
-    other, one from another machine or from before this checkout was made,
-    the disk says nothing: `unseen` holds it, `changed[number]` is each file
-    changed since and not committed, and the commits since are read
-    (`older_than_commits`)."""
-
-    def __init__(self, project_root, reports, spoken):
-        history = _History(project_root)
-        files = _Files(project_root, [report.full for report in reports])
-        self.changed, self.unseen, self.named = {}, set(), set()
-        loose = None
-        for number in sorted(spoken):
-            report = reports[number]
-            if report.commit:
-                self.named.add(number)
-                self.changed[number] = files.differing(report.commit)
-                continue
-            at = None if report.elsewhere else history.at(report.taken)
-            if at is not None:
-                self.changed[number] = files.since(report.taken, at)
-                continue
-            self.unseen.add(number)
-            if loose is None:
-                loose = changed_files(project_root, files.loose)
-            self.changed[number] = sorted(
-                path for path, made in loose.items() if made > report.taken)
 
 
 def old_for_lines(project_root, reports, older):
-    """One `OLD_FOR` line per feature of `reached_by`'s answer, or
+    """One `OLD_FOR` line per feature of `other_code`'s answer, or
     `OTHER_CODE` where the report's commit was given."""
     lines = []
     for name in sorted(older):
@@ -933,8 +750,7 @@ def failed_since(project_root, name, os_name, source, fingerprint, taken):
     for entry in section.get('proofs') or ():
         at = str((entry.get('carried') or entry.get('from_report')
                   or section).get('at') or '')
-        if entry.get('result') == 'fail' and 'fingerprint' not in entry \
-                and at > taken.get(entry.get('id'), at):
+        if entry.get('result') == 'fail' and at > taken.get(entry.get('id'), at):
             found[entry['id']] = max(at, found.get(entry['id'], ''))
     return found
 
@@ -953,7 +769,6 @@ def record(project_root, features, indexes, reports, os_name, source, commit,
     report passes failed since.
     """
     import purlin_run
-    from purlin import fingerprint as fingerprint_module
     older = older or {}
     in_reports = {}
     for name in [None] + sorted(older):
@@ -1020,7 +835,7 @@ def record(project_root, features, indexes, reports, os_name, source, commit,
             entries[marker_id] = found
         entries = purlin_run.keep_slow_results(project_root, name, os_name,
                                                fingerprint, entries, source,
-                                               keep_stale=True, dirty=dirty)
+                                               dirty=dirty)
         kept = {}
         for marker_id, found in entries.items():
             if marker_id in in_reports[name]:
@@ -1107,10 +922,10 @@ def run(project_root, args, working, projects=None):
         read = _project(folder)
         if read is not None:
             found[folder] = read
-    if not found:
     if not found and purlin_run.write_tests_setting(project_root, args):
         read = _project(project_root)
         found = {} if read is None else {project_root: read}
+    if not found:
         for line in purlin_run.no_test_command_lines(project_root):
             print(line)
         return 1
@@ -1142,32 +957,15 @@ def run(project_root, args, working, projects=None):
                                     found[folder][2], one)
               for folder, one in tied.items()}
     spoken = {number for names in speaks.values() for number in names}
-    age = Age(project_root, reports, spoken)
-    commits = commits_after(
-        project_root, min(reports[number].taken for number in age.unseen)
-        ) if age.unseen else []
     left_out = {}
     for folder in folders:
         if folder not in found:
             continue
-        features, _suites, scan = found[folder]
-        old = older_than_commits(
-            folder, features, scan,
-            {number: names for number, names in speaks[folder].items()
-             if number in age.unseen}, reports, commits) if commits else {}
-        for line in old_lines(folder, reports, old):
+        old = other_code(folder, found[folder][0], found[folder][2],
+                         speaks[folder], reports)
+        for line in old_for_lines(folder, reports, old):
             print(line)
-        rest = {}
-        for number, names in speaks[folder].items():
-            names = {name for name in names if number not in old.get(name, ())}
-            if names:
-                rest[number] = names
-        edited = reached_by(folder, features, scan, rest, age.changed)
-        for line in old_for_lines(folder, reports, edited):
-            print(line)
-        left_out[folder] = {
-            name: set(old.get(name, ())) | set(edited.get(name, ([],))[0])
-            for name in set(old) | set(edited)}
+        left_out[folder] = {name: set(old[name][0]) for name in old}
     # A report no feature takes is recorded nowhere.
     taken = {number: report for number, report in enumerate(reports)
              if number not in spoken or any(
@@ -1176,8 +974,6 @@ def run(project_root, args, working, projects=None):
                  for name in names.get(number, ()))}
 
     source = 'ci' if args.action == 'ci' else 'local'
-    for number in sorted(age.unseen & set(taken)):
-        print(UNSEEN % reports[number].rel(project_root))
     for number in sorted(spoken & set(taken)):
         if not reports[number].timed:
             print(UNTIMED % reports[number].rel(project_root))

@@ -657,7 +657,7 @@ def _days_ago(days):
 
 def _carry(project, taken_at, ids=None, feature='login',
            at='2026-09-12T08:00:00Z'):
-    """Mark the results of `feature`'s local section as carried forward
+    """Mark the results of `feature`'s local section as reused
     from the commit `taken_at`, taken at `at`, those of `ids` or all, and
     commit it."""
     rel = os.path.join('.purlin', 'evidence', 'local', '%s.json' % feature)
@@ -684,13 +684,13 @@ class TestACarriedResultInTheView:
         lines = _view(project)
         assert _under(lines, '  RULE-1  passed  not audited') == [
             '    PROOF-1  passed  tests/test_login.py::test_proof_1',
-            '      kept from a1b2c3d on %s, 3 days'
+            '      reused from a1b2c3d on %s, 3 days'
             % purlin_evidence.os_word(purlin_evidence.host_os())], lines
 
     # purlin: server PROOF-187
     def test_a_result_the_run_took_has_no_such_line(self, project):
         _one_of_two_tested(project)
-        assert not any('kept from' in line for line in _view(project))
+        assert not any('reused from' in line for line in _view(project))
 
     # purlin: server PROOF-188
     def test_a_carried_test_of_a_rule_with_no_proof_is_named_too(self):
@@ -707,7 +707,7 @@ class TestACarriedResultInTheView:
             made.close()
         assert lines[-2:] == [
             '    RULE-1  tests/test_login.py::test_rule_1',
-            '      kept from a1b2c3d on %s, today'
+            '      reused from a1b2c3d on %s, today'
             % purlin_evidence.os_word(purlin_evidence.host_os())], lines
 
     # purlin: server PROOF-201

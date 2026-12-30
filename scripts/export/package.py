@@ -7,7 +7,7 @@ command line of its own.
 
 The package holds, for every rule, its words, its proofs, its tests, each
 result on each operating system with who ran it and on which machine, and
-for a result carried forward the run that took it, what
+for a result reused the run that took it, what
 the audit found, its two statuses, the one kind of work it waits for and
 who wrote and last changed its words, its proofs and its tests. A rule whose
 every proof is `@manual` has no test, so each of its results reads
@@ -48,7 +48,7 @@ changes nothing but Purlin's records, the files under `.purlin/evidence/`
 and `.purlin/runtime/` at any depth, read by `only_records_between`:
 `same_code`. A commit to the project's own `.purlin/config.json` is passed
 over too, while the feature's tests are still run by the command that took
-the result. A result a run carried forward is recorded in a section that
+the result. A result a run reused is recorded in a section that
 names the run's own commit, so it counts there, and its `carried` names the
 run that took it.
 
@@ -724,7 +724,7 @@ _GIVEN = ('pass', 'fail', NOTHING_TO_CHECK)
 
 def _commits(section, entries):
     """`[(commit, at)]`, one per result among `entries`: the commit it was
-    taken at and when, which for a result carried forward is where the run
+    taken at and when, which for a result reused is where the run
     that took it stood. An AI proof has one result per model."""
     own = {'commit': section.get('commit'), 'at': section.get('at')}
     out = []
@@ -749,7 +749,7 @@ def _taken(section, ids):
     that gave one of them holds, None where no report did, and `_commits`'
     answer for them.
 
-    Where every entry the section holds for the rule was carried forward,
+    Where every entry the section holds for the rule was reused,
     that is the newest of the runs that took them, and `carried` is true.
     Otherwise it is the section's own run.
     """
@@ -971,7 +971,7 @@ def _status(rule, name):
 
 def runs_of(seen):
     """`runs[]`: one per group of results sharing a source, a system, who
-    took them, a machine, whether they were carried forward and whether a
+    took them, a machine, whether they were reused and whether a
     report gave them, local first, then by system, a group of carried results
     after the run that carried them.
 
@@ -1029,16 +1029,16 @@ def time_words(at):
 
 
 RUN_LINE = 'Tests run by %s on %s at %s on %s: %s on %s.'
-# The same for results a run carried forward: who took them, on which
+# The same for results a run reused: who took them, on which
 # machine, and the time and commit of the newest run among them.
-CARRIED_LINE = ('Carried forward from earlier runs by %s on %s, the newest at '
+CARRIED_LINE = ('Reused from earlier runs by %s on %s, the newest at '
                 '%s on %s: %s on %s.')
 # The same two for results a report a build wrote gave: who recorded them, on
 # which machine, when and on which commit, then the time the newest of those
 # reports holds, or `NO_TIME`.
 REPORT_LINE = ('Taken from a report, not from a run by Purlin: recorded by %s on %s '
                'at %s on %s, its tests run at %s: %s on %s.')
-CARRIED_REPORT_LINE = ('Carried forward, taken from a report, not from a run by Purlin: '
+CARRIED_REPORT_LINE = ('Reused, taken from a report, not from a run by Purlin: '
                        'recorded by %s on %s, the newest at %s on %s, its tests '
                        'run at %s: %s on %s.')
 NO_TIME = 'a time it does not hold'
@@ -1381,7 +1381,7 @@ class _Authors(object):
             return None, None
         if suite.key() not in self._suite_changes:
             self._suite_changes[suite.key()] = self._newest(sorted(
-                markers_module.listed_files(self.tree, suite)))
+                markers_module.test_files(self.tree, [suite], by_git=True)))
         change = self._suite_changes[suite.key()]
         return (suite.name, change) if change else (None, None)
 

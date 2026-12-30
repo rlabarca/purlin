@@ -225,40 +225,6 @@ class TestTheMarker:
         assert {path: suite.name for path, suite in files.items()} == {
             'tests/test_a.py': 'first', 'other/test_b.py': 'second'}
 
-    # purlin: reports PROOF-141
-    @pytest.mark.parametrize('fmt,named,kept', [
-        ('exit', '**/*.test.sh', 'tests/check.sh'),
-        ('junit', '**/test_*.py', 'tests/checks.py')])
-    def test_a_folder_in_files_ties_what_it_holds_and_helpers_nothing(
-            self, tmp_path, fmt, named, kept):
-        root = tmp_path / 'p'
-        _write(root, kept, '# purlin: login PROOF-1\ndef test_a():\n    pass\n')
-        subprocess.run(['git', 'init', '-q', str(root)], check=True)
-
-        def read(**globs):
-            suites, problems = markers.read_suites(str(root), {'tests': [dict(
-                {'name': 'one', 'run': 'x', 'format': fmt}, **globs)]})
-            assert problems == []
-            return (list(markers.scan(str(root), suites)),
-                    markers.listed_files(str(root), suites[0]))
-        # As 0.10.4 reads it: a folder's glob beside the names ties its files.
-        assert read(files=[named, '**/tests/**']) == ([kept], [kept])
-        assert read(files=[named], helpers=['**/tests/**']) == ([], [kept])
-
-    # purlin: reports PROOF-142
-    def test_every_suggested_entry_lists_the_helpers(self, tmp_path):
-        _write(tmp_path, 'tests/words.txt', 'a\n')
-        subprocess.run(['git', 'init', '-q', str(tmp_path)], check=True)
-        entries = [frameworks.entry_for(tool) for tool in frameworks.ENTRIES]
-        assert len(entries) == 7
-        suites, problems = markers.read_suites(str(tmp_path),
-                                               {'tests': entries})
-        assert problems == []
-        for suite in suites:
-            assert not suite.matches('tests/words.txt')
-            assert markers.listed_files(str(tmp_path), suite) == [
-                'tests/words.txt'], suite.name
-
     # purlin: reports PROOF-6
     def test_python_declares_test_functions_and_methods_only(self):
         python = markers.python_tests(
