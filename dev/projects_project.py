@@ -42,9 +42,11 @@ for _path in (DEV, os.path.join(ROOT, 'scripts', 'mcp')):
 import sample_lab  # noqa: E402
 import suites  # noqa: E402
 from purlin import PURLIN_VERSION  # noqa: E402
+from purlin import board as purlin_board  # noqa: E402
 from purlin import evidence as purlin_evidence  # noqa: E402
 from purlin import fingerprint as purlin_fingerprint  # noqa: E402
 from purlin import payload as purlin_payload  # noqa: E402
+from purlin import states as purlin_states  # noqa: E402
 
 GOLDEN = os.path.join(DEV, 'fixtures', 'golden-0.10.3')
 STATUS_SCRIPT = os.path.join(ROOT, 'scripts', 'run', 'purlin_status.py')
@@ -255,6 +257,22 @@ def normalise(text, pairs):
 
 
 CASES = {'sample_lab': lab, 'login': login}
+
+
+# The rules' own lines below the table, or the line that stands for them:
+# `board.rule_line`, then two spaces or more and the word of the passed cell.
+_RULES = re.compile(
+    r'\n(?:\n\S+ RULE-\d+: [^\n]*?  +(?:%s)$)+|^%s\n' % (
+        '|'.join(purlin_states.PASSING
+                 + ('checked at sign-off', 'failed', 'no test', 'not run',
+                    'out of date', 'partial')),
+        re.escape(purlin_board.EACH_RULE)), re.M)
+
+
+def without_rule_lines(text):
+    """A status's text without its rules' own lines, which the releases the
+    captures were taken from did not print. Nothing else is taken out."""
+    return _RULES.sub('', text)
 
 
 def golden(case):

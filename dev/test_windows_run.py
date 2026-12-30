@@ -155,7 +155,7 @@ def test_a_green_run_pushes_watches_pulls_and_deletes(tmp_path, monkeypatch,
     table = purlin_status.sync_status(project).splitlines()
     assert table[0].startswith('Purlin status: '), table
     assert [line.split()[:2] for line in table
-            if line.startswith('login ')] == [['login', '1']], table
+            if line.startswith('login  ')] == [['login', '1']], table
     lines = printed.splitlines()
     assert lines[-len(table):] == table, printed
     assert lines[:-len(table)] == [
@@ -233,7 +233,7 @@ def test_a_red_run_says_so_still_pulls_and_deletes_and_exits_1(
     table = purlin_status.sync_status(project).splitlines()
     assert table[0].startswith('Purlin status: '), table
     assert [line.split()[:2] for line in table
-            if line.startswith('login ')] == [['login', '1']], table
+            if line.startswith('login  ')] == [['login', '1']], table
     lines = printed.splitlines()
     assert lines[-len(table):] == table, printed
     assert lines[:-len(table)] == [

@@ -1850,10 +1850,10 @@ class TestThreeOfAKindFold:
             [sys.executable, STATUS_PY, '--project-root', str(root),
              '--spec', 'feat'], capture_output=True, text=True,
             encoding='utf-8').stdout.splitlines()
-        assert [line.split()[:2] for line in status
-                if line.startswith('  RULE-')] == [
-            ['RULE-1', 'failed'], ['RULE-2', 'failed'],
-            ['RULE-3', 'failed']], status
+        assert [(line.split()[1], line.split('  ')[2]) for line in status
+                if line.startswith('  feat RULE-')] == [
+            ('RULE-1:', 'failed'), ('RULE-2:', 'failed'),
+            ('RULE-3:', 'failed')], status
         assert sum(1 for line in status
                    if line.strip().startswith('PROOF-')
                    and 'tests/test_feat.py::test_' in line) == 3, status

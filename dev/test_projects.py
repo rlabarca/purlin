@@ -195,7 +195,7 @@ def _captured(case, top=False):
 def _same_as_golden(case, top=False):
     text, data = _captured(case, top)
     golden_text, golden_data = built_project.golden(case)
-    assert text == golden_text
+    assert built_project.without_rule_lines(text) == golden_text
     assert data == golden_data
 
 
@@ -226,7 +226,7 @@ def test_the_sample_lab_reads_as_on_0_10_3():
     assert 'sample_intake  8      12      8 of 8' in kept_text.splitlines()
     assert 'schema_version' not in kept_data
     text, data = _captured('sample_lab')
-    assert text == kept_text
+    assert built_project.without_rule_lines(text) == kept_text
     assert data == kept_data
 
 
@@ -261,7 +261,7 @@ def test_a_project_in_a_subfolder_reads_as_at_the_top(case):
     finally:
         shutil.rmtree(folder, ignore_errors=True)
     kept_text, kept_data = _kept(case)
-    assert text == kept_text
+    assert built_project.without_rule_lines(text) == kept_text
     assert data == kept_data
 
 

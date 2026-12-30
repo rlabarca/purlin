@@ -21,7 +21,7 @@
 - RULE-4: The projects below a folder are the folders holding `.purlin/config.json`, tracked or untracked and not ignored, at any depth; its children are those with no project between them and the folder
 - RULE-5: A project's parent is the nearest folder above it, inside the same git top folder, holding `.purlin/config.json`, and the owner of a path is the nearest project folder at or above it
 - RULE-6: A project's label is its config's `name`, else the name its manifest gives, else its path from the git top folder
-- RULE-7: A project with no project below it gives the status text and the dashboard data, less `schema_version`, that Purlin 0.10.3 gave, with only the values that differ from one build to the next written as placeholders
+- RULE-7: A project with no project below it gives the status text and the dashboard data, less `schema_version` and each rule's own line in the text, that Purlin 0.10.3 gave, with only the values that differ from one build to the next written as placeholders
 - RULE-8: The same project built inside `sub/dir/` of a bigger repository gives the same status text and dashboard data as built at the top of its own checkout
 - RULE-9: The same project built inside `sub/dir/` of a bigger repository gives each feature the same evidence fingerprint as built at the top of its own checkout
 - RULE-10: A project's uncommitted changes are those in its own folder, the folders below it included and Purlin's records under any `.purlin/evidence/` or `.purlin/runtime/` left out; a change beside the project in a bigger checkout is not one of its own
@@ -52,9 +52,9 @@
 - PROOF-5 (RULE-5): In that tree the parent of `components/b/sub` is `components/b`, the root has no parent, and the owner of `components/b/src/x.py` is `components/b`
 - PROOF-6 (RULE-5): A project at the top of a checkout that sits in a folder holding `.purlin/config.json` outside that checkout has no parent
 - PROOF-7 (RULE-6): A project whose config names `dashboard` is labelled `dashboard`; one with no name and a `package.json` naming `web-app` is labelled `web-app`; one with neither at `components/a` is labelled `components/a`
-- PROOF-8 (RULE-7): The sample lab, its tests run once, gives the status text and dashboard data kept in `dev/fixtures/golden-0.10.3/sample_lab/`
-- PROOF-9 (RULE-7): The `login` project with one proof passing, one failing and `RULE-1` audited strong gives the status text and dashboard data kept in `dev/fixtures/golden-0.10.3/login/`
-- PROOF-10 (RULE-8): The sample lab and the `login` project, each built inside `sub/dir/` of a repository holding other files, give the status text and dashboard data kept for them in `dev/fixtures/golden-0.10.3/`
+- PROOF-8 (RULE-7): The sample lab, its tests run once, gives the status text, less each rule's own line, and dashboard data kept in `dev/fixtures/golden-0.10.3/sample_lab/`
+- PROOF-9 (RULE-7): The `login` project with one proof passing, one failing and `RULE-1` audited strong gives the status text, less each rule's own line, and dashboard data kept in `dev/fixtures/golden-0.10.3/login/`
+- PROOF-10 (RULE-8): The sample lab and the `login` project, each built inside `sub/dir/` of a repository holding other files, give the status text, less each rule's own line, and dashboard data kept for them in `dev/fixtures/golden-0.10.3/`
 - PROOF-11 (RULE-9): The `login` project built inside `sub/dir/` of a bigger repository and at the top of its own checkout gives `login` the same fingerprint in both
 - PROOF-12 (RULE-10): The sample lab inside `sub/dir/` of a repository, with a file beside it at the top changed and not committed, reads not dirty, and its next test run records no uncommitted changes
 - PROOF-13 (RULE-10): The same sample lab with `src/intake.py` changed and not committed reads dirty

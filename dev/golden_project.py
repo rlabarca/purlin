@@ -55,13 +55,11 @@ import large_project  # noqa: E402
 import projects_project  # noqa: E402
 import suites  # noqa: E402
 from purlin import PURLIN_VERSION  # noqa: E402
-from purlin import board as purlin_board  # noqa: E402
 from purlin import evidence as purlin_evidence  # noqa: E402
 from purlin import fingerprint as purlin_fingerprint  # noqa: E402
 from purlin import payload as purlin_payload  # noqa: E402
 from purlin import projects as purlin_projects  # noqa: E402
 from purlin import specs as purlin_specs  # noqa: E402
-from purlin import states as purlin_states  # noqa: E402
 
 GOLDEN = os.path.join(DEV, 'fixtures', 'golden-0.10.4')
 # The commit Purlin 0.10.4 was signed at, with the example company renamed:
@@ -256,16 +254,6 @@ _REUSED = re.compile(
     r'|^\d+ results? (?:is|are) reused from (?:an )?earlier runs?\..*\n', re.M)
 
 
-# The rules' own lines below the table, or the line that stands for them:
-# `board.rule_line`, then two spaces or more and the word of the passed cell.
-_RULES = re.compile(
-    r'\n(?:\n\S+ RULE-\d+: [^\n]*?  +(?:%s)$)+|^%s\n' % (
-        '|'.join(purlin_states.PASSING
-                 + ('checked at sign-off', 'failed', 'no test', 'not run',
-                    'out of date', 'partial')),
-        re.escape(purlin_board.EACH_RULE)), re.M)
-
-
 def _narrower(text):
     """`text` with `, <n> reused` out of each child's `Tests` cell, the
     column and the lines of that table, the text's first, cut to the
@@ -295,7 +283,7 @@ def comparable(data):
     how many, `reused` and the words for it, nor each rule's own line in
     the status's text (`status_speed` RULE-1)."""
     if isinstance(data, str):
-        data = _RULES.sub('', data)
+        data = projects_project.without_rule_lines(data)
         data = _REUSED.sub('', data)
         if re.search(r'met, \d+ reused', data):
             # A child's cell, whose column is the narrower without it.
