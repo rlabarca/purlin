@@ -53,8 +53,10 @@ Write the smallest change that satisfies the rules, then, for each proof with no
    expected value. Read the test against the proof as it is worded now, and add the marker above
    it. A test that shows part of it is not that test.
 2. **Otherwise write one ordinary test** in the project's own framework, in the folder and the
-   style its other tests use, with the marker above it. More cases of the rule, a new
-   command that must keep it included, are rows in that test's table, not a new marked test.
+   style its other tests use, with the marker above it.
+
+A new case of a rule that has a test, such as a new command that must keep it, is a row in that
+test's table under the comment it has. The rule and its proof stay as written.
 
 The marker is one comment, in the language's own comment syntax, on the line above the test:
 

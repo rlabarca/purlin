@@ -1,27 +1,38 @@
-# Rule examples from real projects
+# Rule examples
 
-Worked rules and proofs: a bad-to-good rewrite for each of five places a must is found, then worked
-proofs about what an AI does. [musts.md](musts.md) says what is a rule at all. A good rule names what a caller or a user sees: a field, an endpoint, an
-event, a value. It names no hook, library, SDK or function from inside the code.
+Worked rules and proofs: six bad-to-good rewrites, then worked proofs about what an AI does.
+[musts.md](musts.md) says what is a rule at all.
 
-## Inbound contracts
-
-Data entering the system: API responses, config, props, messages.
+## The thing, not the command
 
 ```
-Bad:  "Hero calls useProductQuery hook"
-Good: "Hero displays product.address, product.loanAmount, and product.rate from GET /api/products/:id"
-Why:  The hook's name is implementation. The endpoint and the exact field names are what a rebuild wires wrongly.
+Bad:  "`pay --order <id>` refuses an order already paid with `Already paid`, exit code 1"
+Good: "No order is charged twice"
+Why:  A refund, a retry and an import must keep it too. The good line already covers them.
 ```
 
-## Outbound contracts
-
-Data leaving the system: analytics events, API calls out, database writes, log entries.
+## A name only where somebody outside uses it
 
 ```
-Bad:  "Sends analytics events on key interactions"
-Good: "Sends the analytics event 'report_viewed' with params {reportId, reportType, contactId} when the report page loads"
-Why:  Without the event name and the shape of its params, analytics dashboards break on a rebuild.
+Bad:  "The export is written by the CSV writer to `out/export.csv`"
+Good: "An export's first line reads `date,amount,currency`, which the accounts system reads"
+Why:  The accounts system reads that line. Nobody outside reads how it was written.
+```
+
+## A new action meets an old rule
+
+```
+Bad:  Rewording "A payment over the limit is refused" to "A payment or transfer over the limit is refused"
+Good: The line stays. A transfer over the limit is a row in its test, and the transfer spec's Description says it keeps the payment limit.
+Why:  The old line is still true. Rewording it changes a requirement that did not change.
+```
+
+## A proof in a user's words
+
+```
+Bad:  "`pay --order 7 --amount 900` prints `Over limit: 900.00` and exits 2"
+Good: "With the limit at 500.00, a payment of 900.00 is refused and the balance is unchanged"
+Why:  The amounts and the unchanged balance make it concrete. The option and the exit code are how.
 ```
 
 ## Transformations
@@ -32,26 +43,6 @@ Logic that converts between inbound and outbound: field mappings, formulas, form
 Bad:  "Calculates monthly payment"
 Good: "Monthly payment = principal * (rate/12) / (1 - (1 + rate/12)^-term); displayed as currency with 2 decimal places"
 Why:  The formula is the behaviour. Getting it wrong shows users wrong financial numbers.
-```
-
-## State
-
-Feature lifecycle: valid states, transitions, timeouts.
-
-```
-Bad:  "Has multiple recording states"
-Good: "Recording lifecycle: idle → recording → paused → stopped. Cannot go from stopped back to recording without reinitializing."
-Why:  Missing transitions mean a rebuild allows invalid state changes.
-```
-
-## Access
-
-Who can see or do what: permissions, flags, views.
-
-```
-Bad:  "Has a loan officer view"
-Good: "The loan officer view (activated by the lo=true URL hash param OR the lo cookie) shows editable benefit fields and a save button; it merges the loan officer overrides with the base report data"
-Why:  How the view is activated and how its data is merged are both things a rebuild would get wrong.
 ```
 
 ## Implementation details are not rules

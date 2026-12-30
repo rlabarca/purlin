@@ -20,14 +20,15 @@ flowchart LR
 ```
 
 - **QA defines quality before the code exists.** A proof is a test case in plain words, with
-  its exact expected result. QA writes it beside product, in the same file as the rule.
+  its exact expected result: "With the limit at 500.00, a payment of 900.00 is refused and the
+  balance is unchanged." QA writes it beside product, in the same file as the rule.
 - **The proofs steer the build.** The AI writes the code and the tests to the proofs. Quality
   is set at the start. It is not inspected in at the end.
 - **Automated is the default.** Each proof gets a test that runs on every build. A check by
   hand is the exception, tagged `@manual`. It records a result, pass, fail or not done, and only
   a pass is signed.
-- **More cases cost one sentence each.** QA adds the case to the rule's proof, in plain words. It
-  becomes a row in that rule's test, not a new test.
+- **More cases cost one sentence each.** QA names the case in plain words. It becomes a
+  row in that rule's test, and the approved rule and proof stay as written.
 - **Nothing passes quietly.** A rule with no test is listed. A result stops counting when its
   rule, proof, test or code changes.
 - **The tests are spot-checked.** The [audit](audit.md) plants one small bug for each proof

@@ -3,7 +3,7 @@
 How to write a rule and its proof well. For what is a rule at all, and what stays a plain test, see
 [references/musts.md](musts.md). For spec syntax, section names, id format and
 metadata fields, see [references/formats/spec_format.md](formats/spec_format.md). For
-bad-to-good rewrites taken from real projects, see
+bad-to-good rewrites, see
 [references/rule_examples.md](rule_examples.md). For what the audit checks, and
 what a person checks after it, see
 [references/review_criteria.md](review_criteria.md). For the two facts, which evidence counts
@@ -17,10 +17,10 @@ A rule is one line stating one thing the software may never break. It makes one 
 claim is observable: someone or something outside the code can see whether it is true.
 
 - Bad: "Use bcrypt.compare for password verification"
-- Good: "Return 401 when the password does not match the stored hash"
+- Good: "A wrong password never signs anybody in"
 
-The first names the library. The second names what a caller sees, so a test can observe
-it and a refactor cannot break it.
+The first names the library. The second names what a person outside the code depends on, so a test
+can observe it and a refactor cannot break it.
 
 ### Before you write it
 
@@ -137,8 +137,8 @@ Every proof names three things:
 
 1. **What is done.** The input, the action, and any state set up first. Without it the proof
    reads something that exists whether or not the software is right.
-2. **What is observed.** Where the result shows: a message on the screen, a response, a line a
-   command prints, a file it writes, an exit code.
+2. **What is observed.** What is then true for whoever uses the software: a payment is refused, a
+   total is shown, a file is downloaded.
 3. **The expected value.** The result that settles it: a number, a status, a state, or the exact
    text where a program or a signer depends on it. Without it almost any result satisfies the
    proof.
@@ -180,9 +180,10 @@ page.
 - Good: "An invoice with two lines of 50.00 each and 10 percent tax shows a total of 110.00."
 
 Where the thing under test has no screen, such as a file format, an API or a command's output,
-the proof names the observable output in words and values, not the source that produces it. A
-status code, a response field, an exit code, a printed line and a file the software writes are
-all things a caller sees, and so is the path of that file.
+the proof names the observable output in words and values, not the source that produces it. Say the
+result in the rule's own terms: is refused, is stored. A status code, an exit code, an option or a
+message's words goes in a proof only where its rule is about that. What a refusal looks like is
+shown once, in the proof of the one rule that says it.
 
 - Poor: "Check the header constant in the CSV writer."
 - Good: "The first line of an exported file reads `date,amount,currency`."
@@ -204,7 +205,7 @@ The proof comes first and the test implements it. The proof does not describe th
 mechanics: no call, no assertion, no mock, no fixture, no spy.
 
 - Poor: "Call `parse()` with `invoice 42` and assert the result raises."
-- Good: "An invoice id with a space in it is refused, and the message names the id."
+- Good: "An invoice with the id `INV 42`, which holds a space, is refused and nothing is stored."
 
 The first is a test. The second is a proof, and any test that shows it will do.
 
@@ -220,8 +221,7 @@ longer than 60 words, or one holding a second case, and does not find the rule w
 - Good: "After the password is changed, the old password is refused and the new one signs in."
 
 One proof may name a list of like inputs: "Each of `0`, `-1` and `-0.5` is refused." Write a second
-proof only where the must cannot be shown by one: another action, another system, a check by hand,
-or a slow test.
+proof only where the must cannot be shown by one: another system, a check by hand, or a slow test.
 
 A proof names one rule, or several only where it drives one flow through all of them. A proof
 that names several rules to cover what they share, such as "every refusal above raises
@@ -240,8 +240,7 @@ things in particular:
 
 - Poor, as AI wrote it for the rule "A locked account refuses sign-in": "A locked account
   refuses sign-in correctly."
-- Good: "An account locked by five wrong passwords is refused when the right password is
-  entered, and the page reads `Account locked. Try again in 15 minutes.`"
+- Good: "After five wrong passwords the right one is refused, and 15 minutes later it signs in."
 
 ### Flow proofs
 

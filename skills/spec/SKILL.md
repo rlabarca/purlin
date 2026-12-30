@@ -28,8 +28,7 @@ word from "Proofs" below.
 1. Read the input whole, an image included. Take no `purlin:status` first. Where more than one
    folder of the repository holds `.purlin/config.json`, read "On every task" now.
 2. For each thing the input asks for, put the question of `${CLAUDE_PLUGIN_ROOT}/references/musts.md`,
-   "What makes a rule a must". Most requests hold one or two musts, and some hold none: then no
-   spec changes.
+   "What makes a rule a must". Most hold one or two, some none: then no spec changes.
 3. Before you write a rule, list the rules that already cover the files the request touches, or
    will create:
 
@@ -37,21 +36,20 @@ word from "Proofs" below.
    sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/run/purlin_status.py" --project-root . --covering <path> [<path>...]
    ```
 
-   It prints one line per rule, in place of reading specs to find what exists. Open a spec only to
-   change it. Where a rule listed covers the must, widen its line where it names only the old case,
-   and the new case becomes a row in its test. Widen a shared refusal or guarantee once, in the one
-   rule that states it, and leave rules that already hold for every command untouched. Only a must
-   nothing records yet becomes a rule.
-4. A new command's spec holds only what is new about it, and restates no rule. Name a new spec
-   `specs/<category>/<name>.md`, one word or several joined by `-` or `_`.
+   It prints one line per rule, in place of reading specs. Open a spec only to change it. Where a
+   rule listed protects the same thing, leave its line as written, even where it names only the old
+   command: the new case is a row in its test. Change a line only where the request makes it false.
+   Only a must nothing records yet becomes a rule.
+4. A new command's spec holds only what is new, restates or points at no other rule, and says in
+   `> Description:` what it keeps. Name a new spec `specs/<category>/<name>.md`, one word or
+   several joined by `-` or `_`.
 5. Write the rules in "The shape" below, with ids as "Ids" says, then check the spec with the same
-   script and `--spec <name>` in place of `--covering`. It prints each mistake first and exits 1,
-   or, with none, exits 0. Fix every mistake and run it again.
+   script and `--spec <name>` in place of `--covering`. It prints each mistake first and exits 1.
+   Fix each and run it again.
 
 What is a must is your call, and the person overrules it from your closing report. Do not stop
-for a yes, unless they told you to ask about each choice. **Stop and ask**, once, only where the
-request's main intent is unclear, or a claim such as "fast" or "secure" has no number. Decide a
-consequence it leaves unsaid, build it and report it.
+for a yes, unless told to ask about each choice. **Stop and ask**, once, only where the
+request's main intent is unclear, or a claim such as "fast" or "secure" has no number.
 
 ## The shape
 
@@ -68,26 +66,27 @@ consequence it leaves unsaid, build it and report it.
 
 ## Proof
 
-- PROOF-1 (RULE-1): A known user with a wrong password is answered 401 and gets no session cookie
+- PROOF-1 (RULE-1): A known user with a wrong password is refused and gets no session
 - PROOF-2 (RULE-2): After 5 wrong passwords the right one is refused, and 15 minutes later it signs in
 ```
 
-A rule is one line stating the must, and its proof one line saying how it is shown. The test's
-comment names the proof, `purlin: login PROOF-1`. More cases of a rule, such as an empty password,
-are rows in that test's table. A second proof is for another action, another system, a check by hand
-or a slow test.
+A rule is one line, and so is its proof. Say the rule of the thing protected, not of one command,
+even where older rules name one. Name a command, option, message, field or file only where a person
+types it or a program reads it. The test's comment names the proof, `purlin: login PROOF-1`. A
+second proof is for another system, a check by hand or a slow test.
 
 Write `> Scope:` on every spec: the folder the behaviour lives in (`src/clinic/`), not single
 files, even where older specs list them. A change in it reads `out of date`. Files not written yet
-are the normal order: the status names them for information. `> Requires:` and `> Global:`, and a
+are normal: the status names them. `> Requires:` and `> Global:`, and a
 `> Scope:` on an anchor, are not read: write a rule only some features need in each of their specs.
 
 ## Proofs
 
-A proof names the starting situation, what is done and the exact result seen, so that a person who
-cannot read code can judge it. `${CLAUDE_PLUGIN_ROOT}/references/spec_quality_guide.md`, "Writing
-proofs", is its one home. One proof may name several rules when it drives a flow through all of
-them: `- PROOF-7 (RULE-2, RULE-3): ...`.
+A proof names sample data, what is done and what is then true, such as "is refused and nothing is
+stored", in words a person who cannot read code can judge. An option, an exit code or a message's
+words go in only where the rule is about them.
+`${CLAUDE_PLUGIN_ROOT}/references/spec_quality_guide.md`, "Writing proofs", is its one home. One
+proof may name several rules when it drives a flow through all of them: `- PROOF-7 (RULE-2, RULE-3): ...`.
 
 A tag stands at the end of the proof line, after the text:
 

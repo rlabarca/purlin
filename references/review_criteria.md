@@ -504,7 +504,9 @@ It answers with one part for each of those proofs and then its reading. The mode
 caught, the case it names is shown as its claim, and its reading explains.
 
 **The reading.** Under a line `=== reading ===`, one sentence per line, each opening `- `: what
-each test observes against what its proof names, and why each finding holds or what it misses. Then, where there is one, a line
+each test observes against what its proof names, and why each finding holds or what it misses. A
+row, or a second test under the same comment, that reaches the rule by a command the proof does not
+name is expected: it is one more case of the rule, not a mismatch. Then, where there is one, a line
 `notes:` and one sentence per note, each opening `- ` and naming the proof. Nothing else: no
 recommendation, no grade, no score, no verdict. A person reads what the model wrote beside the
 findings and decides.
@@ -521,8 +523,8 @@ notes:
 is read against the test the proof names, never on the proof text alone:
 
 - The proof does not say what is done, what is observed and the expected value. It names no
-  literal, number, quoted string, status or exact message, so almost any result would
-  satisfy it.
+  definite result, such as "is refused and nothing is stored" or a total of `110.00`, so almost
+  any result would satisfy it.
 - The expected value is not a real value: the proof says "works", "correctly", "properly",
   "as expected" or "successfully" with nothing beside it.
 - Nothing is done before the observation, so the proof reads something that exists whether
@@ -533,7 +535,7 @@ is read against the test the proof names, never on the proof text alone:
   path, a function, a class, a selector or a test framework, where it should name what a
   user or a caller of the system would see, as `references/spec_quality_guide.md`, "Written
   for a person who cannot read code", says. A path the software itself writes, reads or
-  prints is output a caller sees, and naming it is not a problem.
+  prints may be named where the rule is about it.
 - The proof describes the test's mechanics, a call, an assertion, a mock, a fixture or a spy,
   instead of what is shown.
 - The proof would read the same if the rule were broken, or it restates the rule and adds no

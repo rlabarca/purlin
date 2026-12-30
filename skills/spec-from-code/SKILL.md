@@ -76,10 +76,10 @@ A spec this skill writes:
 
 ## Proof
 
-- PROOF-1 (RULE-1): One client sends 61 requests within a minute; the first 60 return 200 and the 61st returns 429
+- PROOF-1 (RULE-1): One client sends 61 requests within a minute; the first 60 are answered and the 61st is refused
 ```
 
-The shape is the one `skills/spec/SKILL.md`, "The shape", describes. Read
+The shape, and what a rule may name, are what `skills/spec/SKILL.md`, "The shape", says. Read
 `${CLAUDE_PLUGIN_ROOT}/references/formats/spec_format.md` only for a form it does not show.
 
 ## Where the proofs come from
