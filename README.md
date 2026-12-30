@@ -74,6 +74,10 @@ Coming from 0.9.5? See [Coming from 0.9.5](#coming-from-095).
    cart  3      3       3 of 3
    ───────────────────────────
 
+   cart RULE-1: A discount never takes a total below zero             passed
+   cart RULE-2: The total is the sum of the lines, less the discount  passed
+   cart RULE-3: A customer uses a discount code once                  passed
+
    3 rules. 3 pass their tests.
    Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
    ```

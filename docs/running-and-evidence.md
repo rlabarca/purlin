@@ -76,6 +76,10 @@ Spec  Rules  Proofs  Tests
 cart  3      3       3 of 3
 ───────────────────────────
 
+cart RULE-1: A discount never takes a total below zero             passed
+cart RULE-2: The total is the sum of the lines, less the discount  passed
+cart RULE-3: A customer uses a discount code once                  passed
+
 3 rules. 3 pass their tests.
 Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
 ```
@@ -367,7 +371,7 @@ result. Every other proof keeps the result it had while that result is still cur
 spec's view says where it came from. A report older than a failure of a test it passes is refused:
 
 ```
-  RULE-3  passed  not audited
+  login RULE-3: Five wrong passwords lock the account  passed  not audited
     PROOF-3  passed  tests/test_login.py::test_locked
       reused from bf1cf09 on macOS, today
 ```

@@ -29,7 +29,13 @@ and the rest fold into one line below it (`inherited_folds`). A project with
 projects below it and no spec gets its status all the same.
 `references/projects.md` is the behaviour.
 
-Below the table come each anchor rule that passes with nothing to check here,
+Right below the table comes each rule its rows count, on one line: the spec,
+the number, its sentence cut to the line, and whether its tests pass, so a
+person reviews what the project must hold without opening a file. A project of
+more than 40 rules shows one line in their place, naming the command that
+shows a spec's (`rule_lines`).
+
+Then come each anchor rule that passes with nothing to check here,
 the specs that name no files, one line per spec whose `> Scope:` names files
 not written yet, and the anchors whose pin is not current, then the warnings,
 the last of them the one for the markers Purlin 0.9.5 wrote that are still in
@@ -309,8 +315,8 @@ def sync_status(project_root, every_project=False, against=None):
     if data['features']:
         lines.append('')
         lines.extend(_table(data))
-    inherited_pass = inherited_folds(data)
-    lines.extend(inherited_pass)
+    lines.extend(inherited_folds(data))
+    lines.extend(rule_lines(data))
     # Three or more lines of one kind fold into one, as on the dashboard
     # (`notices.folded`); `purlin:status <name>` prints each of a spec whole.
     nothing = nothing_lines(data)
@@ -605,8 +611,7 @@ def _table(data):
     columns = columns_for(proofs, audited)
     # The feature with the most rules left to do reads first: the table
     # opens on the work rather than on the alphabet.
-    features = sorted(data['features'],
-                      key=lambda f: (-_left_count(f), f['name']))
+    features = _most_left_first(data)
     anchors = [_row(f, proofs, audited)
                for f in features if f.get('is_anchor')]
     specs = [_row(f, proofs, audited)
@@ -683,6 +688,41 @@ def project_table(data, every=False):
 def _left_count(feature):
     """How many of the rules a feature lists wait for some kind of work."""
     return sum(1 for rule in feature.get('rules') or () if rule.get('left'))
+
+
+def rule_lines(data):
+    """Below the table, each rule its rows count on one line, in the table's
+    order: `board.rule_line`, then the word of its passed cell. Over
+    `board.RULES_SHOWN` rules, the one line naming the command that shows a
+    spec's; with none, no line."""
+    features = _ordered(data)
+    count = sum(len(feature.get('rules') or ()) for feature in features)
+    if not count:
+        return []
+    if count > board_module.RULES_SHOWN:
+        return [board_module.EACH_RULE]
+    rows = [(board_module.rule_line(feature['name'], rule['id'],
+                                    rule.get('text'),
+                                    board_module.RULE_WIDTH),
+             ((rule.get('cells') or {}).get('passed') or {}).get('word') or '')
+            for feature in features for rule in feature.get('rules') or ()]
+    width = max(len(said) for said, _word in rows)
+    return [''] + ['%s  %s' % (said.ljust(width), word) for said, word in rows]
+
+
+def _most_left_first(data):
+    return sorted(data['features'], key=lambda f: (-_left_count(f), f['name']))
+
+
+def _ordered(data):
+    """The features of the table's rows, in its order: the anchors, the
+    other specs, each with the most rules left to do first, then the
+    inherited anchors that have work left."""
+    features = _most_left_first(data)
+    return ([f for f in features if f.get('is_anchor')]
+            + [f for f in features if not f.get('is_anchor')]
+            + [f for _label, group in inherited_groups(data, shown=True)
+               for f in group])
 
 
 def _line(cells, widths, columns):

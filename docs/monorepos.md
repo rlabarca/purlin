@@ -441,7 +441,7 @@ there and says so:
 ```text
 alpha is in the project components/a.
 specs/core/alpha.md: 2 rules
-  RULE-1  passed  not audited
+  alpha RULE-1: alpha answers 1  passed  not audited
     PROOF-1  passed  tests/test_alpha.py::test_one
 ...
 ```
@@ -502,7 +502,7 @@ flowchart LR
 
 ```text
 specs/_anchors/security.md: 1 rule
-  RULE-1  out of date  waiting
+  security RULE-1: No source file holds the word password  out of date  waiting
     out of date: out of date in a
     PROOF-1  not run  tests/test_security.py::test_no_source_holds_a_password
 ```
@@ -590,6 +590,10 @@ security     1      1       0 of 1 · 1 out of date
 Specs
 integration  2      2       2 of 2
 ──────────────────────────────────────────────────
+
+security RULE-1: No source file holds the word password  out of date
+integration RULE-1: integration answers 1                passed
+integration RULE-2: integration answers 2                passed
 ...
 ```
 

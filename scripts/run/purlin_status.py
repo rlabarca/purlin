@@ -21,15 +21,14 @@ here. Then an empty line; then the spec's view, which opens on
 its path and how many rules it has and gives one line per rule:
 
     specs/auth/login.md: 2 rules
-      RULE-1  passed  not audited
-        not audited: no audit has read this rule
+      login RULE-1: Valid credentials open a session  passed  not audited
         PROOF-1  passed  tests/test_login.py::test_proof_1
-      RULE-2  no test  waiting
+      login RULE-2: A wrong password is refused  no test  waiting
         no test: no test for PROOF-2
-        waiting: waiting for its tests to pass
         PROOF-2  no test
 
-A rule's line holds its two cells' words; under it come the reasons of each
+A rule's line holds the spec, the number, the rule's sentence cut to the line
+(`board.rule_line`; `--rules` prints it whole) and its two cells' words; under it come the reasons of each
 cell whose word is none of `passed`, `graded` and `strong`, then one line
 per proof with its result and its tests, each further test set under the
 first. An AI proof has one line per model of its tag, its word there, then
@@ -107,6 +106,7 @@ _MCP_DIR = os.path.join(os.path.dirname(_HERE), 'mcp')
 if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
+from purlin import board as board_module                       # noqa: E402
 from purlin import cache as cache_module                       # noqa: E402
 from purlin import collisions as collisions_module             # noqa: E402
 from purlin import console as console_module                   # noqa: E402
@@ -228,7 +228,7 @@ def spec_lines(project_root, name):
 # The view of one spec: its path and rule count, then per rule its line, the
 # reasons of a cell that names work to do, and its proofs.
 VIEW_OPENING = '%s: %s'                     # specs/auth/login.md, '2 rules'
-RULE_LINE = '  %s  %s  %s'                  # RULE-1, passed, not audited
+RULE_LINE = '  %s  %s  %s'                  # board.rule_line, passed, strong
 REASON_LINE = '    %s: %s'                  # not audited, no audit has ...
 PROOF_LINE = '    %s  %s'                   # PROOF-1, passed
 # What stands for an AI proof's result on the line of one model: its word
@@ -260,7 +260,9 @@ def view_lines(feature):
     for rule in rules:
         cells = rule.get('cells') or {}
         words = [(cells.get(name) or {}).get('word') or '' for name in MET]
-        lines.append(RULE_LINE % (rule['id'], words[0], words[1]))
+        lines.append(RULE_LINE % (board_module.rule_line(
+            feature.get('name'), rule['id'], rule.get('text'),
+            board_module.RULE_WIDTH), words[0], words[1]))
         for name, word in zip(MET, words):
             if word in QUIET:
                 continue

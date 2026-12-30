@@ -8,6 +8,7 @@ project and its helpers are in `dev/mcp_project.py`.
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -15,6 +16,7 @@ import tempfile
 
 import pytest
 
+import monorepo_project
 from mcp_project import (GRADER, NO_PROOF_SPEC, NOT_REACHED, OPUS, OUTPUT,
                          PROJECT_ROOT, Project, SONNET, SPEC, _ai_entry,
                          _answered, _commit_tests, _entry, _git, _listed,
@@ -2747,5 +2749,81 @@ def test_no_page_written_means_no_dashboard_line():
                                                'purlin-report.html'))
         assert [line for line in text.splitlines()
                 if line.startswith('Dashboard:')] == [], text
+    finally:
+        made.close()
+
+
+# ---------------------------------------------------------------------------
+# Each rule on one line
+# ---------------------------------------------------------------------------
+
+LONG_RULE = 'No order is ever charged twice ' + 'whatever else happens ' * 18
+EACH_RULE = 'Each rule on one line: purlin:status <name>'
+
+
+def _rule_lines(root):
+    """The status's rule lines, each as its name, number, sentence and
+    state, and the whole status."""
+    text = purlin_status.sync_status(root)
+    found = [re.match(r'(\S+) (RULE-\d+): (.*?)  +(passed|no test|failed)$',
+                      line) for line in text.splitlines()]
+    return [one.groups() for one in found if one], text
+
+
+# purlin: states PROOF-402
+def test_a_person_reads_every_rule_in_the_status_or_the_command_that_shows_it():
+    made = Project()
+    try:
+        made.spec('# Anchor: house\n\n## Rules\n\n- RULE-1: No eval '
+                  'anywhere\n\n## Proof\n\n- PROOF-1 (RULE-1): No file '
+                  'holds eval\n', name='house', category='_anchors')
+
+        def login(count):
+            words = {2: 'A wrong password is refused', 3: LONG_RULE.strip()}
+            numbers = range(1, count + 1)
+            made.spec('# Feature: login\n\n> Scope: src/login.py\n\n'
+                      '## Rules\n\n%s\n## Proof\n\n%s' % (
+                          ''.join('- RULE-%d: %s\n' % (n, words.get(
+                              n, 'Sentence %d holds' % n)) for n in numbers),
+                          ''.join('- PROOF-%d (RULE-%d): Case %d\n'
+                                  % (n, n, n) for n in numbers)))
+            _write(os.path.join(made.root, 'tests', 'test_login.py'),
+                   '\n\n'.join('# purlin: login PROOF-%d\ndef test_%d():\n'
+                               '    pass\n' % (n, n) for n in numbers
+                               if n != 2))
+            _commit(made.root, 'spec(login): %d rules' % count)
+            made.evidence([{
+                'id': 'PROOF-%d' % n, 'rule': 'RULE-%d' % n, 'status': 'pass',
+                'test_file': 'tests/test_login.py', 'test_name': 'test_%d' % n}
+                for n in numbers if n != 2])
+        login(39)
+        rules, text = _rule_lines(made.root)
+        assert [one[:2] for one in rules] == [('house', 'RULE-1')] + [
+            ('login', 'RULE-%d' % n) for n in range(1, 40)], text
+        assert rules[0][2:] == ('No eval anywhere', 'no test')
+        assert rules[1][2:] == ('Sentence 1 holds', 'passed'), text
+        assert rules[2][2:] == ('A wrong password is refused', 'no test')
+        said = 'login RULE-3: ' + rules[3][2]
+        assert rules[3][2].endswith(' ...') and 100 < len(said) <= 120, said
+        assert LONG_RULE.startswith(rules[3][2][:-len('...')]), said
+        assert EACH_RULE not in text, text
+        login(40)
+        rules, text = _rule_lines(made.root)
+        assert rules == [] and text.splitlines().count(EACH_RULE) == 1, text
+    finally:
+        made.close()
+
+
+# purlin: states PROOF-402
+def test_a_child_reads_the_rule_of_an_inherited_anchor_that_does_not_pass(
+        tmp_path):
+    made = monorepo_project.Monorepo(str(tmp_path / 'repo'))
+    try:
+        lines = purlin_status.sync_status(
+            made.path('components/a')).splitlines()
+        table = [line for line in lines if line.startswith('security ')]
+        assert len(table) == 2, lines
+        assert re.match(r'security RULE-1: No source file .*  +not run$',
+                        table[1]), lines
     finally:
         made.close()

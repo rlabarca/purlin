@@ -15,7 +15,7 @@
 
 ## Rules
 
-- RULE-1: The status prints and returns, as text and as the dashboard's data, exactly what Purlin 0.10.4 printed and returned for the same checkout, but for what this version says of results reused from earlier runs, their count and when each was taken, where no spec writes a number twice, the `tests` setting has not changed since the evidence was written and `.claude/rules/purlin.md` stands as setup writes it
+- RULE-1: The status prints and returns, as text and as the dashboard's data, exactly what Purlin 0.10.4 printed and returned for the same checkout, but for each rule's own line in the text and what this version says of results reused from earlier runs, their count and when each was taken, where no spec writes a number twice, the `tests` setting has not changed since the evidence was written and `.claude/rules/purlin.md` stands as setup writes it
 - RULE-2: The fingerprint of every feature is the one Purlin 0.10.4 took for the same working tree, files with CRLF on Windows and files whose committed content git's line-ending settings, attributes or filters would now write differently included, but for the `tests` setting line its `tests` part no longer covers (`evidence` RULE-7); read as a section with no `version` is read, it equals 0.10.4's, so a section 0.10.4 wrote stays current after the upgrade; a status and the run before it take the same one
 - RULE-3: A status runs `git ls-files -s` once per project, a project with a sign-off included, and `git hash-object` only on files git reports changed or untracked and files whose committed content git would now write differently
 - RULE-4: A status with the cache present prints exactly what a status with `PURLIN_NO_CACHE=1` prints, after any sequence of commits, reverts, merges, edits, checkouts, rebases, amends, `.gitattributes` changes and changes to how much history the clone holds
@@ -31,7 +31,7 @@
 
 ## Proof
 
-- PROOF-1 (RULE-1): The text and the payload JSON of the status of the sample lab, the login project and the large fixture apart from what this code says of results reused from earlier runs, equal the golden captures from 0.10.4 in `dev/fixtures/golden-0.10.4/`
+- PROOF-1 (RULE-1): The text and the payload JSON of the status of the sample lab, the login project and the large fixture, apart from each rule's own line in the text and what this code says of results reused from earlier runs, equal the golden captures from 0.10.4 in `dev/fixtures/golden-0.10.4/`
 - PROOF-2 (RULE-2): For each feature of the sample lab, the login project, Purlin's own repository and the large fixture, the fingerprint's `spec` and `code` parts, and its `tests` part as a section with no `version` is compared with it, equal the golden capture's, which 0.10.4 took
 - PROOF-3 (RULE-2): On Windows, with `core.autocrlf=true`, each feature's fingerprint equals the one taken on Linux at the same commit @env(windows)
 - PROOF-4 (RULE-3): Run under a `PATH` whose `git` logs each subcommand, a status of a project signed `2.1.0` with one edited file reads its sign-off, logs `ls-files -s` once and `hash-object` with that one file alone

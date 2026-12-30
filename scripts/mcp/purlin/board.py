@@ -205,6 +205,33 @@ def row_cells(name, rollup, proofs=1, audited=False, anchor=False,
 
 
 # ---------------------------------------------------------------------------
+# One rule on one line
+# ---------------------------------------------------------------------------
+
+# A rule's line wherever a terminal shows its sentence: the spec, the number
+# and the sentence. A status sets the rule's state after it and cuts it at
+# RULE_WIDTH characters; `purlin:status --covering` gives it whole.
+RULE_LINE = '%s %s: %s'
+RULE_WIDTH = 120
+CUT = ' ...'
+# A status with more rules than this names `EACH_RULE` in place of the lines.
+RULES_SHOWN = 40
+EACH_RULE = 'Each rule on one line: purlin:status <name>'
+
+
+def rule_line(name, rule_id, text, width=None):
+    """`<name> RULE-<n>: <text>`, on one line. Over `width` characters it is
+    cut after its last whole word that leaves room for ` ...`."""
+    line = RULE_LINE % (name, rule_id, ' '.join((text or '').split()))
+    if width is None or len(line) <= width:
+        return line
+    head = line[:width - len(CUT) + 1]
+    return (head.rsplit(' ', 1)[0] if ' ' in head[len(name) + len(rule_id)
+                                                  + 3:]
+            else head[:-1]) + CUT
+
+
+# ---------------------------------------------------------------------------
 # The projects below, and the anchors from above
 # ---------------------------------------------------------------------------
 

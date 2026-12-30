@@ -69,9 +69,17 @@ Spec  Rules  Proofs  Tests
 cart  3      3       3 of 3
 ───────────────────────────
 
+cart RULE-1: A discount never takes a total below zero             passed
+cart RULE-2: The total is the sum of the lines, less the discount  passed
+cart RULE-3: A customer uses a discount code once                  passed
+
 3 rules. 3 pass their tests.
 Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
 ```
+
+**Read the rules.** The status shows each on one line, with whether its tests pass, so you check
+what the project must hold without opening a file. Over 40 rules it shows one line instead, and
+`purlin:status <name>` lists a spec's.
 
 **Read the end of the reply.** It names each rule recorded or changed, and what was left as an
 ordinary test. Those are judgment calls: say which to change.
@@ -102,7 +110,7 @@ already a project.
 - **A change puts a result out of date.** Change `src/cart.py` and the rules of `cart` are out
   of date until `purlin:test` runs again.
 
-Open `purlin-report.html` in a browser to see each rule on its own line.
+Open `purlin-report.html` in a browser to see the same in a page.
 [dashboard.md](dashboard.md) describes the page.
 
 ## Day to day, you run four commands

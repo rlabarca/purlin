@@ -8,8 +8,8 @@
 >   output.
 > Scope: scripts/mcp/purlin/states.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/status.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/project.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/nested.py, scripts/mcp/purlin/report_data.py
 > Stack: python/stdlib, json, hashlib, subprocess (list-only)
-> Highest-Rule: 170
-> Highest-Proof: 401
+> Highest-Rule: 171
+> Highest-Proof: 402
 
 ## Rules
 
@@ -91,6 +91,7 @@
 - RULE-158: A graded proof in the payload carries `grader_check`, the check of its grader against a person its evidence file holds, where that check is of the grader the tag names, the proof's text as it stands, and, as far as the grades of its results name them, the same reported model and the same instructions; else it carries none
 - RULE-159: Where the project's `version` is lower than the plugin's and the newest commit that changed it lowered it, as an older plugin's `purlin:init --update` does, the status warns `.purlin/config.json: version put back. <sha7> changed it from <version> to <version>, as an older plugin does. Run purlin:init --update.`; a project no commit lowered gets no such line, and git is asked only where the version is lower
 - RULE-170: A test not read against its reworded proof is never taken for one that shows it: until a commit made since the test last changed holds the message line `Tests read: <spec> PROOF-N`, `<name>:<spec>` in a child project, `left` counts it as `1 test not read against its reworded proof` or `<n> tests not read against their reworded proofs`, `met` is false and `purlin:sign` refuses. The line clears that proof in that project alone, as that commit words it, and no result that fails or is missing
+- RULE-171: The status never leaves a rule unseen by the person who reviews the rules: with 40 or fewer it shows each one's sentence beside whether its tests pass, and with more it names the command that shows them
 
 ## Proof
 
@@ -267,3 +268,4 @@
 - PROOF-380 (RULE-170): `sample_age PROOF-1` is reworded after its test last changed and its passing results are committed; `left` is `1 test not read against its reworded proof` with `met` false, `purlin:sign` refuses naming one test comment to correct, and lines naming another spec, `PROOF-12` or `other:sample_age` change nothing; a commit whose message holds `Tests read: sample_age PROOF-2, PROOF-1` leaves `left` empty and `met` true with the test unchanged; rewording `PROOF-1` again counts it again
 - PROOF-400 (RULE-170): With that line committed for a reworded proof, the payload reads `1 rule to fix` and `met` false where the proof's test fails, and `1 rule to write a test for` and `met` false where no test is marked for it
 - PROOF-401 (RULE-170): In a repository of nested projects, a proof of the child `a` is reworded and its results committed; the root's row for `a` is not met, stays so after a commit whose message names the spec without `a:`, and reads met after one naming `a:<spec>`, though neither commit changes a file; once that last commit is amended to say nothing the row is not met again; the row of a child counts the same of a project below it
+- PROOF-402 (RULE-171): A project of an anchor of 1 rule and `login` of 39, `RULE-2` with no test and `RULE-3` a sentence of 60 words, shows 40 lines in the order of its table, each the spec, the number and the sentence, then `passed` or `no test`; the long one ends ` ...` within 120 characters; with a 41st rule it shows no such line and the one line `Each rule on one line: purlin:status <name>`; a child shows a line for the rule of an inherited anchor that does not pass

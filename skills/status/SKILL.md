@@ -67,6 +67,10 @@ security_no_dangerous_patterns  8      21              8 of 8
 Specs
 billing                         14     22 · 2 no test  12 of 14 · 1 partial · 1 failing
 login                           11     20              11 of 11
+──────────────────────────────────────────────────────────────
+
+login RULE-1: A wrong password is refused  passed
+...
 ```
 
 `Tests:` reads `met` when every rule passes its tests on the committed evidence, else `not met`.
@@ -117,7 +121,8 @@ the dashboard must show one answer from one computation.
 The line `<n> features whose results are not committed: purlin:test --commit` shows only once
 nothing else stops the tests being met: the run that clears the other work writes them again.
 
-Print anything between the table and the sentence as it is. Where a warning says a number is written
+Print anything between the table and the sentence as it is, each rule's line included: a person
+reviews the rules there. Over 40 rules, one line names `purlin:status <name>` instead. Where a warning says a number is written
 twice, follow `Renumbering` in `skills/spec/SKILL.md`; taken or retired on another branch, its
 `Before a commit`.
 
@@ -150,18 +155,18 @@ sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scrip
 ```
 
 Print what it prints. It opens on the spec's path and how many rules it has, then gives one line
-per rule with its two cells. Under a cell that names work to do come its reasons, each after
+per rule with its sentence and two cells. Under a cell that names work to do come its reasons, each after
 the cell's word (`passed`, `strong`, `not audited` and `waiting` name none, so they give none);
 then one line per proof with its result and its tests:
 
 ```
 specs/auth/login.md: 3 rules
-  RULE-1  passed  strong
+  login RULE-1: Case 1 returns 201  passed  strong
     PROOF-1  passed  tests/test_login.py::test_proof_1
-  RULE-2  no test  waiting
+  login RULE-2: Case 2 returns 202  no test  waiting
     no test: no test for PROOF-2
     PROOF-2  no test
-  RULE-3  checked at sign-off  checked at sign-off
+  login RULE-3: Case 3 returns 203  checked at sign-off  checked at sign-off
     checked at sign-off: no sign-off has checked it yet
     PROOF-3  hand check
 ```
@@ -172,9 +177,9 @@ it reads on that model and how many of its model runs passed there; a proof an A
 
 ```
 specs/auth/login.md: 2 rules
-  RULE-1  passed  not audited
+  login RULE-1: Valid credentials return 200 with a session token  passed  not audited
     PROOF-1  passed  tests/test_login.py::test_proof_1
-  RULE-2  not run  waiting
+  login RULE-2: Invalid credentials return 401 and the body "denied"  not run  waiting
     not run: slow: runs with purlin:test --all
     not run: claude-sonnet-5-5: no run yet
     PROOF-2  passed  3 of 3 on claude-opus-5-5  tests/test_login.py::test_proof_2

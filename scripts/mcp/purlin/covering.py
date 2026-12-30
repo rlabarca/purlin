@@ -1,7 +1,8 @@
 """`purlin:status --covering`: the rules that already cover some files.
 
 What an agent about to write a rule reads to find one to widen: a line per
-rule, `<feature> RULE-<n>: <the rule's sentence>`, and one line counting them.
+rule, `<feature> RULE-<n>: <the rule's sentence>` (`board.rule_line`), and
+one line counting them.
 It reads the specs of the projects concerned and nothing else, no evidence,
 no test and no history, and writes nothing.
 
@@ -15,9 +16,8 @@ project above that one, covers it too.
 import os
 import re
 
-from purlin import markers, projects, specs
+from purlin import board, markers, projects, specs
 
-LINE = '%s %s: %s'
 COUNT = '%s: %d from %s and %d from %s.'
 NONE = 'No rule covers %s.'
 
@@ -110,9 +110,8 @@ def lines(project_root, words):
             info = scanned[folder][name]
             shown = name if folder in upward else '%s:%s' % (
                 projects.project_label(folder), name)
-            said.extend(LINE % (shown, rule, ' '.join(
-                info['rules'].get(rule, '').split()))
-                for rule in info.get('rule_order') or ())
+            said.extend(board.rule_line(shown, rule, info['rules'].get(rule))
+                        for rule in info.get('rule_order') or ())
         counts.append(len(said) - before)
     asked = ', '.join(words)
     if not said:

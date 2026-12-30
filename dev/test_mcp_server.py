@@ -397,10 +397,12 @@ class TestTheStatusScript:
         # it, and none after its last proof.
         assert printed == (
             'specs/auth/login.md: 2 rules\n'
-            '  RULE-1  no test  waiting\n'
+            '  login RULE-1: Valid credentials return 200 with a session '
+            'token  no test  waiting\n'
             '    no test: no test for PROOF-1\n'
             '    PROOF-1  no test\n'
-            '  RULE-2  no test  waiting\n'
+            '  login RULE-2: Invalid credentials return 401 and the body '
+            '"denied"  no test  waiting\n'
             '    no test: no test for PROOF-2, PROOF-3\n'
             '    PROOF-2  no test\n'
             '    PROOF-3  no test\n'), printed
@@ -439,14 +441,25 @@ def _view(project, name='login'):
     return printed.splitlines()
 
 
+# A rule's line in the view: the spec, the rule, its sentence, its two cells.
+_RULE_LINE = re.compile(r'  \S+ (RULE-\d+): .*?  (\S.*?)  (\S.*)$')
+
+
 def _under(lines, line):
-    """The lines after `line`, up to the next rule's line."""
-    out = []
-    for text in lines[lines.index(line) + 1:]:
-        if text.startswith('  RULE-'):
+    """The lines after the rule's line that reads the number and the two
+    cells of `line`, up to the next rule's line."""
+    out, wanted = [], tuple(line.split('  ')[1:])
+    at = [found and found.groups() for found in map(_RULE_LINE.match, lines)]
+    for text in lines[at.index(wanted) + 1:]:
+        if _RULE_LINE.match(text):
             break
         out.append(text)
     return out
+
+
+LOGIN_1 = '  login RULE-1: Valid credentials return 200 with a session token'
+LOGIN_2 = ('  login RULE-2: Invalid credentials return 401 and the body '
+           '"denied"')
 
 
 class TestOneSpecsView:
@@ -456,8 +469,9 @@ class TestOneSpecsView:
         _one_of_two_tested(project)
         lines = _view(project)
         assert lines[0] == 'specs/auth/login.md: 2 rules', lines
-        assert [line for line in lines if line.startswith('  RULE-')] == [
-            '  RULE-1  passed  not audited', '  RULE-2  no test  waiting'], lines
+        assert [line for line in lines if _RULE_LINE.match(line)] == [
+            LOGIN_1 + '  passed  not audited',
+            LOGIN_2 + '  no test  waiting'], lines
 
     # purlin: server PROOF-180
     def test_an_anchor_is_shown_as_a_feature_is(self, project):
@@ -469,7 +483,8 @@ class TestOneSpecsView:
         _git(project.root, 'commit', '-q', '-m', 'anchor(security): create')
         lines = _view(project, 'security')
         assert lines[:2] == ['specs/_anchors/security.md: 1 rule',
-                             '  RULE-1  no test  waiting'], lines
+                             '  security RULE-1: No eval anywhere  no test  '
+                             'waiting'], lines
 
     # purlin: server PROOF-181
     def test_a_cell_that_needs_work_gives_its_reasons_and_no_other_does(
@@ -485,9 +500,9 @@ class TestOneSpecsView:
             '    PROOF-1  passed  tests/test_login.py::test_proof_1'], lines
         assert lines == [
             'specs/auth/login.md: 2 rules',
-            '  RULE-1  passed  not audited',
+            LOGIN_1 + '  passed  not audited',
             '    PROOF-1  passed  tests/test_login.py::test_proof_1',
-            '  RULE-2  no test  waiting',
+            LOGIN_2 + '  no test  waiting',
             '    no test: no test for PROOF-2',
             '    PROOF-2  no test'], lines
 
@@ -500,9 +515,9 @@ class TestOneSpecsView:
         assert _under(lines, '  RULE-1  passed  strong') == [
             '    PROOF-1  passed  tests/test_login.py::test_proof_1'], lines
         assert lines[1:4] == [
-            '  RULE-1  passed  strong',
+            LOGIN_1 + '  passed  strong',
             '    PROOF-1  passed  tests/test_login.py::test_proof_1',
-            '  RULE-2  no test  waiting'], lines
+            LOGIN_2 + '  no test  waiting'], lines
 
     # purlin: server PROOF-183
     def test_each_rule_ends_on_its_proof_lines(self, project):
@@ -743,8 +758,7 @@ class TestAFailingTestsTextInTheView:
                               'def test_proof_1():\n>       assert shown == '
                               "'Account locked'")
         lines = _view(project)
-        rule = next(line for line in lines if line.startswith('  RULE-1'))
-        under = _under(lines, rule)
+        under = _under(lines, '  RULE-1  failed  waiting')
         at = under.index('    PROOF-1  failed  tests/test_login.py::'
                          'test_proof_1')
         assert under[at + 1:] == [
@@ -873,8 +887,10 @@ class TestAToolThatFails:
             '\u2500' * 35,
             'login  2      2 \u00b7 2 no test  0 of 2',
             '\u2500' * 35], texts
-        assert [line for line in table if line.startswith('login')] == [
-            'login  2      2 \u00b7 2 no test  0 of 2'], texts
+        assert [line for line in table if line.startswith('login ')] == [
+            'login  2      2 \u00b7 2 no test  0 of 2',
+            LOGIN_1.strip() + '     no test',
+            LOGIN_2.strip() + '  no test'], texts
         assert [line for line in table
                 if line.startswith('Purlin status: ')] == table[:1], texts
         assert texts[1].count('Purlin status: ') == 1, texts

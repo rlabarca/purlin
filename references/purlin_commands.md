@@ -154,12 +154,22 @@ No Purlin project root at /work/empty: .purlin/config.json is not there. Run pur
 `purlin_status.py` prints the status and exits 0, or the refusal and exits 1; a wrong command
 line exits 2. With `--spec <name>` it prints each mistake Purlin sees in that spec, then an empty
 line, and exits 1, or exits 0 where it sees none; either way it then prints that spec's view: its
-path and rule count, one line per rule with its two cells, the reasons of a cell that names work
+path and rule count, one line per rule with its sentence and its two cells, the reasons of a cell that names work
 to do, and its proof lines. A name no spec has prints only:
 
 ```
 login: no spec of this checkout has that name. Run purlin:status to see its specs.
 ```
+
+With no `--spec`, the lines under the table are its rules, each its spec, number, sentence and
+whether its tests pass:
+
+```
+cart RULE-1: A discount never takes a total below zero  passed
+```
+
+A project of over 40 rules prints `Each rule on one line: purlin:status <name>` in their place. In
+both, a line over 120 characters is cut and ends ` ...`; `--rules <name>` prints a spec's whole.
 
 `--covering <path> [...]` prints the rules that already cover some files, and nothing else:
 
@@ -328,8 +338,8 @@ input, takes the end of input as no, and goes on only with a typed answer or the
   purlin:sign --project <name|path>  The same, in the project below of that name or path
 
   Reporting
-  purlin:status                   The two facts, every rule's cells, the summary and Left to do
-  purlin:status <name>            One spec: its rules and their cells
+  purlin:status                   The two facts, each rule on one line, the summary and Left to do
+  purlin:status <name>            One spec: each rule on one line with its cells, and its proofs
   purlin:status --open            The status, then the dashboard opened in a browser
   purlin:status --project <name|path>  The status of a project below this one, by its name or path
   purlin:status --projects        The status with every row of the project table
