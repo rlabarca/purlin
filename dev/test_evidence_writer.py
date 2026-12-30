@@ -709,7 +709,7 @@ def test_a_second_commit_run_with_nothing_new_commits_nothing(tmp_path):
     _run(root, '--all', '--test', '--commit')
     commits = len(_subjects(root))
 
-    code, out = _run(root, '--all', '--test', '--commit')
+    code, out = _run(root, '--clean', '--test', '--commit')
 
     assert code == 0, out
     assert 'Evidence unchanged.' in out, out
@@ -737,7 +737,7 @@ def test_a_second_run_on_the_evidence_commit_leaves_the_file_as_committed(
     committed = _git(root, 'show', 'HEAD:.purlin/evidence/local/feat.json')
     assert json.loads(committed)['platforms'][HERE]['commit'] == described
 
-    code, out = _run(root, '--all', '--test')
+    code, out = _run(root, '--clean', '--test')
 
     assert code == 0, out
     assert path.read_bytes() == committed.encode('utf-8')

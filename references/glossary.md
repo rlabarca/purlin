@@ -56,7 +56,7 @@ behaves.
 | machine | The host's name a section records for the run that wrote it | `formats/evidence_format.md`, "A platform section" |
 | fingerprint | A hash over the spec, the covered code and the tests, taken when a run writes a section | `formats/evidence_format.md`, "The fingerprint" |
 | current | Said of a section whose fingerprint matches the tree now | `formats/evidence_format.md`, "The fingerprint" |
-| reused | Said of a result that counts though its test did not run for this version of the code: an earlier run took it, and nothing its feature covers changed since. The evidence marks one a later run recorded again as `carried` | `formats/evidence_format.md`, "Reused results" |
+| reused | Said of a result that counts though its test did not run for it on the code as it stands: an earlier run took it, or it was taken with a file uncommitted, and nothing its feature covers changed since. The evidence marks one a later run recorded again as `carried` | `formats/evidence_format.md`, "Reused results" |
 | recorded from a report | Said of a result `--from-report` took from a report the project's own build wrote, in the same checkout, with no test started. Its section lists the reports. It counts like any other where the evidence names its whole environment, and the sign-off walk says it came from a report | `formats/evidence_format.md`, "Recorded from reports"; `evidence_and_signoff.md`, "Which evidence counts" |
 | this version of the code | The code at a commit, `.purlin/config.json` included, whatever Purlin's own records under `.purlin/evidence/` and `.purlin/runtime/` say after it | `evidence_and_signoff.md`, "Which evidence counts" |
 

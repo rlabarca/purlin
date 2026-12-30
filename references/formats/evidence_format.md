@@ -522,7 +522,10 @@ taken now, its `dirty` is false, its `command`, where it holds one, equals
 the one taken now, and no entry from a report lacks a part of its
 environment ("Recorded from reports"). The run writes the section again:
 
-- `commit` is the run's own, as it would write for a section it took.
+- `commit` is the run's own, as it would write for a section it took. It
+  stays as it was where the section names that commit already, or one from
+  which every commit up to it changes only Purlin's records under
+  `.purlin/evidence/` and `.purlin/runtime/`.
 - Every `proofs` entry holds `carried`, the `commit`, `at`, `machine` and
   `email` of the run that took the result: the `carried` the entry already
   held, else the section's own four values as they stood. So a result
@@ -531,9 +534,8 @@ environment ("Recorded from reports"). The run writes the section again:
 - `at`, `runner`, `email`, `machine`, `dirty`, `fingerprint`, `command` and
   `rules` stay as they were: the section still says who took it, where and when.
 
-A section that already names the run's commit, or a commit from which every
-commit up to it changes only Purlin's records under `.purlin/evidence/` and
-`.purlin/runtime/`, is left byte for byte as it was.
+A section whose every result was marked already, on the same code, is left
+byte for byte as it was.
 
 The same holds for every section of the feature's two files: the section
 another operating system wrote, and one under `ci/`, are reused by

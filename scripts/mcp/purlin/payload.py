@@ -362,10 +362,10 @@ def build_payload(project_root, generated_by='sync_status', config=None,
         payload['tests_read'] = {'waiting': unread, 'in': read_in}
     payload['notices'] = notice_entries(payload)
     payload['met'] = facts_module.tests_fact(payload) == facts_module.TESTS_MET
-    # How many results the tests are met with come from earlier runs, left
-    # out where every one is fresh.
-    reused = facts_module.reused_results(
-        project_root, evidence, payload['dirty']) if payload['met'] else 0
+    # How many passing results come from earlier runs, left out where every
+    # one is fresh.
+    reused = facts_module.reused_results(project_root, evidence,
+                                         payload['dirty'])
     if reused:
         payload['reused'] = reused
     if payload['last_line'] == summary_module.LAST_LINE:
@@ -621,9 +621,8 @@ def _read_evidence(project_root, features, warnings, names=None):
 
 
 def reused_results(project_root):
-    """How many results that count come from tests that ran for an earlier
-    version of the code (`facts.reused_results`), for the sign-off, which
-    builds no payload."""
+    """How many results that count are reused (`facts.reused_results`), for
+    the sign-off, which builds no payload."""
     evidence = _read_evidence(project_root,
                               specs_module.scan_specs(project_root), [])
     return facts_module.reused_results(project_root, evidence,

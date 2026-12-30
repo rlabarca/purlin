@@ -25,11 +25,11 @@ var NOT_MET = 'not met';
 /* What the tests read, the payload's `met`, then how many of the results an
    earlier run took, its `reused`, and the hover that says how to run them. */
 function metWord(found) {
-  return !found.met ? NOT_MET
-    : found.reused ? MET + ', ' + found.reused + ' reused' : MET;
+  return (found.met ? MET : NOT_MET)
+    + (found.reused ? ', ' + found.reused + ' reused' : '');
 }
 function reusedLines(found) {
-  return !found.met || !found.reused ? []
+  return !found.reused ? []
     : [(found.reused === 1 ? '1 result is reused from an earlier run.'
       : found.reused + ' results are reused from earlier runs.')
       + ' purlin:test --clean --commit runs every test: optional, except before a release.'];

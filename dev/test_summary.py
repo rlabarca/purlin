@@ -863,7 +863,8 @@ class TestTheLastLineAgreesWithTheSignOff:
             refused = _refusal(made)
         finally:
             made.close()
-        assert lines[1] == 'Tests: met', lines
+        assert lines[1] == (
+            'Tests: met, 2 results reused from earlier runs'), lines
         assert lines[-1] == RUN_CLEAN, lines
         assert refused.startswith(TAKEN_DIRTY), refused
 
@@ -1002,9 +1003,9 @@ def test_met_alone_means_every_test_ran_on_this_code():
 # purlin: summary PROOF-107
 @pytest.mark.parametrize('first,said', [
     ('pass', 'Tests: met, 1 result reused from an earlier run'),
-    ('fail', 'Tests: not met')])
-def test_one_reused_result_is_counted_only_where_the_tests_are_met(first,
-                                                                   said):
+    ('fail', 'Tests: not met, 1 result reused from an earlier run')])
+def test_one_reused_result_is_counted_whether_or_not_the_tests_are_met(
+        first, said):
     made = Project(spec=SPEC)
     try:
         made.evidence([dict(PASSING[0], status=first), PASSING[1]],
@@ -1019,7 +1020,38 @@ def test_one_reused_result_is_counted_only_where_the_tests_are_met(first,
     finally:
         made.close()
     assert lines[1] == said, lines
-    assert ('reused' in '\n'.join(lines)) == (first == 'pass'), lines
+
+
+# purlin: summary PROOF-109
+def test_results_taken_with_a_file_uncommitted_are_counted_as_reused():
+    repo, child = _alpha()
+    try:
+        repo.write(child, 'data.txt', 'one\n')
+        repo.evidence(child, commit=True)
+        repo.write(child, 'conftest.py', 'raise RuntimeError("broken")\n')
+        lines = repo.status(child).stdout.splitlines()
+    finally:
+        repo.close()
+    assert lines[1] == 'Tests: met, 2 results reused from earlier runs', lines
+
+
+# purlin: summary PROOF-110
+def test_results_a_run_reuses_on_the_same_code_are_counted():
+    repo, child = _alpha()
+    try:
+        repo.write(child, '.gitignore', '.purlin/runtime/\nconftest.py\n')
+        repo.write(child, 'conftest.py', '')
+        repo.commit()
+        repo.evidence(child, commit=True)
+        assert repo.status(child).stdout.splitlines()[1] == 'Tests: met'
+        repo.write(child, 'conftest.py', 'raise RuntimeError("broken")\n')
+        ran = repo.evidence(child, commit=True).stdout
+        lines = repo.status(child).stdout.splitlines()
+    finally:
+        repo.close()
+    assert 'reused the results of 1.' in ran, ran
+    assert lines[1] == 'Tests: met, 2 results reused from earlier runs', lines
+    assert lines[1] in ran.splitlines(), ran
 
 
 # purlin: summary PROOF-108

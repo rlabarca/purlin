@@ -256,20 +256,22 @@ _REUSED = re.compile(
 
 def _narrower(text):
     """`text` with `, <n> reused` out of each child's `Tests` cell, the
-    column and the table's lines cut to the width that leaves."""
+    column and the lines of that table, the text's first, cut to the
+    width that leaves."""
     cells = re.findall(r'(?:not )?met(?:, \d+ reused)?(?=\s)', text)
     wide = max(len(cell) for cell in cells if 'reused' in cell)
     then = max(len('Tests'), max(len(re.sub(', .*', '', cell))
                                  for cell in cells))
-    out = []
+    out, lines = [], 0
     for line in text.split('\n'):
-        found = re.search(r'(?<=  )(?:met(?:, \d+ reused)?|not met|Tests)'
+        found = re.search(r'(?<=  )(?:(?:not )?met(?:, \d+ reused)?|Tests)'
                           r'(?=  )', line)
-        if found and len(line) >= found.start() + wide:
+        if lines < 2 and found and len(line) >= found.start() + wide:
             word = re.sub(', .*', '', found.group())
             line = (line[:found.start()] + word.ljust(then)
                     + line[found.start() + wide:])
-        elif line and not line.strip('\u2500'):
+        elif lines < 2 and line and not line.strip('\u2500'):
+            lines += 1
             line = line[wide - then:]
         out.append(line)
     return '\n'.join(out)

@@ -465,7 +465,7 @@ def test_three_people_reach_a_signed_version(tmp_path):
     assert 'CONFLICT' in stopped, stopped
     assert len(conflict_lines(read(dana.path(STABILITY)))) == 6
     status = dana.status()
-    assert opening(status)[0] == 'Tests: not met'
+    assert opening(status)[0].startswith('Tests: not met')
     assert '1 spec to repair: purlin:spec' in status
     drift = dana.drift()
     assert 'RULE-3' in drift and 'PROOF-4' in drift
@@ -531,7 +531,7 @@ def test_three_people_reach_a_signed_version(tmp_path):
     quinn.git('add', '-A')
     quinn.git('commit', '-q', '--no-edit')
     status = quinn.status()
-    assert opening(status)[0] == 'Tests: not met'
+    assert opening(status)[0].startswith('Tests: not met')
     assert '1 spec to repair: purlin:spec' in status
     assert 'PROOF-4' in quinn.drift()
     quinn.renumber('sample_age', status)
@@ -544,7 +544,7 @@ def test_three_people_reach_a_signed_version(tmp_path):
     #    Dana's test still names PROOF-4, which now reads another proof.
     dana.git('pull', '-q', '--no-edit', 'origin', 'main')
     status = dana.status()
-    assert opening(status)[0] == 'Tests: not met'
+    assert opening(status)[0].startswith('Tests: not met')
     stale = [line for line in status.splitlines()
              if ' after tests/test_year_end.py:' in line]
     assert len(stale) == 1 and stale[0].endswith(

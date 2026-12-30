@@ -657,7 +657,7 @@ def ending(payload):
     last line where there is one."""
     sentence = (payload.get('summary') or {}).get('sentence')
     lines = [sentence] if sentence or not payload.get('projects') else []
-    if payload.get('reused'):
+    if payload.get('met') and payload.get('reused'):
         lines.append(REUSED_ONE if payload['reused'] == 1
                      else REUSED_MANY % payload['reused'])
     if payload.get('left'):

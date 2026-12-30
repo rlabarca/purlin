@@ -216,8 +216,8 @@ DESCENDANTS_ONE = '%d project, %d not met'
 DESCENDANTS_MANY = '%d projects, %d not met'
 # A row's step where the child's settings name another version of Purlin.
 STAMP_DRIFT = '→ purlin:init --update --project %s'
-# What a child's `Tests` cell adds to `met` where results were reused from
-# earlier runs: how many.
+# What a child's `Tests` cell adds where results were reused from earlier
+# runs: how many.
 REUSED = ', %d reused'
 # More than FOLD_OVER children fold those met and signed at their code into
 # one line.
@@ -261,9 +261,8 @@ def project_cells(row, name_width=0):
     path = row.get('path') or ''
     project = (name.ljust(name_width) + '  ' + path) if path != name else name
     return (project.rstrip(),
-            (facts.TESTS_MET + (REUSED % row['reused'] if row.get('reused')
-                                else ''))
-            if row.get('met') else facts.TESTS_NOT_MET,
+            facts.tests_word(row.get('met'))
+            + (REUSED % row['reused'] if row.get('reused') else ''),
             (row.get('signoff') or {}).get('word') or facts.NOT_SIGNED,
             project_rules_cell(row), project_next_cell(row))
 

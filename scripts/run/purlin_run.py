@@ -2036,9 +2036,9 @@ def carry_forward(project_root, features, plan, commit):
     """Record again, on `commit`, each section `plan` carries. What was
     written: `(paths, {os: [feature]})`.
 
-    `plan` is `fingerprint.carry_plan`'s answer. A section that already
-    counts on `commit` is left as it was and named in neither answer
-    (`evidence.write_carried`). `paths` holds each file written, once;
+    `plan` is `fingerprint.carry_plan`'s answer. A section a run
+    marked already on the same code is left as it was and named in neither
+    answer (`evidence.write_carried`). `paths` holds each file written, once;
     the second answer names, per operating system, the features one of
     whose sections was written.
     """

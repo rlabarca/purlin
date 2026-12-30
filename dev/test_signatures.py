@@ -1441,9 +1441,8 @@ class TestTheWalk:
                 key(made.root)
             lines = walked(made, [])[1]
             assert (lines[1] == (
-                '2 results are reused from earlier runs: their tests did not '
-                'run on this version of the code. Before a release, stop and '
-                'run purlin:test --clean --commit.')) == reused, lines
+                '2 results are reused from earlier runs. Before a release, '
+                'stop and run purlin:test --clean --commit.')) == reused, lines
             assert ('reused' in '\n'.join(lines)) == reused, lines
         finally:
             made.close()

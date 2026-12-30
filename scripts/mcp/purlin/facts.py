@@ -34,10 +34,10 @@ _EXPORT_DIR = os.path.join(os.path.dirname(_MCP_DIR), 'export')
 TESTS_MET = 'met'
 TESTS_NOT_MET = 'not met'
 # The same where some results come from tests an earlier run ran.
-MET_REUSED_ONE = 'met, 1 result reused from an earlier run'
-MET_REUSED_MANY = 'met, %d results reused from earlier runs'
-# What a proof entry of the evidence reads where its test gave a result.
-RESULTS = ('pass', 'fail', 'nothing to check')
+REUSED_ONE = ', 1 result reused from an earlier run'
+REUSED_MANY = ', %d results reused from earlier runs'
+# What a proof entry of the evidence reads where its result passes.
+PASSING = ('pass', 'nothing to check')
 SIGNED_AT = 'signed %s at %s'                 # version, sha7 of the tagged commit
 SIGNED_SINCE = 'signed %s, %d commits since'  # 'signed 0.1.0, 1 commit since' for one
 NOT_SIGNED = 'not signed'
@@ -198,16 +198,16 @@ def records_only_since(project_root, commit, settings=False):
 
 
 def reused_results(project_root, evidence, edited):
-    """How many of the results that count come from tests that ran for an
-    earlier version of the code, or 0.
+    """How many of the passing results that count did not come from tests
+    run for them on the code exactly as it stands, or 0.
 
     `evidence` is `{feature: {'sections': [...]}}`, each section checked
     against the files as they are, and `edited` says whether a file is
     changed and not committed. A result is one test read for one proof, an
     AI proof's one per model, in the newest section that counts on each
-    system. One is reused where it is marked `carried`, where its section
-    names an earlier version of the code (`records_only_since`), and where
-    the run started with nothing uncommitted and a file is changed now.
+    system. One is fresh where the run its section names took it, not
+    `carried`, on this version of the code (`records_only_since`), with
+    nothing uncommitted then or now; any other is reused.
     """
     count, here = 0, {}
     for found in evidence.values():
@@ -222,10 +222,10 @@ def reused_results(project_root, evidence, edited):
             commit = section.get('commit') or ''
             if commit not in here:
                 here[commit] = records_only_since(project_root, commit)
-            earlier = not here[commit] or (
-                edited and section.get('dirty') is not True)
+            earlier = (edited or section.get('dirty') is True
+                       or not here[commit])
             for listed in section.get('proofs') or ():
-                if listed.get('result') not in RESULTS:
+                if listed.get('result') not in PASSING:
                     continue
                 count += sum(1 for one in listed.get('models') or [listed]
                              if earlier or one.get('carried'))
@@ -233,12 +233,11 @@ def reused_results(project_root, evidence, edited):
 
 
 def tests_word(met, reused=0):
-    """`met`, `met, 27 results reused from earlier runs` or `not met`."""
-    if not met:
-        return TESTS_NOT_MET
-    if not reused:
-        return TESTS_MET
-    return MET_REUSED_ONE if reused == 1 else MET_REUSED_MANY % reused
+    """`met` or `not met`, then `, 27 results reused from earlier runs`
+    where any were."""
+    return (TESTS_MET if met else TESTS_NOT_MET) + (
+        '' if not reused else REUSED_ONE if reused == 1
+        else REUSED_MANY % reused)
 
 
 def _speaks(section, rule_id, ids):

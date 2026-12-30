@@ -11,7 +11,7 @@
 > Scope: scripts/mcp/purlin/summary.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/status.py, scripts/mcp/purlin/board.py, scripts/mcp/purlin/nested.py, scripts/run/purlin_status.py, scripts/mcp/purlin/payload.py
 > Stack: python/stdlib
 > Highest-Rule: 47
-> Highest-Proof: 108
+> Highest-Proof: 110
 
 ## Rules
 
@@ -42,7 +42,7 @@
 - RULE-41: Where a rule that passes its tests has a proof with a pass bar, the sentence's second part ends `, <b> of them at a pass bar.`, `, 1 of them at a pass bar.` for one and `, at a pass bar.` where the one rule that passes is it, after the part on rules graded by an AI, and `summary.steps` counts them as `at_bar`; where there is none the sentence and the counts hold nothing of it
 - RULE-42: Each number this branch added that the branch it joins took or retired (`specs` RULE-25) is counted once under `to_move`, `1 number to move: purlin:spec` for one and `<n> numbers to move: purlin:spec` for any other count; while one is counted the status prints no last line, and a parent's project table names that work as the child's next step in place of `purlin:sign`
 - RULE-46: The status reads `Tests: met` only on results that stand for the files as they are on the disk: a file under a spec's scope written since and not added to git ends the result, and one that exists is never named as not written yet
-- RULE-47: The status never reads `Tests: met` alone while a result it counts comes from a test that did not run on this version of the code
+- RULE-47: The status never passes a reused result off as fresh: it counts each passing result whose test did not run for it on the code as it stands, with nothing uncommitted then or now
 
 ## Proof
 
@@ -75,7 +75,7 @@
 - PROOF-65 (RULE-18): Two rules pass their tests on evidence committed at the commit it was taken on, with nothing committed since; the status ends on `Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign`, and `purlin:sign`'s refusal for the same project, if it has one, opens with neither `No sign-off: these results were not taken on this version of the code` nor `No sign-off: these results were taken while files were changed and not committed`
 - PROOF-66 (RULE-27): Two rules pass on evidence recorded at HEAD, where the result of `PROOF-2` is marked `carried` from an earlier run; the status reads `Tests: met, 1 result reused from an earlier run` and ends on `Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign`, and `purlin:sign`'s refusal for the same project does not open `No sign-off: these results are not recorded on this version of the code`
 - PROOF-67 (RULE-27): Two rules hold passing results from a project's own run on Windows, then a commit adds `notes.txt`, then this machine's passing results are committed; the status reads `Tests: met, 2 results reused from earlier runs` and ends on `Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test on Windows: a sign-off counts only results recorded on this version of the code.`, and `purlin:sign`'s refusal ends `Run purlin:test on Windows, then purlin:sign.`; on a Windows machine the other system is Linux/Unix
-- PROOF-68 (RULE-28): Two rules pass on evidence taken at HEAD whose section reads `dirty` true; the status reads `Tests: met` and ends on `Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test --all --commit: a sign-off counts only results taken with nothing uncommitted.`, and `purlin:sign`'s refusal opens `No sign-off: these results were taken while files were changed and not committed`
+- PROOF-68 (RULE-28): Two rules pass on evidence taken at HEAD whose section reads `dirty` true; the status reads `Tests: met, 2 results reused from earlier runs` and ends on `Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test --all --commit: a sign-off counts only results taken with nothing uncommitted.`, and `purlin:sign`'s refusal opens `No sign-off: these results were taken while files were changed and not committed`
 - PROOF-69 (RULE-29): After the status of PROOF-64's project, `last_line` in the page's data is the status's last line, the one that names `purlin:test --all --commit`
 - PROOF-70 (RULE-30): Two rules pass their tests on committed evidence taken after a commit adds `tests/test_old.py`, whose test carries `@pytest.mark.proof("login", "PROOF-2b", "RULE-2")`; the status reads `Tests: met` and ends on `Every rule passes its tests on the committed evidence. Before a sign-off, rewrite the 1 test that still carries a marker from Purlin 0.9.5: purlin:status names it.`, and `purlin:sign` refuses with a line opening `No sign-off: 1 test still carries`
 - PROOF-71 (RULE-22): 40 rules that all pass their tests, the passed cell of 6 reading `graded`, end on exactly two lines, `40 rules. 40 pass their tests, 6 of them graded by an AI.` and `Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign`, with no `Left to do:` line
@@ -111,5 +111,7 @@
 - PROOF-104 (RULE-46): On committed evidence that passes, the scope `src/` gains `src/extra.py`, not added to git; the status no longer reads `Tests: met` and counts no rule that passes; with the file removed it reads `Tests: met` again
 - PROOF-105 (RULE-46): On Windows, `src/app.py`, which git does not track, is broken after a passing run; `Tests:` reads no `met`, and no line says the file is not written yet @env(windows)
 - PROOF-106 (RULE-47): Two rules pass under `--all --test --commit`: the status reads `Tests: met` and holds no `reused`. A commit of `notes.txt`, and an edit to it not committed, each read `Tests: met, 2 results reused from earlier runs` and, under the summary sentence, `2 results are reused from earlier runs. purlin:test --clean --commit runs every test: optional, except before a release.`; so does the status after `--all --test --commit`, which starts neither test; after `--clean --test --commit` it reads `Tests: met` alone
-- PROOF-107 (RULE-47): One of two results is marked `carried` in the evidence: the status reads `Tests: met, 1 result reused from an earlier run`; with a rule failing beside it, `Tests: not met` alone
+- PROOF-107 (RULE-47): One of two results is marked `carried` in the evidence: the status reads `Tests: met, 1 result reused from an earlier run`; with a rule failing beside it, `Tests: not met, 1 result reused from an earlier run`
 - PROOF-108 (RULE-47): A child's two results are reused: its row in the root's `Projects` table reads `met, 2 reused`
+- PROOF-109 (RULE-47): Two rules pass under `--all --test --commit` while a file git does not track stands beside them, then a file that stops every test from starting is added: the status reads `Tests: met, 2 results reused from earlier runs`
+- PROOF-110 (RULE-47): Two rules pass under `--all --test --commit` with the help of a file git ignores, which is then broken: the same run made again starts neither test and the status reads `Tests: met, 2 results reused from earlier runs`

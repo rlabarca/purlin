@@ -100,7 +100,7 @@ results from several commits in one package. The line under the run counts them:
 
 ```text
   Its results were taken at 2 commits: 21 results at 1cf829e, 3 results at 7ab3e1d.
-3 results are reused from earlier runs: their tests did not run on this version of the code. Before a release, stop and run purlin:test --clean --commit.
+3 results are reused from earlier runs. Before a release, stop and run purlin:test --clean --commit.
 ```
 
 After `purlin:test --clean` it is one commit, the one the first line names, and the last line is gone.

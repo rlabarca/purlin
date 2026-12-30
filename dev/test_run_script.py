@@ -3379,6 +3379,15 @@ class TestARunOverEveryFeatureCarriesForward:
     def test_a_run_with_nothing_committed_since_leaves_the_files_alone(
             self, tmp_path):
         root, _sha = _touched_project(tmp_path)
+        names = ('login', 'export')
+        taken = {name: _section(root, name)['commit'] for name in names}
+        code, output = _run(root, '--all', '--test', '--commit')
+        assert code == 0, output
+        for name in names:
+            section = _section(root, name)
+            assert [section['commit']] + [
+                entry['carried']['commit'] for entry in section['proofs']
+            ] == [taken[name]] * 2, section
         before = {name: _file(root, '.purlin/evidence/local/%s.json' % name)
                   for name in ('login', 'export')}
         code, output = _run(root, '--all', '--test', '--commit')

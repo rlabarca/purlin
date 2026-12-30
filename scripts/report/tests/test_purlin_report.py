@@ -4238,12 +4238,16 @@ REUSED_HOVER = ('27 results are reused from earlier runs. purlin:test --clean '
 
 
 # purlin: purlin_report PROOF-334
-def test_the_tests_box_counts_the_results_reused(browser, tmp_path):
+@pytest.mark.parametrize('met,word,tone', [
+    (True, 'met, 27 reused', '--state-pass'),
+    (False, 'not met, 27 reused', '--state-warn')])
+def test_the_tests_box_counts_the_results_reused(browser, tmp_path, met, word,
+                                                 tone):
     payload = payload_named('regulated')
-    payload.update(met=True, left=[], reused=27)
+    payload.update(met=met, left=[], reused=27)
     page = open_board(browser, tmp_path, payload)
     box = page.evaluate(FACT_BOXES)[0]
-    tone = resolved(page, '--state-pass')
+    tone = resolved(page, tone)
     drawn = []
     for width in (1500, 390):
         page.set_viewport_size({'width': width, 'height': 1000})
@@ -4253,7 +4257,7 @@ def test_the_tests_box_counts_the_results_reused(browser, tmp_path):
             'e.getClientRects().length]'))
     page.close()
     assert (box['label'], box['word'], box['color'], box['hover']) == (
-        'Tests', 'met, 27 reused', tone, REUSED_HOVER), box
+        'Tests', word, tone, REUSED_HOVER), box
     assert drawn == [[True, 1], [True, 1]], drawn
 
 

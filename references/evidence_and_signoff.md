@@ -21,8 +21,9 @@ Sign-off: signed 0.1.0, 4 commits since
 
 **The tests** read `met` when every rule passes its tests on the committed evidence, and
 `not met` while any kind of work that blocks is left, as the table under "What is left to do"
-marks. They read `met` alone when every result comes from a test that ran on this version of the
-code, and else count the others: `met, 27 results reused from earlier runs`. A rule checked by hand alone reads `checked at sign-off`, is counted under no kind of
+marks. They read `met` alone only when a test ran for every result on this version of the
+code, with nothing uncommitted then or now. The rest are counted, under `not met` too:
+`met, 27 results reused from earlier runs`. A rule checked by hand alone reads `checked at sign-off`, is counted under no kind of
 work and never stops the tests reading `met`.
 
 **The sign-off** reads one of three things, for the newest version whose sign-off counts, found

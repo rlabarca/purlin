@@ -195,12 +195,10 @@ SIGNING_SETUP = (
 OVERVIEW = 'Signing %s at %s.'
 OVERVIEW_RULES = '  %s on %s: %s, %s.'
 # Under the run lines, where results come from tests an earlier run ran.
-REUSED_ONE = ('1 result is reused from an earlier run: its test did not run on '
-              'this version of the code. Before a release, stop and run '
-              'purlin:test --clean --commit.')
-REUSED_MANY = ('%d results are reused from earlier runs: their tests did not '
-               'run on this version of the code. Before a release, stop and run '
-               'purlin:test --clean --commit.')
+REUSED_ONE = ('1 result is reused from an earlier run. Before a release, stop '
+              'and run purlin:test --clean --commit.')
+REUSED_MANY = ('%d results are reused from earlier runs. Before a release, stop '
+               'and run purlin:test --clean --commit.')
 OVERVIEW_AUDIT = '  The audit: %s.'             # summary.audit_words
 # What git holds of a co-author, such as an AI: the rules, the proofs and the
 # tests whose last change the package's `authors` give a co-author for.

@@ -187,7 +187,8 @@ Ran pytest on 3 features and reused the results of 62. purlin:test --clean runs 
 Reused the Windows results of 9 features.
 ```
 
-The status counts what was reused, so `Tests: met` alone means that every test ran on this code:
+The status counts what was reused, under `not met` too. `Tests: met` alone means that a test ran
+for every result on this code, with nothing uncommitted then or now:
 
 ```
 Tests: met, 27 results reused from earlier runs

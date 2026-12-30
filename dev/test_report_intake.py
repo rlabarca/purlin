@@ -499,6 +499,8 @@ class TestWhatIsRecorded:
         _pytest(read, 'out/core.xml', ['tests/test_login.py'])
         code, out = _intake(read, 'out/core.xml')
         assert code == 0, out
+        # A build's report is not left beside the code uncommitted.
+        os.remove(os.path.join(str(read), 'out', 'core.xml'))
 
         def status(root):
             done = subprocess.run(

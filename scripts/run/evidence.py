@@ -8,8 +8,8 @@ home of the merge rules this module follows:
 - A test run reads the file from disk and replaces `platforms[<this os>]`
   whole. Every other section and `audit` stay as they are.
 - A run over every feature reuses each section taken over the
-  spec, code and tests as they are now: `carry_section` writes it again
-  with the run's own `commit` and marks each result `carried`.
+  spec, code and tests as they are now: `carry_section` marks each result
+  `carried` and names the run's own `commit` where the code moved on.
 - An audit run makes the same test-run write, then replaces
   `audit.rules[<rule>]` for each rule it read.
 - Every write drops the `rules` and `audit.rules` entries of rules the spec
@@ -496,10 +496,10 @@ def can_carry(section, now):
 def write_carried(project_root, source, feature, info, os_name, commit):
     """Record one section again on `commit`. The file's path, or None.
 
-    None where the file holds no such section, and where the section names
-    `commit` or a commit from which every commit up to it changes only
-    Purlin's own records: that section already counts on `commit`, and its
-    file stays byte for byte as it was.
+    A section that already counts on `commit`, naming it or a commit from
+    which every commit up to it changes only Purlin's own records, keeps
+    the commit it names. None where the file holds no such section, and
+    where nothing of it changes: each result was marked `carried` already.
     """
     data = read_file(project_root, source, feature)
     platforms = (data or {}).get('platforms')
@@ -508,8 +508,10 @@ def write_carried(project_root, source, feature, info, os_name, commit):
         return None
     if _same_code(section.get('commit') or '', commit or '',
                   same_code_in(project_root)):
-        return None
+        commit = section.get('commit')
     platforms[os_name] = carry_section(section, commit)
+    if platforms[os_name] == section:
+        return None
     return write_file(project_root, source, feature, drop_removed_rules(
         data, info.get('rule_order') or ()))
 
