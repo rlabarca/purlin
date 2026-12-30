@@ -64,6 +64,49 @@ Decided by the owner after it:
 | The `--covering` lookup | Named in the 90 words, then tried again; it comes out if reading does not fall |
 | Tidy as you go | Out: tried side by side, the agent never acted on it |
 
+## The direction, and the plan (2026-12-30, agreed with the owner)
+
+Purlin becomes two small things: guidance while agents work, and a gate after. What lasts is a
+short list of musts a person owns, a proof tied to each, and a signature. The rest shrinks or
+goes, with one release of warning before anything is removed.
+
+### 0.11.0: ship what is built, add almost nothing
+
+| Part | 0.11.0 |
+|------|--------|
+| `purlin:init` | Writes the test command and the 90 words; the update needs no yes and uses the loaded plugin |
+| `purlin:spec` | Few musts, said of results and not of code; old rules left as written |
+| `purlin:spec-from-code` | The same guidance |
+| `purlin:build` | A new case is a row under the existing proof |
+| `purlin:test` | Says when results were reused; no new change detection |
+| `purlin:audit` | Informative only |
+| `purlin:status` | Shows the one line of each must; says when results were reused |
+| Dashboard | Shows the reused count |
+| `purlin:drift`, `purlin:anchor`, nested projects | Unchanged |
+| `purlin:sign` and the package | The four evidence gaps closed |
+| Parallel agents | The PR #16 work and its follow-up, to be proven on KODA |
+| Release notes | Name the direction and what is being wound down |
+
+Steps left: the one line of each must in the status; the release notes; an independent review
+and its fixes; full sweep and the Windows run; then, on the owner's word, push and brief KODA.
+
+### 0.12.0, tentative: separate the two moments
+
+| Part | 0.12.0 |
+|------|--------|
+| While working | Agents run their own tests; Purlin's run is not in the loop |
+| `purlin:test` | The gate: one full run on committed code is the only evidence; at the end of the ask on a small project, at the merge in CI on a large one. Skipping tests is opt-in for slow suites; the update keeps an existing project's behaviour |
+| `purlin:spec`, `purlin:build` | Shorter again, folding toward the 90 words |
+| `purlin:spec-from-code`, `purlin:audit` | Optional helpers, not steps |
+| `purlin:status` | Smaller: the musts, met or not, signed or not |
+| Dashboard, `purlin:drift` | Frozen |
+| `purlin:sign` | Signs only a full run |
+| Options | Fewer flags and settings than 0.11.0 |
+| Purlin's own rules | Cut from about 1,130 to about 390 (`purlin-wt/cutlist`) |
+
+KODA's trial of 0.11.0 decides whether the gate at the merge works at scale. Later: the must
+format, the tie to a proof and the signed record work from any agent or CI without the plugin.
+
 ## Where the branch stands (2026-12-30, stopped by the owner; nothing pushed, KODA not briefed)
 
 Head `03691e9bf`. Full sweep 2,319 passed, 17 skipped, 0 failed; dashboard 173; golden `same`.
