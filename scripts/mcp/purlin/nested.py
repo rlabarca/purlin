@@ -33,7 +33,9 @@ Purlin's runtime records left out, the hash of its `.purlin/config.json`,
 its own `signed/<name>/*` tags with what each points at, the tree of its
 `specs/` on the branch its work joins, the plugin's version, and `schema`, the number of the cache's shape (`cache.SCHEMA`), so a
 summary another build of the same version wrote is never read. While the key a child's summary holds is the key taken now, the
-row is that summary and no payload is built for the child; otherwise the
+row is that summary and no payload is built for the child, where no commit
+since `head`, HEAD when it was written, changed the child's code
+(`facts.records_only_since`); otherwise the
 child's payload is built, its summary written, and the payload kept in
 `BUILT` for the dashboard's refresh to write the child's page from. A
 child whose specs name a shared path, `/<path>`, reads files outside its
@@ -351,15 +353,20 @@ def write_summary(root, payload, key=None):
     if key is None:
         return summary
     summary['key'] = key
+    summary['head'] = _head(root)
     read = _tests_read(root, payload)
     if read:
         # A commit message alone clears a test not read, or takes that back,
         # and changes nothing the key holds.
         summary['tests_read'] = dict(read, head=_head(root))
+    _keep(root, summary)
+    return summary
+
+
+def _keep(root, summary):
     from purlin import cache
     cache.write_whole(os.path.join(root, SUMMARY),
                       json.dumps(summary, indent=2, sort_keys=True) + '\n')
-    return summary
 
 
 def kept_summary(root, key=None):
@@ -372,7 +379,16 @@ def kept_summary(root, key=None):
         return None
     key = cache_key(root) if key is None else key
     return (held if key is not None and held.get('key') == key
-            and _read_still(root, held.get('tests_read')) else None)
+            and _read_still(root, held.get('tests_read'))
+            and _same_code(root, held.get('head')) else None)
+
+
+def _same_code(root, head):
+    """True where no commit since `head`, HEAD when a summary was written,
+    changes the project's code: one that does makes its results reused, also
+    where the files end as they were and the key is the same."""
+    from purlin import facts
+    return facts.records_only_since(root, head)
 
 
 def _tests_read(root, payload):
@@ -414,6 +430,11 @@ def child_summary(child):
     held = kept_summary(child, key)
     if held:
         COUNTS['reused'] += 1
+        head = _head(child)
+        if held['head'] != head:
+            # The next look then reads only the commits made since this one.
+            held['head'] = head
+            _keep(child, held)
         return held
     from purlin import payload as payload_module
     built = payload_module.build_payload(child)

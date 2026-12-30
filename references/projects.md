@@ -288,8 +288,9 @@ key is:
 - where a spec of the project names a shared path, `/<path>`, each file those paths reach with
   what it holds now.
 
-A parent reuses a child's summary while its key matches, and rebuilds only the children whose
-key changed. Delete the file to have it rebuilt; with `PURLIN_NO_CACHE=1` a parent reads no
+A parent reuses a child's summary while its key matches and no commit since changed the child's
+code, and rebuilds the others. A change and its undoing leave the key as it was, but not the
+results: they were taken before both. Delete the file to have it rebuilt; with `PURLIN_NO_CACHE=1` a parent reads no
 summary and builds every child.
 
 Each status also keeps, under `.purlin/runtime/cache/`, the `git blame` of each marked test file

@@ -790,7 +790,7 @@ and leaves out its inherited anchors with that one line.
 
 **The root reads cached summaries.** Each project writes `.purlin/runtime/summary.json` when its
 status or a run finishes. The root rebuilds a child's row only when its folder, its config, its
-tags, the plugin or a file its shared paths reach changed ([projects.md](../references/projects.md#caching) gives the key). A root anchor's part over a clean folder is
+tags, the plugin or a file its shared paths reach changed, or a commit since changed its folder ([projects.md](../references/projects.md#caching) gives the key). A root anchor's part over a clean folder is
 fingerprinted by the same tree hash, so an unchanged child costs no hashing.
 
 **The status reads git once per checkout.** It takes every clean file's blob id from one
@@ -863,7 +863,8 @@ flowchart LR
 
 An anchor covers the whole project, so any changed file outside Purlin's own records lists
 every anchor. The listing is not a guarantee: a `conftest.py` or a helper that no `> Scope:` names is
-not seen. Name it in the scope, or run `purlin:test`, which runs every feature again after a change to it. Where the checkout knows no branch to compare
+not seen, and a change to it ends no result: `purlin:test` answers `Nothing to run`. Name the file in
+the scope, or run `purlin:test --clean`, which runs every test. Where the checkout knows no branch to compare
 with, `--list --against` exits 1 and prints no object.
 [purlin_commands.md](../references/purlin_commands.md#what-a-run-would-start) holds each field.
 
