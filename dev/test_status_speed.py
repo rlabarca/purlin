@@ -111,7 +111,7 @@ def test_the_0_10_4_evidence_of_purlin_reads_as_0_10_4_read_it(captured):
     # Purlin's tree at the commit 0.10.4 was signed at holds the evidence
     # 0.10.4 wrote, no section of it with a `version`; read by this code,
     # the status and the dashboard data are the ones 0.10.4 gave, but for
-    # what this code says of the results reused from earlier runs.
+    # each rule's own line and what this code says of the results reused.
     found, kept = captured['purlin']
     assert sorted(found) == sorted(kept)
     for key in found:
