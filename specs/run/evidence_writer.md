@@ -10,10 +10,10 @@
 >   because the point of them is that somebody who did not make the run can read them.
 >   This feature covers the section a run writes, the result each rule reads, the merge, the
 >   files a run removes, the two commits, and the audit's entries.
-> Scope: scripts/run/evidence.py, references/formats/evidence_format.md, templates/gitignore.purlin
+> Scope: scripts/run/evidence.py, scripts/mcp/purlin/locks.py, references/formats/evidence_format.md, templates/gitignore.purlin
 > Stack: python/stdlib (json, subprocess, datetime, platform), git
-> Highest-Rule: 55
-> Highest-Proof: 135
+> Highest-Rule: 57
+> Highest-Proof: 138
 
 ## Rules
 
@@ -53,6 +53,8 @@
 - RULE-46: The `graders` of a file, each proof's check of its grader against a person, stay through every write of a section or an audit; over a file a merge left conflicted, the newer `at` of its two sides is kept for each proof
 - RULE-54: A result counts only for the files the tests ran over: a spec, a code file or a test changed while they ran leaves the results out of date, and the run says so
 - RULE-55: Two runs of one project at the same time never record each other's results
+- RULE-56: A result never counts as taken on a commit that arrived while its test was running
+- RULE-57: Runs that record results at the same moment never lose or damage what another of them recorded
 
 
 ## Proof
@@ -128,3 +130,6 @@
 - PROOF-133 (RULE-54): The marked test of a feature, as it runs, adds a line to the code its spec covers, to its own file, or to the spec's rule, with and without `--commit`; each time the run prints `feat: files changed during the run.` and the rule reads out of date after it; with nothing changed no such line is printed and the rule passes; and a file changed as the run started and put back as it ended leaves the results recorded as taken with changes not committed
 - PROOF-134 (RULE-55): While a run's suite is running, the suite's command is replaced by one that writes no report and a second run starts; it prints `Waiting for another run of this project to finish its suite.` once, exits 1 with `evidence missing`, and the rule does not read passed over the first run's report
 - PROOF-135 (RULE-55): On Windows, a second run started while the first's suite is running prints `Waiting for another run of this project to finish its suite.` once and does not read the first run's report @env(windows)
+- PROOF-136 (RULE-56): While `feat`'s test runs in `--all --test --commit`, another session commits `notes.txt`: the results name the commit the run started on, the run says another commit came in and names both, and the tests read `met, 1 result reused from an earlier run`. With a test of the run's own not committed when it started, they are also marked as taken with uncommitted changes. Where the other commit holds evidence alone they read `met`
+- PROOF-137 (RULE-57): Three sessions each record their own system's results of `feat` 40 times and a fourth records an audit 40 times, all at once: no session ever finds another's part missing, the file is whole at every moment, and it ends holding the last thing each recorded. Reports of three systems recorded by three runs started together all stay
+- PROOF-138 (RULE-57): The same on Windows @env(windows)

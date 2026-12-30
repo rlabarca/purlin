@@ -67,7 +67,8 @@ covered, the test files carrying their markers, and `.purlin/config.json`.
 
 `<commit7>` is the first seven characters of the first commit, or of HEAD when there was nothing
 to commit. It names the commit of the code the results describe, not the evidence commit itself.
-Each section of the evidence records that same commit.
+Each section of the evidence records that same commit. Where another commit came in while the tests
+ran, both name HEAD when the run started.
 
 Never fold the evidence into a `feat(...)` commit. The evidence must be able to say which commit
 the tests ran against.

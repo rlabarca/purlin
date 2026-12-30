@@ -48,6 +48,7 @@ import re
 import shutil
 
 from . import evidence as evidence_module
+from . import locks as locks_module
 from . import signatures as signatures_module
 
 # Where a run keeps the outputs its results were read from.
@@ -187,8 +188,12 @@ def prune(project_root, keep_too=()):
     folder of an AI proof, `/` separated from the project root.
 
     `keep_too` is the sha256s to leave whatever the evidence says. A folder
-    under `AI_DIR` left empty goes with the run folder it held.
+    under `AI_DIR` left empty goes with the run folder it held. While another
+    run of the project is going nothing is removed: what it kept is in no
+    evidence yet, and the next run to end alone removes the rest.
     """
+    if locks_module.another_running(project_root):
+        return []
     wanted = named_in_evidence(project_root) | set(keep_too)
     removed = []
     folder = _full(project_root, KEPT_DIR)

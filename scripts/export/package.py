@@ -745,8 +745,8 @@ def _commits(section, entries):
 
 def _taken(section, ids):
     """`{by, machine, at, commit, carried, from_report, commits}`: the run a
-    rule's results in one section were taken in, the newest time a report
-    that gave one of them holds, None where no report did, and `_commits`'
+    rule's results in one section were taken in, `(at, commit)` of the newest
+    report that gave one of them, None where no report did, and `_commits`'
     answer for them.
 
     Where every entry the section holds for the rule was reused,
@@ -755,9 +755,11 @@ def _taken(section, ids):
     """
     entries = [entry for found in _entries(section, ids).values()
                for entry in found]
-    times = [str(entry['from_report'].get('at') or '') for entry in entries
-             if isinstance(entry.get('from_report'), dict)]
-    given = max(times) if times else None
+    reports = [(str(entry['from_report'].get('at') or ''),
+                str(entry['from_report'].get('commit') or ''))
+               for entry in entries
+               if isinstance(entry.get('from_report'), dict)]
+    given = max(reports) if reports else None
     carried = [entry['carried'] for entry in entries
                if isinstance(entry.get('carried'), dict)]
     commits = _commits(section or {}, entries)
@@ -827,7 +829,8 @@ def _result_tests(section, ids):
                                  if isinstance(reported, dict) else None)})
         if isinstance(entry.get('from_report'), dict):
             out[-1]['from_report'] = {
-                'at': entry['from_report'].get('at') or None}
+                'at': entry['from_report'].get('at') or None,
+                'commit': entry['from_report'].get('commit') or None}
         if isinstance(entry.get('models'), list):
             out[-1]['models'] = json.loads(json.dumps(entry['models']))
     return out
@@ -972,8 +975,8 @@ def _status(rule, name):
 def runs_of(seen):
     """`runs[]`: one per group of results sharing a source, a system, who
     took them, a machine, whether they were reused and whether a
-    report gave them, local first, then by system, a group of carried results
-    after the run that carried them.
+    report gave them, and of which commit, local first, then by system, a
+    group of carried results after the run that carried them.
 
     `seen` is `(section entry, feature, rule id, taken)` per result, `taken`
     being `_taken`'s answer. Each run names `by`, `machine`, `os`, `source`,
@@ -982,13 +985,14 @@ def runs_of(seen):
     `[{commit, at, results}]`, every commit one of its results was taken at,
     newest first, with how many came from it. One of
     results a report gave also names `from_report`, the newest time one of
-    those reports holds.
+    those reports holds, and `report_commit`, the commit their tests ran on.
     """
     groups = {}
     for entry, feature, rule_id, taken in seen:
+        given = taken['from_report']
         key = (entry['source'], entry['os'], taken['by'],
                taken['machine'] or '', taken['carried'],
-               taken['from_report'] is not None)
+               given is not None, given[1] if given else '')
         group = groups.setdefault(key, {'rules': set(), 'at': '',
                                         'commit': None, 'given': '',
                                         'commits': {},
@@ -997,7 +1001,7 @@ def runs_of(seen):
         for commit, at in taken['commits']:
             known = group['commits'].setdefault(commit, ['', 0])
             known[0], known[1] = max(known[0], at), known[1] + 1
-        group['given'] = max(group['given'], taken['from_report'] or '')
+        group['given'] = max(group['given'], given[0] if given else '')
         if group['commit'] is None or taken['at'] > group['at']:
             group['at'], group['commit'] = taken['at'], taken['commit']
     order = {name: index for index, name in
@@ -1006,8 +1010,8 @@ def runs_of(seen):
     for key in sorted(groups, key=lambda key: (
             evidence_module.SOURCES.index(key[0])
             if key[0] in evidence_module.SOURCES else 9,
-            order.get(key[1], 9), key[1], key[4], key[5], key[2], key[3])):
-        source, os_name, by, _machine, carried, given = key
+            order.get(key[1], 9), key[1], key[4], key[5], key[6], key[2], key[3])):
+        source, os_name, by, _machine, carried, given, ran_on = key
         group = groups[key]
         out.append({'by': by, 'machine': group['machine'], 'os': os_name,
                     'source': source, 'at': group['at'] or None,
@@ -1020,6 +1024,7 @@ def runs_of(seen):
                             key=lambda item: (item[1][0], str(item[0])))]})
         if given:
             out[-1]['from_report'] = group['given'] or None
+            out[-1]['report_commit'] = ran_on or None
     return out
 
 
@@ -1035,13 +1040,15 @@ CARRIED_LINE = ('Reused from earlier runs by %s on %s, the newest at '
                 '%s on %s: %s on %s.')
 # The same two for results a report a build wrote gave: who recorded them, on
 # which machine, when and on which commit, then the time the newest of those
-# reports holds, or `NO_TIME`.
+# reports holds, or `NO_TIME`, and the commit their tests ran on, or
+# `NO_COMMIT`.
 REPORT_LINE = ('Taken from a report, not from a run by Purlin: recorded by %s on %s '
-               'at %s on %s, its tests run at %s: %s on %s.')
+               'at %s on %s, its tests run at %s on %s: %s on %s.')
 CARRIED_REPORT_LINE = ('Reused, taken from a report, not from a run by Purlin: '
                        'recorded by %s on %s, the newest at %s on %s, its tests '
-                       'run at %s: %s on %s.')
+                       'run at %s on %s: %s on %s.')
 NO_TIME = 'a time it does not hold'
+NO_COMMIT = 'a commit that was not named'
 # Under a run's line, where its results were taken at more than one commit:
 # how many commits, then COMMIT_WORDS for each.
 COMMITS_LINE = '  Its results were taken at %d commits: %s.'
@@ -1070,7 +1077,8 @@ def run_lines(package):
         if 'from_report' in run:
             words = CARRIED_REPORT_LINE if run.get('carried') else REPORT_LINE
             named += (time_words(run['from_report']) if run['from_report']
-                      else NO_TIME,)
+                      else NO_TIME,
+                      str(run.get('report_commit') or '')[:7] or NO_COMMIT)
         lines.append(words % (named + (_rules_words(run.get('rules') or 0),
                                        system)))
         commits = run.get('commits') or ()

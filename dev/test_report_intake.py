@@ -497,7 +497,7 @@ class TestWhatIsRecorded:
         assert code == 0, out
         read = _project(tmp_path / 'read')
         _pytest(read, 'out/core.xml', ['tests/test_login.py'])
-        code, out = _intake(read, 'out/core.xml')
+        code, out = _intake(read, 'out/core.xml', more=['--on-commit', 'HEAD'])
         assert code == 0, out
         # A build's report is not left beside the code uncommitted.
         os.remove(os.path.join(str(read), 'out', 'core.xml'))
@@ -972,7 +972,8 @@ class TestAReportOlderThanTheCode:
         assert code == 0, out
         entry = _entry(root, 'login', 'PROOF-1')
         assert entry['result'] == 'pass'
-        assert entry['from_report'] == {'at': '', 'machine': HERE}
+        assert entry['from_report'] == {'at': '', 'machine': HERE,
+                                        'commit': ''}
 
     # purlin: report_intake PROOF-46
     def test_each_result_names_when_its_report_was_taken(self, tmp_path):
@@ -1009,7 +1010,8 @@ class TestAReportOlderThanTheCode:
             assert out.splitlines().count(said) == times, out
             assert _entry(root, 'login', 'PROOF-1',
                           'ci' if action == '--ci' else 'local')[
-                'from_report'] == {'at': timestamp or '', 'machine': HERE}
+                'from_report'] == {'at': timestamp or '', 'machine': HERE,
+                                   'commit': ''}
 
     # purlin: report_intake PROOF-30
     # purlin: report_intake PROOF-54
@@ -1228,11 +1230,19 @@ class TestWhatASignOffCounts:
         _code, lines = self._shown(root)
         assert (
             'Taken from a report, not from a run by Purlin: recorded by '
-            'dev@example.com on %s at %s on %s, its tests run at %s: 3 rules '
-            'on %s.' % (platform.node(), words(section['at']),
+            'dev@example.com on %s at %s on %s, its tests run at %s on a '
+            'commit that was not named: 3 rules on %s.' % (platform.node(), words(section['at']),
                         section['commit'][:7], words(held),
                         evidence_reader.os_word(HERE_OS))) in lines, lines
         assert not [line for line in lines if line.startswith('Tests run by')]
+        # The same report again, its commit named.
+        ran_on = _head(root)
+        code, out = _intake(root, 'out/core.xml',
+                            more=['--on-commit', 'HEAD', '--commit'])
+        assert code == 0, out
+        _code, again = self._shown(root)
+        assert [line for line in again if line.startswith('Taken from a')
+                and 'UTC on %s: 3 rules' % ran_on[:7] in line], again
         _write(root, 'README.md', 'words\n')
         _commit(root, 'words')
         code, out = _run(root, '--test', '--all', '--commit')
@@ -1251,7 +1261,8 @@ class TestWhatASignOffCounts:
         report = _pytest(root, 'out/core.xml', ['tests/test_login.py'])
         code, out = _intake(root, 'out/core.xml', more=['--commit'])
         assert code == 0, out
-        held = {'at': _entry(root, 'login', 'PROOF-1')['from_report']['at']}
+        held = {'at': _entry(root, 'login', 'PROOF-1')['from_report']['at'],
+                'commit': None}
         assert held['at']
         sys.path.insert(0, os.path.join(REPO, 'scripts', 'export'))
         import package as package_module
@@ -1547,3 +1558,21 @@ def test_an_older_report_never_replaces_a_newer_failure(tmp_path):
     _pytest(root, 'out/core.xml', ['tests/test_login.py'])
     code, out = _intake(root, 'out/core.xml')
     assert code == 0 and set(_results(root, 'login').values()) == {'pass'}, out
+
+
+# purlin: evidence_writer PROOF-137
+# purlin: evidence_writer PROOF-138
+def test_reports_of_three_systems_recorded_at_once_all_stay(tmp_path):
+    root = _project(tmp_path)
+    _pytest(root, 'out/core.xml', ['tests/test_login.py'])
+    going = [subprocess.Popen(
+        [sys.executable, RUN_SCRIPT, '--test', '--from-report',
+         'out/core.xml', '--machine', 'build-1', '--system', system,
+         '--on-commit', 'HEAD', '--project-root', str(root)], cwd=str(root),
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding='utf-8')
+        for system in ('linux', 'macos', 'windows')]
+    said = [one.communicate()[0] for one in going]
+    assert [one.returncode for one in going] == [0, 0, 0], said
+    with open(_file(root, 'login'), encoding='utf-8') as handle:
+        assert sorted(json.load(handle)['platforms']) == [
+            'linux', 'macos', 'windows'], said

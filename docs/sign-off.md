@@ -108,7 +108,7 @@ After `purlin:test --clean` it is one commit, the one the first line names, and 
 Where your build's report gave the results, the first line says so instead:
 
 ```text
-Taken from a report, not from a run by Purlin: recorded by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on 1cf829e, its tests run at 2026-10-01 12:15 UTC: 19 rules on Linux/Unix.
+Taken from a report, not from a run by Purlin: recorded by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on 1cf829e, its tests run at 2026-10-01 12:15 UTC on 1cf829e: 19 rules on Linux/Unix.
 ```
 
 Purlin cannot tell a report written by hand, and it does not decide whether that machine is one the

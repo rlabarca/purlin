@@ -11,7 +11,7 @@
 > Scope: scripts/mcp/purlin/summary.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/status.py, scripts/mcp/purlin/board.py, scripts/mcp/purlin/nested.py, scripts/run/purlin_status.py, scripts/mcp/purlin/payload.py
 > Stack: python/stdlib
 > Highest-Rule: 47
-> Highest-Proof: 110
+> Highest-Proof: 113
 
 ## Rules
 
@@ -115,3 +115,5 @@
 - PROOF-108 (RULE-47): A child's two results are reused: its row in the root's `Projects` table reads `met, 2 reused`
 - PROOF-109 (RULE-47): Two rules pass under `--all --test --commit` while a file git does not track stands beside them, then a file that stops every test from starting is added: the status reads `Tests: met, 2 results reused from earlier runs`
 - PROOF-110 (RULE-47): Two rules pass under `--all --test --commit` with the help of a file git ignores, which is then broken: the same run made again starts neither test and the status reads `Tests: met, 2 results reused from earlier runs`
+- PROOF-112 (RULE-47): Two rules pass on results a report gave, recorded at `HEAD`: where the report was given `HEAD` as the commit it ran on the status reads `Tests: met`; where it was given an earlier commit, or none, `Tests: met, 2 results reused from earlier runs`
+- PROOF-113 (RULE-47): A child's row reads `met`, also after a commit outside its folder; then one commit adds a file to the child and the next removes it, and the row reads `met, 2 reused`

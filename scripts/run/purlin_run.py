@@ -242,7 +242,6 @@ import shutil
 import signal
 import subprocess
 import sys
-import time
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _MCP_DIR = os.path.join(os.path.dirname(_HERE), 'mcp')
@@ -265,6 +264,7 @@ from purlin import (console as console_module,                # noqa: E402
                     specs as specs_module,
                     status as status_module,
                     wording as wording_module)
+from purlin import locks as locks_module                       # noqa: E402
 from purlin import outputs as outputs_module                   # noqa: E402
 from purlin import states as states_module                     # noqa: E402
 import evidence as evidence_writer                             # noqa: E402
@@ -361,6 +361,11 @@ NOT_LOADED_DO = ('No earlier result of the suite counts. Repair what its '
 # Said once where another run of the project is reading its reports.
 WAITING = 'Waiting for another run of this project to finish its suite.'
 REPORTS_HELD = 'PURLIN_REPORTS_HELD'
+# Said once where another commit came in while the tests ran: the commit they
+# started on, then HEAD's.
+MOVED_ON = ('Another commit came in while the tests ran. These results are '
+            'recorded on %s, the commit they started on, and count as reused '
+            'on %s.')
 # Said of a feature whose spec, code or tests changed while its tests ran.
 CHANGED_IN_RUN = ('Its results are recorded over the files the run started '
                   'on, so they read as out of date.')
@@ -1042,38 +1047,9 @@ def _report_alone(project_root, report, environment):
     if report == '-' or os.environ.get(REPORTS_HELD) == folder:
         yield
         return
-    try:
-        os.makedirs(folder, exist_ok=True)
-        handle = open(os.path.join(folder, 'reports.lock'), 'a+b')
-    except OSError:
-        yield
-        return
-    with handle:
-        said = False
-        while not _locked(handle):
-            if not said:
-                print(WAITING, flush=True)
-            said = True
-            time.sleep(0.2)
+    with locks_module.held(project_root, 'reports.lock', WAITING):
         environment[REPORTS_HELD] = folder
         yield
-
-
-def _locked(handle):
-    """True where this process now holds the lock on the open file."""
-    try:
-        if os.name == 'nt':
-            import msvcrt
-            handle.seek(0)
-            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except (BlockingIOError, PermissionError):
-        return False
-    except (OSError, ImportError):
-        return True     # a disk that keeps no locks
-    return True
 
 
 def suite_command(suite, files, option='', lead=None):
@@ -1953,7 +1929,8 @@ def build_sections(project_root, args, features, selected, index, os_name,
 
     `commit` is the code the sections describe: the run's own commit of the
     specs, tests and settings where `--commit` made one, else `HEAD` when
-    the run started. `before` is `fingerprints`' answer from before the
+    the run started, which it also is where another commit came in while the
+    tests ran (`evidence.ran_on`). `before` is `fingerprints`' answer from before the
     first test: the results are recorded against the files that ran, so one
     changed since leaves them out of date. `dirty` is true where a change
     stood uncommitted then that the run did not commit. `proofs`, under
@@ -2161,9 +2138,10 @@ def work_paths(scan, features, selected):
     return sorted(path for path in paths if path)
 
 
-def commit_the_work(project_root, paths):
-    """The first of the two commits: the sha the evidence names, or None."""
-    return evidence_writer.commit_work(project_root, paths)
+def commit_the_work(project_root, paths, head=None):
+    """The first of the two commits: its sha, or `head`, HEAD now, where
+    nothing changed."""
+    return evidence_writer.commit_work(project_root, paths, head)
 
 
 # The first commit's subject where the work names no feature.
@@ -2370,7 +2348,12 @@ def main(argv=None):
     if stopped:
         print(stopped)
         return 1
+    with locks_module.running(project_root):
+        return _run_here(project_root, args)
 
+
+def _run_here(project_root, args):
+    """The run `args` asks for, in this project alone. The exit code."""
     config = resolve_config(project_root)
 
     features = specs_module.scan_specs(project_root)
@@ -2688,7 +2671,7 @@ def main(argv=None):
 
     # A `--ci` run commits its `ci/` files alone: the specs, tests and
     # settings it ran are the commit it was started on.
-    work = None
+    work, now = None, head_commit(project_root)
     if args.commit and args.action != 'ci':
         print('')
         # A run over every feature commits every spec and marked test,
@@ -2697,11 +2680,19 @@ def main(argv=None):
                           sorted(features) if args.all else selected)
         stood = {path for path in stood if path not in mine and not (
             path.endswith('/') and any(own.startswith(path) for own in mine))}
-        work = commit_the_work(project_root, mine)
+        work = commit_the_work(project_root, mine, now)
+    # The code the results describe: the commit the tests started on where
+    # another one came in while they ran.
+    ran_on, moved_on = evidence_writer.ran_on(project_root, started, now, work)
+    if moved_on:
+        if not args.commit or work != now:
+            print('')
+        print(MOVED_ON % (ran_on[:7], head_commit(project_root)[:7]))
     before.update(fingerprints(project_root, features, unproven))
     sections = build_sections(project_root, args, features,
                               selected + unproven, index, os_name,
-                              work or started, before, bool(stood),
+                              ran_on, before,
+                              bool(stood or moved_on and work and work != now),
                               remote_proofs)
     moved = changed_lines(project_root, before, selected)
     if moved:
@@ -2726,8 +2717,10 @@ def main(argv=None):
 
     print('')
     paths = write_sections(project_root, features, sections, os_name, 'local')
-    carried, carried_by_os = carry_forward(project_root, features, carry,
-                                           work or started)
+    # A result kept from before stays where it is recorded if another commit
+    # came in: this run has nothing newer to say of it.
+    carried, carried_by_os = carry_forward(
+        project_root, features, [] if moved_on else carry, ran_on)
     removed = _prune(project_root, features)
     # The reports no evidence file names any longer are not kept.
     outputs_module.prune(project_root)
@@ -2746,7 +2739,7 @@ def main(argv=None):
         # A run over every feature in a child proves the parts of the
         # anchors it inherits that its own commits put out of date.
         carried = carried + prove_inherited_parts(
-            project_root, os_name, work or started, log, args.arm_timeout)
+            project_root, os_name, ran_on, log, args.arm_timeout)
     if args.action == 'test' and args.all:
         # A run over every feature has just run every anchor's tests: the
         # spot tests read again each rule of an anchor audited before.
@@ -2762,7 +2755,7 @@ def main(argv=None):
                            selected if args.features else sorted(features),
                            exit_code)
     if args.commit:
-        commit_the_evidence(project_root, work, removed, carried)
+        commit_the_evidence(project_root, ran_on, removed, carried)
         left = uncommitted_lines(project_root)
         if left:
             print('')

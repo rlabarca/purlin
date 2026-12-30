@@ -1,4 +1,4 @@
-> Format-Version: 22
+> Format-Version: 23
 
 # Package format
 
@@ -174,6 +174,7 @@ Each `runs` entry, local first, then by system in the order `linux`, `macos`,
 | `rules` | int | how many rules the group holds a result for |
 | `carried` | bool | true for results an earlier run took and a later run reused: `by`, `machine`, `at` and `commit` then name the newest of the runs that took them. False for results the run that recorded them took |
 | `from_report` | string or null | optional: present only on a group of results a report a build wrote gave, not a run by Purlin (`--from-report`): the newest time those reports hold, null where they hold none. `by` and `machine` then name who recorded them and where |
+| `report_commit` | string or null | present where `from_report` is, from version 23: the full sha those tests ran on, as `--on-commit` named it, null where none was named. Results whose reports ran on different commits are groups of their own. A package without the field is read as null |
 
 A rule is in a reused group where every result its section holds for it was
 reused, and otherwise in the group of the run that recorded the
@@ -221,7 +222,7 @@ Each `results` entry:
 | `same_code` | bool | true when every commit from the result's `commit` to the package's `commit` changes only Purlin's records under `.purlin/evidence/` and `.purlin/runtime/` and the project's own `.purlin/config.json`, and the feature's tests are still run by the command that took the result (`evidence_format.md`, "The command"). In a project below the git top folder a commit is read over the project's folder and each file a shared scope entry, `/<path>`, reaches; a commit changing nothing there is passed over. A result counts for a sign-off only where it is true |
 | `carried` | array | `{proof, commit, at, machine, email}` per proof of the rule whose result the section's own run did not take, by proof number: the proof, and the full sha, the time, the machine and the email of the run that took it, as `evidence_format.md` gives `carried`. `[]` where the section's own run took every result |
 | `nothing_to_check` | array | `{proof, reason}` per proof whose every tied test skipped with a reason beginning `nothing to check:`, the reason the text after it |
-| `tests` | array | `{proof, test, result, reported}` per test the section lists for the rule, in the section's order: the proof, or the `RULE-N` for a test marked with the rule's own id, the test as `<file>::<name>`, the result the evidence holds for it, `pass`, `fail`, `missing`, `not run` or `nothing to check`, and `reported`, what the suite's report holds for the test, as `evidence_format.md`, "What the report held", gives it: each case's name, outcome, duration and text, and the report file it was read from with its sha256. `reported` is null where the evidence keeps none. An entry of an AI proof also holds `models`, as the evidence keeps it (`evidence_format.md`, "The models of an AI proof"): every run on each model in that section, each run's own `reported` with it; any other entry holds no such key. An entry whose result a report a build wrote gave also holds `from_report`, `{at}`, the time that report holds or null. A proof no test is tied to has no entry |
+| `tests` | array | `{proof, test, result, reported}` per test the section lists for the rule, in the section's order: the proof, or the `RULE-N` for a test marked with the rule's own id, the test as `<file>::<name>`, the result the evidence holds for it, `pass`, `fail`, `missing`, `not run` or `nothing to check`, and `reported`, what the suite's report holds for the test, as `evidence_format.md`, "What the report held", gives it: each case's name, outcome, duration and text, and the report file it was read from with its sha256. `reported` is null where the evidence keeps none. An entry of an AI proof also holds `models`, as the evidence keeps it (`evidence_format.md`, "The models of an AI proof"): every run on each model in that section, each run's own `reported` with it; any other entry holds no such key. An entry whose result a report a build wrote gave also holds `from_report`, `{at, commit}`: the time that report holds or null, and the commit its tests ran on, as `--on-commit` named it, or null; a package before version 23 holds no `commit`. A proof no test is tied to has no entry |
 
 ### An AI proof
 
