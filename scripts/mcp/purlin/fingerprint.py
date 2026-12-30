@@ -1098,13 +1098,9 @@ def _setting_line(config):
         text.encode('utf-8')).hexdigest()
 
 
-def tests_hash(project_root, feature, index=None):
-    """The `tests` part: sha256 over `<path> <blob>` for each marker file."""
-    return _tests_hashes(project_root, feature, index)[0]
-
-
 def _tests_hashes(project_root, feature, index=None):
-    """`(tests, legacy)`: the `tests` part, and the same with
+    """`(tests, legacy)`: the `tests` part, sha256 over `<path> <blob>` for
+    each marker file, and the same with
     `tests_setting_line` added where the settings file holds `tests`, the
     part as 0.10.4 took it."""
     ids = blob_ids(project_root,
