@@ -642,27 +642,6 @@ setting outside `.purlin/config.json`, such as an environment variable or a
 script the command calls, is not covered: after changing one, run
 `purlin:test --clean`.
 
-**Code no spec covers.** A fingerprint covers what the spec's scope reaches.
-A reader asks git about the rest and stores nothing: a feature's section, or
-an entry's result, is out of date where a file of code no spec covers differs
-between the commit it names, `commit` or the entry's `carried.commit`, and
-the working tree. That is any file of the project git tracks, or neither
-tracks nor ignores, except:
-
-- one under `specs/`, `.purlin/`, `.claude/` or `docs/`, a Markdown file,
-  `.gitignore` and `purlin-report.html`;
-- one a feature spec's `> Scope:` reaches;
-- a test file: one the `files` of a suite name that holds a marker or a test;
-- one in the folder of a project below, which is that project's.
-
-A section with `dirty` true is compared by when each such file was last
-written, against `at`, and so is a file git does not track, whatever `dirty`
-is: what a test leaves behind ends none of its results. A path a section's
-`reports` lists is not compared. Where the clone does not hold the commit, as after a
-squash, the newest commit that wrote the evidence file stands for it; a
-shallow clone without either reads the section as out of date. An anchor's
-`code` covers these files already.
-
 **An anchor in a project with children** (`references/projects.md`) has its
 `code` taken part by part, and its fingerprint holds the parts as `parts`:
 

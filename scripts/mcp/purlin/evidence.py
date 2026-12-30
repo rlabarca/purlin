@@ -195,7 +195,7 @@ def sections(loaded):
     return out
 
 
-def check(section, now, project_root=None, path=None):
+def check(section, now, project_root=None):
     """`{current, out_of_date}` for one section against a fingerprint taken now.
 
     `out_of_date` lists the parts, of `spec`, `code` and `tests`, whose
@@ -207,18 +207,10 @@ def check(section, now, project_root=None, path=None):
     and `project_root` is given, the answer also carries `stale_in`, the
     name of each such child (`projects.project_label`), sorted: the
     section is out of date in those projects alone.
-
-    A section on the fingerprint taken now is out of date on `code` where
-    code no spec covers changed since: `outside` then says which.
-    `path` is the evidence file holding the section.
     """
     stored = section.get('fingerprint')
     parts = fingerprint_module.differing_parts(stored, now)
     found = {'current': not parts, 'out_of_date': parts}
-    outside = getattr(now, 'outside', None)
-    why = outside(section, path) if outside and not parts else None
-    if why:
-        return {'current': False, 'out_of_date': ['code'], 'outside': why}
     stale = fingerprint_module.stale_parts(stored, now)
     if project_root and parts == ['code'] and stale \
             and fingerprint_module.OWN_PART not in stale:
@@ -242,11 +234,11 @@ def checked_sections(loaded, now, project_root=None):
     for entry in sections(loaded):
         section, apart = kept_apart(entry['section'], now)
         found = dict(entry, section=section)
-        found.update(check(section, now, project_root, entry['path']))
+        found.update(check(section, now, project_root))
         out.append(found)
         for kept in apart:
             found = dict(entry, section=kept, kept=True)
-            found.update(check(kept, now, project_root, entry['path']))
+            found.update(check(kept, now, project_root))
             out.append(found)
     return out
 

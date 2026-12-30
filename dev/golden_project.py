@@ -12,8 +12,7 @@ and every feature's fingerprint, for the root and for each project below it:
 - `login`: the `login` project of `dev/mcp_project.py`, one proof passing,
   one failing, `RULE-1` audited strong (`projects_project.login`);
 - `purlin`: this repository at `PURLIN_REF`, the 0.10.4 code and specs,
-  checked out as a git worktree, with the dashboard project below it, read
-  without the look 0.10.4 did not have (`projects_project.NO_LOOK`);
+  checked out as a git worktree, with the dashboard project below it;
 - `large`: the repository `dev/large_project.py` writes at `LARGE_SCALE`,
   its tests run once and its evidence committed, with 15 projects below it.
 
@@ -60,7 +59,6 @@ from purlin import fingerprint as purlin_fingerprint  # noqa: E402
 from purlin import payload as purlin_payload  # noqa: E402
 from purlin import projects as purlin_projects  # noqa: E402
 from purlin import specs as purlin_specs  # noqa: E402
-from purlin import uncovered as purlin_uncovered  # noqa: E402
 
 GOLDEN = os.path.join(DEV, 'fixtures', 'golden-0.10.4')
 # The commit Purlin 0.10.4 was signed at, with the example company renamed:
@@ -116,8 +114,7 @@ def capture(top, scratch):
     for key, folder in _projects(top):
         text = projects_project.os_neutral(projects_project.normalise(
             projects_project.status_text(
-                folder, projects_project.PURLIN_VERSION,
-                look=purlin_uncovered.View.changed is _LOOK), names), host)
+                folder, projects_project.PURLIN_VERSION), names), host)
         data = purlin_payload.build_payload(folder)
         data.pop('schema_version', None)
         data = projects_project.payload_os_neutral(json.loads(
@@ -177,16 +174,12 @@ def _read_as(version):
             module.PURLIN_VERSION = version
 
 
-_LOOK = purlin_uncovered.View.changed
-
-
 def _purlin(scratch):
     top = os.path.join(scratch, 'purlin')
     subprocess.run(['git', 'worktree', 'add', '-q', '--detach', top,
                     PURLIN_REF], cwd=ROOT, check=True)
     os.environ.update(_hold_agent_rules(top, scratch))
     _read_as(PURLIN_REF_VERSION)
-    purlin_uncovered.View.changed = lambda *given: None
     return top
 
 
@@ -217,7 +210,6 @@ def built(case):
 def close(case, top, scratch):
     if case == 'purlin':
         _read_as(PURLIN_VERSION)
-        purlin_uncovered.View.changed = _LOOK
         _drop_worktree(top)
     shutil.rmtree(scratch, ignore_errors=True)
 

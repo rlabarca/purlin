@@ -218,8 +218,7 @@ def rule_cells(inp):
                     a marked test no run has reached reads `not run`
     `sections`      every evidence section of the rule's own feature, each
                     `{source, os, path, section, current, out_of_date}` as
-                    `evidence.checked_sections` gives them, `outside` where
-                    code no spec covers ended it, and `stale_in`
+                    `evidence.checked_sections` gives them, and `stale_in`
                     where only children's parts of an anchor's code
                     changed: the cell then holds `stale_in` too and its
                     one reason reads `out of date in <names>`
@@ -662,9 +661,6 @@ def _passed_cell(inp):
         commit = str(newest['section'].get('commit') or '')[:7]
         cell['reasons'] = [CHANGED_SINCE % (part, commit)
                            for part in newest.get('out_of_date') or ()]
-        if newest.get('outside'):
-            # Code no spec covers changed since (`uncovered`).
-            cell['reasons'] = [newest['outside']]
         if newest.get('stale_in'):
             # A root anchor whose code changed in some children alone.
             cell['stale_in'] = list(newest['stale_in'])

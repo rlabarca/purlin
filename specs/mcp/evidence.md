@@ -9,10 +9,10 @@
 >   of date, which audit entry answers a rule, which section is the newest,
 >   and what a section's result is for each proof. It names the operating
 >   system it runs on. The reader never writes.
-> Scope: scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/evidence.py, scripts/mcp/purlin/uncovered.py
+> Scope: scripts/mcp/purlin/fingerprint.py, scripts/mcp/purlin/evidence.py
 > Stack: python/stdlib, hashlib, json, subprocess (list-only)
-> Highest-Rule: 67
-> Highest-Proof: 160
+> Highest-Rule: 66
+> Highest-Proof: 156
 
 ## Rules
 
@@ -59,7 +59,6 @@
 - RULE-58: An anchor's section stored with `parts` and no `version`, as 0.10.4 wrote it, each part covering the child's settings files, is current while everything else each part covers is as it was, whatever this branch's commits did to those settings files since
 - RULE-66: The file Purlin writes for a project's agent, `.claude/rules/purlin.md`, is no part of any fingerprint: writing, editing or removing it, in a project or in one below it, puts no result out of date
 
-- RULE-67: A break in code no spec's scope covers never reads as passing: once such a file has changed since a result was taken, no run carries the result forward and the status does not count it
 
 ## Proof
 
@@ -158,7 +157,3 @@
 - PROOF-149 (RULE-8): `tests/test_more.py`, holding a test marked `login PROOF-1`, is written and not added to git; the fingerprint of `login` differs from the one taken before in `tests` alone, and is the same once the file is committed as it is
 - PROOF-150 (RULE-30): In a root with the child `components/a`, an untracked `components/a/notes.txt` leaves the fingerprint of the root anchor `security` as it was, and an untracked `components/a/src/new.py` puts the part `components/a` alone out of date
 - PROOF-156 (RULE-66): Over the example monorepo with no such file, `security`, an anchor of the root, and `integration`, whose scope is widened to the whole folder, are fingerprinted; the file is written and committed at the root and in `components/a`, which holds a second file under `.claude/`, and in `components/b`, which holds none, then edited in each; both fingerprints read as before every time, the one taken as 0.10.4 took it included, and a change to that second file changes `security`'s
-- PROOF-157 (RULE-67): The committed results of `one` pass and `tools/helper.py`, which no scope names, is then broken, once each edited, committed, deleted, new and not added to git, and beside a spec with no scope; the status reads `Tests: not met` and names the file and `purlin:test`; `--test --all --commit` runs the test, names the file in one line and exits 1; with the repair committed the next run reads `Tests: met`
-- PROOF-158 (RULE-67): Where only `docs/a.txt`, `README.md`, `.claude/a.py`, a test with no marker, a file in the folder of a project below, or a file the tests themselves left behind has changed, the status reads `Tests: met` and `--test --all --commit` starts no test
-- PROOF-159 (RULE-67): The branch that holds the results is squashed onto another and the commit they name is gone from the clone: the status reads `Tests: met`, and once `tools/helper.py` changes, `Tests: not met`; a shallow clone without that commit reads `Tests: not met`
-- PROOF-160 (RULE-67): A result a run of Purlin 0.10.4 carried forward over a change to `tools/helper.py` names the commit it was taken at, and the status reads `Tests: not met`

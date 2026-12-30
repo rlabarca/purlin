@@ -157,14 +157,9 @@ taken part by part, one part per child's folder: a commit in one child makes the
 `out of date in <name>`, and that child's `purlin:test --all` proves its part again
 (`references/projects.md`, "Anchors across projects").
 
-**Code no spec covers.** Once a file of code that no spec's `> Scope:` reaches has changed since a
-result was taken, the result reads `out of date` and no run carries it: such a file could break any
-feature. One line of the status names the file. `references/formats/evidence_format.md`, "Code no
-spec covers", says which files count.
-
 **A settings edit ends no result.** A change to `.purlin/config.json`, a test command in its `tests`
 setting included, leaves every result current: a result goes out of date only when its spec, its
-code, its tests or code no spec covers change. A sign-off asks more. It never rests on results an older command produced:
+code or its tests change. A sign-off asks more. It never rests on results an older command produced:
 where the command that runs a feature's tests has changed, such as `DB=postgres pytest` for
 `DB=sqlite pytest`, `purlin:test --all` runs that feature again and `purlin:sign` refuses the old
 result. Renaming a suite, reordering its keys or adding a suite for other tests changes no command.

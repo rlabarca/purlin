@@ -361,7 +361,7 @@ function projectRow(project) {
       + ' ' + NOT_MET) + '</span>');
   }
   var cells = ['<span class="pcell">' + parts.join(' ') + '</span>',
-    wordPill((project.met ? MET : NOT_MET).toUpperCase(),
+    wordPill(metWord(project).toUpperCase(),
              project.met ? 'pass' : 'fail'),
     wordPill((project.signoff || {}).word || NOT_SIGNED,
              signoffHue(project.signoff)),

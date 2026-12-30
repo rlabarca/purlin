@@ -51,18 +51,11 @@ def root(tmp_path):
     _write(root, 'src/login.py', 'def login():\n    return 200\n')
     _git(root, 'add', '-A')
     _git(root, 'commit', '-q', '-m', 'feat: fixture')
-    HEAD[0] = subprocess.run(
-        ['git', 'rev-parse', 'HEAD'], cwd=root, check=True,
-        capture_output=True, text=True).stdout.strip()
     return root
 
 
-# The commit the fixture's results name: the project's own.
-HEAD = ['a' * 40]
-
-
 def _section(at='2026-09-01T00:00:00Z', fp=None):
-    return {'commit': HEAD[0], 'dirty': False, 'at': at, 'runner': 'dev',
+    return {'commit': 'a' * 40, 'dirty': False, 'at': at, 'runner': 'dev',
             'fingerprint': fp or {'spec': 's', 'code': 'c', 'tests': 't'},
             'rules': {'RULE-1': 'passed'},
             'proofs': [{'id': 'PROOF-1', 'rule': 'RULE-1', 'result': 'pass',

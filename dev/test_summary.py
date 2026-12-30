@@ -776,7 +776,7 @@ class TestTheLastLineAgreesWithTheSignOff:
         made = Project(spec=SPEC)
         try:
             made.evidence(PASSING)
-            _write(os.path.join(made.root, 'notes.md'), 'a note\n')
+            _write(os.path.join(made.root, 'notes.txt'), 'a note\n')
             _commit_all(made, 'docs: a note')
             lines = _status(made)
             refused = _refusal(made)
@@ -828,7 +828,7 @@ class TestTheLastLineAgreesWithTheSignOff:
         made = Project(spec=SPEC)
         try:
             made.evidence(PASSING, ci=True, os_name=other)
-            _write(os.path.join(made.root, 'notes.md'), 'a note\n')
+            _write(os.path.join(made.root, 'notes.txt'), 'a note\n')
             _commit_all(made, 'docs: a note')
             made.evidence(PASSING)
             lines = _status(made)
@@ -870,7 +870,7 @@ class TestTheLastLineAgreesWithTheSignOff:
             _write(path, json.dumps(data, indent=2, sort_keys=True))
             _commit_all(made, 'purlin: evidence at abc1234')
             lines = _status(made)
-            _write(os.path.join(made.root, 'notes.md'), 'a note\n')
+            _write(os.path.join(made.root, 'notes.txt'), 'a note\n')
             _commit_all(made, 'docs: a note')
             later = _status(made)
         finally:
@@ -937,7 +937,7 @@ class TestTheLastLineAgreesWithTheSignOff:
         made = Project(spec=SPEC)
         try:
             made.evidence(PASSING)
-            _write(os.path.join(made.root, 'notes.md'), 'a note\n')
+            _write(os.path.join(made.root, 'notes.txt'), 'a note\n')
             _commit_all(made, 'docs: a note')
             lines = _status(made)
             with open(os.path.join(made.root, 'purlin-report.html'),

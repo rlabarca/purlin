@@ -139,6 +139,14 @@ def _ran(root, name='pytest'):
 # The command line
 # ---------------------------------------------------------------------------
 
+def _refused(tmp_path, *args):
+    """Run with `args`; assert exit 2 and the usage line; return the output."""
+    code, output = _run(_project(tmp_path), *args)
+    assert code == 2, output
+    assert any(line.startswith('Usage: purlin_run.py')
+               for line in output.splitlines()), output
+    return output
+
 
 class TestTheCommandLine:
     """A bad invocation exits 2 and says which part was wrong."""
@@ -1098,15 +1106,13 @@ class TestARunCoversWhatTheChangeTouched:
     def test_an_untracked_helper_beside_the_tests_selects_them_and_is_named(
             self, tmp_path):
         root, sha = _touched_project(tmp_path)
-        helper = root / 'tests' / 'helper.py'
-        helper.write_text('KEY = 1\n', encoding='utf-8')
-        # Results are recorded to the second: the helper is written after.
-        os.utime(str(helper), (time.time() + 5,) * 2)
+        (root / 'tests' / 'helper.py').write_text('KEY = 1\n',
+                                                  encoding='utf-8')
         code, output = _run(root, '--test')
         assert code == 0, output
         assert _selection(output) == {
-            name: 'code no rule covers changed since %s; a file is not '
-                  'tracked' % sha[:7] for name in ('export', 'login')}, output
+            'export': 'a file is not tracked',
+            'login': 'a file is not tracked'}, output
         assert ('tests/helper.py is beside the tests of export and login and '
                 'is not tracked, so its content is not part of the evidence.'
                 ) in output.splitlines(), output
@@ -1497,7 +1503,7 @@ class TestNoTestCommand:
         assert code == 0, output
 
     # purlin: run_script PROOF-325
-    def test_outside_a_git_checkout_the_setting_is_written_and_runs(
+    def test_outside_a_git_checkout_the_written_setting_is_not_committed(
             self, tmp_path):
         root = _one_passing_test(tmp_path)
         code, output = _run(root, '--all', '--test')
@@ -1960,6 +1966,7 @@ class TestABrokenSpec:
         code, output = _run(root, '--test', '--all')
         assert 'latin: spec to repair. Its file is not UTF-8 text.' in output
         assert code == 1, output
+
 
 
 # ---------------------------------------------------------------------------
@@ -3358,7 +3365,7 @@ class TestARunOverEveryFeatureCarriesForward:
     def test_a_section_taken_with_uncommitted_changes_runs_again(
             self, tmp_path):
         root, _sha = _touched_project(tmp_path)
-        (root / 'notes.md').write_text('a note\n', encoding='utf-8')
+        (root / 'notes.txt').write_text('a note\n', encoding='utf-8')
         code, output = _run(root, '--feature', 'export', '--test')
         assert code == 0 and _section(root, 'export')['dirty'] is True, output
         _git(root, 'add', '-A')

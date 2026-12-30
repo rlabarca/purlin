@@ -3027,7 +3027,7 @@ def test_a_browser_set_to_utc_reads_the_time_in_utc(browser, tmp_path):
 
 
 # Each proof panel's rows on the rule screen, by label, and for the row
-# `Carried from` how many lines each of its values is drawn on.
+# `Reused from` how many lines each of its values is drawn on.
 PROOF_ROWS = r"""() => Array.from(document.querySelectorAll('.proof .kv'))
   .map(list => {
     const out = {};
@@ -3059,9 +3059,9 @@ def test_a_carried_proof_names_the_system_and_the_commit(browser, tmp_path):
         seen[width] = page.evaluate(PROOF_ROWS)[0]
         page.close()
     for width, rows in seen.items():
-        assert rows['Carried from'] == 'Lin a1b2c3d Win 9b2e7c4', (width, rows)
+        assert rows['Reused from'] == 'Lin a1b2c3d Win 9b2e7c4', (width, rows)
         assert rows['lines'] == [1, 1], (width, rows)
-        assert list(rows).index('Carried from') == list(rows).index(
+        assert list(rows).index('Reused from') == list(rows).index(
             'Result') + 1, (width, rows)
 
 
@@ -3073,7 +3073,7 @@ def test_the_carried_row_measures_7_to_1_in_both_themes(browser, tmp_path):
         page = open_in_theme(browser, tmp_path / theme, payload, theme)
         open_rule(page, 'login', 'RULE-1')
         found = {item[0]: item[3] for item in every_text(page)
-                 if item[0] in ('Carried from', 'Lin', 'a1b2c3d', 'Win',
+                 if item[0] in ('Reused from', 'Lin', 'a1b2c3d', 'Win',
                                 '9b2e7c4')}
         assert len(found) == 5 and min(found.values()) >= 7, (theme, found)
         page.close()
@@ -3085,7 +3085,7 @@ def test_a_proof_whose_run_took_its_results_has_no_such_row(browser,
     page = open_sample(browser, tmp_path, 'regulated',
                        change=lambda payload: carried_from(payload, {}))
     open_rule(page, 'login', 'RULE-1')
-    assert 'Carried from' not in page.evaluate(PROOF_ROWS)[0]
+    assert 'Reused from' not in page.evaluate(PROOF_ROWS)[0]
     page.close()
     # The same where the data names nothing carried at all: the sample as
     # it is written, whose proof holds no `carried`, and the proof given
@@ -3114,8 +3114,8 @@ def test_a_rule_with_no_proof_names_where_its_tests_were_carried_from(
     page = open_board(browser, tmp_path, payload)
     open_rule(page, 'login', 'RULE-1')
     rows = page.evaluate(KV_ROWS)
-    assert rows['Carried from'] == 'Mac a1b2c3d', rows
-    assert list(rows)[-2:] == ['Last run', 'Carried from'], rows
+    assert rows['Reused from'] == 'Mac a1b2c3d', rows
+    assert list(rows)[-2:] == ['Last run', 'Reused from'], rows
     page.close()
 
 
@@ -4231,3 +4231,37 @@ def test_the_nested_sections_read_at_every_width_in_both_themes(browser,
                 for word in words:
                     assert word in seen, (name, theme, width, word, seen)
             page.close()
+
+
+REUSED_HOVER = ('27 results are reused from earlier runs. purlin:test --clean '
+                '--commit runs every test: optional, except before a release.')
+
+
+# purlin: purlin_report PROOF-334
+def test_the_tests_box_counts_the_results_reused(browser, tmp_path):
+    payload = payload_named('regulated')
+    payload.update(met=True, left=[], reused=27)
+    page = open_board(browser, tmp_path, payload)
+    box = page.evaluate(FACT_BOXES)[0]
+    tone = resolved(page, '--state-pass')
+    drawn = []
+    for width in (1500, 390):
+        page.set_viewport_size({'width': width, 'height': 1000})
+        drawn.append(page.eval_on_selector(
+            '.topbar .fact b', 'e => [e.scrollWidth <= e.clientWidth + 1 '
+            "|| getComputedStyle(e).display === 'inline', "
+            'e.getClientRects().length]'))
+    page.close()
+    assert (box['label'], box['word'], box['color'], box['hover']) == (
+        'Tests', 'met, 27 reused', tone, REUSED_HOVER), box
+    assert drawn == [[True, 1], [True, 1]], drawn
+
+
+# purlin: purlin_report PROOF-335
+def test_a_project_s_row_counts_the_results_it_reuses(browser, tmp_path):
+    payload = payload_named(MONOREPO_ROOT)
+    payload['projects'][0].update(met=True, reused=3)
+    page = open_board(browser, tmp_path, payload)
+    found = {item[0] for item in every_text(page)}
+    page.close()
+    assert 'MET, 3 REUSED' in found, found

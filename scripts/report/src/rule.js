@@ -212,7 +212,7 @@ function testLines(tests) {
   }).join('');
 }
 
-/* Where a run carried results forward, the row `Carried from`: for each
+/* Where a run reused results, the row `Reused from`: for each
    operating system whose results were taken by an earlier run and recorded
    again by a later one, the system's short word and the first seven
    characters of the commit they were taken at, the pair on one line.
@@ -221,7 +221,7 @@ function testLines(tests) {
 function carriedRow(carried) {
   var systems = Object.keys(carried || {}).sort();
   if (!systems.length) { return ''; }
-  return '<dt>Carried from</dt><dd>' + systems.map(function (os) {
+  return '<dt>Reused from</dt><dd>' + systems.map(function (os) {
     return '<span class="carried nowrap"><span class="os none">'
       + esc(systemWords(os).short) + '</span> <span class="mono">'
       + esc(String(carried[os]).slice(0, 7)) + '</span></span>';

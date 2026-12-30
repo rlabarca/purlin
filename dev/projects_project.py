@@ -162,33 +162,17 @@ def _At(root):
 
 # The status script, run as the plugin of another version: its arguments are
 # the folder of the package, the version, then the script's own.
-AS_VERSION = '''
-import runpy, sys
-sys.path.insert(0, sys.argv.pop(1))
-import purlin
-purlin.PURLIN_VERSION = sys.argv.pop(1)
-%s
-sys.argv.pop(0)
-runpy.run_path(sys.argv[0], run_name="__main__")
-'''
-# What takes out of a reading the look 0.10.4 did not have, for code no scope
-# covers that changed since a result was taken (`evidence` RULE-67). Purlin's
-# own checkout at 0.10.4 holds results carried over many such changes, so its
-# reading is compared with 0.10.4's without that look.
-NO_LOOK = '''
-try:
-    from purlin import uncovered
-    uncovered.View.changed = lambda *given: None
-except ImportError:
-    pass
-'''
+AS_VERSION = ('import runpy, sys; sys.path.insert(0, sys.argv.pop(1)); '
+              'import purlin; purlin.PURLIN_VERSION = sys.argv.pop(1); '
+              'sys.argv.pop(0); runpy.run_path(sys.argv[0], '
+              'run_name="__main__")')
 
 
-def status_text(root, version=None, look=True):
+def status_text(root, version=None):
     """The status of `root`, or with `version` as a plugin of that version
-    prints it, without `NO_LOOK`'s look where `look` is False."""
+    prints it."""
     start = [STATUS_SCRIPT] if version is None else [
-        '-c', AS_VERSION % ('' if look else NO_LOOK), os.path.join(ROOT, 'scripts', 'mcp'), version,
+        '-c', AS_VERSION, os.path.join(ROOT, 'scripts', 'mcp'), version,
         STATUS_SCRIPT]
     done = subprocess.run([sys.executable] + start + ['--project-root', root],
                           capture_output=True, text=True, encoding='utf-8',

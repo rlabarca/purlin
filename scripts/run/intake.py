@@ -97,7 +97,6 @@ from purlin import evidence as evidence_reader               # noqa: E402
 from purlin import markers as markers_module                 # noqa: E402
 from purlin import outputs as outputs_module                 # noqa: E402
 from purlin import projects as projects_module               # noqa: E402
-from purlin import uncovered as uncovered_module             # noqa: E402
 
 # A path that cannot be read as a report: the path as given, and why.
 NOT_READ = '%s: report not read. %s Run purlin:test to run the tests instead.'
@@ -1108,10 +1107,10 @@ def run(project_root, args, working, projects=None):
         read = _project(folder)
         if read is not None:
             found[folder] = read
+    if not found:
     if not found and purlin_run.write_tests_setting(project_root, args):
         read = _project(project_root)
         found = {} if read is None else {project_root: read}
-    if not found:
         for line in purlin_run.no_test_command_lines(project_root):
             print(line)
         return 1
@@ -1188,8 +1187,6 @@ def run(project_root, args, working, projects=None):
         if folder not in found:
             continue
         features, suites, scan = found[folder]
-        uncovered_module.leave_out(folder, {report.rel(folder)
-                                            for report in reports})
         kept = {}
 
         def indexes(numbers, scan=scan, suites=suites, one=tied[folder],

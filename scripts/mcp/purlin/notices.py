@@ -72,8 +72,6 @@ KINDS = (
     # and its end.
     ('changed_in_run', 'files changed during the run'),
     ('other_system', 'proofs not run here'),
-    # Code no spec covers changed since the results were taken.
-    ('outside', 'results out of date'),
     # A model an AI proof names that gave no answer.
     ('model_not_reached', 'model not reached'),
     ('untied', 'test comment with no test'),
@@ -175,16 +173,6 @@ def model_not_reached(model, why):
     keeps until a later run reaches the model. It names no spec, since one
     model stands for every proof tried on it, so it never folds."""
     return line('model_not_reached', model, why, run('purlin:test --all'))
-
-
-def results_outside(reasons):
-    """The one line for the features whose results are out of date because
-    code no spec covers changed, `reasons` one per feature."""
-    count = len(reasons)
-    return line('outside', '1 feature' if count == 1
-                else '%d features' % count,
-                reasons[0] + '.',
-                run('purlin:test'))
 
 
 def model_changed(model, new, held):

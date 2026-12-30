@@ -21,6 +21,19 @@ var TESTS = 'Tests';
 var SIGNOFF = 'Sign-off';
 var MET = 'met';
 var NOT_MET = 'not met';
+
+/* What the tests read, the payload's `met`, then how many of the results an
+   earlier run took, its `reused`, and the hover that says how to run them. */
+function metWord(found) {
+  return !found.met ? NOT_MET
+    : found.reused ? MET + ', ' + found.reused + ' reused' : MET;
+}
+function reusedLines(found) {
+  return !found.met || !found.reused ? []
+    : [(found.reused === 1 ? '1 result is reused from an earlier run.'
+      : found.reused + ' results are reused from earlier runs.')
+      + ' purlin:test --clean --commit runs every test: optional, except before a release.'];
+}
 var NOT_SIGNED = 'not signed';
 
 /* What the audit found, as the payload's `summary.audit` counts it for the
@@ -499,7 +512,8 @@ function factBoxes() {
   var hue = !signoff.version ? ''
     : / at [0-9a-f]+$/.test(word) ? 'pass' : 'warn';
   return '<span class="facts">'
-    + factBox(TESTS, DATA.met ? MET : NOT_MET, DATA.met ? 'pass' : 'warn')
+    + factBox(TESTS, metWord(DATA), DATA.met ? 'pass' : 'warn',
+              reusedLines(DATA))
     + factBox(SIGNOFF, word, hue) + '</span>';
 }
 
