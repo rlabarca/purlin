@@ -2,10 +2,10 @@
 
 > Description: What `skills/spec/SKILL.md` must name. The spec skill turns a requirement in any
 >   form into rules and proofs; this spec holds the one list of the commands and files it names.
-> Scope: skills/spec/SKILL.md
+> Scope: skills/spec/SKILL.md, skills/build/SKILL.md
 > Stack: markdown, Claude Code skill definition
-> Highest-Rule: 41
-> Highest-Proof: 73
+> Highest-Rule: 42
+> Highest-Proof: 74
 
 ## Rules
 
@@ -17,6 +17,7 @@
 - RULE-37: The spec skill sends the agent to `references/musts.md` for what is a rule, what happens when a request conflicts with one, and the closing report, and stops for the person only where the request's main intent is unclear; a consequence the request leaves unsaid is decided, built and reported
 - RULE-40: A spec written in the shape the skill shows is read as the skill says: each rule has its proof, proven by a test whose comment names that proof
 - RULE-41: The rules already recorded are looked up before a rule is written, with `purlin:status --covering`, and neither a whole status nor the spec files are read for it
+- RULE-42: No skill has an agent reword a recorded rule or its proof for a new case of it: a line changes only where the request makes it false
 
 ## Proof
 
@@ -30,3 +31,4 @@
 - PROOF-69 (RULE-37): The text before the part headed `Procedure` says to read `references/musts.md` first; that part's only stop is the sentence opening `**Stop and ask**, once, only where the request's main intent is unclear`
 - PROOF-72 (RULE-40): The example under `The shape`, with one test marked `purlin: login PROOF-1` and one `purlin: login PROOF-2`, is run; both markers are tied and both rules pass
 - PROOF-73 (RULE-41): The part headed `Procedure` holds the command ending `scripts/run/purlin_status.py" --project-root . --covering <path> [<path>...]` before the step that writes the rules, and says ``Take no `purlin:status` first`` and `Open a spec only to change it`; the command, run on a project whose `login` covers the file, prints that spec's rules
+- PROOF-74 (RULE-42): For a new command that must keep a recorded rule, the spec skill says to leave the rule's line as written and make the case a row in its test, and the build skill says the rule and its proof stay as written; neither says to widen or reword one

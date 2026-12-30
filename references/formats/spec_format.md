@@ -317,7 +317,7 @@ twice does.
 `@env` says which operating system a proof must be proved on:
 
 ```
-- PROOF-53 (RULE-29): With a report open in one program, deleting it from another is refused with `The report is open in another program`, and the report is still there @env(windows)
+- PROOF-53 (RULE-29): With a report open in one program, deleting it from another is refused and the report is still there @env(windows)
 - PROOF-54 (RULE-30): A file named `café.txt`, listed in a console with no encoding set, is shown as `café.txt` @env(macos)
 ```
 

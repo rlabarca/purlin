@@ -169,3 +169,16 @@ def test_the_rules_already_recorded_are_looked_up_before_one_is_written():
         assert 'login RULE-1: ' in done.stdout, done.stdout
     finally:
         made.close()
+
+
+# purlin: skill_spec PROOF-74
+def test_a_new_case_leaves_the_words_of_the_recorded_rule_alone():
+    spec, build = flat(_part('Procedure')), flat(read(skill_path('build')))
+    assert ('leave its line as written, even where it names only the old '
+            'command: the new case is a row in its test. Change a line only '
+            'where the request makes it false.') in spec
+    assert ("such as a new command that must keep it, is a row in that "
+            "test's table under the comment it has. The rule and its proof "
+            'stay as written.') in build
+    for text in (flat(read(SKILL)), build):
+        assert re.search(r'\bwiden', text, re.I) is None
