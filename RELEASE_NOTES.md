@@ -4,9 +4,20 @@
 
 An agent records what your software must never break, and leaves the rest as plain tests. A build
 that already runs the marked tests hands its reports to Purlin instead of running them again. A hand
-check records a result. The status reads `met` only for the files as they are on the disk.
+check records a result. The status shows each rule on one line, and reads `met` only for the files
+as they are on the disk.
 
-Nothing is required of a project coming from 0.10: see [Upgrading](#coming-from-010).
+A project coming from 0.10 has nothing it must do unless it signs from a saved answers file: see
+[Upgrading](#coming-from-010).
+
+### Direction
+
+Purlin is becoming two small things: guidance while agents work, and a gate after. What lasts is a
+short list of what must never break, owned by a person, a proof tied to each, and a signature.
+Later releases wind down the rest: results reused by default, the audit as its own step, the long
+skills, and `purlin:spec-from-code` as a step. The dashboard and `purlin:drift` are frozen: they
+work as they do now and gain nothing new. Each thing that goes is named in one release before it is
+removed in a later one. 0.11.0 removes none of them.
 
 ### The evidence a sign-off carries
 
@@ -34,6 +45,12 @@ Nothing is required of a project coming from 0.10: see [Upgrading](#coming-from-
 
 ### Results and commands you can rely on
 
+- **The status shows each rule on one line**, with whether its tests pass, so you review what the
+  project must hold without opening a file:
+  `cart RULE-1: A discount never takes a total below zero  passed`. Over 40 rules one line names
+  `purlin:status <name>` instead, whose view now gives each rule's sentence too. A line over 120
+  characters ends ` ...`; `purlin:status --rules <name>` prints it whole. On the dashboard a
+  spec's rules are one line each, and a press gives the whole sentence.
 - **The status says when results were reused.** `Tests: met` alone means every test ran on the code
   as it is. Else it counts the others: `Tests: met, 27 results reused from earlier runs`. The
   dashboard and the sign-off say it too. `purlin:test --clean --commit` runs every test: optional,
@@ -155,8 +172,11 @@ Nothing is required of a project coming from 0.10: see [Upgrading](#coming-from-
 
 - **A rule is something the software must never break**: breaking it would harm a user or their data,
   break something another program or team depends on, make a result read better than the truth, or
-  open a security hole. The skills and the agent definition write a rule for nothing else.
-  `references/musts.md` is the one home of these criteria.
+  open a security hole. The skills and the agent definition write a rule for nothing else, and
+  they say it of the result a person or a program sees, not of the code. So a request adds fewer
+  rules. `references/musts.md` is the one home of these criteria.
+- **Your old rules are left as written.** A rule's words change only when a request makes them
+  untrue. A new command that must keep an old rule adds a case to that rule's test.
 - **The rest stays a plain test**, tied to no rule. It is the project's own: Purlin does not run,
   count or record it.
 - **A request that conflicts with a rule changes the rule.** The agent changes the rules so they
@@ -222,8 +242,9 @@ Nothing is required of a project coming from 0.10: see [Upgrading](#coming-from-
 
 ### Coming from 0.10
 
-**Nothing is required.** Run `purlin:init --update`: it writes the version,
-`.claude/rules/purlin.md` and the page, in one commit.
+**Nothing is required, with one exception.** A saved answers file for `purlin:sign --answers` must
+give `pass`, `fail` or `not done` as the `answer` of each hand check's stop. For the rest, run
+`purlin:init --update`: it writes the version, `.claude/rules/purlin.md` and the page, in one commit.
 [Upgrading](docs/upgrading.md#from-0104-to-0110) says what to change if your build already runs the
 tests, if you renumber with a tool of your own, or if a hook of yours checks ids.
 
@@ -232,6 +253,8 @@ tests, if you renumber with a tool of your own, or if a hook of yours checks ids
 - **Your sign-offs count.** One reads `1 commit since` after the update, because the update is a
   commit. `purlin:test --all --commit` reuses the unchanged results without running them; then
   sign again if you sign. A hand check signed under 0.10 reads `before hand checks had a result`.
+- **The status prints more lines**, one per rule. A script of yours that reads its text may need a
+  change; the evidence files are the form to read from a program.
 - **A status may name work 0.10 did not see**: an untracked file in a scope, or a spec that is not
   UTF-8 text.
 
