@@ -22,9 +22,11 @@ Sign-off: signed 0.1.0, 4 commits since
 **The tests** read `met` when every rule passes its tests on the committed evidence, and
 `not met` while any kind of work that blocks is left, as the table under "What is left to do"
 marks. They read `met` alone only when a test ran for every result on this version of the
-code, with nothing uncommitted then or now. The rest are counted, under `not met` too:
-`met, 27 results reused from earlier runs`. A rule checked by hand alone reads `checked at sign-off`, is counted under no kind of
-work and never stops the tests reading `met`.
+code, with nothing uncommitted then or now. A result a report gave counts so only where
+`--on-commit` named the commit its tests ran on and that is this version. The rest are counted,
+under `not met` too: `met, 27 results reused from earlier runs`. A rule checked by hand alone
+reads `checked at sign-off`, is counted under no kind of work and never stops the tests reading
+`met`.
 
 **The sign-off** reads one of three things, for the newest version whose sign-off counts, found
 by its `signed/*` tag on `HEAD` or an ancestor of it, or by its sign-off files where this
@@ -223,7 +225,8 @@ Where any of these is missing `purlin:sign` refuses, naming it:
 it was. So a tool that writes no time in its report gives results for the status alone.
 
 **What the signer is shown.** The walk opens with a line of its own for such results:
-`Taken from a report, not from a run by Purlin: recorded by <who> on <machine> at <time> on <sha7>, its tests run at <time>: <n> rules on <System>.`
+`Taken from a report, not from a run by Purlin: recorded by <who> on <machine> at <time> on <sha7>, its tests run at <time> on <sha7>: <n> rules on <System>.`
+It reads `on a commit that was not named` where `--on-commit` named none.
 The evidence package marks each such test with `from_report`, names its report and sha256, and
 commits the report with the package where the signing machine keeps it.
 

@@ -144,6 +144,13 @@ that ran it, so a sign-off can commit it.
 git identity: first the specs, the marked tests and the settings the results describe, then
 the evidence, as `purlin: evidence at <sha7>`. No Purlin command pushes.
 
+**Someone else may commit while your tests run.** The results then name the commit your run started on,
+not the new one, and the status counts them as reused:
+
+```
+Another commit came in while the tests ran. These results are recorded on f89eea1, the commit they started on, and count as reused on 23d4842.
+```
+
 The git history of `.purlin/evidence/` is the log of what was proven and when. A run deletes
 the evidence of a feature no spec defines. When a merge conflicts in `.purlin/evidence/`, take
 either side and run `purlin:test --commit`.
@@ -380,8 +387,10 @@ A result is kept only while it is current. Once the feature's spec, code or test
 the next report does not hold reads `not run`, until a report or a run covers its test. A result taken with changes not committed is not kept beside one recorded with none: it
 reads `not run`. An AI proof is never taken from a report: it needs its model runs.
 
-**The results name where they ran.** A report is recorded as run on this machine, at `HEAD`, unless
-you say otherwise after its path:
+**The results name where they ran, and on which commit.** Name the commit with `--on-commit`, and the
+results count as taken on it. Without it the status counts them as reused, since nothing in a report
+says which code it ran on. A report is recorded as run on this machine unless you say otherwise after
+its path:
 
 ```
 purlin:test --from-report win/ --machine build-07 --system windows --on-commit 9e749bd
@@ -391,7 +400,7 @@ purlin:test --from-report win/ --machine build-07 --system windows --on-commit 9
 |---|---|
 | `--machine <name>` | the tests ran on another machine |
 | `--system windows`, `macos` or `linux` | that machine runs another system; each system gets its own results |
-| `--on-commit <commit>` | the tests ran on another machine, or before this clone was made: the files of that commit are compared with yours |
+| `--on-commit <commit>` | always, where you know it; a report from another machine must name it. The files of that commit are compared with yours. A build that tests what it checked out gives `--on-commit HEAD` |
 
 Where a report names another host and you gave none, the run says so. The results count for the
 status, and for a sign-off while the evidence names the report's time, path and sha256, the commit,

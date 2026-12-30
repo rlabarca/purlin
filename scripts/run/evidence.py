@@ -33,6 +33,7 @@ the same way and, with `--commit`, makes one commit of those files alone,
 under the git identity set in that checkout.
 """
 
+import functools
 import json
 import os
 import platform
@@ -47,7 +48,9 @@ if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
 from purlin import evidence as reader                           # noqa: E402
+from purlin import locks as locks_module                         # noqa: E402
 from purlin import projects as projects_module                  # noqa: E402
+from purlin import report_data as report_data_module             # noqa: E402
 from purlin import specs as spec_reader                          # noqa: E402
 from purlin import states as states_module                      # noqa: E402
 
@@ -319,10 +322,11 @@ def _with_reported(listed, entry):
     if isinstance(reported, dict) and reported.get('cases'):
         listed['reported'] = json.loads(json.dumps(reported))
         if isinstance(entry.get('from_report'), dict):
+            given = entry['from_report']
             listed['from_report'] = dict(
-                {'at': entry['from_report'].get('at') or ''},
-                **({'machine': entry['from_report']['machine']}
-                   if entry['from_report'].get('machine') else {}))
+                {'at': given.get('at') or ''},
+                **{key: given[key] for key in ('commit', 'machine')
+                   if key in given})
     return listed
 
 
@@ -493,6 +497,17 @@ def can_carry(section, now):
             and section.get('dirty') is not True)
 
 
+def _one_at_a_time(write):
+    """`write(project_root, ...)`, which reads an evidence file, changes it
+    and writes it back, held to one run of the project at a time."""
+    @functools.wraps(write)
+    def holding(project_root, *args, **kwargs):
+        with locks_module.held(project_root, 'evidence.lock'):
+            return write(project_root, *args, **kwargs)
+    return holding
+
+
+@_one_at_a_time
 def write_carried(project_root, source, feature, info, os_name, commit):
     """Record one section again on `commit`. The file's path, or None.
 
@@ -868,11 +883,18 @@ def write_file(project_root, source, feature, data):
     except (IOError, OSError, UnicodeDecodeError):
         pass
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'w', encoding='utf-8', newline='\n') as handle:
+    # Written whole, out of git's sight, then moved into place: no reader
+    # meets half a file, whatever stops this run.
+    whole = full_path(project_root, '.purlin/runtime/evidence.%d.tmp'
+                      % os.getpid())
+    os.makedirs(os.path.dirname(whole), exist_ok=True)
+    with open(whole, 'w', encoding='utf-8', newline='\n') as handle:
         handle.write(text)
+    report_data_module.replace(whole, path)
     return rel
 
 
+@_one_at_a_time
 def write_section(project_root, source, feature, info, os_name, section):
     """Merge one section into the feature's file on disk. The path.
 
@@ -888,6 +910,7 @@ def write_section(project_root, source, feature, info, os_name, section):
     return write_file(project_root, source, feature, merged)
 
 
+@_one_at_a_time
 def write_audit(project_root, source, feature, info, entries):
     """Merge one audit's entries into the feature's file on disk. The path."""
     merged = merge_audit(read_file(project_root, source, feature), source,
@@ -896,6 +919,7 @@ def write_audit(project_root, source, feature, info, entries):
     return write_file(project_root, source, feature, merged)
 
 
+@_one_at_a_time
 def write_grader(project_root, feature, info, proof_id, entry):
     """Write one check of a proof's grader against a person into the
     feature's own file, as `graders.<proof_id>`, with when, at which commit
@@ -926,6 +950,7 @@ def kept_graders(sides):
     return kept
 
 
+@_one_at_a_time
 def restore_graders(project_root, source, feature, graders):
     """Put `graders` back into the file written over a conflicted one."""
     data = read_file(project_root, source, feature)
@@ -973,7 +998,27 @@ def written_line(paths, source='local'):
 # The commits
 # ---------------------------------------------------------------------------
 
-def commit_work(project_root, paths):
+def ran_on(project_root, started, head, work=None):
+    """`(commit, moved_on)`: the commit a run's results describe, and whether
+    another one came in while its tests ran.
+
+    `started` is HEAD when the run began, `head` HEAD once the tests had run
+    and `work` what `commit_work` then answered, None where it was not asked.
+    The results describe the run's own commit only where nothing but Purlin's
+    records changed between `started` and it. Otherwise no test ran over that
+    code, and they describe `started`.
+    """
+    made = work if work and work != head else ''
+    below = head
+    if made:
+        below = (_git(project_root, ['rev-parse', '--verify', '-q',
+                                     made + '^']) or '').strip()
+    if not started or _same_code(started, below, same_code_in(project_root)):
+        return made or started, False
+    return started, True
+
+
+def commit_work(project_root, paths, head=None):
     """Commit the work a run's results describe. The sha the evidence names.
 
     `paths` are the specs of the features run, the test files carrying
@@ -983,13 +1028,14 @@ def commit_work(project_root, paths):
     being the specs named, or, over five of them, as `purlin: specs, tests
     and settings for <n> features` with the features in the body, and the
     commit and each path it changed are
-    printed. Returns the new commit's full sha, HEAD's when none of `paths`
-    changed, and `''` outside a git repository.
+    printed. Returns the new commit's full sha, `head`, HEAD's now where it
+    is not given, when none of `paths` changed, and `''` outside a git
+    repository.
     """
     if _git(project_root, ['rev-parse', '--git-dir']) is None:
         return ''
-    head = (_git(project_root, ['rev-parse', '--verify', '-q', 'HEAD'])
-            or '').strip()
+    head = head or (_git(project_root, ['rev-parse', '--verify', '-q',
+                                        'HEAD']) or '').strip()
     paths = [path for path in _unique(paths) if _known(project_root, path)]
     if not paths:
         return head

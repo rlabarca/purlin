@@ -165,11 +165,11 @@ def write_page(project_root, data):
     # on Windows too.
     with open(tmp, 'w', encoding='utf-8', newline='') as handle:
         handle.write(text)
-    _replace(tmp, target)
+    replace(tmp, target)
     return target
 
 
-def _replace(source, target):
+def replace(source, target):
     """`os.replace`, tried again for a moment where Windows refuses it.
 
     On Windows a file another program holds open, a virus scanner or a

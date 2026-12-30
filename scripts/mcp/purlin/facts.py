@@ -207,9 +207,16 @@ def reused_results(project_root, evidence, edited):
     AI proof's one per model, in the newest section that counts on each
     system. One is fresh where the run its section names took it, not
     `carried`, on this version of the code (`records_only_since`), with
-    nothing uncommitted then or now; any other is reused.
+    nothing uncommitted then or now; any other is reused. One a report gave
+    is fresh only where the commit its tests ran on is named too, and is
+    this version of the code.
     """
-    count, here = 0, {}
+    count, same = 0, {}
+
+    def here(commit):
+        if commit not in same:
+            same[commit] = records_only_since(project_root, commit)
+        return same[commit]
     for found in evidence.values():
         newest = {}
         for entry in found['sections']:
@@ -219,16 +226,16 @@ def reused_results(project_root, evidence, edited):
                     held.get('at') or '')):
                 newest[entry['os']] = entry['section']
         for section in newest.values():
-            commit = section.get('commit') or ''
-            if commit not in here:
-                here[commit] = records_only_since(project_root, commit)
             earlier = (edited or section.get('dirty') is True
-                       or not here[commit])
+                       or not here(section.get('commit') or ''))
             for listed in section.get('proofs') or ():
                 if listed.get('result') not in PASSING:
                     continue
+                given = listed.get('from_report')
+                before = earlier or isinstance(given, dict) \
+                    and not here(given.get('commit') or '')
                 count += sum(1 for one in listed.get('models') or [listed]
-                             if earlier or one.get('carried'))
+                             if before or one.get('carried'))
     return count
 
 

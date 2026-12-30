@@ -74,7 +74,7 @@ date. [drift_criteria.md](../references/drift_criteria.md) has every line it pri
 ## Three things can collide, and each has one answer
 
 QA reading one version of a rule while a developer builds the next is normal. Two people can
-run tests at once without disturbing each other.
+run tests at once without disturbing each other, in one checkout or in several.
 
 | What collides | What you do |
 |---|---|

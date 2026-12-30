@@ -57,8 +57,10 @@ parts by `purlin:test --all`.
 The section names `HEAD` as its commit, the machine of its reports and the
 checkout's git email, and carries `reports`: each report file read, its
 path from the project folder and its sha256. Each entry a report updated
-holds `from_report`, when the report says it was taken and on which
-machine. A sign-off counts
+holds `from_report`: when the report says it was taken, on which machine, and
+the commit `--on-commit` named, empty where none was. The status counts the
+result as reused unless that commit is this version of the code
+(`facts.reused_results`). A sign-off counts
 the result only where the evidence names its whole environment, and the
 package and the sign-off walk say it came from a report
 (`purlin.evidence.report_gaps`). A change no commit holds,
@@ -718,6 +720,13 @@ def _taken_words(reports):
     return _iso(min(report.taken for report in reports))
 
 
+def _commit(reports):
+    """The commit the reports ran on, as `--on-commit` gave it: empty where
+    one of them was given none, or two were given different ones."""
+    named = {report.commit or '' for report in reports}
+    return named.pop() if len(named) == 1 else ''
+
+
 def _machines(reports):
     """The machine the reports ran on, or each of them, by name."""
     return ', '.join(sorted({report.machine or evidence_writer.local_machine()
@@ -842,7 +851,8 @@ def record(project_root, features, indexes, reports, os_name, source, commit,
                 mine = [reports[number] for number in
                         (given or {}).get((name, marker_id)) or ()
                         if number in reports and number not in left_out]
-                took = {'at': _taken_words(mine), 'machine': _machines(mine)}
+                took = {'at': _taken_words(mine), 'machine': _machines(mine),
+                        'commit': _commit(mine)}
                 entries[marker_id] = [
                     entry if entry.get('reported') is None
                     else dict(entry, from_report=took)

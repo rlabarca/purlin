@@ -1478,3 +1478,68 @@ def test_a_model_the_run_took_replaces_one_held_as_carried():
     kept = _merged_models([_model(carried=dict(EARLIER))], [_model()])
     assert kept['at'] == '2026-09-02T00:00:00Z'
     assert 'carried' not in kept['proofs'][0]['models'][0]
+
+
+# ---------------------------------------------------------------------------
+# Several writers at once
+# ---------------------------------------------------------------------------
+
+# One session: it writes its own system's section, or an audit's entry, over
+# and over, and counts the times what the others wrote is not there.
+_WRITER = """
+import sys
+sys.path[:0] = %r
+import evidence as writer
+root, mine, base = sys.argv[1], sys.argv[2], ['linux', 'macos', 'windows']
+info = {'rule_order': ['RULE-1'], 'spec_path': 'specs/a/feat.md'}
+lost = 0
+for turn in range(40):
+    if mine == 'audit':
+        writer.write_audit(root, 'local', 'feat', info, {'RULE-1': {
+            'verdict': 'strong', 'findings': [str(turn)]}})
+    else:
+        writer.write_section(root, 'local', 'feat', info, mine, {
+            'commit': '', 'machine': 'm%%d' %% turn, 'email': 'a@b.c',
+            'proofs': [], 'rules': {'RULE-1': 'passed'},
+            'text': 'x' * 20000})
+    held = writer.read_file(root, 'local', 'feat') or {}
+    lost += sorted(held.get('platforms') or ()) != base or 'audit' not in held
+print(lost)
+"""
+
+
+# purlin: evidence_writer PROOF-137
+# purlin: evidence_writer PROOF-138
+def test_writers_at_once_lose_nothing_and_leave_a_whole_file(tmp_path):
+    section = {'commit': '', 'machine': 'm', 'email': 'a@b.c', 'proofs': [],
+               'rules': {'RULE-1': 'passed'}}
+    info = {'rule_order': ['RULE-1'], 'spec_path': 'specs/a/feat.md'}
+    for system in reader.PLATFORMS:
+        writer.write_section(str(tmp_path), 'local', 'feat', info, system,
+                             section)
+    writer.write_audit(str(tmp_path), 'local', 'feat', info,
+                       {'RULE-1': {'verdict': 'strong'}})
+    script = _WRITER % [os.path.join(REPO, 'scripts', 'run'),
+                        os.path.join(REPO, 'scripts', 'mcp')]
+    going = [subprocess.Popen(
+        [sys.executable, '-c', script, str(tmp_path), mine],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding='utf-8')
+        for mine in ('linux', 'macos', 'windows', 'audit')]
+    path = tmp_path / '.purlin' / 'evidence' / 'local' / 'feat.json'
+    broken = 0
+    while any(one.poll() is None for one in going):
+        try:
+            json.loads(path.read_text(encoding='utf-8'))
+        except ValueError:
+            broken += 1
+        except OSError:
+            pass                # Windows, while the file is moved into place
+        time.sleep(0.001)
+    said = [one.communicate() for one in going]
+    assert [out.strip() for out, _err in said] == ['0'] * 4, said
+    assert broken == 0
+    data = json.loads(path.read_text(encoding='utf-8'))
+    assert {name: held['machine'] for name, held
+            in data['platforms'].items()} == dict.fromkeys(
+                reader.PLATFORMS, 'm39')
+    assert data['audit']['rules']['RULE-1']['findings'] == ['39']

@@ -916,7 +916,7 @@ class TestTheLastLineAgreesWithTheSignOff:
                 lines = _status(made)
             finally:
                 made.close()
-            assert lines[1] == 'Tests: met', lines
+            assert lines[1] == TWO_REUSED, lines
             assert lines[-1] == last, lines
 
     # purlin: summary PROOF-70
@@ -1066,3 +1066,55 @@ def test_a_child_s_row_counts_what_it_reuses():
     finally:
         repo.close()
     assert len(rows) == 1 and '  met, 2 reused  ' in rows[0], rows
+
+
+# purlin: summary PROOF-112
+@pytest.mark.parametrize('ran_on,said', [
+    ('here', 'Tests: met'), ('before', TWO_REUSED), ('', TWO_REUSED),
+    (None, TWO_REUSED)])
+def test_a_report_counts_as_fresh_only_for_the_commit_it_names(ran_on, said):
+    made = Project(spec=SPEC)
+    try:
+        before = made.head()
+        _write(os.path.join(made.root, 'notes.txt'), 'a note\n')
+        _commit_all(made, 'docs: a note')
+        made.evidence(PASSING, commit_it=False)
+        path, data, section = _local_section(made)
+        given = {'at': '2026-09-12T12:00:00Z', 'machine': 'build-07'}
+        if ran_on is not None:
+            # Evidence written before the format held it names none.
+            given['commit'] = {'here': made.head(),
+                               'before': before}.get(ran_on, '')
+        for entry in section['proofs']:
+            entry['from_report'] = given
+        _write(path, json.dumps(data, indent=2, sort_keys=True))
+        _commit_all(made, 'purlin: evidence at abc1234')
+        lines = _status(made)
+    finally:
+        made.close()
+    assert lines[1] == said, lines
+
+
+# purlin: summary PROOF-113
+def test_a_child_s_row_counts_what_it_reuses_after_a_change_is_undone():
+    repo, child = _alpha()
+
+    def row():
+        found, = [line for line in repo.status().stdout.splitlines()
+                  if line.startswith('a ')]
+        return '  met, 2 reused  ' in found, '  met  ' in found
+    try:
+        repo.write(child, '.gitignore', '.purlin/runtime/\n')
+        repo.commit()
+        repo.evidence(child, commit=True)
+        assert row() == (False, True)
+        repo.write('', 'above.txt', 'one\n')
+        repo.commit()
+        assert row() == (False, True)
+        repo.write(child, 'notes.txt', 'one\n')
+        repo.commit()
+        repo.remove(child, 'notes.txt')
+        repo.commit()
+        assert row() == (True, False)
+    finally:
+        repo.close()

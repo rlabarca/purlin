@@ -2363,6 +2363,109 @@ def test_a_change_made_while_the_tests_run_is_not_what_they_ran_over(
                                 or what == 'code'), output
 
 
+# What another session commits while the test runs, whether the run has a test
+# of its own to commit, and what the results then name.
+CAME_IN = {
+    'code no scope names': ('notes.txt', False, 'started', False),
+    'code, over a test not committed yet': ('notes.txt', True, 'started', True),
+    'its evidence alone': ('.purlin/evidence/ci/note.txt', False, 'started',
+                           False),
+    'its evidence alone, over a test not committed yet': (
+        '.purlin/evidence/ci/note.txt', True, 'work', False)}
+
+
+# purlin: evidence_writer PROOF-136
+@pytest.mark.parametrize('case', sorted(CAME_IN))
+def test_a_commit_that_came_in_during_the_run_is_not_what_ran(tmp_path, case):
+    path, own, named, dirty = CAME_IN[case]
+    body = ('import os\nimport subprocess\n\n'
+            '# purlin: feat PROOF-1\n'
+            'def test_one():\n'
+            '    os.makedirs(os.path.dirname(%r) or ".", exist_ok=True)\n'
+            '    with open(%r, "a") as handle:\n'
+            '        handle.write("theirs\\n")\n'
+            '    subprocess.run(["git", "add", %r], check=True)\n'
+            '    subprocess.run(["git", "commit", "-q", "-m", "theirs", "--",\n'
+            '                    %r], check=True)\n' % ((path,) * 4))
+    root = _pytest_project(tmp_path, body=body)
+    _spec(root, 'feat')
+    (root / 'src').mkdir(exist_ok=True)
+    (root / 'src' / 'feat.py').write_text('VALUE = 1\n', encoding='utf-8')
+    (root / '.gitignore').write_text(
+        '.purlin/runtime/\n__pycache__/\n', encoding='utf-8')
+    _git_repo(root)
+    if own:
+        (root / 'tests' / 'test_feat.py').write_text(
+            body + '    # reworked\n', encoding='utf-8')
+    started = _head(root)
+    code, output = _run(root, '--all', '--test', '--commit')
+    assert code == 0, output
+    section, = _evidence(root)['platforms'].values()
+    work = _git(root, 'log', '--format=%H', '--grep',
+                'purlin: specs, tests and settings').strip()
+    assert bool(work) == own, output
+    assert section['commit'] == {'started': started, 'work': work}[named]
+    assert section['dirty'] == dirty, output
+    theirs = 'evidence' not in path
+    lines = output.splitlines()
+    assert ('Another commit came in while the tests ran. These results are '
+            'recorded on %s, the commit they started on, and count as reused '
+            'on %s.' % (started[:7], _git(root, 'rev-parse', 'HEAD^')[:7])
+            in lines) == theirs, output
+    assert ('Tests: met, 1 result reused from an earlier run' in lines) \
+        == theirs, output
+    assert ('Tests: met' in lines) == (not theirs), output
+
+
+# purlin: run_script PROOF-441
+def test_a_run_that_ends_removes_nothing_a_running_one_kept(tmp_path):
+    root = _pytest_project(tmp_path)
+    _spec(root, 'feat', rules=2, proofs=(('PROOF-1', 'RULE-1', ''),
+                                         ('PROOF-2', 'RULE-2', '')))
+    _spec(root, 'other')
+    suites_set = json.loads((root / '.purlin' / 'config.json').read_text(
+        encoding='utf-8'))['tests']
+    shell = {'name': 'shell', 'run': '%s {files}' % sys.executable.replace(
+        os.sep, '/'), 'report': None, 'format': 'exit',
+        'files': ['checks/*.py']}
+    _config(root, tests=[dict(suites_set[0], files=['tests/test_*.py']),
+                         shell])
+    (root / 'checks').mkdir()
+    # The first run has read its report and is on its second suite, which has
+    # written an AI's reply that no evidence names yet.
+    reply = root / '.purlin/runtime/ai/feat/PROOF-9/model-a/1/reply.md'
+    (root / 'checks' / 'check_feat.py').write_text(
+        'import os\nimport time\n\n'
+        'os.makedirs(os.path.dirname(%r), exist_ok=True)\n'
+        'open(%r, "w").close()\n'
+        'while not os.path.exists("go"):\n'
+        '    time.sleep(0.05)\n'
+        '# purlin: feat PROOF-2\n' % (str(reply), str(reply)),
+        encoding='utf-8')
+    (root / 'checks' / 'check_other.py').write_text(
+        '# purlin: other PROOF-1\n', encoding='utf-8')
+    command = [sys.executable, RUN_SCRIPT, '--project-root', str(root),
+               '--test', '--feature', 'feat']
+    first = subprocess.Popen(command, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, encoding='utf-8')
+    try:
+        while not reply.exists():
+            assert first.poll() is None, first.communicate()
+            time.sleep(0.05)
+        kept = _kept(root)
+        assert len(kept) == 1
+        code, output = _run(root, '--test', '--feature', 'other')
+        assert code == 0, output
+        assert _kept(root) == kept, 'the report of the run going was removed'
+        assert reply.exists(), 'the reply of the run going was removed'
+    finally:
+        (root / 'go').write_text('', encoding='utf-8')
+        output = first.communicate()[0]
+    assert first.returncode == 0, output
+    assert _kept(root) == {_report_named(root, 'PROOF-1') + '.xml':
+                           _report_named(root, 'PROOF-1')}
+
+
 # purlin: evidence_writer PROOF-134
 # purlin: evidence_writer PROOF-135
 def test_two_runs_at_once_never_read_each_others_report(tmp_path):
@@ -3224,7 +3327,7 @@ class TestResultsAReportGave:
         section = _section(root, 'login')
         assert section['reports'] and [
             entry['from_report'] for entry in section['proofs']] == [
-                {'at': '', 'machine': platform.node()}]
+                {'at': '', 'machine': platform.node(), 'commit': ''}]
         code, output = _run(root, '--all', '--test', '--commit')
         assert code == 0 and 'Ran ' in output, output
         section = _section(root, 'login')

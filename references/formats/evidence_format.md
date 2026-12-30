@@ -1,4 +1,4 @@
-> Format-Version: 25
+> Format-Version: 26
 
 # Evidence format
 
@@ -120,7 +120,7 @@ present only once an audit has run.
 
 | Field | Type | What it holds |
 |---|---|---|
-| `commit` | string | the full sha of the code the section describes: `HEAD` after the run's own commit of the specs, tests and settings where `--commit` made one, else `HEAD` when the run started. A run that carries the section forward writes its own here |
+| `commit` | string | the full sha of the code the section describes: `HEAD` after the run's own commit of the specs, tests and settings where `--commit` made one, else `HEAD` when the run started. Where a commit of code came in while the tests ran it is always `HEAD` when the run started, and `dirty` is true where the run then committed work of its own. A run that carries the section forward writes its own here |
 | `dirty` | bool | whether the working tree had, as the run started or as it ended, changes that were not committed in the project's own folder, outside Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`; an uncommitted change to `.purlin/config.json` makes it true. It decides no cell: the fingerprint does. A run over a tree whose `dirty` differs replaces the section |
 | `at` | string | ISO 8601 UTC with `Z`, when the run finished |
 | `runner` | string | the slug of `email`, made from its part before the `@`; `unknown` where there is none |
@@ -168,7 +168,7 @@ Each `proofs` entry:
 | `carried` | object | optional: present only on an entry whose result the run that wrote the section's `commit` did not take. It names the run that took the result: `commit`, the full sha, `at`, `machine` and `email`, as that run's section held them. An entry with no `carried` was taken by the run the section names. See "Reused results" |
 | `part` | string | optional: present only on an entry a child's run added to an inherited anchor's section. The child's folder, as `parts` names it. See "The fingerprint" |
 | `models` | array | present only on an entry of an AI proof, one tagged `@ai`, whose test a run has started: one entry per model the tag names, in the tag's order. See "The models of an AI proof" |
-| `from_report` | object | optional: present only on an entry whose result a recording from reports took. `at` is when the report was taken, in UTC, the earliest where its tests were read from several, and `""` where one holds no time of its own; `machine` is where its tests ran, every such machine joined by `, `, and an entry written before version 22 has none. A run that keeps or carries the entry keeps it, in a section with no `reports` too |
+| `from_report` | object | optional: present only on an entry whose result a recording from reports took. `at` is when the report was taken, in UTC, the earliest where its tests were read from several, and `""` where one holds no time of its own; `machine` is where its tests ran, every such machine joined by `, `, and an entry written before version 22 has none; `commit` is the full sha its tests ran on, as `--on-commit` named it, and `""` where none was named or two reports named different ones; an entry written before version 26 has none, and is read as `""`. A run that keeps or carries the entry keeps it, in a section with no `reports` too |
 
 A test is tied to its proof by the marker comment above it, as
 `references/formats/marker_format.md` says. Besides `pass` and `fail`, an
@@ -269,7 +269,7 @@ durations, its texts and the report it names are those of the run its
 that ran it, as `.purlin/runtime/kept/<sha256><extension>`, the bytes as the
 suite left them and the extension the report's own. `.purlin/runtime/` is
 ignored by git, so the file is not committed there. A run removes each kept
-file whose sha256 no evidence file on disk names. At the first sign-off of a
+file whose sha256 no evidence file on disk names, unless another run of the project is going. At the first sign-off of a
 version `purlin:sign` commits, beside the evidence package, each report the
 package lists that the signing machine still keeps
 (`references/formats/package_format.md`, "Outputs"). A report taken on
@@ -370,7 +370,7 @@ sha256. `input/` is part of it, so one sha256 names what the AI produced
 together with what it was given. `.purlin/runtime/` is ignored by
 git, so the folder stays on the machine that ran the test, found by its
 sha256. A run removes each such folder whose sha256 no evidence file on
-disk names.
+disk names, unless another run of the project is going.
 
 **What a run keeps.** A run that does not start an AI proof, which is every
 run but `purlin:test --all`, `purlin:test --clean`, a settle of the proof's
@@ -586,8 +586,9 @@ four differences:
 
 Each entry the reports updated holds `reported`, whose `report.file` names
 the report file the cases were read from, as a run's does, and
-`from_report`: `at`, when that report was taken, and `machine`, the machine
-it ran on. The section's `machine` names every machine of its reports, joined
+`from_report`: `at`, when that report was taken, `machine`, the machine
+it ran on, and `commit`, the commit `--on-commit` named. The status counts the
+result as reused unless that commit is this version of the code. The section's `machine` names every machine of its reports, joined
 by `, `. An entry holding `from_report`
 is reused and counts for a sign-off only where the evidence names
 the whole environment it was taken in, its `at` among it:
@@ -703,6 +704,11 @@ other part as it was (`references/projects.md`, "Anchors across
 projects").
 
 ## How a writer merges
+
+Runs of one project at the same time write one after the other: each holds
+the lock `.purlin/runtime/evidence.lock` while it reads a file, changes it and
+writes it back. The file is written whole beside the lock and moved into
+place, so a reader never meets half of one.
 
 - A test run reads the file from disk and replaces `platforms[<this os>]`
   whole, so a run on another machine replaces the results of the one before.

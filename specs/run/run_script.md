@@ -13,10 +13,10 @@
 >   test it checks that the settings file is there and can be read, that no older Purlin set the
 >   project up without an upgrade, and that a test command is set, suggesting one for every test
 >   tool it knows.
-> Scope: scripts/run/purlin_run.py, scripts/mcp/purlin/frameworks.py, references/supported_frameworks.md, scripts/mcp/purlin/projects.py
+> Scope: scripts/run/purlin_run.py, scripts/mcp/purlin/locks.py, scripts/mcp/purlin/outputs.py, scripts/mcp/purlin/frameworks.py, references/supported_frameworks.md, scripts/mcp/purlin/projects.py
 > Stack: python/stdlib (subprocess, re, hashlib), bash, pytest, sqlite3
-> Highest-Rule: 170
-> Highest-Proof: 437
+> Highest-Rule: 172
+> Highest-Proof: 441
 
 ## Rules
 
@@ -70,7 +70,7 @@
 - RULE-17: `--test` and `--audit` take no result into `.purlin/evidence/ci/`: only `--ci` writes a section there, and all another run changes in that folder is a section it reuses as RULE-116 says
 - RULE-12: `--ci` covers only the features that have a proof tagged `@env` for this machine's system and writes, for each, this system's section of `.purlin/evidence/ci/<feature>.json`, listing those proofs alone and the rules they prove, on whatever branch it runs, and prints `Evidence written to .purlin/evidence/ci/<feature>.json.`, or `to .purlin/evidence/ci/ for <n> features.` where several ran; it writes nothing under `.purlin/evidence/local/`, and exits 1 when a test tied to one of those proofs failed or could not run and 0 otherwise, whatever else it found, a test tied to no such proof included
 - RULE-75: Only `--audit` audits: a `--ci` run calls no model and writes no `audit`
-- RULE-123: A test run keeps each report file it read as `.purlin/runtime/kept/<sha256><extension>`, the bytes as the suite left them, the sha256 the one each result's `reported.report` names and the extension the report's own, `.json` for a `gotest` report read from the command's standard output; and it removes each kept file whose sha256 no evidence file on disk names
+- RULE-123: A test run keeps each report file it read as `.purlin/runtime/kept/<sha256><extension>`, the bytes as the suite left them, the sha256 the one each result's `reported.report` names and the extension the report's own, `.json` for a `gotest` report read from the command's standard output; and it removes each kept file whose sha256 no evidence file on disk names, once no other run is going
 - RULE-124: Where a run would print three or more lines of one kind that each name a spec, among its rules to fix, its rules to write a test for, its `evidence missing` lines or its test comments to correct, it prints one line in their place, as the status does, which names `purlin:status` for the spec or for each spec
 - RULE-125: `proof_result` starts one proof's own tests alone, each suite's own command over their files with the other marked tests left out where its tool can leave a test out, and adds the variables it is given to what each command gets; it answers `fail` where one of the tests failed, `pass` where every one passed, and `not run` where one has no result
 - RULE-126: The test of an AI proof, one tagged `@ai`, is left out of the suites by every kind of run, as a slow test is left out; a run that does not start AI proofs names it among the slow proofs it left out and lists it `not run` with its test named
@@ -110,6 +110,7 @@
 - RULE-160: Where that repair leaves something for a person, the run prints the repair's lines and `Nothing was run and nothing was committed. Do what the lines above say, then run purlin:test --commit again.`, `purlin:audit` in an audit, starts no test, commits nothing and exits 1
 - RULE-169: No rule passes on an earlier result of a suite whose tests could not be loaded: where the suite exits non-zero with no result for a test file it was given, the run says so, reuses nothing of the suite and records each feature the suite proves with no result
 - RULE-170: A child's run never takes the place of the owning project's own results for an anchor it inherits: they stay, `carried`, and a result of the child's run that is neither a pass nor nothing to check stands beside them until a run over the child repairs it; a run over changes not committed writes nothing for the anchor
+- RULE-172: A run that ends never removes a report or an AI's output that a run still going has kept
 
 ## Proof
 
@@ -325,3 +326,4 @@
 - PROOF-434 (RULE-169): `login`, `export` and a slow proof pass under `--all`; the code of `login` is then changed so that the tests cannot load, once each as pytest, vitest, `go test` and `dotnet test` report it; `--test`, with and without `--all`, exits 1, shows the tool's error, says `Its tests could not be loaded`, reuses nothing, and no rule of either feature passes; with the change undone the next run passes both
 - PROOF-435 (RULE-170): The root passes `security`, whose test skips with `nothing to check:` where a folder holds no script; after a commit in `components/a` and its `--test --all --commit` the root's rule reads `passed`, its one result `carried` from the root's run; a script there that breaks the rule makes it read `failed`, the root's own result kept beside the child's; the child's next change and the repair are each proven by the child's own runs, no run says `out of date beyond this project`, and a run over the repair before it is committed leaves the root's section as it was
 - PROOF-436 (RULE-170): On Windows, a child's runs over a change with nothing to check, a violation and its repair leave the root's own result of `security` in place, the violation's `fail` beside it until the repair @env(windows)
+- PROOF-441 (RULE-172): A run of `feat` has read one suite's report and is on its next suite, which has written an AI's reply; a run of `other` starts and ends; the report and the reply are both still there, and once the first run ends its results name a report that is there
