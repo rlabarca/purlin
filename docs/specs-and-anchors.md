@@ -17,16 +17,16 @@ A spec is one file per feature. It holds what the software must do and how each 
 
 ## Rules
 
-- RULE-1: Return 200 and a session cookie for a correct email and password
-- RULE-2: Return 401 for a wrong password
-- RULE-3: Lock the account for 15 minutes after 5 consecutive failures
+- RULE-1: A correct email and password signs the person in
+- RULE-2: A wrong password never signs anybody in
+- RULE-3: An account locks for 15 minutes after 5 wrong passwords in a row
 
 ## Proof
 
-- PROOF-1 (RULE-1): A known user signs in with the right password; the answer is `200` and it sets a session cookie
-- PROOF-2 (RULE-2): A known user signs in with a wrong password; the answer is `401` and it sets no cookie
-- PROOF-3 (RULE-3): After 5 wrong passwords in a row, the right password is refused with `423`
-- PROOF-4 (RULE-3): 15 minutes after the fifth wrong password, the right password is answered with `200`
+- PROOF-1 (RULE-1): A known user signs in with the right password and has a session
+- PROOF-2 (RULE-2): A known user with a wrong password is refused and has no session
+- PROOF-3 (RULE-3): After 5 wrong passwords in a row, the right password is refused
+- PROOF-4 (RULE-3): 15 minutes after the fifth wrong password, the right password signs in
 ```
 
 - A **rule** is one claim: what the software must do.
@@ -60,7 +60,7 @@ The file lives at `specs/<category>/<name>.md`. Its header lines are optional:
 - **A rule is one claim per line**, in the present tense. It says what the software does, not
   how.
 - **A proof is one sentence a person who cannot read code can judge.** It says what is done,
-  what is seen and the exact value: the answer is `401` and it sets no cookie.
+  and what is then true: a wrong password is refused and there is no session.
 - **A rule about what must never happen is an ordinary rule.** Its proof shows the absence:
   every source file is searched for `eval(`, and 0 are found.
 

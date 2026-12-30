@@ -8,8 +8,8 @@ must do, and your own tests show it.
 | One requirement | As it is written |
 |---|---|
 | The requirement | Lock the account after five failed sign-ins. |
-| The rule | `RULE-3: Lock the account for 15 minutes after 5 consecutive failures` |
-| The proof | `PROOF-4 (RULE-3): A wrong password is entered five times. The sixth attempt is refused with the message "Account locked"` |
+| The rule | `RULE-3: An account locks for 15 minutes after 5 wrong passwords in a row` |
+| The proof | `PROOF-4 (RULE-3): A wrong password is entered five times. The right password is then refused, and 15 minutes later it signs in` |
 | The test | `# purlin: login PROOF-4` above your own test |
 
 - A **rule** is one line in a spec saying one thing the software must never break.
