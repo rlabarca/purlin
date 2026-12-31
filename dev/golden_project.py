@@ -277,6 +277,13 @@ def _narrower(text):
     return '\n'.join(out)
 
 
+def as_tests(text):
+    """`text` with a `tests` part 0.10.4 took named as it named it: the part
+    also covered the `tests` setting, which this code says."""
+    return text.replace('tests or the tests setting changed since',
+                        'tests changed since')
+
+
 def comparable(data):
     """`data`, a payload or a status's text, without what this code says of
     results an earlier run took and 0.10.4 did not: when, `carried_at`, and
@@ -285,9 +292,7 @@ def comparable(data):
     if isinstance(data, str):
         data = projects_project.without_rule_lines(data)
         data = _REUSED.sub('', data)
-        # What 0.10.4 called the tests also covered the tests setting.
-        data = data.replace('tests or the tests setting changed since',
-                            'tests changed since')
+        data = as_tests(data)
         if re.search(r'met, \d+ reused', data):
             # A child's cell, whose column is the narrower without it.
             data = _narrower(data)

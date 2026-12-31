@@ -335,7 +335,8 @@ def _taken(code, checkout, names):
             cwd=folder).stdout
         found[key] = (golden_project.comparable(
                           projects_project.normalise(text, pairs)),
-                      projects_project.normalise(data, pairs))
+                      golden_project.as_tests(
+                          projects_project.normalise(data, pairs)))
     return found
 
 
