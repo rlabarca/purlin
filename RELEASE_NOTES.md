@@ -63,6 +63,12 @@ removed in a later one. 0.11.0 removes none of them.
 
 ### Large projects
 
+What 0.11.0 adds for a large project is on the side of its rules, and for many agents at work on one
+machine. The way to record results is Purlin's own run, on a machine where the tests run. Taking in
+a report from another machine is limited: it ties a case only where the report names its test file
+by a path this checkout has, or one from the top folder. It does not map one folder to another, and
+a report it can tie nothing of is refused with the reason.
+
 #### Your build's reports become evidence
 
 - **`purlin:test --from-report <path>`** reads the JUnit XML, TRX or `go test -json` reports the
@@ -70,9 +76,8 @@ removed in a later one. 0.11.0 removes none of them.
   evidence. It starts no test. Several reports go in one call or one call after another, and what
   each brings is added. The format is read from the file's content.
 - **Each proof keeps its latest result.** A report updates the proofs whose tests it holds. Every
-  other proof keeps its result while that result is current, and the spec's view shows its age:
-  `reused from bf1cf09 on macOS, 3 days`. A result taken with changes not committed is not kept beside
-  one recorded with none. An AI proof is never taken from a report.
+  other proof keeps its result, and the spec's view shows its age:
+  `reused from bf1cf09 on macOS, 3 days`. Once the code changed it reads `out of date`, not `not run`. An AI proof is never taken from a report.
 - **A report counts by the code it ran on.** Tests run first and committed after stand. A report is
   refused for a feature where the spec, a file in its scope or a marked test was written in this
   checkout after the tests ran, as an edit or a checkout of another branch does. The other features
@@ -94,6 +99,17 @@ removed in a later one. 0.11.0 removes none of them.
   writes": pytest needs `-o junit_family=xunit1`, and jest the four `JEST_JUNIT_*` variables.
 - **Two runs of one project at once** never record each other's results. The second waits for the
   first's suite to finish, and says so.
+
+#### A run that stops early
+
+- **A suite cut short, or one that cannot load, keeps what was recorded.** Tests with no result keep
+  their earlier one, `out of date` where the code changed since. The run names the limit that stopped
+  it: its own, or the suite's command's.
+- **Evidence of a feature with no spec here is removed in the open**: one line names each and where
+  its spec went, and the commit says the same.
+- **A run far wider than your change says so before it starts**, with the command for the features
+  you touched.
+- **An update of every project is one commit.**
 
 #### What a run would start
 
