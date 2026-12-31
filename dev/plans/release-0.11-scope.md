@@ -107,6 +107,25 @@ and its fixes; full sweep and the Windows run; then, on the owner's word, push a
 KODA's trial of 0.11.0 decides whether the gate at the merge works at scale. Later: the must
 format, the tie to a proof and the signed record work from any agent or CI without the plugin.
 
+## KODA's trial (started 2026-12-31): hold the branch still at `88052d6c8` until it reports
+
+Pushed as `release-0.11`. KODA updated on its branch `purlin-011-trial` with no question (464 s,
+19 commits); lanes run from a restarted main session with the test copy loaded. Baseline on
+KODA, same commit: status 79 s under 0.10.4, 58 s under 0.11.0; no regression in what is read.
+
+To fix after the trial, in one batch:
+1. After a finished update the status still says `Run: purlin:init --update`; the only notice is
+   `@ai(...): tag not read` in 4 specs.
+2. "Purlin left these for you" lists a test file for a comment that only contains `proofs-llm-vision`.
+3. A project whose own checks govern `.claude/rules/` cannot place the 90 words: let it say where,
+   or allow `paths:` frontmatter.
+4. "never push" in the 90 words against lanes that push their own branch.
+5. The reason shown for results 0.10.4 recorded says `tests changed since <sha>` where the
+   `tests` setting is the cause.
+6. `→ purlin:init --update --project <name>` repeats on every project row.
+7. Consider ignoring path-only rewording in the reworded-proof check (about 65 of KODA's 651).
+8. The update's 19 commits and 464 s on 18 projects: ask whether one commit would do.
+
 ## Ready for KODA, on the owner's word (2026-12-30)
 
 Head `1fa491b7b` plus this note. Since the stop: each must's line in `purlin:status` (every rule
