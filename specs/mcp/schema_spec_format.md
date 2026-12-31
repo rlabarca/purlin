@@ -7,8 +7,8 @@
 >   dashboard and the evidence file.
 > Scope: scripts/mcp/purlin/specs.py, scripts/mcp/purlin/fingerprint.py, references/formats/spec_format.md, references/formats/anchor_format.md
 > Stack: python/stdlib, one regex parser in scripts/mcp/purlin/specs.py
-> Highest-Rule: 49
-> Highest-Proof: 107
+> Highest-Rule: 57
+> Highest-Proof: 119
 
 ## Rules
 
@@ -35,6 +35,7 @@
 - RULE-48: `pass=<k>` beside `runs=<n>` in one `@ai(...)` is the proof's pass bar, a count of model runs: the proof passes on a model when at least `<k>` of its `<n>` model runs there pass; a proof whose tag holds no `pass=` is read with no bar
 - RULE-49: A `pass=` with no `runs=` read in the same tag, and one that is not a whole number from 1 to that `runs=`, are each warned of in one line as `spec to repair`, naming the proof and `purlin:spec`, and every rule of the spec reads `failed` until the tag is corrected
 - RULE-27: The spec format page opens with the line `> Format-Version: <n>`, `<n>` a whole number
+- RULE-57: A tag that is not read is named with a command that can correct it
 
 ## Proof
 
@@ -87,3 +88,4 @@
 - PROOF-106 (RULE-49): A spec `login` whose `PROOF-1 (RULE-1)` ends `@ai(claude-opus-5-5, runs=24, pass=0)` is reported with `login PROOF-1 (RULE-1): spec to repair. pass=0 is not a whole number from 1 to 24. Run purlin:spec login.`, and the reasons its every rule reads `failed` are exactly `PROOF-1 carries a pass= outside 1 to its runs=`
 - PROOF-107 (RULE-49): A spec `login` whose `PROOF-1 (RULE-1)` ends `@ai(claude-opus-5-5, runs=24, pass=25)` is reported with `login PROOF-1 (RULE-1): spec to repair. pass=25 is not a whole number from 1 to 24. Run purlin:spec login.`, while `pass=24` is read as the bar `24` with no line
 - PROOF-64 (RULE-27): The first line of the spec format page reads `> Format-Version: ` followed by a whole number and nothing else
+- PROOF-119 (RULE-57): `PROOF-1` of `login` ends with two `@ai(...)`, two `@graded(...)`, two `@env(...)`, `@env(beos)`, `@manual(a@b.c)` or `@owner(sam)`; each time the status holds one line opening `login PROOF-1 (RULE-1): tag not read.`, saying what is wrong and ending `Run purlin:spec login.`, and never names `purlin:init --update`

@@ -306,6 +306,8 @@ The status names each mistake in one line:
 | A name holding any other character | `<spec> PROOF-N (RULE-N): spec to repair. A model's name holds letters, digits, ., _, -, : and /. Run purlin:spec <spec>.` | Every rule of the spec reads `failed`, with the reason `PROOF-N carries a model's name that cannot be read` |
 | `@ai` or `@graded` beside `@manual` | `<spec> PROOF-N (RULE-N): tags that conflict. It is read as @manual, not @ai or @graded. Run purlin:spec <spec>.` | As `@manual` alone. The line names each of `@slow`, `@ai` and `@graded` the proof carries |
 | `runs=` that is not a whole number from 1 up | `<spec> PROOF-N (RULE-N): tag not read. runs=0 is not a whole number from 1 up. Run purlin:spec <spec>.` | With its models and no `runs=` |
+| A second `@ai`, `@graded` or `@env` | `<spec> PROOF-N (RULE-N): tag not read. Only its last @ai is read. One @ai names every model: @ai(<model>, <model>). Run purlin:spec <spec>.` | With its last such tag |
+| `@env` naming no system, a stamped `@manual(...)`, any other `@<name>(...)` | `<spec> PROOF-N (RULE-N): tag not read. <what is wrong>. Run purlin:spec <spec>.` | Without the tag, a stamped `@manual` as `@manual` |
 | `pass=` with no `runs=` in the same tag | `<spec> PROOF-N (RULE-N): spec to repair. pass=18 stands with no runs= in the same tag. Run purlin:spec <spec>.` | Every rule of the spec reads `failed`, with the reason `PROOF-N carries pass= with no runs=` |
 | `pass=` of 0, above `runs=` or no whole number | `<spec> PROOF-N (RULE-N): spec to repair. pass=25 is not a whole number from 1 to 24. Run purlin:spec <spec>.` | Every rule of the spec reads `failed`, with the reason `PROOF-N carries a pass= outside 1 to its runs=` |
 
@@ -334,9 +336,10 @@ says which operating system it needs.
 ### Tags 0.9.5 wrote
 
 A bare `@windows` and a stamped `@manual(<email>, <date>, <sha>)` are not part
-of the format. A spec that still carries one parses; the tag is ignored, a
-stamped `@manual` still reads as `@manual`, and the file is named once in the
-run's warnings. `purlin:init --update` rewrites `@windows` as `@env(windows)`.
+of the format. A spec that still carries one parses; the tag is ignored and a
+stamped `@manual` still reads as `@manual`. The run's warnings name the first
+spec with a `@windows`, which `purlin:init --update` rewrites as
+`@env(windows)`, and each stamp by its proof, which `purlin:spec` corrects.
 
 A tag is recognised only when it does not follow a list connector (`,`, `and`,
 `or`), so a description whose prose ends in `@manual, @env and @word` has no

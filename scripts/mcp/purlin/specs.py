@@ -146,8 +146,9 @@ def proof_tags(desc):
     how many of those runs must pass; `@graded(<model>)` names the model that
     grades, `graded`. A proof that names a model is slow. Any other trailing
     `@<name>` is not a tag: reading stops there and it stays in the text.
-    `unknown` lists the tags this release does not read, so the caller can
-    name the file once rather than warning per line.
+    `unknown` lists the tags this release does not read. One the update
+    rewrites (`UPDATE_READS`) is named once for the project
+    (`unknown_tag_warning`); each other is a mistake of its own proof.
 
     `written` lists which of `@slow`, `@ai` and `@graded` the line carries,
     in that order: the tags `@manual` cannot stand with. `mistakes` is one
@@ -243,6 +244,9 @@ def proof_tags(desc):
         else:
             break
         desc = desc[:m.start()].rstrip()
+    for tag in unknown:
+        if tag not in UPDATE_READS:
+            mistakes.append(('tag_unread', _unread_tag(tag), None))
     if grader_tag and ai is None:
         mistakes.append(('to_repair', GRADED_NO_AI, GRADED_NO_AI_REASON))
     written = [tag for tag, there in (('@slow', slow), ('@ai', ai is not None),
@@ -255,6 +259,23 @@ def proof_tags(desc):
     if ai and bar is not None:
         read['bar'] = bar
     return read
+
+
+# What `purlin:init --update` rewrites or takes out of a spec, of the tags
+# and fields this release does not read.
+UPDATE_READS = ('@windows',) + tuple('> %s:' % name
+                                     for name in _RETIRED_FIELDS)
+
+
+def _unread_tag(tag):
+    """What is wrong with a tag `proof_tags` lists under `unknown`, in the
+    words of its proof's line."""
+    if tag in SECOND_TAG:
+        return SECOND_TAG[tag]
+    if tag.startswith('@env('):
+        value = tag[len('@env('):-1]
+        return SECOND_ENV if value in ENVIRONMENTS else ENV_NOT_READ % tag
+    return STAMP_NOT_READ if tag == '@manual(...)' else NO_SUCH_TAG % tag
 
 
 # ---------------------------------------------------------------------------
@@ -607,18 +628,21 @@ def _parse_spec(name, rel_path, content):
 
 
 def unknown_tag_warning(features):
-    """One line for the tags this release ignores, about the tags.
+    """One line for the tags and fields of 0.9.5 the update changes
+    (`UPDATE_READS`), about the tags.
 
     A warning per line would print hundreds on a project mid-migration. One
     line names the tags, how many specs carry one and the first of those
     files, which is what a reader acts on.
     """
     carriers = sorted(info['spec_path'] for info in features.values()
-                      if info.get('unknown_tags'))
+                      if set(UPDATE_READS).intersection(
+                          info.get('unknown_tags') or ()))
     if not carriers:
         return None
     tags = sorted({tag for info in features.values()
-                   for tag in info.get('unknown_tags', ())})
+                   for tag in info.get('unknown_tags', ())
+                   if tag in UPDATE_READS})
     wrong = (UNKNOWN_TAGS_ONE % carriers[0] if len(carriers) == 1
              else UNKNOWN_TAGS_MANY % (len(carriers), carriers[0]))
     return notices.line('tag_unread', ', '.join(tags), wrong,
@@ -673,6 +697,15 @@ AI_NO_MODEL = '@ai names no model.'
 GRADED_NO_MODEL = '@graded names no model.'
 GRADED_NO_AI = '@graded stands with no @ai.'
 MODEL_NAME_REFUSED = "A model's name holds letters, digits, ., _, -, : and /."
+# A tag its proof carries that is not read, by `unknown`'s entry.
+SECOND_TAG = {
+    '@ai(...)': 'Only its last @ai is read. One @ai names every model: '
+                '@ai(<model>, <model>).',
+    '@graded(...)': 'Only its last @graded is read. A proof has one grader.'}
+SECOND_ENV = 'Only its last @env is read. A proof names one system.'
+ENV_NOT_READ = '%s names none of windows, macos and linux.'
+STAMP_NOT_READ = '@manual takes nothing in brackets. It is read as @manual.'
+NO_SUCH_TAG = 'Purlin has no tag %s.'
 RUNS_NOT_READ = '%s is not a whole number from 1 up.'
 BAR_NO_RUNS = '%s stands with no runs= in the same tag.'
 BAR_OUTSIDE = '%s is not a whole number from 1 to %d.'
@@ -681,7 +714,7 @@ REMOTE_UNREAD = 'Its source carries %s.'
 REMOTE_UNREAD_DO = 'Ask its owners to take %s out, then run purlin:anchor sync %s.'
 UNNUMBERED_ONE = '1 line under ## Rules is not numbered.'
 UNNUMBERED_MANY = '%d lines under ## Rules are not numbered.'
-# The specs that carry a tag this release ignores: the one, or how many and
+# The specs that carry a tag the update changes: the one, or how many and
 # the first.
 UNKNOWN_TAGS_ONE = 'Found in %s.'
 UNKNOWN_TAGS_MANY = 'Found in %d specs, the first %s.'

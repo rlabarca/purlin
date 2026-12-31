@@ -10,6 +10,8 @@ import re
 import subprocess
 import sys
 
+import pytest
+
 PROJECT_ROOT = os.path.join(os.path.dirname(__file__), '..')
 sys.path.insert(0, os.path.join(PROJECT_ROOT, 'scripts', 'mcp'))
 from purlin import fingerprint as purlin_fingerprint  # noqa: E402
@@ -582,6 +584,22 @@ def test_runs_that_is_no_whole_number_is_not_read(tmp_path):
     assert proof['ai'] == [OPUS], proof
     assert proof['runs'] is None, proof
     assert reasons == []
+
+
+# purlin: schema_spec_format PROOF-119
+@pytest.mark.parametrize('tail, wrong', [
+    ('@ai(claude-haiku-5-5) @ai(claude-sonnet-5-5)', 'Only its last @ai'),
+    ('@graded(a) @graded(b) @ai(c)', 'Only its last @graded'),
+    ('@env(linux) @env(macos)', 'Only its last @env'),
+    ('@env(beos)', '@env(beos) names none of windows, macos and linux.'),
+    ('@manual(a@b.c)', '@manual takes nothing in brackets.'),
+    ('@owner(sam)', 'Purlin has no tag @owner(...).')])
+def test_a_tag_not_read_names_a_command_that_corrects_it(tmp_path, tail,
+                                                         wrong):
+    _proof, _reasons, lines = _tagged(tmp_path, tail)
+    line, = [line for line in lines if 'tag not read' in line]
+    assert line.startswith('login PROOF-1 (RULE-1): tag not read. ' + wrong)
+    assert line.endswith(' Run purlin:spec login.'), line
 
 
 # ---------------------------------------------------------------------------

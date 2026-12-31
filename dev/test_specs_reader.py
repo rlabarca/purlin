@@ -88,13 +88,15 @@ class TestOldTagsAndFields:
 class TestTheWarning:
 
     # purlin: specs PROOF-9
-    def test_one_warning_names_both_files(self, project):
+    def test_each_warning_names_a_command_that_changes_the_line(self, project):
         _one_proof(project, 'Lock a file @windows')
         _one_proof(project, 'Look at it @manual(a@b.c, 2026-03-31, abc1234)',
                    name='mockup')
-        assert project.payload()['warnings'] == [
-            '@manual(...), @windows: tag not read. Found in 2 specs, the '
-            'first specs/auth/login.md. Run purlin:init --update.']
+        assert sorted(project.payload()['warnings'], reverse=True) == [
+            'mockup PROOF-1 (RULE-1): tag not read. @manual takes nothing in '
+            'brackets. It is read as @manual. Run purlin:spec mockup.',
+            '@windows: tag not read. Found in specs/auth/login.md. '
+            'Run purlin:init --update.']
 
 class TestSource:
 
