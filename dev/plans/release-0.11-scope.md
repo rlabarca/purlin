@@ -124,7 +124,9 @@ To fix after the trial, in one batch:
    `tests` setting is the cause.
 6. `→ purlin:init --update --project <name>` repeats on every project row.
 7. Consider ignoring path-only rewording in the reworded-proof check (about 65 of KODA's 651).
-8. The update's 19 commits and 464 s on 18 projects: ask whether one commit would do.
+8. The update made 19 commits on 18 projects: one for the root, one per child each changing one
+   version line and worded `restore .purlin/config.json`, one for the project's own pins. Make it
+   one commit for a monorepo, and say "update", not "restore", for a version line.
 
 ## Ready for KODA, on the owner's word (2026-12-30)
 
