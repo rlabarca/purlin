@@ -150,7 +150,7 @@ lines in `.gitignore`, `.purlin/evidence/README.md`, the `version` in `.purlin/c
 
 It prints `Updating to Purlin <version>. Restoring <n> files: <files>.`,
 one line `restored <file>: <what the file is for>` for
-each, and the commit, `chore(update): restore <files>`. It ends on the lines `purlin:status` ends
+each, and the commit, `chore(update): restore <files>`. Of `.purlin/config.json` each says `update`. It ends on the lines `purlin:status` ends
 on, and the next step is the one they name.
 
 ## When you are done

@@ -33,13 +33,14 @@ rewrites is left in git history instead of copied.
 A project 0.9.5 did not set up has no migration to apply. Where it lacks a
 file setup writes, the same run restores it: it lists each file with what the
 file is for, asks `Restore <file>? [y/N]`, prints one line for each file
-restored, commits them as `chore(update): restore <files>`, and ends on the
+restored, commits them as `chore(update): restore <files>`, or as `update
+.purlin/config.json to <version>` for the version line, and ends on the
 lines `purlin:status` ends on. It keeps no copy and writes no log there, and
 `set_up_by_095` is what tells the two kinds of project apart.
 
 `--project <name|path>` updates the project below of that name or path
 instead. `--all-projects` updates each project below, deepest first, then
-this one, each with its own commit, which in a child opens `<name>: `
+this one, all in one commit, whose subject for a child alone opens `<name>: `
 (`projects.subject`): one line for each with nothing pending, the whole
 update of each with work pending.
 
@@ -261,7 +262,7 @@ FAILS_IN_FULL_RUN = ('A test that fails in that run and passes when its '
                      '<feature>.')
 LEFT_HEADING = 'Purlin left these for you:'
 LEFT_NEEDLES = ('[proof:', 'pytest.mark.proof', '.purlin/plugins',
-                'purlin:verify', 'proofs-')
+                'purlin:verify', WORKFLOW_MARKER)
 LEFT_SHOWN = 20
 # The files that instruct an agent, which stand first: an agent that reads
 # one goes on writing what this release does not read.
@@ -296,10 +297,15 @@ RESTORED = {
     'agent-rules': (agent_rules.FILE, 'tells an agent working here that the '
                     'project has rules'),
 }
-TO_RESTORE = '%d file%s to restore in %s:'
-RESTORING = 'Updating to Purlin %s. Restoring %d file%s: %s.'
-RESTORE_QUESTION = 'Restore %s?'
-_RESTORE_COMMIT = 'chore(update): restore %s'
+TO_RESTORE = '%d file%s to %s in %s:'
+RESTORING = 'Updating to Purlin %s.'
+RESTORING_FILES = ' Restoring %d file%s: %s.'
+UPDATING_CONFIG = ' Updating %s.'
+# The settings file is not lost: its version line is brought up to date.
+VERSION_LINE = 'config'
+_RESTORE_COMMIT = 'chore(update): %s'
+RESTORE_FILES = 'restore %s'
+UPDATE_CONFIG = 'update %s to %s'
 NOTHING_RESTORED = 'Nothing was restored. Add --yes to restore each file.'
 
 # The one step no question is asked of: the update writes the file and says so.
@@ -2467,6 +2473,32 @@ def _restored(name):
     rel, what = RESTORED[name]
     return rel, what % _version() if '%s' in what else what
 
+def _verb(name):
+    """What the update does to the file of the step `name`."""
+    return 'update' if name == VERSION_LINE else 'restore'
+
+
+def _restoring_line(names):
+    """The first line of a run that was told to restore the steps `names`."""
+    lost = [_restored(name)[0] for name in names if name != VERSION_LINE]
+    return (RESTORING % _version()
+            + (UPDATING_CONFIG % _restored(VERSION_LINE)[0]
+               if VERSION_LINE in names else '')
+            + (RESTORING_FILES % (len(lost), _s(lost), ', '.join(lost))
+               if lost else ''))
+
+
+def _restore_subject(names, paths):
+    """The commit of the steps `names` that wrote a file of `paths`."""
+    wrote = [name for name in names if _restored(name)[0] in paths]
+    lost = [_restored(name)[0] for name in wrote if name != VERSION_LINE]
+    said = [UPDATE_CONFIG % (_restored(VERSION_LINE)[0], _version())] \
+        if VERSION_LINE in wrote else []
+    if lost:
+        said.append(RESTORE_FILES % ', '.join(lost))
+    return _RESTORE_COMMIT % ', '.join(said)
+
+
 def _older_plugin(project_root):
     """The line the status opens with where this plugin is older than the
     project, else None."""
@@ -2563,7 +2595,9 @@ class _Report(object):
             self.kept(_back_up_copy(root, rel, source))
 
 def _print_restores(items, root):
-    print(TO_RESTORE % (len(items), _s(items), root))
+    verbs = {_verb(item['id']) for item in items}
+    print(TO_RESTORE % (len(items), _s(items), ' or '.join(sorted(verbs)),
+                        root))
     for item in items:
         print('  %s: %s' % _restored(item['id']))
 
@@ -2585,8 +2619,9 @@ def _print_pending(items, root):
             for line in _proposal_lines(entries, sources):
                 print('      ' + line)
 
-def _commit(root, subject, paths):
-    """One commit for the whole update, under `subject`, holding only `paths`.
+def _commit(root, subject, paths, body=None):
+    """One commit for the whole update, under `subject` and with `body` below
+    it where one is given, holding only `paths`.
 
     Each path is staged as the update left it. The commit is then built in an
     index of its own that starts from HEAD and takes only those paths, so a
@@ -2624,7 +2659,8 @@ def _commit(root, subject, paths):
               ''.join(entry + '\0' for entry in entries))]
     if gone:
         steps.append((['update-index', '--force-remove', '--'] + gone, None))
-    steps.append((['commit', '-q', '-m', subject], None))
+    steps.append((['commit', '-q', '-m', subject]
+                  + (['-m', body] if body else []), None))
     try:
         for argv, given in steps:
             done = subprocess.run(['git'] + argv, cwd=root, env=env,
@@ -2725,6 +2761,9 @@ def _parse(argv):
 PROJECT_AT = '%s: nothing pending, at %s.'
 # The line before the whole output of a project below with work pending.
 PROJECT_PENDING = '%s: %d pending.'
+# The one commit of an `--all-projects` run that changed several projects.
+UPDATE_ALL = 'chore(update): update %d projects to %s'
+COMMITTED = '  committed %s as %s'
 # A project below that a newer Purlin set up: its name and the status's line.
 PROJECT_NEWER = '%s: %s'
 
@@ -2753,11 +2792,20 @@ def _all_projects(root, argv):
     """`--all-projects`: each project below `root`, deepest first, then
     `root`. A project below with nothing pending is one line,
     `PROJECT_AT`; one with work pending gets `PROJECT_PENDING` and the
-    whole update, in a process of its own that asks on this one's input,
-    with one commit of its own. The exit code is the highest of the
-    runs'."""
+    whole update. What they changed is one commit (`_commit_together`),
+    made too where one of them stops the run. The exit code is the highest
+    of the runs'."""
     below = sorted(projects_module.descendants(root),
                    key=lambda folder: (-folder.count(os.sep), folder))
+    gathered = []
+    try:
+        return _each_project(root, argv, below, gathered)
+    finally:
+        _commit_together(root, gathered)
+
+
+def _each_project(root, argv, below, gathered):
+    """`_all_projects` for `below` and then `root`, before its commit."""
     worst = EXIT_OK
     for folder in below:
         name = projects_module.project_label(folder)
@@ -2774,15 +2822,35 @@ def _all_projects(root, argv):
             print(PROJECT_AT % (name, _version()))
             continue
         print(PROJECT_PENDING % (name, len(items or ())))
-        sys.stdout.flush()
-        done = subprocess.run([sys.executable, os.path.abspath(__file__)]
-                              + _project_argv(argv, folder), cwd=folder)
-        worst = max(worst, done.returncode)
+        worst = max(worst, main(_project_argv(argv, folder), gathered))
         print('')
-    sys.stdout.flush()
-    return max(worst, main(_project_argv(argv, root)))
+    return max(worst, main(_project_argv(argv, root), gathered))
 
-def main(argv=None):
+def _commit_together(root, gathered):
+    """One commit for what every update of `--all-projects` wrote,
+    `gathered` one `(project folder, its own subject, its paths)` each.
+    Several projects share `UPDATE_ALL`, each one's own subject a line of
+    the message below it."""
+    paths, subjects = [], []
+    for folder, subject, wrote in gathered:
+        here = os.path.relpath(folder, root).replace(os.sep, '/')
+        if wrote:
+            subjects.append(subject)
+        paths += [rel if here == '.' else here + '/' + rel for rel in wrote]
+    if not subjects:
+        return
+    several = len(subjects) > 1
+    subject = projects_module.subject(root, UPDATE_ALL % (
+        len(subjects), _version())) if several else subjects[0]
+    sha = _commit(root, subject, paths, '\n'.join(subjects) if several
+                  else None)
+    if sha:
+        print(COMMITTED % (sha, subject))
+
+
+def main(argv=None, gather=None):
+    """The update of one project. `gather` is the list `--all-projects`
+    keeps what is to commit in, None where this run commits it itself."""
     console_module.force_utf8_stdio()
     argv = list(sys.argv[1:] if argv is None else argv)
     args = _parse(argv)
@@ -2848,8 +2916,7 @@ def main(argv=None):
               if chosen is None or item['id'] in chosen]
     told = not args.ask and bool(listed)
     if told and restoring:
-        print(RESTORING % (_version(), len(listed), _s(listed), ', '.join(
-            _restored(name)[0] for name in listed)))
+        print(_restoring_line(listed))
     elif told:
         print(APPLYING % (_version(), len(listed), _s(listed),
                           ', '.join(listed)))
@@ -2880,7 +2947,8 @@ def main(argv=None):
         elif chosen is not None:
             wanted = item['id'] in chosen
         elif restoring:
-            wanted = _confirm(RESTORE_QUESTION % named, args.yes)
+            wanted = _confirm('%s %s?' % (_verb(item['id']).capitalize(),
+                                          named), args.yes)
         else:
             wanted = _confirm('Apply %s, which will %s?'
                               % (item['id'], item['description']), args.yes)
@@ -2898,7 +2966,8 @@ def main(argv=None):
             for line in ([said.strip().split(UNASKED + ': ')[-1]
                           for said in step.lines]
                          if item['id'] == UNASKED
-                         else ['restored %s: %s' % _restored(item['id'])]):
+                         else ['%sd %s: %s' % ((_verb(item['id']),)
+                                               + _restored(item['id']))]):
                 report.say(line)
         else:
             report.start(item['id'])
@@ -2915,15 +2984,17 @@ def main(argv=None):
     for line in report.lines:
         print(line)
     if restoring:
-        subject = _RESTORE_COMMIT % ', '.join(
-            rel for rel in (_restored(name)[0] for name in applied)
-            if rel in report.paths)
+        subject = _restore_subject(applied, report.paths)
     else:
         subject = _COMMIT % (_version(), ', '.join(applied))
     subject = projects_module.subject(root, subject)
-    sha = _commit(root, subject, report.paths)
-    if sha:
-        print('  committed %s as %s' % (sha, subject))
+    if gather is None:
+        sha = _commit(root, subject, report.paths)
+        if sha:
+            print(COMMITTED % (sha, subject))
+    else:
+        sha = None
+        gather.append((root, subject, report.paths))
     if not applied:
         # Nothing changed, so the run says how to change it and no more.
         print('')

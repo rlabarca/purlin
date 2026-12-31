@@ -71,6 +71,9 @@ BAD_NAME = ('--name %s: not a project name. Use letters, digits, ".", "_" '
 
 LIST_TESTS = '  move these into %s, or keep them as root integration tests'
 TAIL = 'Run purlin:test --all --project %s.'
+# Where the parent holds evidence of a spec that moved.
+EVIDENCE_LEFT = ('The results recorded for the specs that moved stay here and '
+                 'do not count in %s. The next run here removes them.')
 
 
 
@@ -657,6 +660,10 @@ def run(root, folder_arg, apply_it=False, include=(), move_tests=(),
         print(line)
     print('Committed %s, %s.' % (sha, commit_subject(split)))
     print('')
+    if any(os.path.exists(os.path.join(
+            root, '.purlin', 'evidence', source, spec.name + '.json'))
+           for spec in split.moving() for source in ('local', 'ci')):
+        print(EVIDENCE_LEFT % split.name)
     print(TAIL % split.name)
     return EXIT_OK
 

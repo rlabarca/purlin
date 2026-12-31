@@ -943,6 +943,25 @@ def test_update_all_projects_runs_each_deepest_first(updated):
         == '1'
 
 
+# purlin: update PROOF-245
+def test_update_all_projects_is_one_commit(repo):
+    rels = ('components/a', 'components/b', 'components/b/sub', '')
+    for rel in rels:
+        assert _update(repo, rel, '--yes').returncode == 0
+        repo.write(rel, '.purlin/config.json', json.dumps(
+            dict(_config(repo, rel), version='0.10.4')))
+    repo.commit('chore: an older Purlin')
+    head = git(repo.top, 'rev-parse', 'HEAD').strip()
+    done = _update(repo, '', '--yes', '--all-projects')
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert git(repo.top, 'rev-list', '--count', head + '..HEAD').strip() == '1'
+    said = git(repo.top, 'log', '-1', '--format=%B').splitlines()
+    assert said[0] == 'chore(update): update 4 projects to ' + PURLIN_VERSION
+    line = 'chore(update): update .purlin/config.json to ' + PURLIN_VERSION
+    assert set(said[2:6]) == {line, 'a: ' + line, 'b: ' + line, 'sub: ' + line}
+    assert git(repo.top, 'status', '--porcelain') == ''
+
+
 # purlin: update PROOF-235
 def test_update_in_a_child_names_it_in_the_subject(updated):
     repo, _done, _head = updated

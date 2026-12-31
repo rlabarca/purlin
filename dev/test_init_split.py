@@ -501,6 +501,9 @@ class TestTheEvidence:
             repr(out[-80:])
         assert out.splitlines()[-1] == \
             'Run purlin:test --all --project vision.'
+        assert out.splitlines()[-2] == (
+            'The results recorded for the specs that moved stay here and do '
+            'not count in vision. The next run here removes them.')
 
 
 # ---------------------------------------------------------------------------

@@ -16,7 +16,8 @@ Every commit Purlin makes, or asks you to make, uses one of these. There is no o
 | `anchor(<name>): create` | A new local anchor | `purlin:anchor create` |
 | `anchor(<name>): sync (<sha>)` | Advancing a pin to that commit | You, after `purlin:anchor sync`, which changes the copy and commits nothing |
 | `chore(update): migrate to <VERSION> (<ids>)` | Migrating a project to the installed plugin | `purlin:init --update` |
-| `chore(update): restore <file>[, <file>...]` | The files setup writes, restored to a project that lacked them | `purlin:init --update` |
+| `chore(update): restore <file>[, <file>...]`, `chore(update): update .purlin/config.json to <VERSION>` | The files setup writes, restored to a project that lacked them; its version line brought up to date. One subject names both where one run did both | `purlin:init --update` |
+| `chore(update): update <n> projects to <VERSION>` | What an update of several projects changed, each project's own subject on a line below | `purlin:init --update --all-projects` |
 | `chore(init): set up Purlin` | The files setup wrote, once a person agrees or `--yes` is passed | `purlin:init` |
 | `chore(init): split <folder> into project <name>` | A folder made into a project: its setup files, the specs and tests moved into it | `purlin:init --split <folder> --apply` |
 | `chore:` | Project setup, config changes, renames, cleanup | Anyone |
@@ -61,7 +62,8 @@ covered, the test files carrying their markers, and `.purlin/config.json`.
 
 - the files under `.purlin/evidence/local/`;
 - each file under `.purlin/evidence/ci/` in which the run reused a section;
-- any evidence file the run removed because its feature has no spec;
+- any evidence file the run removed because its feature has no spec, each feature named in the
+  message below the subject;
 - in a child, under `--all`, the evidence file of each anchor it inherits whose part over the
   child the run proved again, in the folder of the project that owns the anchor.
 

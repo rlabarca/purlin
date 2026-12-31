@@ -1694,7 +1694,7 @@ def test_at_most_20_files_are_listed_and_the_rest_counted(tmp_path, capsys):
     assert more and int(more.group(1)) >= 2, printed[heading + 21]
     # `<n>` is the files not listed: every tracked file a line of which
     # still holds one of the five, counted here from the files themselves,
-    # less the 20 listed. The sample leaves 6 of its own beside the 22.
+    # less the 20 listed. The sample leaves 5 of its own beside the 22.
     holding = []
     for rel in _tracked(root):
         with open(os.path.join(root, rel), encoding='utf-8',
@@ -1702,10 +1702,10 @@ def test_at_most_20_files_are_listed_and_the_rest_counted(tmp_path, capsys):
             text = handle.read()
         if any(name in text for name in (
                 '[proof:', 'pytest.mark.proof', '.purlin/plugins',
-                'purlin:verify', 'proofs-')):
+                'purlin:verify', '.proofs-')):
             holding.append(rel)
-    assert len(holding) == 28, holding
-    assert printed[heading + 21] == '  and 8 more files'
+    assert len(holding) == 27, holding
+    assert printed[heading + 21] == '  and 7 more files'
     assert not [line for line in printed if 'notes/n21.md' in line]
 
 
@@ -2621,8 +2621,10 @@ def test_a_stale_version_and_a_page_not_shipped_are_restored_too(tmp_path,
     printed = capsys.readouterr().out.splitlines()
     files = [IGNORE, SETTINGS, EVIDENCE_README, PAGE]
     assert printed[:5] == (
-        [UPDATING + 'Restoring 4 files: %s.' % ', '.join(files)]
-        + ['  restored %s: %s' % (rel, FOR[rel]) for rel in files]), printed
+        [UPDATING + 'Updating %s. Restoring 3 files: %s.' % (
+            SETTINGS, ', '.join(rel for rel in files if rel != SETTINGS))]
+        + ['  %s %s: %s' % ('updated' if rel == SETTINGS else 'restored', rel,
+                            FOR[rel]) for rel in files]), printed
     assert _config(root) == {'version': VERSION, 'tests': tests}
     assert _read_bytes(root, PAGE) == _read_bytes(
         ROOT, 'scripts/report/dist/purlin-report.html')
