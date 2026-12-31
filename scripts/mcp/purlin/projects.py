@@ -668,7 +668,7 @@ NO_SUCH_PROJECT = ('%s: no project below this one has that name or path. '
                    'Run purlin:status to see the projects.')
 
 
-def _spec_owners(root, spec):
+def spec_owners(root, spec):
     """The project folders among `root` and its descendants holding
     `specs/**/<spec>.md`, `root` first where it is one, found by file name
     through git alone: no spec is read."""
@@ -720,7 +720,7 @@ def route(root, spec):
     if ':' in spec:
         qualifier, _, name = spec.rpartition(':')
         return named_project(root, qualifier), name
-    owners = _spec_owners(root, spec)
+    owners = spec_owners(root, spec)
     base = os.path.abspath(root)
     if not owners or owners[0] == base:
         return base, spec

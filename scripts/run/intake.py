@@ -42,13 +42,17 @@ A report that names another host and was given no `--machine` is said to
 (`reports.tie`), once per suite of the `tests` setting, over the marked
 files that suite's `files` patterns hold, the report's names read from the
 suite's `cwd` (`reports.from_folder`). A case that ties to no marked test is
-ignored; a report none of whose cases ties is named (`NONE_TIED`).
+ignored; a report none of whose cases ties is named with the test files it
+names (`NONE_TIED`), and a path given none of whose reports ties a case makes
+the run exit 1.
 
 **What is recorded.** A proof whose tests have a case in the reports takes
-the result those cases give, as a run reads them. Every other proof of the
-feature keeps the result this system's section holds, marked `carried`, where
-that section still counts (`purlin_run.keep_slow_results`), and else reads
-`not run`. An AI proof is never
+the result those cases give, as a run reads them. Every other marked
+test of the feature keeps the result this system's section holds, marked
+`carried`, where that section still counts (`purlin_run.keep_slow_results`),
+and else under `kept`, where it reads `out of date`. A test the project no
+longer holds, or holds with no marker, is left out: what is kept is told test
+by test, and no report is asked whether it is a whole one. An AI proof is never
 taken from a report: its entry is kept the same way. A feature none of
 whose tests is in the reports is left as it was. In a project with
 children an anchor is not recorded (`ANCHOR_IN_PARTS`): it is proven in
@@ -136,12 +140,28 @@ UNTIMED = ('%s: recorded, but a sign-off does not count its results: it holds '
            'tools write one.')
 AND_MORE = '%s and %d more'
 # A report none of whose cases ties to a marked test: its path from the
-# project folder and how many cases it holds.
-NONE_TIED = ('%s: 0 of %d cases tie to a marked test. Check its test '
-             "tool's report settings in references/supported_frameworks.md.")
+# project folder, how many cases it holds, then why.
+NONE_TIED = '%s: nothing recorded, 0 of %d cases tie to a marked test. %s'
+# Why, from the first test file it names: that file as the report spells it,
+# and the project's own file it may be, the project's marked test files, or
+# that its tests carry no marker.
+NAMED_FROM_ELSEWHERE = (
+    'It names %s, and the test file here is %s. Write the report from the '
+    'project folder, or run the tests here with purlin:test.')
+NAMED_NO_FILE = (
+    'It names %s, which no entry of the tests setting lists; they list %s. '
+    'Write the report from the project folder, or run the tests here with '
+    'purlin:test.')
+NAMED_UNMARKED = ('It names %s, where none of these tests has a purlin: '
+                  'comment above it.')
+NAMES_NO_FILE = ("It names no test file. Check its test tool's report "
+                 'settings in references/supported_frameworks.md.')
 # A feature some of whose proofs the reports updated and some of which
 # kept their result: the feature, the counts and the commit kept from.
 UPDATED_KEPT = '%s: %s updated, %d reused from %s.'
+# The same for the proofs whose recorded result stays and no longer counts.
+UPDATED_STALE = ('%s: %s updated. %s not in the report: what was recorded '
+                 'stays, out of date.')
 # A test that failed after the report that passes it was taken: the feature
 # and proof, and when each was.
 FAILED_SINCE = ('%s %s: feature not recorded. The report passes it and was taken at '
@@ -181,6 +201,7 @@ class Report(object):
 
     machine = system = commit = None
     elsewhere = False
+    given = None        # which of the paths given it was read from
 
     def __init__(self, full, fmt, data, cases, time_held, written):
         self.full = full
@@ -451,6 +472,8 @@ def read_given(paths, working, facts=()):
         full = os.path.abspath(os.path.join(working, given))
         if os.path.isdir(full):
             found, unread = _read_folder(full, given)
+            for report in found:
+                report.given = given
             reports.extend(found)
             placed.extend(fact for _report in found)
             problems.extend(unread)
@@ -462,6 +485,7 @@ def read_given(paths, working, facts=()):
         if report is None:
             problems.append(NOT_READ % (given, why))
         else:
+            report.given = given
             reports.append(report)
             placed.append(fact)
     return reports, problems, placed
@@ -550,15 +574,54 @@ def drop_cases(tied, keys):
                                   not in keys]
 
 
-def none_tied_lines(project_root, reports, tied_keys):
-    """One `NONE_TIED` line per report none of whose cases is in
-    `tied_keys`, a set of `(report index, case index)`."""
-    lines = []
+def none_tied_lines(project_root, reports, tied_keys, suites, scan,
+                    twice=()):
+    """`(lines, failed)`: one `NONE_TIED` line per report none of whose cases
+    is in `tied_keys`, a set of `(report index, case index)`, and whether a
+    path given holds no report that ties one. `suites` and `scan` are the
+    project's, which say why. The case keys `twice` two projects tied, which
+    has a line of its own."""
+    lines, ties = [], {}
     for number, report in enumerate(reports):
-        if not any(key[0] == number for key in tied_keys):
-            lines.append(NONE_TIED % (report.rel(project_root),
-                                      len(report.cases)))
-    return lines
+        tied = any(key[0] == number for key in tied_keys)
+        ties[report.given] = ties.get(report.given) or tied
+        if not tied and not any(key[0] == number for key in twice):
+            lines.append(NONE_TIED % (
+                report.rel(project_root), len(report.cases),
+                _why_none(project_root, report, suites, scan)))
+    return lines, not all(ties.values())
+
+
+def _named_file(case):
+    """The test file a case names, as its report spells it, or None: its
+    `file`, or its class where that is a path or a dotted Python module."""
+    if case.file:
+        return case.file
+    name = case.classname or ''
+    if reports_module._PATHLIKE.search(name):
+        return name
+    parts = name.split('.')
+    while parts and parts[-1][:1].isupper():
+        parts.pop()
+    return '/'.join(parts) + '.py' if len(parts) > 1 else None
+
+
+def _why_none(project_root, report, suites, scan):
+    """Why no case of a report ties, from the first test file it names."""
+    named = next(filter(None, map(_named_file, report.cases)), None)
+    if named is None:
+        return NAMES_NO_FILE
+    path = reports_module._normalise_file(project_root, named)
+    known = set(markers_module.test_files(project_root, suites)) | set(scan)
+    if path in known:
+        return NAMED_UNMARKED % path
+    here = sorted(one for one in known if one.endswith('/' + path)
+                  or path.endswith('/' + one))
+    if here:
+        return NAMED_FROM_ELSEWHERE % (path, here[0])
+    globs = [glob for suite in suites for glob in suite.files]
+    return NAMED_NO_FILE % (path, ', '.join(globs[:3]) + (
+        ' and %d more' % (len(globs) - 3) if len(globs) > 3 else ''))
 
 
 # ---------------------------------------------------------------------------
@@ -838,14 +901,14 @@ def record(project_root, features, indexes, reports, os_name, source, commit,
             found = index.get((name, marker_id), [])
             if not found:
                 continue
-            if marker_id not in in_reports[name]:
-                # Its test is not in the reports: it keeps what it had.
-                found = [dict(entry, held=True) for entry in found]
-            entries[marker_id] = found
+            # A test not in the reports keeps what it had.
+            entries[marker_id] = [
+                entry if entry.get('reported') is not None else
+                dict(entry, held=True, keep='report') for entry in found]
         entries = purlin_run.keep_slow_results(project_root, name, os_name,
                                                fingerprint, entries, source,
-                                               dirty=dirty)
-        kept = {}
+                                               dirty=dirty, any_command=True)
+        kept, stale = {}, 0
         for marker_id, found in entries.items():
             if marker_id in in_reports[name]:
                 mine = [reports[number] for number in
@@ -855,9 +918,10 @@ def record(project_root, features, indexes, reports, os_name, source, commit,
                         'commit': _commit(mine)}
                 entries[marker_id] = [
                     entry if entry.get('reported') is None
-                    else dict(entry, from_report=took)
+                    or entry.get('keep') else dict(entry, from_report=took)
                     for entry in found]
                 continue
+            stale += any(entry.get('kept') for entry in found)
             for entry in found:
                 carried = entry.get('carried')
                 if isinstance(carried, dict) and not entry.get('models'):
@@ -871,14 +935,17 @@ def record(project_root, features, indexes, reports, os_name, source, commit,
             lines.append(UPDATED_KEPT % (
                 name, _plural(len(mine), 'proof', 'proofs'), len(kept),
                 sorted(kept.values())[-1][:7]))
+        if stale:
+            lines.append(UPDATED_STALE % (
+                name, _plural(len(mine), 'proof', 'proofs'),
+                _plural(stale, 'proof is', 'proofs are')))
         sections[name] = evidence_writer.build_section(
             info, entries, os_name, commit, dirty, runner, fingerprint,
             machine=_machines(report for number, report in reports.items()
                               if number not in left_out),
             reports=listed)
         if any(isinstance(entry.get('carried'), dict)
-               for marker_id, found in entries.items()
-               if marker_id not in in_reports[name] for entry in found):
+               for found in entries.values() for entry in found):
             # The results kept are those of the section replaced, and so is
             # the command that took them.
             held = ((evidence_writer.read_file(project_root, source, name)
@@ -959,7 +1026,10 @@ def run(project_root, args, working, projects=None):
                               in tied[folder].cases.items()
                               if key not in twice}
     all_keys = set(owners) - set(twice)
-    for line in notes + none_tied_lines(project_root, reports, all_keys):
+    here = found.get(project_root) or next(iter(found.values()))
+    none, nothing = none_tied_lines(project_root, reports, all_keys, here[1],
+                                    here[2], twice)
+    for line in notes + none:
         print(line)
 
     # What each feature leaves out: a report of other code than its files.
@@ -1045,4 +1115,4 @@ def run(project_root, args, working, projects=None):
                      _plural(len(taken), 'report', 'reports')))
     print('')
     print(status_module.sync_status(project_root))
-    return 1 if failed or refused else 0
+    return 1 if failed or refused or nothing else 0

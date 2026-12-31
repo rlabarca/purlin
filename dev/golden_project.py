@@ -285,6 +285,9 @@ def comparable(data):
     if isinstance(data, str):
         data = projects_project.without_rule_lines(data)
         data = _REUSED.sub('', data)
+        # What 0.10.4 called the tests also covered the tests setting.
+        data = data.replace('tests or the tests setting changed since',
+                            'tests changed since')
         if re.search(r'met, \d+ reused', data):
             # A child's cell, whose column is the narrower without it.
             data = _narrower(data)

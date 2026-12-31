@@ -245,7 +245,8 @@ Under `--all-projects` a path read from the folder the run started in is
 also read from each project's own folder, so a report the root's build wrote
 ties in the child that holds the file. A case that ties to no marked test is
 ignored, and a report none of whose cases ties prints
-`<path>: 0 of <n> cases tie to a marked test. Check its test tool's report settings in references/supported_frameworks.md.`
+`<path>: nothing recorded, 0 of <n> cases tie to a marked test. <why>`,
+and the run exits 1 where a path given recorded nothing.
 A case two projects both tie is recorded by neither:
 `<case>: tied in <a> and <b>. Neither records it.`
 

@@ -31,7 +31,7 @@
 
 ## Proof
 
-- PROOF-1 (RULE-1): The text and the payload JSON of the status of the sample lab, the login project and the large fixture, apart from each rule's own line in the text and what this code says of results reused from earlier runs, equal the golden captures from 0.10.4 in `dev/fixtures/golden-0.10.4/`
+- PROOF-1 (RULE-1): The text and the payload JSON of the status of the sample lab, the login project and the large fixture, apart from each rule's own line in the text and what this code says of results reused from earlier runs and of a changed `tests` part of a section 0.10.4 wrote, equal the golden captures from 0.10.4 in `dev/fixtures/golden-0.10.4/`
 - PROOF-2 (RULE-2): For each feature of the sample lab, the login project, Purlin's own repository and the large fixture, the fingerprint's `spec` and `code` parts, and its `tests` part as a section with no `version` is compared with it, equal the golden capture's, which 0.10.4 took
 - PROOF-3 (RULE-2): On Windows, with `core.autocrlf=true`, each feature's fingerprint equals the one taken on Linux at the same commit @env(windows)
 - PROOF-4 (RULE-3): Run under a `PATH` whose `git` logs each subcommand, a status of a project signed `2.1.0` with one edited file reads its sign-off, logs `ls-files -s` once and `hash-object` with that one file alone
@@ -44,7 +44,7 @@
 - PROOF-11 (RULE-9): A cache file holding `{` is ignored, the status matches the uncached one, and the file is written again
 - PROOF-12 (RULE-9): A cache file whose `version` names another Purlin version is ignored
 - PROOF-13 (RULE-1): The MCP tool `sync_status` returns the same text as the script for the same checkout
-- PROOF-14 (RULE-1): Purlin's own repository at the commit the golden captures name, with `.claude/rules/purlin.md` put in it, its status taken with the code of `signed/0.10.4` and with this code, each as a plugin of the version the project is stamped with, reads the same text and payload, root and dashboard, apart from what this code says of results reused from earlier runs
+- PROOF-14 (RULE-1): Purlin's own repository at the commit the golden captures name, with `.claude/rules/purlin.md` put in it, its status taken with the code of `signed/0.10.4` and with this code, each as a plugin of the version the project is stamped with, reads the same text and payload, root and dashboard, apart from what this code says of results reused from earlier runs and of a changed `tests` part of a section 0.10.4 wrote
 - PROOF-15 (RULE-4): A marker added in an untracked test file appears in the next status with the cache present
 - PROOF-16 (RULE-10): In the repository of `dev/monorepo_project.py`, after each child's status, a root status with `PURLIN_NO_CACHE=1` builds the payload of both children
 - PROOF-17 (RULE-2): A scoped file and its marked test are committed with CRLF, then `* text=auto` is written to `.gitattributes` and committed; after `--all --test --commit` the status reads `Tests: met` and no `out of date`, and the feature's `code` part equals the sha256 over the path and what `git hash-object` gives

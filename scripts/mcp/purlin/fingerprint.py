@@ -1221,6 +1221,16 @@ def differing_parts(stored, now):
     return [part for part in PARTS if stored.get(part) != seen.get(part)]
 
 
+def changed_word(stored, part):
+    """How a reason names the part `part` that differs from the stored
+    fingerprint. The `tests` part of one with no `version`, 0.10.4's, covers
+    the `tests` setting too and does not say which of the two changed."""
+    if part == 'tests' and isinstance(stored, dict) \
+            and stored.get('version') is None:
+        return TESTS_OR_SETTING
+    return part
+
+
 def same(stored, now):
     """True where a stored fingerprint was taken over the one taken now:
     no part differs (`differing_parts`) and `parts`, an anchor's code part
@@ -1327,7 +1337,9 @@ def selection(project_root, features=None, os_name=None, index=None,
             commit = _text(newest['section'].get('commit'))[:7]
             for part in differing_parts(newest['section'].get('fingerprint'),
                                         now):
-                reasons.append(CHANGED_SINCE % (part, commit or 'unknown'))
+                reasons.append(CHANGED_SINCE % (changed_word(
+                    newest['section'].get('fingerprint'), part),
+                    commit or 'unknown'))
             if not reasons:
                 # The evidence is current and may still hold a result the
                 # status sends the person to `purlin:test` for.
@@ -1457,6 +1469,7 @@ def _left_to_test(project_root):
 # The reasons `selection` gives, in the words a run prints them in.
 NO_RUN_YET = 'no run on %s yet'
 CHANGED_SINCE = '%s changed since %s'
+TESTS_OR_SETTING = 'tests or the tests setting'
 NOT_TRACKED = 'a file is not tracked'
 NAMES_NO_FILES = 'names no files, so every run includes it'
 

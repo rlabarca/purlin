@@ -619,10 +619,28 @@ def test_a_run_deletes_both_files_of_gone_writes_feat_and_names_each(tmp_path):
     assert not (root / '.purlin' / 'evidence' / 'ci' / 'gone.json').exists()
     assert (root / '.purlin' / 'evidence' / 'local' / 'feat.json').exists()
     printed = out.splitlines()
-    assert ('Removed .purlin/evidence/local/gone.json: no spec defines gone.'
-            in printed), out
-    assert ('Removed .purlin/evidence/ci/gone.json: no spec defines gone.'
-            in printed), out
+    assert ('Removed the evidence of 1 feature this project has no spec for: '
+            'gone.') in printed, out
+
+
+# purlin: evidence_writer PROOF-139
+def test_a_removal_says_which_project_below_defines_the_feature(tmp_path):
+    root = _project(tmp_path)
+    _spec(root)
+    _test_file(root)
+    for name in ('figure', 'gone'):
+        _put(root, _file(feature=name, platforms={'linux': _section()}),
+             feature=name)
+    child = root / 'personality'
+    (child / '.purlin').mkdir(parents=True)
+    (child / '.purlin' / 'config.json').write_text(
+        json.dumps({'version': VERSION, 'tests': []}), encoding='utf-8')
+    _spec(child, 'figure')
+    _repo(root)
+    code, out = _run(root, '--feature', 'feat', '--test')
+    assert code == 0, out
+    assert ('Removed the evidence of 2 features this project has no spec for: '
+            'figure (now in personality), gone.') in out.splitlines(), out
 
 
 def _written_over(root, section):
@@ -835,6 +853,7 @@ def test_commit_carries_the_removal_and_pushes_nothing(tmp_path):
                    'HEAD').splitlines()
     assert 'D\t.purlin/evidence/local/gone.json' in changed, changed
     assert 'D\t.purlin/evidence/ci/gone.json' in changed, changed
+    assert 'no spec for: gone.' in _git(root, 'log', '-1', '--format=%b')
     assert _head(root) != pushed
     assert _git(remote, 'rev-parse', 'main').strip() == pushed
 

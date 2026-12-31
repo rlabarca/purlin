@@ -212,8 +212,9 @@ Have git ignore the folder: an untracked report makes a later `purlin:test` read
 changes not committed.
 
 A report none of whose cases ties prints
-`<path>: 0 of <n> cases tie to a marked test. Check its test tool's report settings in references/supported_frameworks.md.`
-and the run goes on.
+`<path>: nothing recorded, 0 of <n> cases tie to a marked test. <why>`,
+where `<why>` names a test file of the report and what is wrong with it here: no entry of the `tests` setting lists it, the report names it from another folder, or no test in it carries a marker. Where a path
+given recorded nothing the run exits 1.
 
 ## Leaving a slow test out
 

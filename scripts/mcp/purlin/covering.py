@@ -67,6 +67,19 @@ def _holder(root, path):
     return projects.owner(here)
 
 
+def specs_of(project_root, features, paths):
+    """The names of the specs of `features`, `specs.scan_specs`' answer for
+    this one project, whose file or whose `> Scope:` holds one of `paths`,
+    each from the project folder. An anchor is named by its file alone: its
+    scope is the whole project."""
+    root = os.path.realpath(project_root)
+    full = [os.path.join(root, *path.split('/')) for path in paths]
+    return {name for name, info in features.items()
+            if info.get('spec_path') in paths
+            or not info.get('is_anchor')
+            and any(_reaches(root, info, path, False) for path in full)}
+
+
 @projects.snapshot
 def lines(project_root, words):
     """The lines `--covering` prints for `words`. Raises

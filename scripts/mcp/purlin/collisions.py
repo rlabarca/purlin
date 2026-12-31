@@ -89,22 +89,39 @@ def compared_with(project_root, given):
     return (ref, None) if ref else (None, NO_BRANCH)
 
 
-def _changed_specs(project_root, rev_a, rev_b=None):
-    """The spec files, paths from the project folder, that differ between
-    `rev_a` and `rev_b`, or between `rev_a` and the working tree where
-    `rev_b` is None, untracked spec files included in that case."""
+def changed_here(project_root):
+    """Every file, from the project folder, that this checkout's work added
+    or changed: since the merge base with the branch it joins
+    (`compared_with`), or, with no such branch, since `HEAD`; what is not
+    committed and what is not tracked included."""
+    ref, _why = compared_with(project_root, None)
+    base = against(project_root, ref)[0] if ref else None
+    return _changed(project_root, base or 'HEAD')
+
+
+def _changed(project_root, rev_a, rev_b=None, under='.'):
+    """The files under `under`, paths from the project folder, that differ
+    between `rev_a` and `rev_b`, or between `rev_a` and the working tree
+    where `rev_b` is None, untracked files included in that case."""
     # Without the setting, `git diff` may write the index it was given.
     args = ['-c', 'diff.autoRefreshIndex=false', 'diff', '--name-only', '--relative',
             '-z', '--no-renames', rev_a]
     if rev_b:
         args.append(rev_b)
-    args += ['--', 'specs']
-    found = set((_git(project_root, *args) or '').split('\0'))
+    found = set((_git(project_root, *args + ['--', under]) or '').split('\0'))
     if rev_b is None:
         found.update((_git(project_root, 'ls-files', '--others',
-                           '--exclude-standard', '-z', '--', 'specs')
+                           '--exclude-standard', '-z', '--', under)
                       or '').split('\0'))
-    return {path for path in found if path.endswith('.md')}
+    return found - {''}
+
+
+def _changed_specs(project_root, rev_a, rev_b=None):
+    """The spec files, paths from the project folder, that differ between
+    `rev_a` and `rev_b`, or between `rev_a` and the working tree where
+    `rev_b` is None, untracked spec files included in that case."""
+    return {path for path in _changed(project_root, rev_a, rev_b, 'specs')
+            if path.endswith('.md')}
 
 
 def _copy(project_root, rev, info):

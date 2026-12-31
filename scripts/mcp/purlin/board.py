@@ -243,6 +243,9 @@ DESCENDANTS_ONE = '%d project, %d not met'
 DESCENDANTS_MANY = '%d projects, %d not met'
 # A row's step where the child's settings name another version of Purlin.
 STAMP_DRIFT = '→ purlin:init --update --project %s'
+# The same said once under the table, where it holds for several children.
+STAMPS_DRIFT = ('%d projects not at this plugin\'s version: '
+                'purlin:init --update --all-projects')
 # What a child's `Tests` cell adds where results were reused from earlier
 # runs: how many.
 REUSED = ', %d reused'
@@ -272,17 +275,24 @@ def project_rules_cell(row):
     return text
 
 
-def project_next_cell(row):
-    """The child's next step, then the update its settings wait for."""
+def drifting(rows):
+    """How many of `rows` wait for an update of their settings."""
+    return sum(1 for row in rows or () if row.get('stamp_drift'))
+
+
+def project_next_cell(row, update=True):
+    """The child's next step, then, with `update`, the update its settings
+    wait for."""
     parts = [row['next']] if row.get('next') else []
-    if row.get('stamp_drift'):
+    if update and row.get('stamp_drift'):
         parts.append(STAMP_DRIFT % row.get('name'))
     return '  '.join(parts)
 
 
-def project_cells(row, name_width=0):
+def project_cells(row, name_width=0, update=True):
     """One child's row, as the tuple PROJECT_COLUMNS describes: the name
-    set to `name_width`, then its path where the path is not its name."""
+    set to `name_width`, then its path where the path is not its name.
+    `update` is `project_next_cell`'s."""
     from purlin import facts
     name = row.get('name') or row.get('path') or ''
     path = row.get('path') or ''
@@ -291,7 +301,7 @@ def project_cells(row, name_width=0):
             facts.tests_word(row.get('met'))
             + (REUSED % row['reused'] if row.get('reused') else ''),
             (row.get('signoff') or {}).get('word') or facts.NOT_SIGNED,
-            project_rules_cell(row), project_next_cell(row))
+            project_rules_cell(row), project_next_cell(row, update))
 
 
 def folded_projects(rows, every=False):

@@ -75,6 +75,7 @@ if _MCP_DIR not in sys.path:
     sys.path.insert(0, _MCP_DIR)
 
 from purlin import evidence as evidence_module
+from purlin import fingerprint as fingerprint_module
 from purlin import outputs as outputs_module
 
 # The two cells, in the order the chain reads them. Every rule carries both.
@@ -272,6 +273,9 @@ def read_sections(sections, anchor=False, proofs=()):
     `proofs` reads what the models of its tag read in the section
     (`_section_models`, kept under `models`), as `evidence.models_result`
     reads them, a model the section holds nothing for reading `not run`.
+    A proof that rests on an earlier result kept beside newer ones
+    (`evidence.kept_reasons`) is left out, as an older section's is, its
+    reasons under `kept`.
     """
     ai = [proof for proof in proofs or () if proof.get('ai')]
     out = []
@@ -279,12 +283,17 @@ def read_sections(sections, anchor=False, proofs=()):
         if 'results' in entry:
             out.append(entry)
             continue
-        results, nothing = {}, {}
+        results, nothing, kept = {}, {}, {}
         for proof_id, (word, reason) in section_results(
                 entry.get('section')).items():
             if word == NOTHING_RESULT:
                 nothing[proof_id] = reason or ''
                 word = 'pass' if anchor else 'not run'
+            reasons = evidence_module.kept_reasons(
+                entry.get('section'), proof_id) if word == 'not run' else []
+            if reasons:
+                kept[proof_id] = reasons
+                continue
             results[proof_id] = word
         models = {}
         for proof in ai:
@@ -296,7 +305,7 @@ def read_sections(sections, anchor=False, proofs=()):
                 [found.get(name) for name in proof['ai']],
                 outputs_module.runs_asked(proof))
         out.append(dict(entry, results=results, nothing=nothing,
-                        models=models))
+                        models=models, kept=kept))
     return out
 
 
@@ -654,7 +663,8 @@ def _passed_cell(inp):
         cell['source'] = newest.get('source')
         cell['counts'] = True
         commit = str(newest['section'].get('commit') or '')[:7]
-        cell['reasons'] = [CHANGED_SINCE % (part, commit)
+        cell['reasons'] = [CHANGED_SINCE % (fingerprint_module.changed_word(
+            newest['section'].get('fingerprint'), part), commit)
                            for part in newest.get('out_of_date') or ()]
         if newest.get('stale_in'):
             # A root anchor whose code changed in some children alone.
@@ -729,6 +739,19 @@ def _passed_cell(inp):
         cell['word'] = (GRADED if any(proof.get('graded') for proof in proofs)
                         else 'passed')
         cell['reasons'] = said
+        return cell
+
+    # An earlier result a newer run or report left as it was: it says what
+    # moved since, as a section out of date does.
+    kept = [(entry, entry['kept'][proof.get('id')]) for proof in proofs
+            for entry in ran if proof.get('id') in entry.get('kept', {})
+            and proof.get('env') in (None, entry['os'])]
+    if kept:
+        cell['word'] = OUT_OF_DATE
+        cell['source'] = _named_source(entry['source'] for entry, _w in kept)
+        cell['counts'] = True
+        cell['reasons'] = list(dict.fromkeys(
+            reason for _entry, reasons in kept for reason in reasons))
         return cell
 
     # A test the evidence names, or a marker tied to a test in the source,
@@ -870,7 +893,9 @@ def _platforms(proofs, current):
     platforms = {}
     for entry in current:
         word = _word_of(proofs, entry)
-        if word is None:
+        if word is None or word == 'passed' and any(
+                proof.get('id') in entry.get('kept', {}) for proof in proofs):
+            # A pass that rests on a kept result is no answer of this system.
             continue
         at = entry['section'].get('at')
         known = platforms.get(entry['os'])

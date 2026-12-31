@@ -13,7 +13,7 @@
 > Scope: scripts/run/evidence.py, scripts/mcp/purlin/locks.py, references/formats/evidence_format.md, templates/gitignore.purlin
 > Stack: python/stdlib (json, subprocess, datetime, platform), git
 > Highest-Rule: 57
-> Highest-Proof: 138
+> Highest-Proof: 139
 
 ## Rules
 
@@ -27,7 +27,7 @@
 - RULE-29: A proof whose every tied test skipped with a reason starting `nothing to check:` reads the result `nothing to check` with that `reason`; in an anchor's section its rule reads `passed`, and in any other spec's section its rule reads `not run`, the reason kept
 - RULE-4: A run reads the file on disk and replaces only its own operating system's section: a section another operating system wrote and the `audit` object stay byte for byte as they were, apart from the entries of rules the spec no longer carries, which RULE-5 drops
 - RULE-5: Every write drops the `rules` entries and the `audit.rules` entries of rules the spec no longer carries
-- RULE-6: Every run deletes the evidence files under `local/` and `ci/` whose feature no spec defines, and prints `Removed <path>: no spec defines <feature>.` for each
+- RULE-6: Every run deletes the evidence files under `local/` and `ci/` whose feature no spec defines, and prints one line saying how many features they were for and naming each, with the project below that defines it where one does; the commit that takes them out says the same
 - RULE-31: A section that saw the same results over the same fingerprint, on the same machine and with the same `dirty`, as the one on disk leaves the file byte for byte as it was, `at` included, where every commit since the one the section names changes only Purlin's records under `.purlin/evidence/` and `.purlin/runtime/`, so a second run finds nothing new to commit; any other section replaces it, with its own `at`, `commit`, `dirty` and `email`
 - RULE-17: A section that differs from the one on disk in its `machine` alone replaces it
 - RULE-23: A test run over a feature whose evidence file was resolved to either side of a merge rewrites that system's section
@@ -80,7 +80,7 @@
 - PROOF-94 (RULE-29): The feature `feat`'s one marked test skips with the reason `nothing to check: this project has no screens`; after `--all --test` its evidence keeps that `reason` for the proof, and its rule reads `not run`
 - PROOF-55 (RULE-4): An evidence file holds a `windows` section, an `audit` object whose one finding carries curly quotes, and a `linux` section that saw the test pass; a `linux` section that saw it fail is written; the `linux` section reads the failure, and the file's text for the `windows` section and for the `audit` object is exactly what it was
 - PROOF-5 (RULE-5): An evidence file's `windows` section and its `audit.rules` both hold `RULE-1` and `RULE-9`, and a `linux` section is written for a spec that now carries only `RULE-1`; the `rules` of both sections and `audit.rules` each hold `RULE-1` and nothing else
-- PROOF-6 (RULE-6): A project whose only spec is `feat` also holds evidence for a feature `gone`, at `.purlin/evidence/local/gone.json` and `.purlin/evidence/ci/gone.json`; a `--all --test` run deletes both, writes `.purlin/evidence/local/feat.json`, and prints `Removed .purlin/evidence/local/gone.json: no spec defines gone.` and `Removed .purlin/evidence/ci/gone.json: no spec defines gone.`
+- PROOF-6 (RULE-6): A project whose only spec is `feat` also holds evidence for a feature `gone`, at `.purlin/evidence/local/gone.json` and `.purlin/evidence/ci/gone.json`; a `--all --test` run deletes both, writes `.purlin/evidence/local/feat.json`, and prints `Removed the evidence of 1 feature this project has no spec for: gone.`
 - PROOF-91 (RULE-31): After `--all --test --commit`, nothing is changed and `--clean --test` runs on the evidence commit; `.purlin/evidence/local/feat.json` is byte for byte as committed, its `commit` naming the commit the first run's evidence describes
 - PROOF-92 (RULE-31): After `--all --test --commit`, a change to `README.md`, which no scope names, is committed; `--clean --test` then writes `feat`'s section with the new HEAD as its `commit` and a new `at`, its results and fingerprint as they were
 - PROOF-60 (RULE-31): A section over the same fingerprint as the one on disk that saw the test fail, at `2030-01-02T00:00:00Z` on another commit, is written; the file's section reads the failure, that `at` and that commit
@@ -95,7 +95,7 @@
 - PROOF-98 (RULE-19): In a git checkout where the spec `feat` and `src/other.py` are both edited and not committed, `--all --test --commit` commits `specs/a/feat.md` and not `src/other.py`, which `git status` still lists as changed, and the section's `dirty` is true
 - PROOF-99 (RULE-19): In a git checkout where the specs `f1` to `f6` were edited and not committed, a `--all --test --commit` run makes a commit whose subject is `purlin: specs, tests and settings for 6 features` and whose body is the six lines `f1` to `f6`
 - PROOF-10 (RULE-32): In a git checkout whose git name is `Dev` and email `dev@example.com`, with its spec and test committed, a `--all --test --commit` run prints `Evidence committed.` and no line holding `git push`; the newest commit, authored by `Dev` at `dev@example.com`, reads `purlin: evidence at <sha7>`, naming HEAD before the run, and changes exactly `.purlin/evidence/local/feat.json`
-- PROOF-39 (RULE-32): In a git checkout whose `main` has been pushed to a remote, holding committed evidence for a feature `gone` that no spec defines under both `local` and `ci`, a `--all --test --commit` run prints `Evidence committed.`, its last commit deletes `.purlin/evidence/local/gone.json` and `.purlin/evidence/ci/gone.json`, and the remote's `main` is still the commit pushed before
+- PROOF-39 (RULE-32): In a git checkout whose `main` has been pushed to a remote, holding committed evidence for a feature `gone` that no spec defines under both `local` and `ci`, a `--all --test --commit` run prints `Evidence committed.`, its last commit deletes `.purlin/evidence/local/gone.json` and `.purlin/evidence/ci/gone.json` and its message names `gone`, and the remote's `main` is still the commit pushed before
 - PROOF-38 (RULE-32): In a git checkout whose evidence a `--all --test --commit` run has just committed, `--clean --test --commit` prints `Evidence unchanged.` and adds no commit
 - PROOF-63 (RULE-13): After `purlin:init` sets up a fresh git repository, git, asked whether it ignores `.purlin/evidence/local/feat.json` and `.purlin/runtime/run.log`, names `.purlin/runtime/run.log` alone
 - PROOF-54 (RULE-12): In a git checkout whose model `claude-fake-1` answers `no bug: the code has nothing to change` for `PROOF-1`, `--all --audit` writes an entry for `RULE-1` with the four hashes status gives it, `verdict` `spot-checked`, empty `findings`, one `no_bug` sentence, `bugs` reading `PROOF-1` `not made`, `model` `claude-fake-1`, the criteria's sha256 and HEAD's sha as `commit`
@@ -133,3 +133,4 @@
 - PROOF-136 (RULE-56): While `feat`'s test runs in `--all --test --commit`, another session commits `notes.txt`: the results name the commit the run started on, the run says another commit came in and names both, and the tests read `met, 1 result reused from an earlier run`. With a test of the run's own not committed when it started, they are also marked as taken with uncommitted changes. Where the other commit holds evidence alone they read `met`
 - PROOF-137 (RULE-57): Three sessions each record their own system's results of `feat` 40 times and a fourth records an audit 40 times, all at once: no session ever finds another's part missing, the file is whole at every moment, and it ends holding the last thing each recorded. Reports of three systems recorded by three runs started together all stay
 - PROOF-138 (RULE-57): The same on Windows @env(windows)
+- PROOF-139 (RULE-6): A project holds the evidence of `figure`, whose spec is in its project `personality`, and of `gone`, which no spec defines; a run of one feature prints `Removed the evidence of 2 features this project has no spec for: figure (now in personality), gone.`

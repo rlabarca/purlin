@@ -345,6 +345,14 @@ class TestTheReports:
 # What is recorded
 # ---------------------------------------------------------------------------
 
+def _cells(root, feature='login'):
+    """`{rule: its passed cell}` as the status reads it."""
+    from purlin import payload as payload_module
+    data = payload_module.build_payload(str(root))
+    (found,) = [each for each in data['features'] if each['name'] == feature]
+    return {rule['id']: rule['cells']['passed'] for rule in found['rules']}
+
+
 class TestWhatIsRecorded:
 
     def _two_of_three(self, root):
@@ -364,10 +372,10 @@ class TestWhatIsRecorded:
         assert 'carried' not in _entry(root, 'login', 'PROOF-1')
 
     # purlin: report_intake PROOF-7
-    def test_a_proof_not_in_the_report_reads_not_run_once_its_code_changes(
+    def test_a_proof_not_in_the_report_reads_out_of_date_once_its_code_changes(
             self, tmp_path):
         from purlin import payload as payload_module
-        root, _taken = _recorded(tmp_path)
+        root, taken = _recorded(tmp_path)
         _write(root, 'src/login.py', 'VALUE = 2\n')
         _commit(root, 'feat: login answers 2')
         code, out = self._two_of_three(root)
@@ -380,7 +388,43 @@ class TestWhatIsRecorded:
         cells = {rule['id']: rule['cells']['passed'] for rule in login['rules']}
         assert (cells['RULE-1']['word'], cells['RULE-2']['word']) == (
             'passed', 'failed'), cells
-        assert cells['RULE-3']['word'] == 'not run', cells
+        assert (cells['RULE-3']['word'], cells['RULE-3']['reasons']) == (
+            'out of date', ['code changed since ' + taken[:7]]), cells
+
+    # purlin: report_intake PROOF-61
+    # purlin: report_intake PROOF-62
+    @pytest.mark.parametrize('changed', [False, True])
+    def test_a_test_the_report_does_not_hold_keeps_its_result(self, tmp_path,
+                                                              changed):
+        root = _project(tmp_path, (('login', 2),))
+        path = 'tests/test_login.py'
+        second = '\n\n# purlin: login PROOF-1\ndef test_more():\n    _act(9)\n'
+        _write(root, path, _tests('login', 2) + second)
+        _commit(root, 'test: one more')
+        code, out = _run(root, '--all', '--test', '--commit')
+        assert code == 0, out
+        taken = _section(root, 'login')['commit'][:7]
+        if changed:
+            _write(root, 'src/login.py', 'VALUE = 2\n')
+            _commit(root, 'feat: login answers 2')
+        _pytest(root, 'out/core.xml', [path + '::test_proof_1'])
+        code, out = _intake(root, 'out/core.xml')
+        cells = _cells(root)
+        if changed:
+            for rule in ('RULE-1', 'RULE-2'):
+                assert (cells[rule]['word'], cells[rule]['reasons']) == (
+                    'out of date', ['code changed since ' + taken]), cells
+        else:
+            assert {cell['word'] for cell in cells.values()} == {'passed'}, out
+        # A test deleted, and one no longer marked, stop counting.
+        _write(root, path, _tests('login', 2).replace(
+            '# purlin: login PROOF-2\n', ''))
+        _commit(root, 'test: one fewer')
+        _pytest(root, 'out/core.xml', [path + '::test_proof_1'])
+        code, out = _intake(root, 'out/core.xml')
+        cells = _cells(root)
+        assert cells['RULE-1']['word'] == 'passed', (cells, out)
+        assert cells['RULE-2']['word'] not in ('passed', 'out of date'), cells
 
     # purlin: report_intake PROOF-8
     def test_the_kept_line_and_a_feature_left_alone(self, tmp_path):
@@ -575,11 +619,30 @@ class TestReportsThatDoNotTie:
         cases = _bytes(str(root / 'out' / 'jest.xml')).count(b'<testcase ')
         assert cases == 6
         code, out = _intake(root, 'out/jest.xml')
-        assert ('out/jest.xml: 0 of 6 cases tie to a marked test. Check its '
-                "test tool's report settings in "
-                'references/supported_frameworks.md.') in out.splitlines(), out
+        assert ('out/jest.xml: nothing recorded, 0 of 6 cases tie to a marked '
+                "test. It names no test file. Check its test tool's report "
+                'settings in references/supported_frameworks.md.'
+                ) in out.splitlines(), out
         assert not os.path.exists(_file(root, 'login'))
-        assert code == 0, out
+        assert code == 1, out
+
+    # purlin: report_intake PROOF-63
+    @pytest.mark.parametrize('named, why', [
+        ('other/thing_test.py', 'other/thing_test.py, which no entry'),
+        ('home/ci/project/tests/test_login.py',
+         'home/ci/project/tests/test_login.py'),
+        ('tests/test_login.py', 'tests/test_login.py, where none')])
+    def test_a_report_that_records_nothing_is_a_failure(self, tmp_path, named,
+                                                        why):
+        root = _project(tmp_path)
+        _write(root, 'out/core.xml', '<testsuites><testsuite name="t">'
+               '<testcase file="%s" classname="t" name="test_other"/>'
+               '</testsuite></testsuites>' % named)
+        code, out = _intake(root, 'out/core.xml')
+        assert code == 1, out
+        assert 'out/core.xml: nothing recorded, 0 of 1 cases tie' in out, out
+        assert why in out, out
+        assert not os.path.exists(_file(root, 'login')), out
 
     # purlin: report_intake PROOF-17
     def test_the_same_tests_reported_with_purlins_settings_tie(self,
@@ -626,7 +689,7 @@ class TestSeveralProjects:
             'records it.') == 1, out
         for name in ('alpha', 'beta'):
             assert not os.path.exists(_file(root / name, '%s_api' % name))
-        assert code == 0, out
+        assert code == 1, out
 
     # purlin: report_intake PROOF-19
     # purlin: report_intake PROOF-53

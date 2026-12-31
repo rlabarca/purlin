@@ -195,7 +195,9 @@ def _why_all(project_root, name, info, given, os_name):
         parts = [COMMAND]
     if parts:
         since = str(section.get('commit') or 'unknown')[:7]
-        return '; '.join(fingerprint_module.CHANGED_SINCE % (part, since)
+        return '; '.join(fingerprint_module.CHANGED_SINCE % (
+            fingerprint_module.changed_word(section.get('fingerprint'), part),
+            since)
                          for part in parts)
     gaps = evidence_reader.report_gaps(section)
     if gaps:
@@ -237,6 +239,8 @@ def _would_run(project_root, args):
         reasons = {row['feature']: '; '.join(row['reasons'])
                    for row in chosen}
         lines += purlin_run.untracked_lines(chosen)
+        lines += purlin_run.wide_lines(project_root, features, selected,
+                                       suites)
 
     # Which of their tests the run starts, as `purlin_run.main` asks it.
     scan = markers_module.scan(project_root, suites)

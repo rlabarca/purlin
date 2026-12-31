@@ -613,7 +613,8 @@ Here one commit changed `components/a/src/alpha.py` after every project was sign
   rest, each group by name.
 - **A long table folds.** With more than 5 children, those met and signed at their code fold
   into one line: `27 more projects: met and signed. purlin:status --projects lists them.`
-- **A child on another version than the plugin** shows `→ purlin:init --update --project <name>` in its row.
+- **A child on another version than the plugin** shows `→ purlin:init --update --project <name>` in its row. With several, one
+  line under the table gives `purlin:init --update --all-projects`.
 - **A root with no specs of its own** still gets the status and the dashboard, the table alone.
 - **A repository with no children** reads exactly as a single project does.
 

@@ -208,6 +208,16 @@ def test_a_child_behind_the_plugin_names_its_update(repo):
     assert '→' not in _row_line(_lines(repo), 'a')
     assert next(row for row in repo.payload()['projects']
                 if row['name'] == 'a')['stamp_drift'] is False
+    for name in ('a', 'b'):
+        path = repo.path('components/' + name, '.purlin/config.json')
+        with open(path, encoding='utf-8') as handle:
+            config = dict(json.load(handle), version='0.9.0')
+        repo.write('components/' + name, '.purlin/config.json',
+                   json.dumps(config))
+    lines = _lines(repo)
+    assert '→' not in _row_line(lines, 'a') + _row_line(lines, 'b')
+    assert lines.count("2 projects not at this plugin's version: "
+                       'purlin:init --update --all-projects') == 1, lines
 
 
 # purlin: summary PROOF-91

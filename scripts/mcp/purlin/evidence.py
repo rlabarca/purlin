@@ -63,6 +63,40 @@ NOTHING_TO_CHECK = 'nothing to check'
 NOTHING_TO_CHECK_PREFIX = 'nothing to check:'
 
 
+# What a kept result's `why` names, in order, each with the words a person
+# reads before the commit the result was taken at. Such a result, an entry's
+# `kept`, is one a later run or report had nothing newer to say of: it stays
+# recorded and proves nothing, so its proof reads `out of date`.
+KEPT_WHY = {
+    'spec': 'spec changed since %s',
+    'code': 'code changed since %s',
+    'tests': 'tests changed since %s',
+    'command': 'the tests setting changed since %s',
+    'dirty': 'taken with changes not committed, at %s',
+    'load': 'its tests could not be loaded since %s',
+}
+
+
+def kept_reasons(section, proof_id):
+    """`['code changed since a1b2c3d', ...]` for a proof some of whose tests
+    hold an earlier result that no longer counts (`kept`), where no other
+    test of it failed or waits for a run of its own; else []."""
+    reasons = []
+    for entry in (section or {}).get('proofs') or ():
+        if not isinstance(entry, dict) or entry.get('id') != proof_id:
+            continue
+        kept = entry.get('kept')
+        if entry.get('result') == 'not run' and isinstance(kept, dict):
+            for word in kept.get('why') or ():
+                said = KEPT_WHY.get(word, 'changed since %s') % (
+                    _text(kept.get('commit'))[:7] or 'an earlier run')
+                if said not in reasons:
+                    reasons.append(said)
+        elif entry.get('result') not in ('pass', NOTHING_TO_CHECK):
+            return []
+    return reasons
+
+
 def nothing_reason(reason):
     """The text after `nothing to check: ` where a skip's reason starts
     exactly `nothing to check:`, else None."""

@@ -248,7 +248,8 @@ and a table above its anchors and specs, one row per direct child:
 
 - A child with children of its own appends `· <k> projects, <j> not met` to its row.
 - A child whose `.purlin/config.json` `version` differs from the plugin's and is not newer shows
-  `→ purlin:init --update --project <name>` in its row.
+  `→ purlin:init --update --project <name>` in its row. Several such are one line under the table,
+  `<n> projects not at this plugin's version: purlin:init --update --all-projects`.
 - Rows not both met and signed at their code come first, then the rest, each group by name.
   With more than 5 children, those met and signed at their code
   fold into one line, `<n> more projects: met and signed. purlin:status --projects lists them.`
@@ -367,7 +368,8 @@ that sets no `base` takes that of the nearest project above it that does
 
 `purlin:init --update --all-projects` prints `<name>: nothing pending, at <version>.` for a
 project below with nothing pending, and `<name>: <n> pending.` then that project's whole update
-for one with work pending, asking its questions as any update does, with one commit per project.
+for one with work pending, asking its questions as any update does. What they changed is one commit,
+`chore(update): update <n> projects to <version>`, or a project's own where only one changed.
 
 `--project <name|path>` runs one command in the project below of that name or path instead.
 Every command takes it, `references/purlin_commands.md` gives each one's syntax, and
@@ -526,7 +528,8 @@ and run it again with their answers as flags and `--apply`. The plan, in the ord
    git top folder.
 
 Anchors never move, nor does a spec with no `> Scope:` line or one wholly outside the folder.
-No evidence moves: the moved features read `not run` in the child until it runs.
+No evidence moves: the moved features read `not run` in the child until it runs. Where the parent
+holds results of theirs, the split says they stay and that the parent's next run removes them.
 
 With `--apply` it makes one commit, `chore(init): split <folder> into project <name>`, holding
 exactly the setup files and the moves, and ends on `Run purlin:test --all --project <name>.`
@@ -567,6 +570,7 @@ Each line Purlin prints about projects, and what to do.
 | `purlin: the features named are in the projects <path> and <path>. Run the features of each project on their own.` | Run `purlin:test` or `purlin:audit` once per project |
 | `<path>: in the project at <owner>. Its code and rules are that project's. Run purlin:build --project <owner>.` | Make the change in the owning project, in its own session or with `--project` |
 | `→ purlin:init --update --project <name>` | Run it to bring the child up to the plugin's version |
+| `<n> projects not at this plugin's version: purlin:init --update --all-projects` | The same, for several children: run it once |
 | `No sign-off: the project at <path> is not signed at this code. Run purlin:sign --project <name>.` | Sign the child first, or answer yes where `purlin:sign` offers to |
 | `<path>: no version: nothing in this project states one. Write it to <path>/VERSION, or run purlin:sign --project <name> --version <version>.` | Ask the person for the child's version: write its `VERSION` and commit it, then run `purlin:test --all --commit --project <name>`, or give `version` under its entry in `projects` of the answers file |
 | `No sign-off: signed/<name>/<version> is at <sha7>, and the code has changed since. To sign this code, name a new version: write it to <path>/VERSION, or run purlin:sign --project <name> --version <version>.` | The child's code changed after its sign-off: give it a new version as the line says |

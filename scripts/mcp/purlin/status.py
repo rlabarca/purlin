@@ -667,19 +667,24 @@ def inherited_folds(data):
 def project_table(data, every=False):
     """The table of the projects below: one row per direct child, the rows
     with work left first, those met and signed folded with more than five
-    unless `every`, then the line they fold into."""
+    unless `every`, then the update where more than one waits for it, and
+    the line they fold into."""
     shown, folded = board_module.folded_projects(data.get('projects'), every)
     lines = []
     if shown:
         columns = board_module.PROJECT_COLUMNS
         name_width = max(len(row.get('name') or '') for row in shown)
-        rows = [board_module.project_cells(row, name_width) for row in shown]
+        drifting = board_module.drifting(shown)
+        rows = [board_module.project_cells(row, name_width, drifting == 1)
+                for row in shown]
         widths = [max(len(columns[i]), max(len(r[i]) for r in rows))
                   for i in range(len(columns))]
         rule = '─' * (sum(widths) + 2 * (len(widths) - 1))
         lines = [_line(columns, widths, columns), rule]
         lines.extend(_line(row, widths, columns) for row in rows)
         lines.append(rule)
+        if drifting > 1:
+            lines.append(board_module.STAMPS_DRIFT % drifting)
     if folded:
         lines.append(board_module.folded_line(folded))
     return lines

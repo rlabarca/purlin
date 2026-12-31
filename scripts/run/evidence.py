@@ -15,7 +15,7 @@ home of the merge rules this module follows:
 - Every write drops the `rules` and `audit.rules` entries of rules the spec
   no longer carries.
 - Every run deletes the files under `local/` and `ci/` whose feature has no
-  spec.
+  spec, and says which, on its own line and in the commit it makes.
 
 A run that saw the same thing over the same fingerprint on the same machine,
 with the same `dirty`, leaves the file as it was where every commit since the one its section names
@@ -69,9 +69,12 @@ WRITTEN_ONE = 'Evidence written to %s.'
 WRITTEN_MANY = 'Evidence written to %s/%s/ for %d features.'
 COMMITTED = 'Evidence committed.'
 UNCHANGED = 'Evidence unchanged.'
+# What a run removed: the features no spec of this project defines.
+REMOVED_ONE = 'Removed the evidence of 1 feature this project has no spec for: '
+REMOVED_MANY = ('Removed the evidence of %d features this project has no spec '
+                'for: ')
 NO_REPOSITORY = ('Evidence written; there is no git repository to commit it '
                  'to.')
-REMOVED = 'Removed %s: no spec defines %s.'
 
 
 def now_iso():
@@ -193,6 +196,8 @@ def build_section(info, entries_by_proof, host_os, commit, dirty, runner,
     its entry carrying `held`. An entry's `models`, the runs of an AI
     proof's test on each model its tag names, is written as it is given,
     with its `carried` where the entry holds one, whatever the entry reads.
+    An entry's `kept`, an earlier result that no longer counts, is written
+    beside the `not run` it reads.
 
     A proof whose every tied test skipped with a reason starting `nothing to
     check:` reads `nothing to check`, each entry carrying the `reason` after
@@ -275,6 +280,8 @@ def build_section(info, entries_by_proof, host_os, commit, dirty, runner,
                     # An AI proof: its runs on each model, as the run
                     # handed them.
                     made['models'] = json.loads(json.dumps(models))
+                if entry.get('kept') and not foreign and not took:
+                    made['kept'] = dict(entry['kept'])
                 # A test another system's proof is tied to proves nothing
                 # here, and one the run left out gave no result.
                 listed.append(made if foreign or entry.get('held')
@@ -328,6 +335,25 @@ def _with_reported(listed, entry):
                 **{key: given[key] for key in ('commit', 'machine')
                    if key in given})
     return listed
+
+
+def kept_result(listed, taken, why):
+    """What an entry's `kept` holds of the result `listed` recorded, where
+    this run has nothing newer to say of its test and that result no longer
+    counts: the result, the `commit`, `at`, `machine` and `email` of the run
+    that took it, and `why`, what moved since. None where it held no result.
+    One kept before keeps its own, with what moved since added."""
+    before = listed.get('kept')
+    if isinstance(before, dict):
+        return dict(before, why=[word for word in reader.KEPT_WHY if word in
+                                 set(before.get('why') or ()) | set(why)])
+    if listed.get('result') not in ('pass', 'fail', reader.NOTHING_TO_CHECK):
+        return None
+    earlier = listed.get('carried')
+    return dict({key: (earlier if isinstance(earlier, dict)
+                       else taken).get(key) or '' for key in CARRIED_KEYS},
+                result=listed['result'],
+                why=[word for word in reader.KEPT_WHY if word in why])
 
 
 def carried_models(models, taken):
@@ -986,6 +1012,37 @@ def prune(project_root, features):
     return removed
 
 
+def removed_line(project_root, removed):
+    """The one line naming the features whose evidence `prune` removed and
+    why, and for one a project below holds a spec of, that project."""
+    names = sorted({path.rsplit('/', 1)[-1][:-len('.json')]
+                    for path in removed})
+    base = os.path.abspath(project_root)
+    held = projects_module.children(project_root)
+    said = []
+    for name in names:
+        owners = [folder for folder in projects_module.spec_owners(
+            project_root, name) if folder != base] if held else []
+        said.append('%s (now in %s)' % (name, ', '.join(
+            projects_module.project_label(folder) for folder in owners))
+            if owners else name)
+    return (REMOVED_ONE if len(names) == 1 else REMOVED_MANY % len(names)
+            ) + ', '.join(said) + '.'
+
+
+def _removed_body(project_root, removed):
+    """`removed_line` for a commit's body, or None: what this run removed and
+    what one before it did and left uncommitted."""
+    gone = set(removed or ()) | {
+        path for path in (_git(project_root, [
+            'ls-files', '--deleted', '--', '%s/local' % EVIDENCE_DIR])
+            or '').splitlines()
+        if path.endswith('.json') and os.path.abspath(project_root)
+        not in projects_module.spec_owners(
+            project_root, path.rsplit('/', 1)[-1][:-len('.json')])}
+    return removed_line(project_root, gone) if gone else None
+
+
 def written_line(paths, source='local'):
     """The one line naming what a run wrote: the file, or the folder and a count."""
     paths = [path for path in paths or ()]
@@ -1097,14 +1154,15 @@ def commit_local(project_root, work_sha, removed=(), carried=()):
     person's own, under their own identity, and nothing here pushes. A file
     a run removed from `ci/` because its feature has no spec is committed as
     that removal; nothing else under `ci/` is staged, because that folder is
-    a `--ci` run's. Prints `Evidence committed.`, `Evidence unchanged.`, or
+    a `--ci` run's. The commit's body names what was removed. Prints `Evidence committed.`, `Evidence unchanged.`, or
     that there is no git repository to commit to.
     """
     print(commit_paths(
         project_root,
         ['%s/local' % EVIDENCE_DIR] + list(removed or ())
         + [path for path in carried or () if path not in (removed or ())],
-        COMMIT_SUBJECT % (str(work_sha or '')[:7] or 'an unknown commit')))
+        COMMIT_SUBJECT % (str(work_sha or '')[:7] or 'an unknown commit'),
+        _removed_body(project_root, removed)))
 
 
 def commit_ci(project_root, head_sha, removed=()):
@@ -1119,11 +1177,13 @@ def commit_ci(project_root, head_sha, removed=()):
     print(commit_paths(
         project_root,
         ['%s/ci' % EVIDENCE_DIR] + list(removed or ()),
-        COMMIT_SUBJECT % (str(head_sha or '')[:7] or 'an unknown commit')))
+        COMMIT_SUBJECT % (str(head_sha or '')[:7] or 'an unknown commit'),
+        _removed_body(project_root, removed)))
 
 
-def commit_paths(project_root, paths, message):
-    """Commit `paths` under the checkout's git identity. The line to print.
+def commit_paths(project_root, paths, message, body=None):
+    """Commit `paths` under the checkout's git identity, `body` below the
+    subject where one is given. The line to print.
     In a child project `message` opens `<name>: ` (`projects.subject`)."""
     message = projects_module.subject(project_root, message)
     paths = [path for path in paths if _known(project_root, path)]
@@ -1136,7 +1196,8 @@ def commit_paths(project_root, paths, message):
         return UNCHANGED
     if _git(project_root, ['add', '--all', '--'] + paths) is None:
         return NO_REPOSITORY
-    if _git(project_root, ['commit', '-m', message, '--'] + paths) is None:
+    if _git(project_root, ['commit', '-m', message]
+            + (['-m', body] if body else []) + ['--'] + paths) is None:
         return NO_REPOSITORY
     return COMMITTED
 

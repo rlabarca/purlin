@@ -111,6 +111,9 @@ Left to do:
   left no report, the run prints a line of the kind `evidence missing` and exits 1.
 - **Tests that cannot be loaded end the suite's earlier results.** The run says
   `Its tests could not be loaded`, shows the tool's output, and reuses no result.
+- **A suite cut short keeps what was recorded.** The tests that finished are recorded. The others
+  keep their earlier result, `out of date` where the code changed since. The run says which limit
+  stopped it: Purlin's, or one of the suite's own command.
 - **A run that exits 1 says why in one line.**
   [purlin_commands.md](../references/purlin_commands.md#exit-codes) lists each exit code, and
   [evidence_and_signoff.md](../references/evidence_and_signoff.md#what-is-left-to-do) each
@@ -152,7 +155,7 @@ Another commit came in while the tests ran. These results are recorded on f89eea
 ```
 
 The git history of `.purlin/evidence/` is the log of what was proven and when. A run deletes
-the evidence of a feature no spec defines. When a merge conflicts in `.purlin/evidence/`, take
+the evidence of a feature no spec defines, and says so in one line and in the commit. When a merge conflicts in `.purlin/evidence/`, take
 either side and run `purlin:test --commit`.
 
 ## A result stops counting when something changes
@@ -384,8 +387,9 @@ spec's view says where it came from. A report older than a failure of a test it 
 ```
 
 A result is kept only while it is current. Once the feature's spec, code or tests change, a proof
-the next report does not hold reads `not run`, until a report or a run covers its test. A result taken with changes not committed is not kept beside one recorded with none: it
-reads `not run`. An AI proof is never taken from a report: it needs its model runs.
+the next report does not hold keeps its result as `out of date`, naming the commit it was taken at,
+until a report or a run covers its test. So does a result taken with changes not committed, beside
+one recorded with none. Only a test that was deleted, or lost its marker, loses its result. An AI proof is never taken from a report: it needs its model runs.
 
 **The results name where they ran, and on which commit.** Name the commit with `--on-commit`, and the
 results count as taken on it. Without it the status counts them as reused, since nothing in a report
@@ -435,7 +439,8 @@ it does not decide whether that machine is one you trust. Where the tests must h
 **Each test tool needs its report settings.** pytest needs `-o junit_family=xunit1`, so each case
 names its file. jest needs the four `JEST_JUNIT_*` variables of its suggested entry.
 [supported_frameworks.md](../references/supported_frameworks.md#reports-your-build-writes)
-lists each tool's. A report where no case ties to a marked test is named, with a pointer there.
+lists each tool's. A report where no case ties to a marked test is named with the
+reason, and the run exits 1.
 The `tests` setting is still read: each suite's `files` and `cwd` say how a report's names are
 read.
 

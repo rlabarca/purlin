@@ -1,4 +1,4 @@
-> Format-Version: 26
+> Format-Version: 27
 
 # Evidence format
 
@@ -166,6 +166,7 @@ Each `proofs` entry:
 | `reason` | string | present only where `result` is `nothing to check`: the text after `nothing to check: ` in the reason the test's tool gave for its skip |
 | `reported` | object | optional: what the suite's report holds for the test, `{cases, report}`. See "What the report held" |
 | `carried` | object | optional: present only on an entry whose result the run that wrote the section's `commit` did not take. It names the run that took the result: `commit`, the full sha, `at`, `machine` and `email`, as that run's section held them. An entry with no `carried` was taken by the run the section names. See "Reused results" |
+| `kept` | object | optional: present only on a `not run` entry of a test this run or report has no result for, whose earlier result no longer counts. It holds that `result`, the `commit`, `at`, `machine` and `email` of the run that took it, and `why`, an array of `spec`, `code`, `tests`, `command`, `dirty` and `load`. See "Results kept that do not count" |
 | `part` | string | optional: present only on an entry a child's run added to an inherited anchor's section. The child's folder, as `parts` names it. See "The fingerprint" |
 | `models` | array | present only on an entry of an AI proof, one tagged `@ai`, whose test a run has started: one entry per model the tag names, in the tag's order. See "The models of an AI proof" |
 | `from_report` | object | optional: present only on an entry whose result a recording from reports took. `at` is when the report was taken, in UTC, the earliest where its tests were read from several, and `""` where one holds no time of its own; `machine` is where its tests ran, every such machine joined by `, `, and an entry written before version 22 has none; `commit` is the full sha its tests ran on, as `--on-commit` named it, and `""` where none was named or two reports named different ones; an entry written before version 26 has none, and is read as `""`. A run that keeps or carries the entry keeps it, in a section with no `reports` too |
@@ -556,8 +557,23 @@ than a model holds.
 
 A suite that exits non-zero and leaves no result for a test file it was given
 could not load its tests. Every feature that suite proves, run or not, then
-gets a `local` section whose results are `missing`, and none of its earlier
-results is reused.
+gets a `local` section holding no result of this run, and none of its earlier
+results is reused: each stands under `kept`, or reads `missing` where there was
+none.
+
+## Results kept that do not count
+
+A run or a report never removes the recorded result of a test it has no result
+for. That is so for a suite stopped at a time limit, one that could not load
+its tests, and a report that holds no case for the test. While the section it
+takes the result from still counts, the entry is reused as "Reused results"
+says. Otherwise the entry reads `not run` and holds `kept`: the earlier result,
+who took it, and `why` it does not count, one word for each of the spec, the
+code, the tests or the command that changed since, `dirty` where it was taken
+with changes not committed, and `load` where the suite could not load. A reader
+never counts it as a result. The rule's passed cell reads `out of date` with
+those reasons, where nothing else settles it. A test that was deleted, or that
+no longer carries the marker, has no entry, so its result goes.
 
 ## Recorded from reports
 
@@ -574,10 +590,11 @@ four differences:
 - A feature none of whose tests is in the reports gets no section: its file
   is left as it was. A proof of a recorded feature whose tests are not in
   the reports keeps the entry this system's section of that source holds,
-  marked `carried` as under "Reused results". No entry is kept from a
-  section taken over another fingerprint or by another command, nor from one
-  whose `dirty` is true where the one written has `dirty` false: each reads
-  `not run`. An AI proof's entry is never taken from a report: it is kept
+  marked `carried` as under "Reused results". One from a
+  section taken over another fingerprint, or whose `dirty` is true where the
+  one written has `dirty` false, stands under `kept` and does not count. This
+  is said of each test, so a proof with one test in the report and one outside
+  it has one entry of each. An AI proof's entry is never taken from a report: it is kept
   the same way.
 - It carries no `command`, since the build ran the tests its own way. One
   that keeps an entry of the section it replaces carries that section's.
@@ -734,8 +751,11 @@ place, so a reader never meets half of one.
   where both hold one.
 - Every write of a section or an audit leaves `graders` as it is.
 - Every run deletes the files under `local/` and `ci/` whose feature has no
-  spec, and prints `Removed <path>: no spec defines <feature>.` No other
-  file is deleted: the history is the file's `git log`.
+  spec, and prints one line naming each, with the project below that has its
+  spec where one does: `Removed the evidence of 2 features this project has no
+  spec for: figure (now in personality), gone.` The commit that takes the files
+  out says the same. No other file is deleted: the history is the file's
+  `git log`.
 - A `--ci` run merges the same way: it replaces its own system's section
   of the `ci/` file on disk and leaves every other section as it was. Two
   systems in one pipeline run one after the other, each on the branch as

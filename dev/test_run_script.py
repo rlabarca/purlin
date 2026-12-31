@@ -1140,7 +1140,7 @@ class TestARunCoversWhatTheChangeTouched:
         code, output = _run(root, '--test', '--commit')
         assert code == 1, output
         assert 'Evidence committed.' in output, output
-        assert _passed_word(root, 'login', 'RULE-1') == 'not run'
+        assert _passed_word(root, 'login', 'RULE-1') == 'out of date'
         assert '  2 rules to test: purlin:test' in output.splitlines(), output
         # The test tool starts again, and nothing else has changed.
         monkeypatch.setenv('TEST_PYTHON', sys.executable)
@@ -4535,6 +4535,72 @@ def _loading_project(tmp_path, form):
     (root / '.gitignore').write_text(suites.ignored(), encoding='utf-8')
     _git_repo(root)
     return root
+
+
+_CUT_TOOL = """import subprocess, sys, time
+how, report, *files = sys.argv[1:]
+if how != 'whole':
+    files = [path for path in files if 'login' in path]
+if how == 'broken':
+    sys.exit(3)
+subprocess.run([sys.executable, '-m', 'pytest', '-q', '-p',
+                'no:cacheprovider', '--junitxml=' + report] + files, check=True)
+if how == 'limit':
+    time.sleep(60)
+sys.exit(124 if how == 'own' else 0)
+"""
+
+
+# purlin: run_script PROOF-438
+# purlin: run_script PROOF-439
+# purlin: run_script PROOF-440
+@pytest.mark.parametrize('how', ['limit', 'own', 'broken'])
+def test_a_suite_cut_short_keeps_what_was_recorded(tmp_path, monkeypatch, how):
+    root, _sha = _touched_project(tmp_path)
+    _script(root / 'tool.py', _CUT_TOOL)
+    suite = dict(suites.pytest_suite(), run='%s tool.py "$HOW" {report} {files}'
+                 % suites.PYTHON)
+    _config(root, tests=[suite])
+    monkeypatch.setenv('HOW', 'whole')
+    code, output = _run(root, '--test', '--clean', '--commit')
+    assert code == 0, output
+    taken = json.loads(_file(root, '.purlin/evidence/local/export.json'))
+    taken = list(taken['platforms'].values())[0]['commit'][:7]
+    for name in ('login', 'export'):
+        (root / 'src' / ('%s.py' % name)).write_text('VALUE = 2\n',
+                                                     encoding='utf-8')
+    monkeypatch.setenv('HOW', how)
+    code, output = _run(root, '--test', '--commit', '--arm-timeout', '20')
+    assert code == 1, output
+    cell = _rule(root, 'export', 'RULE-1')['cells']['passed']
+    assert cell['word'] == 'out of date', cell
+    assert any(reason.endswith('since ' + taken)
+               for reason in cell['reasons']), cell
+    assert _passed_word(root, 'login', 'RULE-1') == (
+        'out of date' if how == 'broken' else 'passed')
+    if how == 'limit':
+        assert 'It timed out after 20 s.' in output, output
+    if how == 'own':
+        assert 'Its own command stopped it after ' in output, output
+        assert 'exit code 124' in output and '--arm-timeout' not in output
+    if how != 'broken':
+        assert ('pytest suite: cut short. Tests with no result: 1. What was '
+                'recorded for them stays as it was.') in output, output
+
+
+def test_a_run_far_wider_than_the_change_says_so_first(tmp_path):
+    names = ['f%02d' % number for number in range(1, 13)]
+    root, _sha = _touched_project(tmp_path, names)
+    shutil.rmtree(root / '.purlin' / 'evidence' / 'local')
+    _git(root, 'commit', '-qam', 'chore: a machine with no evidence')
+    (root / 'src' / 'f03.py').write_text('VALUE = 2\n', encoding='utf-8')
+    wide = ('This runs 12 features, and your change touches 1 of them. To run '
+            'it alone: purlin:test f03 --commit')
+    assert wide in _run(root, '--list')[1].splitlines()
+    lines = _run(root, '--test')[1].splitlines()
+    assert lines.index(wide) < next(
+        index for index, line in enumerate(lines)
+        if line.startswith('Running pytest: '))
 
 
 # purlin: run_script PROOF-434

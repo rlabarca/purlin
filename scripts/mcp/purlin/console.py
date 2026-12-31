@@ -11,9 +11,39 @@ stdout when it is not a terminal, so a hosted runner's log stays empty until
 the buffer fills or the process exits. A run that is killed first prints
 nothing at all and a reader cannot tell how far it got. A long-running entry
 point asks for line buffering so its progress reaches the log as it happens.
+
+A reader that stops early, as `head` does, closes the pipe. The program still
+finishes what it was doing: a run records its results whether or not anyone
+reads the rest of its lines.
 """
 
+import os
 import sys
+
+
+def _outlive_the_reader(stream):
+    """Send what `stream` writes nowhere once its reader has gone, in place of
+    the `BrokenPipeError` that would stop the program."""
+    try:
+        number = stream.fileno()
+        if hasattr(stream, 'purlin_outlives'):
+            return
+        stream.purlin_outlives = True
+    except (AttributeError, ValueError, OSError):
+        return
+
+    def guarded(method):
+        def call(*args):
+            try:
+                return method(*args)
+            except BrokenPipeError:
+                with open(os.devnull, 'w', encoding='utf-8') as nowhere:
+                    os.dup2(nowhere.fileno(), number)
+                return method(*args)
+        return call
+
+    stream.write = guarded(stream.write)
+    stream.flush = guarded(stream.flush)
 
 
 def force_utf8_stdio(line_buffering=False):
@@ -35,4 +65,5 @@ def force_utf8_stdio(line_buffering=False):
             try:
                 reconfigure(line_buffering=True)
             except (AttributeError, ValueError, OSError):
-                continue
+                pass
+        _outlive_the_reader(stream)

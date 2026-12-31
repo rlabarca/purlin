@@ -387,6 +387,23 @@ class TestPython39:
         assert 'Markers: 1 tied to a test, 0 not tied.' in done.stdout, \
             done.stdout
 
+    # purlin: purlin_output PROOF-8
+    @pytest.mark.skipif(os.name == 'nt', reason='no head here')
+    def test_a_run_outlives_the_reader_of_its_output(self, tmp_path):
+        root = new_repository(tmp_path)
+        assert set_up([sys.executable], root).returncode == 0
+        give_it_a_spec(root)
+        done = subprocess.run(
+            ['sh', '-c', '{ "$0" "$1" --test --all --project-root "$2"; '
+             'echo "exit $?" >&2; } | head -1', sys.executable,
+             os.path.join(ROOT, 'scripts', 'run', 'purlin_run.py'), str(root)],
+            capture_output=True, encoding='utf-8')
+        assert done.stderr == 'exit 0\n', done.stderr
+        with open(os.path.join(str(root), '.purlin', 'evidence', 'local',
+                               'app.json'), encoding='utf-8') as handle:
+            section, = json.load(handle)['platforms'].values()
+        assert section['rules']['RULE-1'], section
+
     # purlin: purlin_output PROOF-5
     def test_the_status_runs_on_39(self, tmp_path):
         python = needs_python_39()
