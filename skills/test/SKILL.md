@@ -4,9 +4,9 @@ description: Run the project's marked tests and record the results as evidence; 
 ---
 
 Run the project's own test suites, tie each result to the marker comment above its test, write
-what they saw into `.purlin/evidence/local/`, and print every rule's passed cell. Run it
-once, as `--commit`, when a piece of work is finished: while working, use the project's own test
-command. The hand-off to a sign-off is `purlin:test --all --commit`.
+what they saw into `.purlin/evidence/local/`, and print every rule's passed cell. When a piece of
+work is finished, run it once for the features you touched: `purlin:test <feature> --commit`.
+While working, use the project's own test command. Where the tests cannot run here, say so instead. The hand-off to a sign-off is `purlin:test --all --commit`.
 
 **Paths in this skill:** every `references/`, `templates/`, `scripts/` and `agents/` path below is
 relative to the plugin root; see `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md#path-resolution`. Pass
@@ -40,7 +40,8 @@ purlin:test --list --against [<ref>]  What the branch changed
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/run/purlin_run.py" --test --project-root .
 ```
 
-Each option of `purlin:test` goes on that command line as typed, before `--project-root`, with
+The script needs `--test` or `--list`. Each option of `purlin:test`
+goes on that command line as typed, before `--project-root`, with
 `--feature <name>` for each feature named, `--list` in place of `--test`, and
 `--from-report <path>` for each report path given (`${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md`). The hand-off,
 `purlin:test --all --commit`, is:
@@ -59,7 +60,7 @@ runs every test.`, and `Reused the <System> results of <n> features.` for each o
 system. `--clean` runs every test of every feature and reuses nothing.
 `${CLAUDE_PLUGIN_ROOT}/references/evidence_and_signoff.md` says when a reused result counts.
 
-With none of `--all`, `--clean` and a feature, the run selects a feature in any of these cases:
+With none of `--all`, `--clean` and a feature, the run selects each feature where:
 
 - it has no run on this operating system;
 - its spec, code or tests changed since its evidence;
@@ -73,8 +74,8 @@ It runs only the test files carrying those features' markers: each suite of the 
 gets them as its `{files}`, under `--all` and `--clean` too, and prints `Running <suite>: <the
 command as run>` as it starts. It first prints `Selected <n> of <m> features: login (code changed
 since a1b2c3d), ...`, the skipped ones ending `purlin:test --clean runs them too.`, and a line per
-untracked file. With nothing selected it prints `Nothing to run: every feature's spec, code and
-tests match its evidence. purlin:test --clean runs them anyway.` and exits 1 only where the
+untracked file. Where it prints `This runs <n> features, and
+your change touches <k> of them`, stop it and run the command it gives. With nothing selected it prints `Nothing to run: ...` and exits 1 only where the
 evidence holds a failing test. The status follows it, as after every run.
 
 A test file that carries no marker is never run, under `--all` too. A run with `--all` says how
@@ -88,8 +89,7 @@ result while nothing its spec covers changed, and it counts like any other.
 
 An AI proof, one tagged `@ai(...)`, is a slow proof. With `--all` or `--clean` the run starts
 its test alone, after the suites, on each model the tag names, and prints
-`Running <feature> <PROOF-N> on <model>, <i> of <n>` as each starts. It takes minutes and
-reaches a real model, so say so before you start a run with `--all` in a project that has one.
+`Running <feature> <PROOF-N> on <model>, <i> of <n>` as each starts. 
 `${CLAUDE_PLUGIN_ROOT}/references/purlin_commands.md` says which results `--all` keeps.
 
 A full run with AI proofs outlasts one command: start it in the background, and say first that it

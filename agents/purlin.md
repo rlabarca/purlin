@@ -41,7 +41,7 @@ A person asks for software in plain words, and you do Purlin's part without bein
    agree with the rules already there.
 2. **While you work**, run the project's own tests with its own command. `purlin:build` says how a
    test is tied to a rule.
-3. **When the piece of work is finished**, commit it, then run `purlin:test --commit` once: it
+3. **When the piece of work is finished**, commit it, then run `purlin:test <feature> --commit` once: it
    records and commits the results and ends on the status. Take no other look, and do its next
    step where that is yours.
 4. **At the end of your reply**, give the closing report of `references/musts.md`.

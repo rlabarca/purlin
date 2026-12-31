@@ -155,8 +155,8 @@ Before the commit, repair the numbers this branch added that the branch it joins
 
 ## When you are done
 
-Once the piece of work is finished, a tidy-up included, commit it, then run `purlin:test --commit`
-once: it records the results, commits them and ends on the status. Work that changed no code, test
+Once the piece of work is finished, a tidy-up included, commit it, then run
+`purlin:test <feature> --commit` once, naming those you touched: it records the results, commits them and ends on the status. Work that changed no code, test
 or spec needs neither. Do the next step where that is yours to do: a rule to fix, a test to write,
 a comment to correct. Then end your reply with the closing report of
 `${CLAUDE_PLUGIN_ROOT}/references/musts.md` and the step left for the person:
