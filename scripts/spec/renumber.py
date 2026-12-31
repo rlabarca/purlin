@@ -1474,33 +1474,45 @@ def _branch_copies(project_root, info):
 
 def _copies_at(project_root, info, refs):
     """`{ref: the spec `info` as it holds it, parsed}`, a ref that holds none
-    left out. Every copy is read in one git call."""
-    copies = {}
+    left out. Refs that hold one file share one parsed copy: a clone with a
+    thousand branches holds a few versions of a spec. Two git calls read
+    them, whatever the number of refs."""
     if not refs:
-        return copies
+        return {}
     path = projects_module.git_prefix(project_root) + info['spec_path']
-    asked = ''.join('%s:%s\n' % (ref, path) for ref in refs)
+    # One answer for each ref asked, in order, `<name> missing` among them.
+    answers = _cat_file(project_root, '--batch-check', [
+        '%s:%s' % (ref, path) for ref in refs]).splitlines()
+    held = {ref: fields[0] for ref, fields
+            in zip(refs, (answer.split() for answer in answers))
+            if len(fields) == 3 and fields[1] == b'blob'}
+    data = _cat_file(project_root, '--batch', [
+        name.decode('ascii') for name in dict.fromkeys(held.values())])
+    parsed, start = {}, 0
+    while start < len(data):
+        end = data.index(b'\n', start)
+        name, _kind, size = data[start:end].split()
+        start = end + 1 + int(size) + 1
+        parsed[name] = specs_module._parse_spec(
+            info['name'], info['spec_path'],
+            data[end + 1:start - 1].decode('utf-8', 'replace'))
+    return {ref: parsed[name] for ref, name in held.items()
+            if name in parsed}
+
+
+def _cat_file(project_root, how, names):
+    """What `git cat-file <how>` answers for `names`; nothing where git gave
+    no answer."""
+    if not names:
+        return b''
     try:
-        done = subprocess.run(['git', 'cat-file', '--batch'],
-                              input=asked.encode('utf-8'),
+        done = subprocess.run(['git', 'cat-file', how],
+                              input='\n'.join(names + ['']).encode('utf-8'),
                               capture_output=True, cwd=project_root,
                               timeout=60)
-        data = done.stdout if done.returncode == 0 else b''
     except (subprocess.SubprocessError, OSError):
-        data = b''
-    # One answer for each ref asked, in order, `<name> missing` among them.
-    for ref in refs:
-        head, _, data = data.partition(b'\n')
-        fields = head.split()
-        if len(fields) != 3 or not fields[2].isdigit():
-            continue
-        size = int(fields[2])
-        content, data = data[:size], data[size + 1:]
-        if fields[1] == b'blob':
-            copies[ref] = specs_module._parse_spec(
-                info['name'], info['spec_path'],
-                content.decode('utf-8', 'replace'))
-    return copies
+        return b''
+    return done.stdout if done.returncode == 0 else b''
 
 
 def _ids_of(copy):
