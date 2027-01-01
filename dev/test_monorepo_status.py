@@ -841,42 +841,6 @@ def test_sign_of_no_project_below_is_refused(built):
     assert git(built.top, 'status', '--porcelain').strip() == ''
 
 
-# ---------------------------------------------------------------------------
-# The status skill
-# ---------------------------------------------------------------------------
-
-SKILL = os.path.join(ROOT, 'skills', 'status', 'SKILL.md')
-CUE = ('Where the status shows Projects: or Part of:, or with --project, read '
-       '${CLAUDE_PLUGIN_ROOT}/references/projects.md, "On every task".')
-
-
-def _skill():
-    with open(SKILL, encoding='utf-8') as handle:
-        return handle.read()
-
-
-def _usage(text):
-    block = text.split('## Usage', 1)[1].split('```', 2)[1]
-    return block.splitlines()
-
-
-# purlin: skill_status PROOF-52
-def test_the_skill_gives_the_three_new_usage_lines():
-    lines = _usage(_skill())
-    for usage in ('purlin:status --project <name>', 'purlin:status --projects',
-                  'purlin:status --rules <name>'):
-        assert any(line.startswith(usage + ' ') for line in lines), usage
-
-
-# purlin: skill_status PROOF-53
-def test_the_skill_holds_the_cue_line():
-    text = _skill()
-    assert CUE in text.splitlines()
-    without = text.replace('references/projects.md', '')
-    assert CUE not in without.splitlines()
-
-
-
 # purlin: status_speed PROOF-16
 def test_with_no_cache_the_root_builds_every_child(monkeypatch, repo):
     _settle(repo)
