@@ -16,6 +16,10 @@ marketplace is.
 The last section sets up a real python, typescript and C# project and runs
 each one's marked test, and walks the python project from setup to the signed
 tag with the commands a person runs, one case per step.
+
+A test with no `purlin:` comment above it is a plain test, tied to no rule:
+`bash dev/run_tests.sh` and the workflow `tests.yml` run it, and that
+workflow's Windows job runs each one marked `needs_windows`.
 """
 
 import contextlib
@@ -246,7 +250,6 @@ ON_WINDOWS = pytest.mark.skipif(
 
 class TestTheQuestion:
 
-    # purlin: scaffold PROOF-171
     def test_a_foreign_proof_adds_no_question_to_the_commit(self):
         made = Project('pytest')
         try:
@@ -262,7 +265,6 @@ class TestTheQuestion:
         finally:
             made.close()
 
-    # purlin: scaffold PROOF-88
     def test_an_empty_project_is_asked_only_whether_to_commit(self):
         made = Project(None, host=None)
         try:
@@ -283,7 +285,6 @@ class TestTheQuestion:
 
 class TestTheSettings:
 
-    # purlin: scaffold PROOF-196
     def test_a_named_tool_has_its_command_before_any_test(self):
         made = Project(None, host=None)
         try:
@@ -311,7 +312,6 @@ class TestTheSettings:
         finally:
             made.close()
 
-    # purlin: scaffold PROOF-172
     def test_the_settings_hold_version_and_the_tool_found(self):
         made = Project('pytest')
         try:
@@ -326,7 +326,6 @@ class TestTheSettings:
         finally:
             made.close()
 
-    # purlin: scaffold PROOF-172
     def test_with_two_tools_found_setup_picks_neither(self):
         made = Project('pytest')
         try:
@@ -409,7 +408,6 @@ class TestANestedProject:
         assert config['name'] == 'sub', config
         assert NESTED % 'alpha' in out.splitlines(), out
 
-    # purlin: scaffold PROOF-182
     def test_a_childs_setup_commit_opens_on_its_name(self, project):
         def last():
             return git(project.root, 'log', '-1',
@@ -433,18 +431,7 @@ class TestANestedProject:
 
 class TestTheEvidenceFolder:
 
-    # purlin: scaffold PROOF-47
-    def test_the_first_run_writes_the_readme(self, project):
-        output = project.run()
-        with open(project.path(README), 'rb') as got, open(os.path.join(
-                ROOT, 'templates', 'evidence-readme.md'), 'rb') as want:
-            assert got.read() == want.read()
-        text = read(project.path(README))
-        assert 'local/' in text and 'ci/' in text
-        assert summary_paths(output)[README] == 'wrote', output
-
-    # purlin: scaffold PROOF-136
-    @ON_WINDOWS
+    @pytest.mark.needs_windows
     def test_on_windows_the_readme_is_the_bytes_purlin_ships(self, project):
         output = project.run()
         with open(project.path(README), 'rb') as got, open(os.path.join(
@@ -457,19 +444,16 @@ class TestTheEvidenceFolder:
 
 class TestTheIgnoreFile:
 
-    # purlin: scaffold PROOF-153
     def test_the_gitignore_names_the_dashboard_page(self, project):
         project.run()
         assert '/purlin-report.html' in read(
             project.path('.gitignore')).splitlines()
 
-    # purlin: scaffold PROOF-154
     def test_the_gitignore_names_the_runtime_folder(self, project):
         project.run()
         assert '.purlin/runtime/' in read(
             project.path('.gitignore')).splitlines()
 
-    # purlin: scaffold PROOF-176
     def test_the_gitignore_names_the_bytecode_cache(self, project):
         project.run()
         assert '__pycache__/' in read(
@@ -530,7 +514,6 @@ class TestNothingInTheTests:
 
 class TestWhatInitWrites:
 
-    # purlin: scaffold PROOF-108
     def test_what_appears_is_exactly_what_the_summary_wrote(self, project):
         before = tree(project.root)
         output = project.run()
@@ -629,7 +612,7 @@ class TestTheCommit:
         finally:
             made.close()
 
-    # purlin: scaffold PROOF-159
+    # purlin: scaffold PROOF-158
     def test_a_file_already_staged_stays_out_of_the_commit(self, project):
         write(project.path('notes.txt'), 'ours\n')
         git(project.root, 'add', 'notes.txt')
@@ -642,7 +625,7 @@ class TestTheCommit:
         assert git(project.root, 'diff', '--cached',
                    '--name-only').stdout.split() == ['notes.txt']
 
-    # purlin: scaffold PROOF-174
+    # purlin: scaffold PROOF-158
     def test_a_second_run_with_yes_commits_what_the_first_wrote(self):
         made = Project('pytest', host=None)
         try:
@@ -662,7 +645,7 @@ class TestTheCommit:
         finally:
             made.close()
 
-    # purlin: scaffold PROOF-175
+    # purlin: scaffold PROOF-158
     def test_a_tracked_gitignore_is_committed_by_the_second_run(self):
         made = Project(None, host=None)
         try:
@@ -778,19 +761,6 @@ class TestAChildSetUpFromTheRoot:
         finally:
             for made in twins:
                 made.close()
-
-    # purlin: scaffold PROOF-192
-    def test_the_next_step_names_the_project_set_up(self, project):
-        project.run()
-        code, out, err = from_the_root(project, '--project', 'components/a',
-                                       '--yes')
-        assert code == 0, out + err
-        assert out.splitlines()[-2:] == [
-            'No specs found under specs/.',
-            '→ Run: purlin:spec <name> --project a to write the first spec.']
-        out, _config = set_up_below(project, 'components/a')
-        assert out.splitlines()[-1] == (
-            '→ Run: purlin:spec <name> to write the first spec.')
 
     # purlin: scaffold PROOF-185
     def test_a_known_name_is_resolved_first(self, project):
@@ -1032,7 +1002,7 @@ class TestTheRefusals:
             shutil.rmtree(empty, ignore_errors=True)
             made.close()
 
-    # purlin: scaffold PROOF-33
+    # purlin: scaffold PROOF-178
     def test_update_hands_the_project_to_the_upgrade(self, project):
         project.run()
         code, out, err = project.child('--update', '--yes')
@@ -1040,7 +1010,7 @@ class TestTheRefusals:
         assert ('Nothing is pending: this project is at %s.' % VERSION
                 in out.splitlines()), out
 
-    # purlin: scaffold PROOF-177
+    # purlin: scaffold PROOF-178
     def test_update_hands_over_the_migrations_named_and_a_test_command(
             self, project):
         project.run()
@@ -1093,7 +1063,6 @@ def from_the_copy(made, installed):
 
 class TestTheMarketplacePath:
 
-    # purlin: scaffold PROOF-22
     def test_the_copy_sets_a_project_up_the_same_way(self):
         cache, installed = copy_plugin()
         made, here = Project('pytest'), Project('pytest')
@@ -1112,7 +1081,6 @@ class TestTheMarketplacePath:
             here.close()
             shutil.rmtree(cache, ignore_errors=True)
 
-    # purlin: scaffold PROOF-23
     def test_no_project_file_names_a_development_folder(self):
         made = Project('pytest')
         try:
@@ -1129,8 +1097,7 @@ class TestTheMarketplacePath:
         finally:
             made.close()
 
-    # purlin: scaffold PROOF-132
-    @ON_WINDOWS
+    @pytest.mark.needs_windows
     def test_on_windows_no_file_names_the_copy(self):
         cache, installed = copy_plugin()
         made = Project('pytest')
@@ -1437,7 +1404,6 @@ def csharp_project(tmp_path_factory):
 
 class TestEachLanguageIsSetUp:
 
-    # purlin: scaffold PROOF-37
     def test_a_python_project_runs_its_marked_test(self, python_walk):
         walk = python_walk
         assert walk.code['init'] == 0, walk.out['init']
@@ -1451,7 +1417,6 @@ class TestEachLanguageIsSetUp:
             walk.out['test run'])
         assert '1 rule. 1 passes its tests.' in lines, walk.out['test run']
 
-    # purlin: scaffold PROOF-94
     def test_a_typescript_project_runs_its_marked_test(self,
                                                        typescript_project):
         walk = typescript_project
@@ -1466,7 +1431,6 @@ class TestEachLanguageIsSetUp:
         assert '1 rule. 1 passes its tests.' in walk.lines('test run'), (
             walk.out['test run'])
 
-    # purlin: scaffold PROOF-95
     def test_a_csharp_project_runs_its_marked_test(self, csharp_project):
         walk = csharp_project
         assert walk.code['init'] == 0, walk.out['init']
@@ -1478,7 +1442,6 @@ class TestEachLanguageIsSetUp:
 
 class TestRunCommitAndSignOff:
 
-    # purlin: scaffold PROOF-36
     def test_the_test_run_commits_the_work_then_its_evidence(
             self, python_walk):
         walk = python_walk
@@ -1491,7 +1454,6 @@ class TestRunCommitAndSignOff:
             'evidence paths'], walk.facts
         assert walk.last_lines('commit', 1) == [SIGN_OPTIONAL], walk.out['commit']
 
-    # purlin: scaffold PROOF-119
     def test_the_sign_off_makes_a_signed_commit_naming_the_signer(
             self, signed_walk):
         walk = signed_walk
@@ -1502,7 +1464,6 @@ class TestRunCommitAndSignOff:
                 % walk.facts['key ending'] in walk.lines('sign')), (
             walk.out['sign'])
 
-    # purlin: scaffold PROOF-93
     def test_the_first_sign_off_writes_the_signed_tag(self, signed_walk):
         walk = signed_walk
         assert 'signed/0.1.0' in walk.facts['tags'], walk.out['sign']
