@@ -97,7 +97,7 @@ A tag stands at the end of the proof line, after the text:
 |-----|-----|
 | `@manual` | A must only a person can judge. It has no test: they check it in the walk of `purlin:sign` |
 | `@slow` | A test too slow to run between edits |
-| `@env(windows)`, `@env(macos)`, `@env(linux)` | A claim that could differ on that system. A run there has to pass it |
+| `@env(windows)`, `@env(macos)`, `@env(linux)` | A must that system could change, where the project supports it. A run there has to pass it |
 | `@ai(<model>)` | What an AI does with a prompt, a skill, an agent definition or a project's instructions |
 | `@graded(<model>)`, beside `@ai` | The same, where a second model reads the output against the proof |
 

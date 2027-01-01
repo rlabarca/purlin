@@ -261,9 +261,14 @@ rewrite it. Name the flow, never the tool that drives it.
 
 ### The operating system
 
-Add `@env(windows)`, `@env(macos)` or `@env(linux)`, at most one per proof, where the result
-could differ on that operating system: a file lock the system holds, a console's default
-encoding, a filesystem that ignores case. Those three are the whole vocabulary.
+A rule is the same on every system: it names one only where the behaviour is meant to differ.
+Most proofs name none, and a run on any one system proves them.
+
+Add `@env(windows)`, `@env(macos)` or `@env(linux)`, at most one per proof, only where the project
+supports that system and it could change the answer: the code touches file paths and names, starts
+other programs, locks or replaces files, or handles text encoding, line endings, permissions or
+links. The rule is then not met, and not signed, until a result from that system exists. Whether
+the software runs there in general is for the project's own tests, run on each system by its CI.
 
 A rule that holds everywhere but could differ on Windows keeps its untagged proof and gains a
 second proof tagged `@env(windows)`. One test may carry both, with a second marker comment.
@@ -460,7 +465,9 @@ Judge the harm, not the words: a rule in code words may guard a real one.
    ```
 
    Ask by name about each rule that goes and has a hand check, a tagged proof or a case the kept
-   rule's words leave out, or is an anchor's.
+   rule's words leave out, or is an anchor's. A rule that stays keeps its system tag. Where one
+   goes, say by name what runs its test on that system from now on; `nothing` goes under
+   Protection lost.
 2. **Stop and ask.** Remove nothing before a yes.
 3. Make one commit per spec. Where the code shows a card is wrong, leave the rule and say so.
    - **Fold:** put the case in the kept rule's test as a row first. Then remove the rule, its proof
