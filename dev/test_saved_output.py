@@ -22,8 +22,13 @@ import sys
 
 import pytest
 
+import monorepo_project
+import test_ai_helper as helper
+import test_covering as covering
 import test_init_scaffold as setup
 import test_init_update as upgrade
+import test_renumber as renumber
+import test_upstream as anchors
 from mcp_project import (GRADER, OPUS, PROJECT_ROOT, SONNET, Project,
                          _ai_entry, _commit_tests, _entry, _git,
                          _marked_tests, _model, _write, ai_spec,
@@ -277,8 +282,92 @@ def update_restores(folder):
                       _updated(other, '--yes')))
 
 
+# --- `purlin:status --covering` ------------------------------------------------
+
+def status_covering(folder):
+    """The rules of a file two specs and an anchor cover, a file none does,
+    and a file of a project below."""
+    root = covering.four_specs(folder)
+    shown = [covering._ask(root, 'other/x.py')]
+    monorepo_project.write(root, 'specs/_anchors/house.md',
+                           covering._spec('house', '', kind='Anchor'))
+    shown.insert(0, covering._ask(root, 'src/login.py'))
+    above = monorepo_project.Monorepo(str(folder / 'above'))
+    try:
+        shown.append(covering._ask(above.top, 'components/a/src/alpha.py'))
+    finally:
+        above.close()
+    return '\n'.join('\n'.join(lines) + '\n' for lines in shown)
+
+
+# --- `purlin:anchor sync --check` ----------------------------------------------
+
+def anchor_check(folder):
+    """One anchor behind its source, one with no pin and one whose source is
+    gone. Git's own words on that one hold the folder, so they are left out."""
+    made = anchors.a_workspace(folder)
+    for name in ('no_eval', 'no_secrets'):
+        anchors._add(made, name, 'specs/%s.md' % name)
+    gone = anchors.upstream.anchor_path(made.root, 'no_secrets')
+    text = read(gone).replace('policies.git', 'gone.git')
+    anchors._write(gone, text)
+    anchors._write(
+        anchors.upstream.anchor_path(made.root, 'loose'),
+        anchors.ANCHOR_V1.replace('no_eval', 'loose', 1).replace(
+            '> Type: security', '> Type: security\n> Source: %s specs/no_eval.md'
+            % made.anchor_repo))
+    new = anchors._advance(made)
+    code, shown = anchors._cli(made, ['sync', '--check'])
+    for sha in (made.first_sha, new):
+        shown = shown.replace(sha[:7], '<sha7>')
+    return '%s\nexit %d\n' % (
+        re.sub(r'gave ".*?"', 'gave "<what git said>"', shown), code)
+
+
+# --- `scripts/spec/renumber.py` ------------------------------------------------
+
+def renumber_plan(folder):
+    """A plan where 18 lines of a guide and 5 test comments of another branch
+    name the number that moves: 20 are named and the rest counted."""
+    root = renumber._branches(folder, renumber.A_9, renumber.B_9)
+    renumber._commit(root, {renumber.GUIDE: 'See login RULE-9.\n' * 18})
+    renumber._on(root, 'stacked', 'feature', {
+        'tests/test_%d.py' % n: renumber._marker('RULE-9') for n in range(5)})
+    code, lines = renumber._run(root, '--all', '--against', 'main', '--dry-run')
+    return '\n'.join(lines) + '\n\nexit %d\n' % code
+
+
+# --- `scripts/ai/purlin_ai.py run`, no answer -----------------------------------
+
+def ai_helper_no_answer(folder):
+    """A model the program does not know, a login that expired and an option
+    the program does not take: what the helper prints, and what it records."""
+    shown = ''
+    for name, answer in (
+            ('model', helper.fake.answer(
+                "There's an issue with the selected model (claude-nope). It "
+                "may not exist or you may not have access to it.",
+                error=True, exit_code=1)),
+            ('login', helper.fake.answer(
+                'Invalid API key · Please run /login', error=True)),
+            ('option', helper.fake.answer(raw='', exit_code=1, stderr=(
+                "error: unknown option '--plugin-dir'\nTry --help.\n")))):
+        (folder / name).mkdir()
+        made = helper.Made(folder / name)
+        made.answers(answer)
+        done = made.prompt() if name == 'model' else made.session()
+        shown += '%s%s\nexit %d\nwhy: %s\n\n' % (
+            done.stdout, done.stderr, done.returncode,
+            helper.record_of(made.out)['why'])
+    return shown
+
+
 CASES = {'status-spec-feature': lambda folder: _page(a_feature),
          'status-spec-anchor': lambda folder: _page(an_anchor, 'security'),
+         'status-covering': status_covering,
+         'anchor-check': anchor_check,
+         'renumber-plan': renumber_plan,
+         'ai-helper-no-answer': ai_helper_no_answer,
          'init-in-a-project-below': setup_below,
          'init-update-not-applied': update_not_applied,
          'init-update-applied': update_applied,

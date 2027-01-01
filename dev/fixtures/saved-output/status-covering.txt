@@ -1,0 +1,12 @@
+all RULE-1: all holds 1
+login RULE-1: login holds 1
+login RULE-2: login holds 2
+house RULE-1: house holds 1
+4 rules cover src/login.py: 3 from 2 specs and 1 from 1 anchor.
+
+No rule covers other/x.py.
+
+a:alpha RULE-1: alpha answers 1
+a:alpha RULE-2: alpha answers 2
+security RULE-1: No source file holds the word password
+3 rules cover components/a/src/alpha.py: 2 from 1 spec and 1 from 1 anchor.

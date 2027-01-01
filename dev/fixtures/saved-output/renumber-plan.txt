@@ -1,0 +1,28 @@
+login: RULE-9 at line 14 becomes RULE-10: "B". main holds RULE-9 with other text.
+tests/test_b.py:1 names login RULE-9 and moves to RULE-10.
+login: > Highest-Rule: 9 becomes 10.
+docs/guide.md:1 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:2 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:3 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:4 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:5 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:6 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:7 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:8 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:9 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:10 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:11 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:12 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:13 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:14 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:15 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:16 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:17 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+docs/guide.md:18 names login RULE-9, which is not changed. If it means the line that moves, change it to RULE-10.
+stacked names login RULE-9 at tests/test_0.py:1, which this checkout does not change. If it means the line that moves, move it to RULE-10 on that branch.
+stacked names login RULE-9 at tests/test_1.py:1, which this checkout does not change. If it means the line that moves, move it to RULE-10 on that branch.
+3 more lines name a number that moves and are not changed. Search the project for each number above.
+Ask first: a number or a test comment moves.
+Nothing is changed: this is a dry run.
+
+exit 0

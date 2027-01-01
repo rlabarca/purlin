@@ -42,9 +42,10 @@ def _features(lines):
                    if ' RULE-' in line})
 
 
-@pytest.fixture
-def project(tmp_path):
-    root = str(tmp_path / 'repo')
+def four_specs(folder):
+    """A project whose specs scope a file, a folder, a pattern and a folder
+    with no slash after it."""
+    root = str(folder / 'repo')
     write = monorepo_project.write
     write(root, '.purlin/config.json', CONFIG)
     write(root, 'src/login.py', 'x = 1\n')
@@ -54,6 +55,11 @@ def project(tmp_path):
         write(root, 'specs/core/%s.md' % name, _spec(name, scope, rules))
     subprocess.run(['git', 'init', '-q', root], check=True)
     return root
+
+
+@pytest.fixture
+def project(tmp_path):
+    return four_specs(tmp_path)
 
 
 @pytest.fixture

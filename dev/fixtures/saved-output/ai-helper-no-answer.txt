@@ -1,0 +1,15 @@
+purlin_ai.py: no answer from claude-test-1: claude exited with an error: There's an issue with the selected model (claude-nope).
+
+exit 2
+why: claude exited with an error: There's an issue with the selected model (claude-nope)
+
+purlin_ai.py: no answer from claude-test-1: claude gave no answer: Invalid API key · Please run /login.
+
+exit 2
+why: claude gave no answer: Invalid API key · Please run /login
+
+purlin_ai.py: no answer from claude-test-1: claude exited with an error: error: unknown option '--plugin-dir'.
+
+exit 2
+why: claude exited with an error: error: unknown option '--plugin-dir'
+

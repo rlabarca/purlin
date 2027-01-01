@@ -1,0 +1,5 @@
+loose: anchor with no pin. It names a source and no pin. Run purlin:anchor sync loose.
+no_eval: anchor pin behind. The pin <sha7> is behind its source, now <sha7>. Run purlin:anchor sync no_eval.
+no_secrets: anchor source not read. Reading it gave "<what git said>". Check its > Source: line, then run purlin:anchor sync no_secrets.
+
+exit 2

@@ -129,8 +129,7 @@ def _publish(work, message):
     return _git(['rev-parse', 'HEAD'], work)
 
 
-@pytest.fixture
-def workspace(tmp_path):
+def a_workspace(tmp_path):
     """An anchor repo and a project, both backed by a local bare repository.
 
     Returns an object with `anchor_repo` (the bare path a `> Source:` names),
@@ -160,6 +159,11 @@ def workspace(tmp_path):
     workspace.root = root
     workspace.first_sha = first
     return workspace
+
+
+@pytest.fixture
+def workspace(tmp_path):
+    return a_workspace(tmp_path)
 
 
 def _advance(workspace, content=ANCHOR_V2):
