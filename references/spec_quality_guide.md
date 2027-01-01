@@ -419,7 +419,7 @@ run `purlin:test --clean` for another try, and never loosen the proof.
 
 ## Reviewing the rules a project has
 
-Only when a person asks, as a job of its own. Reword no rule unless asked.
+Only when a person asks. Reword no rule unless asked.
 
 Read each rule with its tests and code. The first line that fits decides.
 
@@ -459,7 +459,8 @@ Judge the harm, not the words: a rule in code words may guard a real one.
    **Ask by name.** 3 is proven on Windows: its proof moves to 1 with the tag.
    ```
 
-   Ask by name about each rule that goes and has a hand check or a tagged proof, or is an anchor's.
+   Ask by name about each rule that goes and has a hand check, a tagged proof or a case the kept
+   rule's words leave out, or is an anchor's.
 2. **Stop and ask.** Remove nothing before a yes.
 3. Make one commit per spec. Where the code shows a card is wrong, leave the rule and say so.
    - **Fold:** put the case in the kept rule's test as a row first. Then remove the rule, its proof
