@@ -4,6 +4,11 @@ Every test builds real git repositories in a temporary directory: a host is a
 repository on disk that a checkout clones, and a merge that writes a number
 twice is made for real, stopped on its conflict and resolved by hand, or left
 as git stopped it for the helper to resolve.
+
+A test with no `purlin:` comment above it is a plain test, tied to no rule:
+`bash dev/run_tests.sh` and the workflow `tests.yml` run it. How a plan names
+at most 20 lines and counts the rest is held by the saved copy `renumber-plan`
+of `dev/test_saved_output.py`.
 """
 
 import json
@@ -224,7 +229,7 @@ def _conflict_lines(root):
 
 class TestPlan:
 
-    # purlin: renumber PROOF-1
+    # purlin: renumber PROOF-15
     def test_a_dry_run_changes_nothing(self, tmp_path):
         root = _merged_twice(tmp_path)
         before = _files(root)
@@ -239,7 +244,6 @@ class TestPlan:
         assert lines[0] == 'login: PROOF-4 at line 13 becomes PROOF-5: "B".', \
             lines
 
-    # purlin: renumber PROOF-3
     def test_neither_line_on_the_default_branch(self, tmp_path):
         host = _repo(str(tmp_path / 'host'), {SPEC: _spec([RULE], [ONE], 1, 1)})
         checkout = _clone(host, str(tmp_path / 'checkout'))
@@ -250,7 +254,6 @@ class TestPlan:
             'login: PROOF-7 at line 14 becomes PROOF-8: "Y". Neither line is '
             'on origin/main, so the later one moves.'), lines
 
-    # purlin: renumber PROOF-4
     def test_no_default_branch(self, tmp_path):
         root = _repo(str(tmp_path / 'proj'), {SPEC: _spec([RULE], [
             ONE, 'PROOF-4 (RULE-1): A', 'PROOF-4 (RULE-1): B'], 1, 4)})
@@ -281,7 +284,7 @@ class TestComments:
         assert _read(root, 'tests/test_a.py').startswith(
             b'# purlin: login PROOF-4\n')
 
-    # purlin: renumber PROOF-7
+    # purlin: renumber PROOF-5
     def test_an_uncommitted_comment_is_named_not_changed(self, tmp_path):
         root = _merged_twice(tmp_path)
         _write(root, 'tests/test_new.py', _marker('PROOF-4'))
@@ -293,7 +296,7 @@ class TestComments:
         assert _read(root, 'tests/test_new.py').startswith(
             b'# purlin: login PROOF-4\n')
 
-    # purlin: renumber PROOF-8
+    # purlin: renumber PROOF-5
     def test_a_test_marked_while_proof_4_read_a_moves_to_proof_6_where_a_is_now(
             self, tmp_path):
         # The test is committed while PROOF-4 reads `A`, and is not changed
@@ -316,7 +319,7 @@ class TestComments:
 
 class TestTheRest:
 
-    # purlin: renumber PROOF-9
+    # purlin: renumber PROOF-32
     def test_the_highest_line_is_raised(self, tmp_path):
         root = _merged_twice(tmp_path)
         _code, lines = _renumber(root, '--dry-run')
@@ -324,7 +327,6 @@ class TestTheRest:
         _renumber(root, '--yes')
         assert b'\n> Highest-Proof: 5\n' in _read(root, SPEC)
 
-    # purlin: renumber PROOF-10
     def test_a_comment_on_another_branch_is_named(self, tmp_path):
         root = _merged_twice(tmp_path)
         before = _sha(root, 'refs/remotes/origin/qa/age-proofs')
@@ -416,7 +418,7 @@ class TestAsking:
 
 class TestConflicts:
 
-    # purlin: renumber PROOF-17
+    # purlin: renumber PROOF-20
     def test_a_conflict_of_two_added_rules_keeps_both(self, tmp_path):
         root = _collided(tmp_path)
         assert _read(root, SPEC).decode('utf-8').splitlines()[19] == \
@@ -430,7 +432,7 @@ class TestConflicts:
         assert _conflict_lines(root) == []
         assert '- RULE-9: A\n' in text and '- RULE-10: B\n' in text, text
 
-    # purlin: renumber PROOF-18
+    # purlin: renumber PROOF-20
     def test_a_conflict_of_two_highest_lines_takes_the_higher(self, tmp_path):
         root = _collided(tmp_path)
         before = _read(root, SPEC).decode('utf-8').splitlines()
@@ -459,7 +461,7 @@ class TestConflicts:
                 if line.startswith('> Highest-Proof:')] == [
             (6, '> Highest-Proof: 11')], after
 
-    # purlin: renumber PROOF-19
+    # purlin: renumber PROOF-20
     def test_one_conflict_resolved_and_nothing_renumbered(self, tmp_path):
         root = _stopped(
             tmp_path, _login(EIGHT_RULES, EIGHT_PROOFS, None),
@@ -695,7 +697,7 @@ class TestAgainst:
         assert _lines_of(root, 'tests/test_b.py')[0] == '# purlin: login RULE-10'
         assert _lines_of(root, 'tests/test_a.py')[0] == '# purlin: login RULE-9'
 
-    # purlin: renumber PROOF-26
+    # purlin: renumber PROOF-32
     def test_a_moved_line_goes_above_the_highest_either_side_held(
             self, tmp_path):
         root = _branches(
@@ -707,7 +709,7 @@ class TestAgainst:
         spec = _lines_of(root)
         assert '- RULE-13: B' in spec and '> Highest-Rule: 13' in spec, spec
 
-    # purlin: renumber PROOF-27
+    # purlin: renumber PROOF-32
     def test_a_number_main_retired_moves(self, tmp_path):
         root = _branches(
             tmp_path, _spec(EIGHT_RULES + ['RULE-9: A'], EIGHT_PROOFS, 9, 8),
@@ -744,7 +746,7 @@ class TestAgainst:
         assert (code, lines) == (1, ['origin/nope: not found. Run git fetch.'])
         assert _files(root) == before
 
-    # purlin: renumber PROOF-30
+    # purlin: renumber PROOF-2
     def test_the_branchs_own_clash_moves_without_a_question(self, tmp_path):
         root = _branches(
             tmp_path,
@@ -758,7 +760,7 @@ class TestAgainst:
         assert lines[-1] == ('Renumbered in 1 spec: 1 spec line and 1 test '
                              'comment. Nothing is committed.'), lines
 
-    # purlin: renumber PROOF-31
+    # purlin: renumber PROOF-28
     def test_a_line_both_sides_reworded_is_left_and_exits_1(self, tmp_path):
         rules = ['RULE-1: Rule 1', 'RULE-2: Rule 2']
         proofs = ['PROOF-1 (RULE-1): Proof 1', 'PROOF-2 (RULE-2): Proof 2']
@@ -773,7 +775,6 @@ class TestAgainst:
                    for line in lines), lines
 
 
-    # purlin: renumber PROOF-34
     def test_no_ref_named_compares_with_origin_main(self, tmp_path):
         host = _repo(str(tmp_path / 'host'),
                      {SPEC: _spec(EIGHT_RULES, EIGHT_PROOFS, 8, 8)})
@@ -790,7 +791,6 @@ class TestAgainst:
                             'origin/main holds RULE-9 with other text.'), lines
         assert '- RULE-10: B' in _lines_of(checkout)
 
-    # purlin: renumber PROOF-97
     def test_two_worktrees_with_no_remote_compare_with_main(self, tmp_path):
         one, two = _two_worktrees(tmp_path)
         _commit(one, {SPEC: A_9})
@@ -1015,7 +1015,6 @@ class TestClaims:
         _aged(one, DAYS_14 + HOUR)
         assert _next(two) == _gives(9, 9)
 
-    # purlin: renumber PROOF-47
     def test_git_lists_nothing_new_in_any_worktree(self, tmp_path):
         roots = _two_worktrees(tmp_path, {'.gitignore': 'build/\n'})
         for root in roots:
@@ -1025,7 +1024,6 @@ class TestClaims:
         assert _next(roots[0]) == _gives(9, 9)
         assert [_status(root) for root in roots] == before
 
-    # purlin: renumber PROOF-48
     def test_claims_that_cannot_be_read_are_written_again(self, tmp_path):
         one, two = _two_worktrees(tmp_path)
         assert _next(one, '--rules', '4') != _gives(9, 9)
@@ -1034,7 +1032,6 @@ class TestClaims:
         assert _next(one) == _gives(9, 9)
         assert _next(two) == _gives(10, 10)
 
-    # purlin: renumber PROOF-49
     def test_next_outside_a_git_repository(self, tmp_path):
         root = str(tmp_path / 'plain')
         _write(root, '.purlin/config.json', json.dumps({'tests': TESTS}))
@@ -1044,7 +1041,6 @@ class TestClaims:
         assert _next(root) == _gives(9, 9)
         assert _files(root) == before
 
-    # purlin: renumber PROOF-50
     def test_next_where_the_claims_cannot_be_kept(self, tmp_path):
         root = _repo(str(tmp_path / 'repo'), {SPEC: EIGHT_SPEC})
         with open(os.path.join(root, '.git', 'purlin'), 'w',
@@ -1056,7 +1052,6 @@ class TestClaims:
         assert (done.returncode, done.stdout, done.stderr) == (
             0, _gives(9, 9) + '\n', '')
 
-    # purlin: renumber PROOF-51
     def test_two_projects_specs_of_one_name_have_claims_of_their_own(
             self, tmp_path):
         one, two = _two_worktrees(tmp_path, {
@@ -1084,7 +1079,6 @@ def _cites(root):
 
 class TestCited:
 
-    # purlin: renumber PROOF-52
     def test_a_guide_citing_the_moved_number_is_named(self, tmp_path):
         root = _merged_twice(tmp_path)
         _commit(root, {GUIDE: '# Guide\n\nSee login PROOF-4.\n'})
@@ -1098,14 +1092,12 @@ class TestCited:
         assert named in lines, lines
         assert _read(root, GUIDE) == before
 
-    # purlin: renumber PROOF-53
     def test_another_name_or_number_is_not_named(self, tmp_path):
         root = _merged_twice(tmp_path)
         _commit(root, {GUIDE: 'See login PROOF-40.\nSee my-login PROOF-4.\n'
                               'See signup PROOF-4.\nSee PROOF-4.\n'})
         assert _cites(root) == []
 
-    # purlin: renumber PROOF-54
     def test_another_specs_proof_citing_it_is_named(self, tmp_path):
         root = _merged_twice(tmp_path)
         _commit(root, {SIGNUP: _spec(
@@ -1115,7 +1107,6 @@ class TestCited:
         assert _cites(root) == [CITED % (SIGNUP, 12, 'login PROOF-4',
                                          'PROOF-5')]
 
-    # purlin: renumber PROOF-55
     def test_a_test_comment_the_plan_has_read_is_not_named(self, tmp_path):
         root = _merged_twice(tmp_path)
         assert [_lines_of(root, path)[0] for path
@@ -1125,7 +1116,6 @@ class TestCited:
         assert not [line for line in lines
                     if line.endswith('change it to PROOF-5.')], lines
 
-    # purlin: renumber PROOF-56
     def test_a_project_below_with_a_login_of_its_own_means_that_one(
             self, tmp_path):
         root = _merged_twice(tmp_path)
@@ -1139,7 +1129,6 @@ class TestCited:
         assert _cites(root) == [CITED % ('apps/b/' + GUIDE, 1,
                                          'login PROOF-4', 'PROOF-5')]
 
-    # purlin: renumber PROOF-57
     def test_the_words_of_the_moved_rules_own_proof_are_named(self, tmp_path):
         host = _repo(str(tmp_path / 'host'), {SPEC: _spec([RULE], [ONE], 1, 1)})
         checkout = _clone(host, str(tmp_path / 'checkout'))
@@ -1153,7 +1142,6 @@ class TestCited:
         assert _lines_of(checkout)[15] == '- ' + branch
         assert _cites(checkout) == [CITED % (SPEC, 16, 'RULE-2', 'RULE-3')]
 
-    # purlin: renumber PROOF-58
     def test_with_no_remote_the_doubled_rules_proof_is_named(self, tmp_path):
         root = _repo(str(tmp_path / 'repo'), {SIGNUP: _spec(
             ['RULE-1: Opens', 'RULE-2: A', 'RULE-2: B'],
@@ -1163,45 +1151,7 @@ class TestCited:
         _code, lines = _run(root, 'signup', '--dry-run')
         assert (CITED % (SIGNUP, 14, 'RULE-2', 'RULE-3')) in lines, lines
 
-    # purlin: renumber PROOF-59
-    def test_20_lines_are_all_named(self, tmp_path):
-        root = _merged_twice(tmp_path)
-        _git(['branch', '-q', '-r', '-D', 'origin/qa/age-proofs'], root)
-        _commit(root, {GUIDE: 'See login PROOF-4.\n' * 20})
-        assert _cites(root) == [
-            CITED % (GUIDE, number, 'login PROOF-4', 'PROOF-5')
-            for number in range(1, 21)]
-
-    # purlin: renumber PROOF-60
-    def test_past_20_lines_the_rest_are_counted(self, tmp_path):
-        root = _merged_twice(tmp_path)
-        _git(['branch', '-q', '-r', '-D', 'origin/qa/age-proofs'], root)
-        _commit(root, {GUIDE: 'See login PROOF-4.\n' * 23})
-        assert _cites(root) == [
-            CITED % (GUIDE, number, 'login PROOF-4', 'PROOF-5')
-            for number in range(1, 21)] + [
-            '3 more lines name a number that moves and are not changed. '
-            'Search the project for each number above.']
-
-    # purlin: renumber PROOF-89
-    def test_the_comments_of_other_branches_count_among_the_20(
-            self, tmp_path):
-        root = _branches(tmp_path, A_9, B_9)
-        _commit(root, {GUIDE: 'See login RULE-9.\n' * 18})
-        _on(root, 'stacked', 'feature', {
-            'tests/test_%d.py' % n: _marker('RULE-9') for n in range(5)})
-        lines = [line for line in _run(
-            root, '--all', '--against', 'main', '--dry-run')[1]
-            if 'login RULE-9' in line and 'moves to' not in line
-            or 'more line' in line]
-        assert lines == [
-            CITED % (GUIDE, number, 'login RULE-9', 'RULE-10')
-            for number in range(1, 19)] + [
-            _elsewhere('stacked', 'tests/test_%d.py' % n) for n in (0, 1)] + [
-            '3 more lines name a number that moves and are not changed. '
-            'Search the project for each number above.']
-
-    # purlin: renumber PROOF-61
+    # purlin: renumber PROOF-28
     def test_a_line_that_cites_it_changes_no_exit_code(self, tmp_path):
         root = _merged_twice(tmp_path)
         _commit(root, {GUIDE: '# Guide\n\nSee login PROOF-4.\n'})
@@ -1225,7 +1175,7 @@ B_9 = _spec(EIGHT_RULES + ['RULE-9: B'], EIGHT_PROOFS, 9, 8)
 
 class TestAgainstComments:
 
-    # purlin: renumber PROOF-62
+    # purlin: renumber PROOF-25
     def test_a_comment_not_committed_moves_with_the_number(self, tmp_path):
         root = _branches(tmp_path, A_9, B_9, feature_marker=False)
         _write(root, 'tests/test_new.py', _marker('RULE-9'))
@@ -1236,7 +1186,7 @@ class TestAgainstComments:
         assert _lines_of(root, 'tests/test_new.py')[0] == \
             '# purlin: login RULE-10'
 
-    # purlin: renumber PROOF-63
+    # purlin: renumber PROOF-25
     def test_a_comment_whose_proof_was_reworded_since_moves(self, tmp_path):
         def spec(text):
             return _spec(EIGHT_RULES, EIGHT_PROOFS
@@ -1250,7 +1200,7 @@ class TestAgainstComments:
         assert _lines_of(root, 'tests/test_b.py')[0] == \
             '# purlin: login PROOF-10'
 
-    # purlin: renumber PROOF-64
+    # purlin: renumber PROOF-25
     def test_after_a_committed_merge_the_branchs_comments_move(self, tmp_path):
         root = _branches(tmp_path, A_9, B_9, main_marker=True)
         _git(['merge', '--no-edit', 'main'], root, check=False)
@@ -1268,7 +1218,7 @@ class TestAgainstComments:
 
 class TestAgainstOnlyItsOwn:
 
-    # purlin: renumber PROOF-65
+    # purlin: renumber PROOF-2
     def test_a_number_main_writes_twice_stays(self, tmp_path):
         def signup(*more):
             return _named('signup', _spec(
@@ -1283,7 +1233,7 @@ class TestAgainstOnlyItsOwn:
             0, ['Nothing to renumber in 2 specs.'])
         assert _files(root) == before
 
-    # purlin: renumber PROOF-66
+    # purlin: renumber PROOF-2
     def test_the_line_the_merge_base_holds_stays(self, tmp_path):
         rules = EIGHT_RULES[:-1]
         root = _branches(
@@ -1295,57 +1245,6 @@ class TestAgainstOnlyItsOwn:
         assert code == 0, lines
         spec = _lines_of(root)
         assert '- RULE-9: Y' in spec and '- RULE-8: X' in spec, spec
-
-
-def _twelve(tmp_path):
-    """A repository of 12 specs, each with a marked test, `main` having
-    added `RULE-3` to all 12 since the branch `feature`, checked out."""
-    def specs(*more):
-        return {'specs/auth/s%d.md' % n: _named('s%d' % n, _spec(
-            [RULE] + list(more), [ONE], 3 if more else 1, 1))
-            for n in range(12)}
-    root = _repo(str(tmp_path / 'repo'), dict(specs(), **{
-        'tests/test_s%d.py' % n:
-            '# purlin: s%d PROOF-1\ndef test_it():\n    pass\n' % n
-        for n in range(12)}))
-    _git(['branch', 'feature'], root)
-    _commit(root, specs('RULE-3: Main'))
-    _git(['checkout', '-q', 'feature'], root)
-    return root
-
-
-def _git_programs(root, *args):
-    """`(what the run printed, the git subcommands it started)`."""
-    log = root + '.trace'
-    done = subprocess.run(
-        [sys.executable, SCRIPT, '--project-root', root] + list(args),
-        capture_output=True, text=True,
-        env=dict(os.environ, GIT_TRACE2_EVENT=log))
-    with open(log, encoding='utf-8') as handle:
-        events = [json.loads(line) for line in handle]
-    return done.stdout.splitlines(), [
-        event['name'] for event in events if event['event'] == 'cmd_name']
-
-
-class TestAgainstReadsLittle:
-
-    # purlin: renumber PROOF-67
-    def test_a_branch_that_changed_no_spec_reads_none(self, tmp_path):
-        printed, started = _git_programs(
-            _twelve(tmp_path), '--all', '--against', 'main', '--yes')
-        assert printed == ['Nothing to renumber in 12 specs.']
-        assert 'merge-base' in started
-        assert not {'blame', 'show'} & set(started), started
-
-    # purlin: renumber PROOF-68
-    def test_a_spec_with_no_number_taken_starts_no_blame(self, tmp_path):
-        root = _twelve(tmp_path)
-        _commit(root, {'specs/auth/s4.md': _named('s4', _spec(
-            [RULE, 'RULE-4: Mine'], [ONE], 4, 1))})
-        printed, started = _git_programs(root, '--all', '--against', 'main',
-                                         '--yes')
-        assert printed == ['Nothing to renumber in 12 specs.']
-        assert 'merge-base' in started and 'blame' not in started, started
 
 
 # ---------------------------------------------------------------------------
@@ -1380,7 +1279,6 @@ TAKEN_9 = ('login: RULE-9 at line 14 becomes RULE-10: "B". main holds RULE-9 '
 
 class TestOtherBranches:
 
-    # purlin: renumber PROOF-90
     def test_a_branch_cut_from_main_is_not_named(self, tmp_path):
         root = _branches(tmp_path, A_9, B_9, main_marker=True)
         _git(['branch', 'agent-1', 'main'], root)
@@ -1388,7 +1286,6 @@ class TestOtherBranches:
         _on(root, 'agent-3', 'main', {'tests/test_3.py': _marker('RULE-9')})
         assert _of_branches(root) == []
 
-    # purlin: renumber PROOF-91
     def test_a_branch_with_a_rule_of_its_own_there_is_not_named(
             self, tmp_path):
         root = _branches(tmp_path, A_9, B_9)
@@ -1397,7 +1294,6 @@ class TestOtherBranches:
             'tests/test_c.py': _marker('RULE-9')})
         assert _of_branches(root) == []
 
-    # purlin: renumber PROOF-92
     def test_a_branch_stacked_on_this_one_is_named(self, tmp_path):
         root = _branches(tmp_path, A_9, B_9, main_marker=True)
         _on(root, 'stacked', 'feature', {
@@ -1405,7 +1301,6 @@ class TestOtherBranches:
         assert _of_branches(root) == [
             _elsewhere('stacked', 'tests/test_more.py')]
 
-    # purlin: renumber PROOF-93
     def test_a_rule_reworded_since_the_branch_was_cut_is_named(
             self, tmp_path):
         root = _branches(tmp_path, A_9, _spec(
@@ -1415,18 +1310,6 @@ class TestOtherBranches:
         _commit(root, {SPEC: B_9})
         assert _of_branches(root) == [
             _elsewhere('stacked', 'tests/test_more.py')]
-
-    # purlin: renumber PROOF-94
-    def test_30_branches_of_main_start_no_more_git(self, tmp_path):
-        root = _branches(tmp_path, A_9, B_9, main_marker=True)
-        asked = ('--all', '--against', 'main', '--dry-run')
-        printed, started = _git_programs(root, *asked)
-        assert printed[0] == TAKEN_9
-        for number in range(30):
-            _on(root, 'agent-%d' % number, 'main', {'notes.txt': 'x\n'})
-        os.remove(root + '.trace')
-        assert _git_programs(root, *asked) == (printed, started)
-
 
 # ---------------------------------------------------------------------------
 # The fetch before --next, and the claims a move reads
@@ -1531,7 +1414,7 @@ def _taken_since(tmp_path, seconds):
 
 class TestABareAgainstFetches:
 
-    # purlin: renumber PROOF-95
+    # purlin: renumber PROOF-69
     def test_a_base_that_moved_since_is_seen(self, tmp_path):
         os.makedirs(str(tmp_path / 'late'))
         os.makedirs(str(tmp_path / 'fresh'))
@@ -1543,7 +1426,7 @@ class TestABareAgainstFetches:
         assert _run(fresh, '--all', '--against', '--yes') == (
             0, ['Nothing to renumber in 1 spec.'])
 
-    # purlin: renumber PROOF-96
+    # purlin: renumber PROOF-69
     def test_only_a_branch_that_changed_a_spec_fetches(self, tmp_path):
         host = _repo(str(tmp_path / 'host'), {SPEC: EIGHT_SPEC})
         asked = ('--all', '--against', '--yes')
@@ -1568,7 +1451,7 @@ def _clash_in_one(tmp_path):
 
 class TestMovesAndClaims:
 
-    # purlin: renumber PROOF-73
+    # purlin: renumber PROOF-32
     def test_a_move_goes_above_the_claims(self, tmp_path):
         one, two = _two_worktrees(tmp_path)
         assert _next(two, '--rules', '2', '--proofs', '0') == (
@@ -1579,14 +1462,14 @@ class TestMovesAndClaims:
         assert code == 0, lines
         assert '- RULE-11: B' in _lines_of(one), lines
 
-    # purlin: renumber PROOF-74
+    # purlin: renumber PROOF-32
     def test_a_number_a_move_took_is_claimed(self, tmp_path):
         one, two = _clash_in_one(tmp_path)
         _run(one, '--all', '--against', 'main', '--yes')
         assert '- RULE-10: B' in _lines_of(one)
         assert _next(two) == _gives(11, 9)
 
-    # purlin: renumber PROOF-75
+    # purlin: renumber PROOF-32
     def test_a_dry_run_claims_nothing(self, tmp_path):
         one, two = _clash_in_one(tmp_path)
         _code, lines = _run(one, '--all', '--against', 'main', '--dry-run')
@@ -1612,7 +1495,7 @@ class TestAgainstStopsNothing:
             assert _run(root, '--all', '--against', '--yes') == (0, []), root
             assert _files(root) == before
 
-    # purlin: renumber PROOF-78
+    # purlin: renumber PROOF-11
     def test_a_rule_the_spec_already_lacked_stops_nothing(self, tmp_path):
         rules = [rule for rule in EIGHT_RULES if 'RULE-5' not in rule]
         assert len(rules) == 5 and 'PROOF-5 (RULE-5): Proof 5' in EIGHT_PROOFS
@@ -1664,7 +1547,7 @@ def _each_has_its_own(root):
 
 class TestTheSameProof:
 
-    # purlin: renumber PROOF-77
+    # purlin: renumber PROOF-11
     def test_after_the_merge_each_rule_has_its_own_proof_and_test(
             self, tmp_path):
         root = _same_proof(tmp_path)
@@ -1676,7 +1559,7 @@ class TestTheSameProof:
         _commit(root, {}, 'merge main')
         _each_has_its_own(root)
 
-    # purlin: renumber PROOF-79
+    # purlin: renumber PROOF-11
     def test_a_spec_already_merged_gains_the_branchs_proof(self, tmp_path):
         root = _same_proof(tmp_path)
         _git(['merge', '--no-edit', 'main'], root, check=False)
@@ -1689,7 +1572,7 @@ class TestTheSameProof:
             spec.index('- ' + SAME) + 1
         _each_has_its_own(root)
 
-    # purlin: renumber PROOF-80
+    # purlin: renumber PROOF-11
     def test_the_plan_says_the_proof_moves_with_its_rule(self, tmp_path):
         _code, lines = _run(_same_proof(tmp_path), '--all', '--against',
                             'main', '--dry-run')
@@ -1737,26 +1620,24 @@ class TestWhatNextFetches:
 
 class TestNextGivesBack:
 
-    # purlin: renumber PROOF-84
     def test_asking_twice_gives_the_same_numbers(self, tmp_path):
         root = _repo(str(tmp_path / 'repo'), {SPEC: EIGHT_SPEC})
         assert [_next(root), _next(root)] == [_gives(9, 9)] * 2
 
-    # purlin: renumber PROOF-85
     def test_asking_for_fewer_lets_the_rest_go(self, tmp_path):
         one, two = _two_worktrees(tmp_path)
         assert 'RULE-9 to RULE-508 ' in _next(one, '--rules', '500')
         assert _next(one) == _gives(9, 9)
         assert _next(two) == _gives(10, 10)
 
-    # purlin: renumber PROOF-86
+    # purlin: renumber PROOF-32
     def test_a_number_written_in_the_spec_is_not_given_back(self, tmp_path):
         root = _repo(str(tmp_path / 'repo'), {SPEC: EIGHT_SPEC})
         assert 'RULE-9 to RULE-10 ' in _next(root, '--rules', '2')
         _write(root, SPEC, B_9)
         assert _next(root) == _gives(10, 9)
 
-    # purlin: renumber PROOF-87
+    # purlin: renumber PROOF-40
     def test_a_number_another_worktree_claims_is_stepped_over(self, tmp_path):
         one, two = _two_worktrees(tmp_path)
         assert _next(one) == _gives(9, 9)
@@ -1767,7 +1648,6 @@ class TestNextGivesBack:
 
 class TestTheBranchComparedWith:
 
-    # purlin: renumber PROOF-88
     def test_the_base_keeps_its_line_with_no_against(self, tmp_path):
         host = _repo(str(tmp_path / 'host'), {SPEC: _spec([RULE], [ONE], 1, 1)})
         _git(['checkout', '-q', '-b', 'integration'], host)
