@@ -589,6 +589,10 @@ def test_runs_that_is_no_whole_number_is_not_read(tmp_path):
 # purlin: schema_spec_format PROOF-119
 @pytest.mark.parametrize('tail, wrong', [
     ('@ai(claude-haiku-5-5) @ai(claude-sonnet-5-5)', 'Only its last @ai'),
+    ('@ai(claude-haiku-5-5) some words @ai(claude-sonnet-5-5)',
+     'Only its last @ai'),
+    ('@ai(claude-haiku-5-5) some @ai(claude-sonnet-5-5) words',
+     'Only its last @ai'),
     ('@graded(a) @graded(b) @ai(c)', 'Only its last @graded'),
     ('@env(linux) @env(macos)', 'Only its last @env'),
     ('@env(beos)', '@env(beos) names none of windows, macos and linux.'),

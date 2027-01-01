@@ -74,6 +74,10 @@ _PROOF_LINE_RE = re.compile(
 # an @word, e.g. "verify the doc lists @manual, @env and @word", so the
 # tag may not follow a list connector (`,`, `and`, `or`).
 _PROOF_TAG_RE = re.compile(r'(?<!\band)(?<!\bor)(?<!,)\s+@(\w+)(?:\(([^)]*)\))?\s*$')
+# Each `@ai(` a proof line writes, wherever it stands, and the text between
+# backticks, which quotes a tag and is none.
+_AI_WRITTEN_RE = re.compile(r'(?<!\S)@ai\(')
+_CODE_RE = re.compile(r'`[^`]*`')
 
 ENVIRONMENTS = ('windows', 'macos', 'linux')
 
@@ -160,7 +164,7 @@ def proof_tags(desc):
     The answer holds `bar` only where the tag sets one that can be met: a
     `pass=` with no `runs=` read, or outside 1 to that count, is a mistake.
     """
-    desc = desc.rstrip()
+    line = desc = desc.rstrip()
     manual = False
     slow = False
     env = None
@@ -244,6 +248,9 @@ def proof_tags(desc):
         else:
             break
         desc = desc[:m.start()].rstrip()
+    if '@ai(...)' not in unknown and len(_AI_WRITTEN_RE.findall(
+            _CODE_RE.sub('', line))) > 1:
+        unknown.append('@ai(...)')
     for tag in unknown:
         if tag not in UPDATE_READS:
             mistakes.append(('tag_unread', _unread_tag(tag), None))
@@ -699,7 +706,8 @@ GRADED_NO_AI = '@graded stands with no @ai.'
 MODEL_NAME_REFUSED = "A model's name holds letters, digits, ., _, -, : and /."
 # A tag its proof carries that is not read, by `unknown`'s entry.
 SECOND_TAG = {
-    '@ai(...)': 'Only its last @ai is read. One @ai names every model: '
+    '@ai(...)': 'Only its last @ai is read, and only at the end of the '
+                'line. One @ai names every model: '
                 '@ai(<model>, <model>).',
     '@graded(...)': 'Only its last @graded is read. A proof has one grader.'}
 SECOND_ENV = 'Only its last @env is read. A proof names one system.'
