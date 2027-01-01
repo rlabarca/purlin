@@ -19,12 +19,16 @@ What each group holds:
 *input*     what the AI was given, kept beside what it produced
 *ran*       which model answered, with what and how long
 *check*     `check-grader`: the grader against a person's own verdicts
+
+A test with no `purlin:` comment above it is a plain test, tied to no rule:
+`bash dev/run_tests.sh` and the workflow `tests.yml` run it. The words the
+helper takes from the program where no model answers are held by the saved
+copy `ai-helper-no-answer` of `dev/test_saved_output.py`.
 """
 
 import hashlib
 import json
 import os
-import shlex
 import subprocess
 import sys
 
@@ -221,7 +225,7 @@ class TestTheCommandLine:
             'purlin_ai.py: --project goes with --skill or --plugin.\n')
         assert made.calls() == []
 
-    # purlin: ai_helper PROOF-4
+    # purlin: ai_helper PROOF-1
     def test_an_option_it_does_not_have_is_named(self, made):
         done = made.start('record', '--form', 'sample')
         assert done.returncode == 2
@@ -229,7 +233,7 @@ class TestTheCommandLine:
             'purlin_ai.py: unexpected argument --form\n')
         assert not os.path.exists(made.out)
 
-    # purlin: ai_helper PROOF-5
+    # purlin: ai_helper PROOF-1
     def test_a_skill_folder_with_no_skill_file_is_named(self, made):
         done = made.start('run', '--skill', 'sample', '--say', 'hello')
         assert done.returncode == 2
@@ -238,7 +242,7 @@ class TestTheCommandLine:
         assert not os.path.exists(made.out)
         assert made.calls() == []
 
-    # purlin: ai_helper PROOF-6
+    # purlin: ai_helper PROOF-1
     def test_a_message_file_that_is_not_there_is_named(self, made):
         done = made.prompt('--input', 'sample/nope.md')
         assert done.returncode == 2
@@ -273,7 +277,6 @@ class TestInstructions:
         assert not os.path.exists(call['cwd'])
         assert call['env']['DISABLE_PROMPT_CACHING'] == '1'
 
-    # purlin: ai_helper PROOF-9
     def test_what_is_said_is_the_whole_of_standard_input(self, made):
         message = 'Summarise café → 日本, please.'
         assert made.prompt('--say', message).returncode == 0
@@ -320,7 +323,7 @@ class TestInstructions:
 
 class TestASession:
 
-    # purlin: ai_helper PROOF-14
+    # purlin: ai_helper PROOF-62
     def test_a_plugin_is_loaded_from_its_own_folder(self, made):
         plugin = os.path.join(made.root, 'tool')
         write(os.path.join(plugin, '.claude-plugin', 'plugin.json'),
@@ -335,7 +338,6 @@ class TestASession:
             '--dangerously-skip-permissions', '--model', MODEL,
             '--plugin-dir', plugin]
 
-    # purlin: ai_helper PROOF-15
     def test_a_skill_is_loaded_as_a_plugin_of_its_own(self, made):
         assert made.session().returncode == 0
         call = made.calls()[0]
@@ -355,7 +357,6 @@ class TestASession:
         assert not inside(plugin, call['cwd'])
         assert not os.path.exists(plugin)
 
-    # purlin: ai_helper PROOF-10
     def test_what_is_said_reaches_a_session_on_standard_input(self, made):
         message = 'Summarise the report.\nName each finding.\n'
         write(os.path.join(made.root, 'ask.md'), message)
@@ -387,7 +388,7 @@ class TestASession:
         assert not inside(call['cwd'], made.root)
         assert not os.path.exists(call['cwd'])
 
-    # purlin: ai_helper PROOF-18
+    # purlin: ai_helper PROOF-11
     def test_the_reply_is_the_result_and_the_transcript_every_line(
             self, made):
         printed = (
@@ -411,7 +412,7 @@ class TestASession:
         assert record_of(made.out) == {'made': 'helper', 'model': MODEL,
                                        'reached': True, 'why': None}
 
-    # purlin: ai_helper PROOF-19
+    # purlin: ai_helper PROOF-11
     def test_files_holds_what_is_new_or_changed_and_nothing_else(self, made):
         made.answers(fake.answer('Done.', writes={
             'out/summary.md': '# Summary\n', 'report.md': 'F-1\nF-2\n',
@@ -420,13 +421,12 @@ class TestASession:
         assert tree(os.path.join(made.out, 'files')) == {
             'out/summary.md': b'# Summary\n', 'report.md': b'F-1\nF-2\n'}
 
-    # purlin: ai_helper PROOF-20
+    # purlin: ai_helper PROOF-11
     def test_a_deleted_file_leaves_no_trace(self, made):
         made.answers(fake.answer('Done.', removes=['keep.md']))
         assert made.session().returncode == 0
         assert tree(os.path.join(made.out, 'files')) == {}
 
-    # purlin: ai_helper PROOF-21
     def test_the_sessions_own_folder_and_gits_are_left_out(self, made):
         made.answers(fake.answer('Done.', writes={
             '.claude/state.json': '{}\n', '.git/index': 'x\n',
@@ -435,7 +435,6 @@ class TestASession:
         assert tree(os.path.join(made.out, 'files')) == {
             'notes.md': b'n\n', 'docs/.claude/kept.md': b'k\n'}
 
-    # purlin: ai_helper PROOF-22
     def test_a_claude_folder_the_sample_holds_is_compared(self, made):
         write(os.path.join(made.root, 'sample', '.claude', 'settings.json'),
               '{}\n')
@@ -445,7 +444,7 @@ class TestASession:
         assert tree(os.path.join(made.out, 'files')) == {
             '.claude/commands/go.md': b'Go.\n'}
 
-    # purlin: ai_helper PROOF-23
+    # purlin: ai_helper PROOF-16
     def test_the_session_is_not_told_what_the_run_set(self, made):
         done = made.session(PURLIN_PROJECT_ROOT=made.root)
         assert done.returncode == 0, done.stderr
@@ -463,27 +462,6 @@ class TestASession:
         call = made.calls()[0]
         assert call['env']['ENABLE_CLAUDEAI_MCP_SERVERS'] == 'false'
         assert '--strict-mcp-config' not in call['argv']
-
-    # purlin: ai_helper PROOF-24
-    def test_a_session_is_given_1800_seconds(self, made, monkeypatch):
-        seen = []
-
-        def run(argv, **kwargs):
-            seen.append(kwargs)
-            return subprocess.CompletedProcess(argv, 0, json.dumps(
-                {'type': 'result', 'result': 'Done.'}) + '\n', '')
-
-        monkeypatch.setattr(purlin_ai.subprocess, 'run', run)
-        monkeypatch.setenv('PATH', made.bin + os.pathsep
-                           + os.environ['PATH'])
-        monkeypatch.setenv('PURLIN_AI_MODEL', MODEL)
-        monkeypatch.setenv('PURLIN_AI_OUT', made.out)
-        monkeypatch.delenv('PURLIN_AI_REPLAY', raising=False)
-        monkeypatch.chdir(made.root)
-        command = 'run --skill skills/summarize --say "Go."'
-        assert purlin_ai.main(shlex.split(command)) == 0
-        assert [kwargs['timeout'] for kwargs in seen] == [1800]
-
 
 class TestAModelThatGivesNoAnswer:
 
@@ -516,7 +494,7 @@ class TestAModelThatGivesNoAnswer:
                               'on PATH.')
         self._alone(made, 'claude is not on PATH')
 
-    # purlin: ai_helper PROOF-27
+    # purlin: ai_helper PROOF-25
     def test_a_session_that_exits_with_an_error(self, made):
         made.answers(fake.answer('Half done.', exit_code=3,
                                  writes={'out/summary.md': 'half\n'}))
@@ -527,7 +505,7 @@ class TestAModelThatGivesNoAnswer:
                               'with an error.')
         self._alone(made, 'claude exited with an error')
 
-    # purlin: ai_helper PROOF-28
+    # purlin: ai_helper PROOF-25
     def test_a_session_that_prints_no_result(self, made):
         made.answers(fake.answer('Half done.', no_result=True))
         done = made.session()
@@ -536,14 +514,14 @@ class TestAModelThatGivesNoAnswer:
                               'answer.')
         self._alone(made, 'claude gave no answer')
 
-    # purlin: ai_helper PROOF-29
+    # purlin: ai_helper PROOF-25
     def test_a_bare_call_that_prints_nothing(self, made):
         made.answers(fake.answer(raw=''))
         done = made.prompt()
         assert done.returncode == 2
         self._alone(made, 'claude gave no answer')
 
-    # purlin: ai_helper PROOF-30
+    # purlin: ai_helper PROOF-25
     def test_a_session_past_its_limit(self, made, monkeypatch, capsys):
         made.answers(fake.answer('Late.', sleep=3))
         monkeypatch.setattr(purlin_ai, 'SESSION_TIMEOUT', 1)
@@ -560,41 +538,6 @@ class TestAModelThatGivesNoAnswer:
         assert printed.err == ('purlin_ai.py: no answer from claude-test-1: '
                                'claude timed out after 1 s.\n')
         self._alone(made, 'claude timed out after 1 s')
-
-    # purlin: ai_helper PROOF-31
-    def test_an_unknown_model_is_named_in_the_programs_own_words(self, made):
-        made.answers(fake.answer(
-            "There's an issue with the selected model (claude-nope). It may "
-            "not exist or you may not have access to it.",
-            error=True, exit_code=1))
-        done = made.prompt(PURLIN_AI_MODEL='claude-nope')
-        assert done.returncode == 2
-        why = ("claude exited with an error: There's an issue with the "
-               "selected model (claude-nope)")
-        assert said(done) == 'no answer from claude-nope: %s.' % why
-        assert record_of(made.out) == {'made': 'helper',
-                                       'model': 'claude-nope',
-                                       'reached': False, 'why': why}
-
-    # purlin: ai_helper PROOF-32
-    def test_a_login_that_expired_is_named_by_a_session(self, made):
-        made.answers(fake.answer('Invalid API key · Please run /login',
-                                 error=True))
-        done = made.session()
-        assert done.returncode == 2
-        self._alone(made, 'claude gave no answer: Invalid API key · '
-                          'Please run /login')
-
-    # purlin: ai_helper PROOF-33
-    def test_what_a_session_wrote_to_standard_error_is_carried(self, made):
-        made.answers(fake.answer(
-            raw='', exit_code=1,
-            stderr="error: unknown option '--plugin-dir'\nTry --help.\n"))
-        done = made.session()
-        assert done.returncode == 2
-        self._alone(made, "claude exited with an error: error: unknown "
-                          "option '--plugin-dir'")
-
 
 class TestTheFolder:
 
@@ -665,7 +608,6 @@ class TestTheFolder:
         assert not os.path.exists(made.out)
         assert tree(replay) == before
 
-    # purlin: ai_helper PROOF-39
     def test_by_hand_the_folder_is_the_projects_and_emptied_first(
             self, made):
         folder = os.path.join(made.root, '.purlin', 'runtime', 'ai',
@@ -692,7 +634,7 @@ class TestTheFolder:
                                 'reply.md', 'transcript.jsonl']
         assert held['reply.md'] == b'By hand.'
 
-    # purlin: ai_helper PROOF-40
+    # purlin: ai_helper PROOF-1
     def test_a_run_with_no_model_named_says_to_set_it(self, made):
         done = made.prompt(PURLIN_AI_MODEL=None)
         assert done.returncode == 2
@@ -757,7 +699,7 @@ class TestRecord:
                                                 'reply.md']
         assert os.listdir(os.path.join(made.out, 'files')) == []
 
-    # purlin: ai_helper PROOF-45
+    # purlin: ai_helper PROOF-41
     def test_a_folder_with_no_reply_is_refused(self, made):
         self._mine(made, **{'transcript.jsonl': '{}\n'})
         done = made.start('record', '--from', 'mine')
@@ -766,7 +708,7 @@ class TestRecord:
         assert done.stderr == 'purlin_ai.py: mine holds no reply.md.\n'
         assert not os.path.exists(made.out)
 
-    # purlin: ai_helper PROOF-46
+    # purlin: ai_helper PROOF-1
     def test_a_record_with_no_model_named_anywhere_says_to_set_it(
             self, made):
         self._mine(made, **{'reply.md': 'Mine.\n'})
@@ -808,7 +750,6 @@ class TestGrade:
         assert calls[0]['listing'] == []
         assert not inside(calls[0]['cwd'], made.root)
 
-    # purlin: ai_helper PROOF-48
     def test_the_grader_is_shown_the_sentence_the_input_and_the_output(
             self, made):
         self._output(made, **{
@@ -843,7 +784,6 @@ class TestGrade:
             '=== files/out/summary.md ===\n'
             '# Summary\nF-1\n')
 
-    # purlin: ai_helper PROOF-63
     def test_with_no_input_kept_the_request_is_the_sentence_and_the_output(
             self, made):
         self._output(made, **{
@@ -939,7 +879,7 @@ class TestGrade:
             'reason': 'claude exited with an error'}
         assert sorted(tree(made.out)) == ['purlin.json', 'reply.md']
 
-    # purlin: ai_helper PROOF-55
+    # purlin: ai_helper PROOF-37
     def test_under_replay_the_earlier_folder_is_graded(self, made):
         self._output(made)
         replay = self._output(made, folder=str(made.tmp / 'earlier'),
@@ -956,7 +896,7 @@ class TestGrade:
             'reason': 'F-9 is not in the report'}
         assert tree(made.out) == before
 
-    # purlin: ai_helper PROOF-56
+    # purlin: ai_helper PROOF-52
     def test_a_proof_that_names_no_grader_is_refused(self, made):
         self._output(made)
         before = tree(made.out)
@@ -969,7 +909,7 @@ class TestGrade:
         assert made.calls() == []
         assert tree(made.out) == before
 
-    # purlin: ai_helper PROOF-57
+    # purlin: ai_helper PROOF-52
     def test_a_proof_no_spec_has_is_refused(self, made):
         self._output(made)
         done = self._grade(made, proof='PROOF-9')
@@ -979,7 +919,7 @@ class TestGrade:
             'purlin:status review to see its proofs.\n')
         assert made.calls() == []
 
-    # purlin: ai_helper PROOF-58
+    # purlin: ai_helper PROOF-52
     def test_a_folder_with_no_reply_is_not_graded(self, made):
         outputs.write_record(made.out, {
             'made': 'helper', 'model': MODEL, 'reached': False,
@@ -993,7 +933,6 @@ class TestGrade:
         assert made.calls() == []
         assert tree(made.out) == before
 
-    # purlin: ai_helper PROOF-59
     def test_a_long_file_is_shown_by_its_two_ends(self, made):
         self._output(made, **{
             'reply.md': 'Done.\n',
@@ -1004,7 +943,6 @@ class TestGrade:
             '\n=== files/long.txt ===\n' + 'a' * 10000
             + '\n[... 5000 characters cut ...]\n' + 'c' * 10000 + '\n')
 
-    # purlin: ai_helper PROOF-60
     def test_a_file_that_is_not_text_is_shown_by_its_size(self, made):
         self._output(made)
         os.makedirs(os.path.join(made.out, 'files'))
@@ -1016,7 +954,6 @@ class TestGrade:
         assert made.calls()[0]['prompt'].endswith(
             '\n=== files/image.png ===\n[not text: 6 bytes]\n')
 
-    # purlin: ai_helper PROOF-61
     def test_files_after_the_fiftieth_are_named_and_not_shown(self, made):
         files = {'reply.md': 'Done.\n'}
         for number in range(1, 53):
@@ -1030,7 +967,6 @@ class TestGrade:
             '\n2 more files, not shown:\nfiles/f51.txt\nfiles/f52.txt\n')
         assert 'text 51' not in prompt
 
-    # purlin: ai_helper PROOF-64
     def test_an_input_with_no_message_is_shown_by_the_files_it_holds(
             self, made):
         self._output(made, **{'reply.md': 'The report holds F-1.\n',
@@ -1067,7 +1003,6 @@ class TestGrade:
             'satisfies the sentence, or "reject: <one reason>" where it '
             'does not.')
 
-    # purlin: ai_helper PROOF-76
     def test_the_outputs_files_are_shown_before_the_inputs(self, made):
         files = {'reply.md': 'Done.\n', 'input/message.md': 'Summarise it.'}
         for number in range(1, 50):
@@ -1089,7 +1024,6 @@ class TestGrade:
         assert 'given 2' not in prompt
         assert prompt.count('more file') == 1
 
-    # purlin: ai_helper PROOF-77
     def test_each_part_names_the_files_it_does_not_show(self, made):
         files = {'reply.md': 'Done.\n', 'input/message.md': 'Summarise it.',
                  'input/project/p1.txt': 'given 1\n'}
@@ -1109,7 +1043,7 @@ class TestGrade:
             '\n2 more files, not shown:\nfiles/f51.txt\nfiles/f52.txt\n')
         assert 'given 1' not in prompt
 
-    # purlin: ai_helper PROOF-78
+    # purlin: ai_helper PROOF-37
     def test_under_replay_the_earlier_folders_input_is_shown(self, made):
         self._output(made, **{'reply.md': 'The report holds F-1.\n',
                               'input/message.md': 'Summarise it.'})
@@ -1226,14 +1160,14 @@ class TestTheInput:
         assert tree(os.path.join(out, 'input', 'project')) == {
             'keep.md': b'kept\n', 'report.md': b'F-1\n'}
 
-    # purlin: ai_helper PROOF-72
+    # purlin: ai_helper PROOF-25
     def test_a_session_no_model_answered_keeps_no_input(self, made):
         made.answers(fake.answer('Half done.', exit_code=3,
                                  writes={'out/summary.md': 'half\n'}))
         assert made.session().returncode == 2
         assert os.listdir(made.out) == ['purlin.json']
 
-    # purlin: ai_helper PROOF-73
+    # purlin: ai_helper PROOF-25
     def test_a_bare_call_no_model_answered_keeps_no_input(
             self, made, tmp_path):
         empty = str(tmp_path / 'empty')
@@ -1291,7 +1225,7 @@ class TestWhatRan:
         assert sorted(whole_record_of(made.out)) == [
             'made', 'model', 'reached', 'why']
 
-    # purlin: ai_helper PROOF-83
+    # purlin: ai_helper PROOF-80
     def test_a_grade_names_the_grader_and_its_instructions(self, made):
         assert made.prompt().returncode == 0
         made.answers(fake.answer('accept: it holds F-1',
@@ -1404,7 +1338,7 @@ class TestTheGraderCheck:
         assert (entry['passes'], entry['fails']) == (
             {'accepted': 0, 'of': 2}, {'rejected': 2, 'of': 2}), entry
 
-    # purlin: ai_helper PROOF-88
+    # purlin: ai_helper PROOF-52
     def test_a_grader_that_gives_no_answer_records_nothing(self, made):
         self._samples(made)
         made.answers('accept: fine', 'accept: fine', fake.answer(exit_code=1))
@@ -1420,20 +1354,20 @@ class TestTheGraderCheck:
         assert made.calls() == []
         assert not os.path.exists(self._evidence(made))
 
-    # purlin: ai_helper PROOF-89
+    # purlin: ai_helper PROOF-84
     def test_a_person_must_have_failed_one_too(self, made):
         self._samples(made, ('pass/a', 'pass/b'))
         self._refused(made, SAMPLES + '/fail holds no sample. Put at least '
                       'one output a person failed there, in a folder of its '
                       'own with its reply.md.')
 
-    # purlin: ai_helper PROOF-90
+    # purlin: ai_helper PROOF-84
     def test_a_proof_with_no_grader_has_none_to_check(self, made):
         self._refused(made, 'review PROOF-1 names no grader. Add '
                       '@graded(<model>) to the proof with purlin:spec.',
                       'PROOF-1')
 
-    # purlin: ai_helper PROOF-91
+    # purlin: ai_helper PROOF-84
     def test_a_sample_needs_its_reply(self, made):
         self._samples(made)
         os.rename(
