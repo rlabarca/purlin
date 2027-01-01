@@ -207,7 +207,8 @@ only where it is the signer's address. Never write the address yourself.
 
 ## Step 5: write the answers and walk
 
-Write the answers to `.purlin/runtime/signoff-answers.json`, each stop keyed `<feature> <RULE-N>`:
+Write the answers the person gave, and none they did not, to
+`.purlin/runtime/signoff-answers.json`, each stop keyed `<feature> <RULE-N>`:
 
 ```json
 {"audit": "go on",

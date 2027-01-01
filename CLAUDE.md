@@ -92,7 +92,7 @@ The version string lives in one file: `VERSION` at the root. Never hand-edit any
    `purlin:test --all --commit` and `python3 dev/windows_run.py` at the root, then `purlin:sign`.
    The root's first sign-off writes the signed tag `signed/<version>`.
    A full run starts a real Claude Code session for each AI proof of `skill_build`
-   whose results are not carried, three times each on `claude-opus-5-5`, so it
+   and `skill_sign` whose results are not carried, three times each on `claude-opus-5-5`, so it
    needs the `claude` program signed in; `purlin:test --clean` starts them all again.
 4. The owner pushes both tags: `git push origin signed/dashboard/<version> signed/<version>`.
 

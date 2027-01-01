@@ -1,20 +1,15 @@
-"""The readers and the checks the skill test files share.
+"""The readers and the checks that the tests of the skills share.
 
-Each spec under `specs/skills/` holds one list: the commands and the paths
-its skill must name. `must_name` reads a skill and answers the ones it does
-not name, one line each, so a test body is one assertion and its failure
-prints what is missing. `dev/test_skill_<name>.py` and
-`dev/test_purlin_agent.py` import what they use from here. This file holds no
-test and no marker, and pytest does not collect it.
+`dev/test_purlin_agent.py` and `dev/test_skill_<name>.py` import what they use
+from here. This file holds no test and no marker, and pytest does not collect
+it.
 
 Prose wraps, so a command a skill writes over a line break is still named:
 `not_named()` reads a line break, with the white space around it, as one
 space before a name is searched for, and holds every other space as written.
-A name is held whole: `purlin:specs` does not name `purlin:spec`. A name that
-must sit on one line of the source goes through `same_line()` instead.
+A name is held whole: `purlin:specs` does not name `purlin:spec`.
 """
 
-import contextlib
 import os
 import re
 import subprocess
@@ -71,29 +66,6 @@ def not_named(text, names):
     return [name for name in names if not holds(text, name)]
 
 
-def must_name(skill, commands=(), paths=()):
-    """The problems with what a skill names: one `<skill> does not name <x>`
-    for each command and each path its text does not hold, commands first."""
-    missing = not_named(read(skill_path(skill)), tuple(commands) + tuple(paths))
-    return ['%s does not name %s' % (skill, name) for name in missing]
-
-
-def same_line(rel, names):
-    """A problem unless one line of the file holds every one of `names`."""
-    for line in read(rel).splitlines():
-        if all(name in line for name in names):
-            return []
-    return ['%s has no single line carrying all of %s'
-            % (rel, ', '.join(repr(name) for name in names))]
-
-
-def sentences_with(rel, names):
-    """Each sentence of the file, line wrapping ignored, that holds every one
-    of `names`."""
-    sentences = re.split(r'(?<=\.)\s+(?=[A-Z`*])', flat(read(rel)))
-    return [s for s in sentences if all(name in s for name in names)]
-
-
 def under_heading(text, heading):
     """The part of a Markdown text under the heading `heading`, up to the
     next heading of the same or a higher level; empty where there is none."""
@@ -103,23 +75,6 @@ def under_heading(text, heading):
     rest = text[found.end():]
     end = re.search(r'^#{1,%d} ' % len(found.group(1)), rest, re.M)
     return rest[:end.start()] if end else rest
-
-
-@contextlib.contextmanager
-def copy_without(rel, name):
-    """While open, `rel` reads as a copy with every `name` taken out. The file
-    on disk is never touched."""
-    real = read
-    original = real(rel)
-    # A name the prose wraps over a line break is taken out too.
-    wrapped = re.compile(r'\s+'.join(re.escape(word) for word in name.split()))
-    text, taken = wrapped.subn('', original)
-    assert taken, 'there is no %r in %s to take out' % (name, rel)
-    globals()['read'] = lambda path: text if path == rel else real(path)
-    try:
-        yield text
-    finally:
-        globals()['read'] = real
 
 
 # --- what a skill tells an agent to run --------------------------------------
@@ -255,22 +210,6 @@ def unknown_options(text):
     return sorted(found | {flag for quote in re.findall(r'`(--[^`]*)`', text)
                            for flag in _FLAG_RE.findall(quote)
                            if flag not in every})
-
-
-STATUS_TOOL = 'mcp__plugin_purlin_purlin__sync_status'
-STATUS_SCRIPT = 'scripts/run/purlin_status.py'
-
-
-def status_unnamed(skill, text):
-    """The problems with how a skill's text names the status: for a text
-    holding `sync_status`, one `<skill> does not name <x>` for the tool as a
-    session lists it and for the script that prints the same status, where
-    the text does not hold it. A text that never names `sync_status` has
-    none."""
-    if 'sync_status' not in text:
-        return []
-    return ['%s does not name %s' % (skill, name)
-            for name in not_named(text, (STATUS_TOOL, STATUS_SCRIPT))]
 
 
 def dev_paths(text):
