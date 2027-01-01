@@ -1,0 +1,42 @@
+Updating to Purlin <version>. Applying 10 migrations: design-refs, anchor-lines, os-tags, kind-tags, untracked-files, config, evidence, agent-rules, workflows, plugins.
+.github/workflows/windows-proofs.yml:11 names a proof file: - '**/*.proofs-windows.json'
+  design-refs: removed the design reference from 2 specs
+  anchor-lines: removed the lines naming anchors from 3 specs
+  os-tags: rewrote the operating-system tags in 1 spec
+  kind-tags: dropped 113 kind-of-test tags from 6 specs: purlin:test runs every marked test
+  untracked-files: deleted 15 files beside the specs and the folder .purlin/cache/, and removed the dashboard data file; a run writes no file beside a spec, and evidence lives in .purlin/evidence
+  config: wrote the tests setting: pytest
+    pytest: python3 -m pytest {files} --junitxml={report}
+    dropped jest from the tests: nothing in the tree runs it
+    dropped shell from the tests: nothing in the tree runs it
+    dropped vitest from the tests: nothing in the tree runs it
+    removed from .purlin/config.json: test_framework, spec_dir, pre_push, report, digest
+  evidence: wrote .purlin/evidence/README.md: each feature's evidence lands beside it, under local/ and ci/
+  agent-rules: Wrote .claude/rules/purlin.md, which tells an agent working here that the project has rules. Claude Code loads it by itself.
+  plugins: removed the 5 plugin copies under .purlin/plugins/: Purlin reads the report your own test command writes
+  committed <sha7> as chore(update): migrate to <version> (design-refs, anchor-lines, os-tags, kind-tags, untracked-files, config, evidence, agent-rules, workflows, plugins)
+
+Every rule reads `not run` until the tests run again.
+The `verify:` commits 0.9.5 made stay in git as the earlier record, and its receipts can be read from the commit before the upgrade, <sha7>.
+Every file the update rewrote is kept as it was under .purlin/runtime/update-backup/, with each change listed in update.log there. A file it deleted is in git, at <sha7>. Delete the folder once the tests pass.
+
+Purlin left these for you:
+  CLAUDE.md: 1 line. Change it first: it tells the agent to write what this release does not read.
+  AGENTS.md: 2 lines. Change it first: it tells the agent to write what this release does not read.
+  .claude/commands/ship.md: 3 lines. Change it first: it tells the agent to write what this release does not read.
+  .claude/RESUME.md: 2 lines. Change it first: it tells the agent to write what this release does not read.
+  notes/a.md: 9 lines
+  notes/b.md: 7 lines
+  specs/_anchors/proof_common.md: 5 lines
+  .github/workflows/windows-proofs.yml: 3 lines
+  specs/audit/static_checks.md: 2 lines
+  specs/mcp/sync_status.md: 2 lines
+  specs/skills/skill_verify.md: 1 line
+  Each line counted names something 0.9.5 used: [proof:, pytest.mark.proof, .purlin/plugins, purlin:verify, .proofs-. This release reads none of them.
+
+These need you:
+  .github/workflows/windows-proofs.yml: kept. It names a proof file and may be the old Purlin workflow; remove it by hand if it is.
+
+→ Run: purlin:test --all --commit
+Run it before anything else: every rule reads not run until it has.
+A test that fails in that run and passes when its feature is run alone is the project's own: purlin:test <feature>.

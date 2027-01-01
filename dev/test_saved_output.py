@@ -2,7 +2,8 @@
 
 Each case runs a command on a small project and compares all it prints with
 `dev/fixtures/saved-output/<case>.txt`, in which the system's name reads
-`<System>`. These are plain tests, tied to no rule: `bash dev/run_tests.sh`
+`<System>`, a commit `<sha7>`, the project's folder `<folder>` and this
+release `<version>`. These are plain tests, tied to no rule: `bash dev/run_tests.sh`
 and the workflow `tests.yml` run them. After a deliberate change of the
 words, write the copies again and read the difference before you commit it:
 
@@ -21,6 +22,8 @@ import sys
 
 import pytest
 
+import test_init_scaffold as setup
+import test_init_update as upgrade
 from mcp_project import (GRADER, OPUS, PROJECT_ROOT, SONNET, Project,
                          _ai_entry, _commit_tests, _entry, _git,
                          _marked_tests, _model, _write, ai_spec,
@@ -158,14 +161,117 @@ def _page(build, name='login'):
         made.close()
 
 
-CASES = {'status-spec-feature': lambda: _page(a_feature),
-         'status-spec-anchor': lambda: _page(an_anchor, 'security')}
+# --- `purlin:init` and `purlin:init --update` ---------------------------------
+
+def _settled(text, root):
+    """`text` without what differs from one run to the next."""
+    for sha in _git(root, 'log', '--format=%h').stdout.split():
+        text = text.replace(sha, '<sha7>')
+    text = text.replace(os.path.realpath(root), '<folder>')
+    return text.replace(root, '<folder>').replace(upgrade.VERSION, '<version>')
+
+
+def _updated(root, *flags, answers=''):
+    """What the update prints for the project at `root`, each line it is
+    answered on included."""
+    done = upgrade._piped(root, answers, *flags)
+    assert done.returncode == 0, done.stdout + done.stderr
+    return _settled(done.stdout + done.stderr, root)
+
+
+def _holding(root, files):
+    """The project at `root` with `files` committed in it."""
+    for rel, text in files.items():
+        _write(os.path.join(root, *rel.split('/')), text)
+    _git(root, 'add', '-A')
+    _git(root, 'commit', '-q', '-m', 'the files of this case')
+    return root
+
+
+def setup_below(folder):
+    """A project below the root set up from the root, then again from its own
+    folder: the last lines name it in the first alone."""
+    made = setup.Project()
+    try:
+        made.run()
+        code, out, err = setup.from_the_root(
+            made, '--project', 'components/a', '--yes')
+        assert code == 0, out + err
+        again, _config = setup.set_up_below(made, 'components/a')
+        return _settled(out + err + '\n' + again, made.root)
+    finally:
+        made.close()
+
+
+def update_not_applied(folder):
+    """Nothing answered, for a project whose scripts run vitest whole and in
+    part; then the command proposed alone, where the one script runs it in
+    part, and where its options leave no test out."""
+    shown = _updated(upgrade._scripts_project(folder / 'whole', {
+        'test': 'vitest run --project unit',
+        'test:integration': 'vitest run --project integration',
+        'test:all': 'vitest run'}))
+    for name, script in (('part', 'vitest run --project unit'),
+                         ('options', 'vitest run --coverage --reporter=dot')):
+        shown += '\n' + '\n'.join(upgrade._proposal(
+            upgrade._scripts_project(folder / name, {'test': script}),
+            'vitest')) + '\n'
+    return shown
+
+
+def update_applied(folder):
+    """Every migration applied, one marker left for the owner, and the log
+    that holds each file's own line."""
+    root = upgrade._three_marked(folder, more=(
+        ('tests/test_module.py', upgrade.MODULE_WIDE),
+        ('CLAUDE.md', upgrade.AGENT_MD_OLD),
+        ('.claude/hooks/check.sh', upgrade.CHECK_SH)))
+    shown = _updated(root, '--yes')
+    return shown + '\nupdate.log\n\n' + _settled(
+        upgrade._read(root, upgrade.LOG), root)
+
+
+def update_some_applied(folder):
+    return _updated(upgrade._project(folder, upgrade.V095),
+                    '--apply', 'evidence')
+
+
+def update_leaves_files(folder):
+    """The files that instruct an agent before the others, each group the
+    most lines first."""
+    return _updated(_holding(upgrade._project(folder, upgrade.V095), {
+        'notes/a.md': upgrade.NOTES * 9, 'notes/b.md': upgrade.NOTES * 7,
+        '.claude/commands/ship.md': upgrade.NOTES * 3,
+        '.claude/RESUME.md': upgrade.NOTES * 2,
+        'AGENTS.md': upgrade.NOTES * 2, 'CLAUDE.md': upgrade.NOTES}), '--yes')
+
+
+def update_restores(folder):
+    """A project this release set up: both files restored, then one of two,
+    then files that were there and read otherwise."""
+    both = upgrade._fresh(folder / 'both')
+    one = upgrade._fresh(folder / 'one')
+    other = upgrade._fresh(folder / 'other')
+    upgrade._set_config(other, version='0.0.1')
+    _holding(other, {'.claude/rules/purlin.md': 'Other words.\n'})
+    return '\n'.join((_updated(both, '--yes'), _updated(one, answers='n\ny\n'),
+                      _updated(other, '--yes')))
+
+
+CASES = {'status-spec-feature': lambda folder: _page(a_feature),
+         'status-spec-anchor': lambda folder: _page(an_anchor, 'security'),
+         'init-in-a-project-below': setup_below,
+         'init-update-not-applied': update_not_applied,
+         'init-update-applied': update_applied,
+         'init-update-some-applied': update_some_applied,
+         'init-update-leaves-files': update_leaves_files,
+         'init-update-restores': update_restores}
 
 
 @pytest.mark.parametrize('case', sorted(CASES))
-def test_a_command_prints_what_its_saved_copy_holds(case):
+def test_a_command_prints_what_its_saved_copy_holds(case, tmp_path):
     path = os.path.join(SAVED, case + '.txt')
-    shown = CASES[case]()
+    shown = CASES[case](tmp_path)
     if os.environ.get('PURLIN_SAVE_OUTPUT'):
         _write(path, shown)
     with open(path, encoding='utf-8') as handle:

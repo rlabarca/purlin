@@ -1,0 +1,36 @@
+Updating to Purlin <version>. Restoring 2 files: .gitignore, .purlin/evidence/README.md.
+  restored .gitignore: keeps .purlin/runtime/ and /purlin-report.html out of git: each run writes them again
+  restored .purlin/evidence/README.md: says what the evidence folder holds
+  committed <sha7> as chore(update): restore .gitignore, .purlin/evidence/README.md
+
+8 rules. 8 pass their tests.
+Left to do:
+  1 feature whose results are not committed: purlin:test --commit
+
+2 files to restore in <folder>:
+  .gitignore: keeps .purlin/runtime/ and /purlin-report.html out of git: each run writes them again
+  .purlin/evidence/README.md: says what the evidence folder holds
+
+Restore .gitignore? [y/N] n
+Restore .purlin/evidence/README.md? [y/N] y
+
+  skipped .gitignore
+  restored .purlin/evidence/README.md: says what the evidence folder holds
+  committed <sha7> as chore(update): restore .purlin/evidence/README.md
+
+→ Run: purlin:init --update
+8 rules. 8 pass their tests.
+Left to do:
+  1 feature whose results are not committed: purlin:test --commit
+
+Updating to Purlin <version>. Updating .purlin/config.json, .claude/rules/purlin.md. Restoring 2 files: .gitignore, .purlin/evidence/README.md.
+  restored .gitignore: keeps .purlin/runtime/ and /purlin-report.html out of git: each run writes them again
+  updated .purlin/config.json: holds the settings, with version reading <version>
+  restored .purlin/evidence/README.md: says what the evidence folder holds
+  Moved what was in .claude/rules/purlin.md to .claude/rules/purlin-kept.md: it was not Purlin's text.
+  Wrote .claude/rules/purlin.md, which tells an agent working here that the project has rules. Claude Code loads it by itself.
+  committed <sha7> as chore(update): update .purlin/config.json to <version>, update .claude/rules/purlin.md, restore .gitignore, .purlin/evidence/README.md
+
+8 rules. 8 pass their tests.
+12 results are reused from earlier runs. purlin:test --clean --commit runs every test: optional, except before a release.
+Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test --all --commit: a sign-off counts only results recorded on this version of the code.

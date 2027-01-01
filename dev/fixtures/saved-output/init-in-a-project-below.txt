@@ -1,0 +1,28 @@
+wrote components/a/
+wrote .purlin/
+wrote specs/
+wrote .purlin/config.json
+wrote .gitignore
+wrote .purlin/evidence/
+wrote .purlin/evidence/README.md
+copied scripts/report/dist/purlin-report.html to purlin-report.html
+Nested project under the root. Its status lists this project from its next run.
+Committed <sha7>, the files setup wrote:
+  .purlin/config.json
+  .gitignore
+  .purlin/evidence/README.md
+
+No specs found under specs/.
+→ Run: purlin:spec <name> --project a to write the first spec.
+
+kept .purlin/
+kept specs/
+kept .purlin/config.json
+kept .gitignore
+kept .purlin/evidence/
+kept .purlin/evidence/README.md
+kept purlin-report.html
+Nested project under the root. Its status lists this project from its next run.
+
+No specs found under specs/.
+→ Run: purlin:spec <name> to write the first spec.

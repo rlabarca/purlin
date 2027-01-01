@@ -1,0 +1,100 @@
+Updating to Purlin <version>. Applying 11 migrations: design-refs, anchor-lines, os-tags, kind-tags, untracked-files, config, evidence, agent-rules, workflows, markers, plugins.
+.github/workflows/windows-proofs.yml:11 names a proof file: - '**/*.proofs-windows.json'
+  design-refs: removed the design reference from 2 specs
+  anchor-lines: removed the lines naming anchors from 3 specs
+  os-tags: rewrote the operating-system tags in 1 spec
+  kind-tags: dropped 113 kind-of-test tags from 6 specs: purlin:test runs every marked test
+  untracked-files: deleted 15 files beside the specs and the folder .purlin/cache/, and removed the dashboard data file; a run writes no file beside a spec, and evidence lives in .purlin/evidence
+  config: wrote the tests setting: pytest
+    pytest: python3 -m pytest {files} --junitxml={report}
+    dropped jest from the tests: nothing in the tree runs it
+    dropped shell from the tests: nothing in the tree runs it
+    dropped vitest from the tests: nothing in the tree runs it
+    removed from .purlin/config.json: test_framework, spec_dir, pre_push, report, digest
+  evidence: wrote .purlin/evidence/README.md: each feature's evidence lands beside it, under local/ and ci/
+  agent-rules: Wrote .claude/rules/purlin.md, which tells an agent working here that the project has rules. Claude Code loads it by itself.
+  markers: rewrote 4 markers in 3 files
+    removed 6 lines that named 0.9.5 from CLAUDE.md
+  plugins: removed the 5 plugin copies under .purlin/plugins/: Purlin reads the report your own test command writes
+  committed <sha7> as chore(update): migrate to <version> (design-refs, anchor-lines, os-tags, kind-tags, untracked-files, config, evidence, agent-rules, workflows, markers, plugins)
+
+Every rule reads `not run` until the tests run again.
+The `verify:` commits 0.9.5 made stay in git as the earlier record, and its receipts can be read from the commit before the upgrade, <sha7>.
+Every file the update rewrote is kept as it was under .purlin/runtime/update-backup/, with each change listed in update.log there. A file it deleted is in git, at <sha7>. Delete the folder once the tests pass.
+
+Purlin left these for you:
+  .claude/hooks/check.sh: 1 line. Change it first: it tells the agent to write what this release does not read.
+  specs/_anchors/proof_common.md: 5 lines
+  .github/workflows/windows-proofs.yml: 3 lines
+  specs/audit/static_checks.md: 2 lines
+  specs/mcp/sync_status.md: 2 lines
+  specs/skills/skill_verify.md: 1 line
+  tests/test_module.py: 1 line
+  Each line counted names something 0.9.5 used: [proof:, pytest.mark.proof, .purlin/plugins, purlin:verify, .proofs-. This release reads none of them.
+
+These need you:
+  .github/workflows/windows-proofs.yml: kept. It names a proof file and may be the old Purlin workflow; remove it by hand if it is.
+  left tests/test_module.py:3 as it was: write the marker as a comment above each test by hand
+
+→ Run: purlin:test --all --commit
+Run it before anything else: every rule reads not run until it has.
+A test that fails in that run and passes when its feature is run alone is the project's own: purlin:test <feature>.
+
+update.log
+
+purlin:init --update to <version>, committed as <sha7>
+    kept the previous bytes at .purlin/runtime/update-backup/specs/_anchors/checkout_design.md
+    removed the design reference from specs/_anchors/checkout_design.md: > Source:, > Pinned:, > Visual-Reference:, > Visual-Hash:
+    kept the previous bytes at .purlin/runtime/update-backup/specs/workflows/figma_web.md
+    removed the design reference from specs/workflows/figma_web.md: > Visual-Reference:
+  design-refs: removed the design reference from 2 specs
+    kept the previous bytes at .purlin/runtime/update-backup/specs/_anchors/proof_common.md
+    removed from specs/_anchors/proof_common.md: > Scope:
+    kept the previous bytes at .purlin/runtime/update-backup/specs/mcp/sync_status.md
+    removed from specs/mcp/sync_status.md: > Requires:
+    removed from specs/workflows/figma_web.md: > Requires:
+  anchor-lines: removed the lines naming anchors from 3 specs
+    kept the previous bytes at .purlin/runtime/update-backup/specs/audit/static_checks.md
+  os-tags: rewrote the operating-system tags in 1 spec
+    dropped 1 tag from specs/_anchors/checkout_design.md
+    dropped 13 tags from specs/_anchors/proof_common.md
+    dropped 23 tags from specs/audit/static_checks.md
+    dropped 60 tags from specs/mcp/sync_status.md
+    kept the previous bytes at .purlin/runtime/update-backup/specs/skills/skill_verify.md
+    dropped 1 tag from specs/skills/skill_verify.md
+    dropped 15 tags from specs/workflows/figma_web.md
+  kind-tags: dropped 113 kind-of-test tags from 6 specs: purlin:test runs every marked test
+    kept the previous bytes at .purlin/runtime/update-backup/.gitignore
+  untracked-files: deleted 15 files beside the specs and the folder .purlin/cache/, and removed the dashboard data file; a run writes no file beside a spec, and evidence lives in .purlin/evidence
+    kept the previous bytes at .purlin/runtime/update-backup/.purlin/config.json
+  config: wrote the tests setting: pytest
+    pytest: python3 -m pytest {files} --junitxml={report}
+    dropped jest from the tests: nothing in the tree runs it
+    dropped shell from the tests: nothing in the tree runs it
+    dropped vitest from the tests: nothing in the tree runs it
+    removed from .purlin/config.json: test_framework, spec_dir, pre_push, report, digest
+  evidence: wrote .purlin/evidence/README.md: each feature's evidence lands beside it, under local/ and ci/
+  agent-rules: Wrote .claude/rules/purlin.md, which tells an agent working here that the project has rules. Claude Code loads it by itself.
+  .github/workflows/windows-proofs.yml: kept. It names a proof file and may be the old Purlin workflow; remove it by hand if it is.
+    kept the previous bytes at .purlin/runtime/update-backup/tests/test_keys.py
+    rewrote 1 marker in tests/test_keys.py as comments
+    kept the previous bytes at .purlin/runtime/update-backup/tests/test_login.py
+    rewrote 2 markers in tests/test_login.py as comments
+    kept the previous bytes at .purlin/runtime/update-backup/tests/test_more.py
+    rewrote 1 marker in tests/test_more.py as comments
+  markers: rewrote 4 markers in 3 files
+    kept the previous bytes at .purlin/runtime/update-backup/CLAUDE.md
+    removed CLAUDE.md:8: - Name each test with its marker,
+    removed CLAUDE.md:9: `[proof:<feature>:PROOF-n:RULE-n:unit]`, so the plugin records it.
+    removed CLAUDE.md:10: - The tier is the last field.
+    removed CLAUDE.md:16: | `purlin:verify` | writes the receipts |
+    removed CLAUDE.md:18: ## The proof plugin
+    removed CLAUDE.md:20: The plugin under `.purlin/plugins/` records each result.
+    removed CLAUDE.md:26: npm run verify   # purlin:verify
+    removed CLAUDE.md:29: The collector writes `specs/<group>/*.proofs-unit.json` from the
+    CLAUDE.md:30 now reads: Mixed features keep their
+    CLAUDE.md:33 now reads: Rules are numbered.
+    removed CLAUDE.md:34: `.purlin/plugins/vitest_purlin.ts`.
+    removed 6 lines that named 0.9.5 from CLAUDE.md
+  left tests/test_module.py:3 as it was: write the marker as a comment above each test by hand
+  plugins: removed the 5 plugin copies under .purlin/plugins/: Purlin reads the report your own test command writes

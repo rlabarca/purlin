@@ -1,0 +1,32 @@
+Updating to Purlin <version>. Applying 1 migration: evidence.
+  skipped design-refs
+  skipped anchor-lines
+  skipped os-tags
+  skipped kind-tags
+  skipped untracked-files
+  skipped config
+  evidence: wrote .purlin/evidence/README.md: each feature's evidence lands beside it, under local/ and ci/
+  agent-rules: Wrote .claude/rules/purlin.md, which tells an agent working here that the project has rules. Claude Code loads it by itself.
+  skipped workflows
+  skipped plugins
+  committed <sha7> as chore(update): migrate to <version> (evidence, agent-rules)
+
+Every rule reads `not run` until the tests run again.
+The `verify:` commits 0.9.5 made stay in git as the earlier record, and its receipts can be read from the commit before the upgrade, <sha7>.
+Every file the update rewrote is kept as it was under .purlin/runtime/update-backup/, with each change listed in update.log there. A file it deleted is in git, at <sha7>. Delete the folder once the tests pass.
+
+Purlin left these for you:
+  .purlin/plugins/pytest_purlin.py: 5 lines
+  .purlin/plugins/vitest_purlin.ts: 5 lines
+  specs/_anchors/proof_common.md: 5 lines
+  .purlin/plugins/jest_purlin.js: 4 lines
+  .github/workflows/windows-proofs.yml: 3 lines
+  .purlin/plugins/purlin-proof.sh: 3 lines
+  specs/audit/static_checks.md: 2 lines
+  specs/mcp/sync_status.md: 2 lines
+  .gitignore: 1 line
+  specs/skills/skill_verify.md: 1 line
+  Each line counted names something 0.9.5 used: [proof:, pytest.mark.proof, .purlin/plugins, purlin:verify, .proofs-. This release reads none of them.
+
+→ Run: purlin:init --update
+8 migrations are still pending: design-refs, anchor-lines, os-tags, kind-tags, untracked-files, config, workflows, plugins. A test run stops until nothing is pending.

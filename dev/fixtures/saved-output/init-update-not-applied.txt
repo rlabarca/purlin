@@ -1,0 +1,71 @@
+10 migrations pending in <folder>:
+  design-refs: remove the Figma source and the picture fingerprint from each spec that carries them
+      specs/_anchors/checkout_design.md
+      specs/workflows/figma_web.md
+  anchor-lines: take out > Requires: and > Global: from every spec, and > Scope: from every anchor
+      specs/_anchors/proof_common.md
+      specs/mcp/sync_status.md
+      specs/workflows/figma_web.md
+  os-tags: rewrite the retired operating-system tag to @env(windows)
+      specs/audit/static_checks.md
+  kind-tags: drop the kind of test from every proof line
+      specs/_anchors/checkout_design.md
+      specs/_anchors/proof_common.md
+      specs/audit/static_checks.md
+      specs/mcp/sync_status.md
+      specs/skills/skill_verify.md
+      specs/workflows/figma_web.md
+  untracked-files: drop the proof files and the old cache, and untrack the dashboard data
+      .gitignore
+      .purlin/cache/
+      .purlin/report-data.js
+      specs/_anchors/proof_common.proofs-integration.json
+      specs/_anchors/proof_common.proofs-unit.json
+      specs/_anchors/proof_common.receipt.json
+      and 12 more
+  config: write .purlin/config.json with version and tests alone
+      .purlin/config.json
+      vitest: npx vitest run --reporter=default --reporter=junit --outputFile.junit={report} {files}
+        package.json, "test:all", runs it as: vitest run
+  evidence: create .purlin/evidence/ with the README that says what it holds
+      .purlin/evidence/README.md
+  agent-rules: write .claude/rules/purlin.md, which tells an agent working here that the project has rules
+      .claude/rules/purlin.md
+  workflows: remove each workflow that names a proof file, asking for each
+      .github/workflows/windows-proofs.yml
+  plugins: remove the proof plugin copies and the wiring that loaded them
+      .purlin/plugins/.keep
+      .purlin/plugins/jest_purlin.js
+      .purlin/plugins/purlin-proof.sh
+      .purlin/plugins/pytest_purlin.py
+      .purlin/plugins/vitest_purlin.ts
+
+Apply design-refs, which will remove the Figma source and the picture fingerprint from each spec that carries them? [y/N] n
+Apply anchor-lines, which will take out > Requires: and > Global: from every spec, and > Scope: from every anchor? [y/N] n
+Apply os-tags, which will rewrite the retired operating-system tag to @env(windows)? [y/N] n
+Apply kind-tags, which will drop the kind of test from every proof line? [y/N] n
+Apply untracked-files, which will drop the proof files and the old cache, and untrack the dashboard data? [y/N] n
+Apply config, which will write .purlin/config.json with version and tests alone? [y/N] n
+Apply evidence, which will create .purlin/evidence/ with the README that says what it holds? [y/N] n
+Apply workflows, which will remove each workflow that names a proof file, asking for each? [y/N] n
+Apply plugins, which will remove the proof plugin copies and the wiring that loaded them? [y/N] n
+
+  skipped design-refs
+  skipped anchor-lines
+  skipped os-tags
+  skipped kind-tags
+  skipped untracked-files
+  skipped config
+  skipped evidence
+  skipped workflows
+  skipped plugins
+
+→ Run: purlin:init --update
+Nothing was applied. Add --yes to apply every migration and use each proposed test command, or --apply <id>[,<id>...] to apply the migrations named.
+
+      vitest: npx vitest run --reporter=default --reporter=junit --outputFile.junit={report} {files}
+        package.json, "test", runs it as: vitest run --project unit
+        The proposal leaves out --project unit, so every vitest test runs.
+
+      vitest: npx vitest run --reporter=default --reporter=junit --outputFile.junit={report} {files}
+        package.json, "test", runs it as: vitest run --coverage --reporter=dot
