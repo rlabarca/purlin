@@ -203,29 +203,48 @@ def setup_below(folder):
         made.close()
 
 
+# One test file with a marker 0.9.5 read for a whole module, which the update
+# leaves for the owner.
+MODULE_WIDE = ('import pytest\n\n'
+               'pytestmark = pytest.mark.proof("login", "PROOF-3", "RULE-3")\n')
+NOTES = 'Run purlin:verify.\n'
+
+
+def running_vitest(folder, scripts):
+    """The sample 0.9.5 project with these `package.json` scripts."""
+    root = upgrade._project(folder, upgrade.V095)
+    upgrade._set_config(root, test_framework='vitest')
+    return _holding(root, {'package.json': json.dumps({
+        'name': 'studio', 'scripts': scripts,
+        'devDependencies': {'vitest': '^3.0.0'}}, indent=2) + '\n'})
+
+
 def update_not_applied(folder):
     """Nothing answered, for a project whose scripts run vitest whole and in
     part; then the command proposed alone, where the one script runs it in
     part, and where its options leave no test out."""
-    shown = _updated(upgrade._scripts_project(folder / 'whole', {
+    shown = _updated(running_vitest(folder / 'whole', {
         'test': 'vitest run --project unit',
         'test:integration': 'vitest run --project integration',
         'test:all': 'vitest run'}))
     for name, script in (('part', 'vitest run --project unit'),
                          ('options', 'vitest run --coverage --reporter=dot')):
-        shown += '\n' + '\n'.join(upgrade._proposal(
-            upgrade._scripts_project(folder / name, {'test': script}),
-            'vitest')) + '\n'
+        lines = _updated(running_vitest(folder / name, {'test': script}))
+        shown += '\n' + re.search(
+            r'^ {6}vitest: .*\n(?: {8}.*\n)*', lines, re.M).group(0)
     return shown
 
 
 def update_applied(folder):
     """Every migration applied, one marker left for the owner, and the log
     that holds each file's own line."""
-    root = upgrade._three_marked(folder, more=(
-        ('tests/test_module.py', upgrade.MODULE_WIDE),
-        ('CLAUDE.md', upgrade.AGENT_MD_OLD),
-        ('.claude/hooks/check.sh', upgrade.CHECK_SH)))
+    keys = upgrade.KEYS_PY_OLD.replace('"piano"', '"login"')
+    root = _holding(upgrade._project(folder, upgrade.V095), {
+        'tests/test_login.py': upgrade.OLD_PYTEST,
+        'tests/test_keys.py': keys, 'tests/test_more.py': keys,
+        'tests/test_module.py': MODULE_WIDE,
+        'CLAUDE.md': upgrade.AGENT_MD_OLD,
+        '.claude/hooks/check.sh': upgrade.CHECK_SH})
     shown = _updated(root, '--yes')
     return shown + '\nupdate.log\n\n' + _settled(
         upgrade._read(root, upgrade.LOG), root)
@@ -240,10 +259,10 @@ def update_leaves_files(folder):
     """The files that instruct an agent before the others, each group the
     most lines first."""
     return _updated(_holding(upgrade._project(folder, upgrade.V095), {
-        'notes/a.md': upgrade.NOTES * 9, 'notes/b.md': upgrade.NOTES * 7,
-        '.claude/commands/ship.md': upgrade.NOTES * 3,
-        '.claude/RESUME.md': upgrade.NOTES * 2,
-        'AGENTS.md': upgrade.NOTES * 2, 'CLAUDE.md': upgrade.NOTES}), '--yes')
+        'notes/a.md': NOTES * 9, 'notes/b.md': NOTES * 7,
+        '.claude/commands/ship.md': NOTES * 3,
+        '.claude/RESUME.md': NOTES * 2,
+        'AGENTS.md': NOTES * 2, 'CLAUDE.md': NOTES}), '--yes')
 
 
 def update_restores(folder):

@@ -1,8 +1,9 @@
 """Proofs for `.claude/rules/purlin.md`, the words that tell an agent a
 project has rules: `scripts/mcp/purlin/agent_rules.py`, driven through setup,
-the update and the status as a person runs them. The last, the status naming a
-file that is missing or different, is a plain test: `bash dev/run_tests.sh` and
-the workflow `tests.yml` run it."""
+the update and the status as a person runs them. Two are plain tests: what an
+update says of a file that was there with other words, and the status naming a
+file that is missing or different. `bash dev/run_tests.sh` and the workflow
+`tests.yml` run them."""
 
 import hashlib
 import json
@@ -103,7 +104,6 @@ def test_the_update_writes_the_words_unasked_and_says_so(repo):
     assert _git(repo, 'show', '--format=', '--name-only').split() == [FILE]
 
 
-# purlin: update PROOF-246
 @pytest.mark.parametrize('older', [False, True])
 def test_a_file_whose_words_changed_is_updated_not_restored(
         repo, older):

@@ -25,21 +25,20 @@ What each group proves:
 *evidence*    `.purlin/evidence/` and its README, and the dashboard page
 *lettered*    a proof 0.9.5 numbered with a letter takes a number of its own
 *commands*    the command proposed for each test tool, and the owner's own
-*output*      one line of totals for each migration, each file's line in the
-              log, the lines that need the owner last
 *questions*   each on its own line, `--apply` and `--test-command`
-*leftovers*   what the update leaves for the owner, and the old record
+*leftovers*   what the update leaves for the owner
 *titles*      a title tag in the shapes a real project writes it, and the
               read-back with the test run's own reader
 *tags*        the tags that end a proof running over several lines
-*endings*     what a run that applied nothing ends on, and one that applied
-*agents*      the files that instruct an agent come first among what is left
 *docstrings*  a docstring line that is only a 0.9.5 tag goes
-*scripts*     the proposal cites the script of the project's it matches
-*applying*    a run told to apply prints one line in place of the pending list
 *agent files* the lines naming 0.9.5 go from the files that instruct an agent
 *restoring*   a project 0.9.5 did not set up has its missing files restored,
-              each named, and the run ends as the status ends
+              each named
+
+What a run prints, whole, is held by the saved copies of
+`dev/test_saved_output.py`. A test with no `purlin:` comment above it is a
+plain test, tied to no rule: `bash dev/run_tests.sh` and the workflow
+`tests.yml` run it.
 """
 
 import fnmatch
@@ -240,7 +239,6 @@ TEN = ['design-refs', 'anchor-lines', 'os-tags', 'kind-tags',
        'plugins']
 
 
-# purlin: update PROOF-2
 def test_the_v095_layout_needs_the_ten_migrations_in_order(tmp_path):
     root = _project(tmp_path, V095)
     assert not os.listdir(os.path.join(root, '.git', 'hooks')) or not [
@@ -249,7 +247,6 @@ def test_the_v095_layout_needs_the_ten_migrations_in_order(tmp_path):
     assert _ids(root) == TEN
 
 
-# purlin: update PROOF-68
 def test_a_pre_commit_hook_v095_installed_adds_the_hook_migration(tmp_path):
     root = _project(tmp_path, V095)
     _write(root, '.git/hooks/pre-commit', OLD_PRE_COMMIT)
@@ -445,7 +442,7 @@ def test_a_lint_staged_hook_beside_the_old_pre_push_is_left_alone(tmp_path):
 
 # --- the commit --------------------------------------------------------------
 
-# purlin: update PROOF-18
+# purlin: update PROOF-232
 def test_one_commit_carries_every_migration_id(tmp_path):
     root = _project(tmp_path, V095)
     assert len(_git(root, 'log', '--format=%s').stdout.splitlines()) == 1
@@ -461,7 +458,7 @@ def test_one_commit_carries_every_migration_id(tmp_path):
     assert log[1] == 'init', log
 
 
-# purlin: update PROOF-89
+# purlin: update PROOF-232
 def test_nothing_is_left_uncommitted(tmp_path):
     root = _project(tmp_path, V095)
     _apply(root)
@@ -470,7 +467,7 @@ def test_nothing_is_left_uncommitted(tmp_path):
                 '--untracked-files=all').stdout == ''
 
 
-# purlin: update PROOF-90
+# purlin: update PROOF-230
 def test_a_run_that_applies_nothing_writes_no_commit(tmp_path, capsys,
                                                      monkeypatch):
     root = _project(tmp_path, V095)
@@ -486,13 +483,11 @@ def test_a_run_that_applies_nothing_writes_no_commit(tmp_path, capsys,
 UPDATE_LINE = '→ Run: purlin:init --update'
 
 
-# purlin: update PROOF-19
 def test_status_says_it_for_a_project_that_has_not_updated(tmp_path):
     root = _project(tmp_path, V095)
     assert UPDATE_LINE in status_module.sync_status(root).splitlines()
 
 
-# purlin: update PROOF-91
 def test_status_stops_saying_it_once_the_old_project_has_updated(tmp_path):
     root = _project(tmp_path, V095)
     _apply(root)
@@ -942,7 +937,7 @@ GIT_ANCHOR_TEXT = (
     b'@manual\n')
 
 
-# purlin: update PROOF-165
+# purlin: update PROOF-24
 def test_an_anchor_from_a_git_address_holding_figma_is_left_as_it_was(
         tmp_path):
     root = _project(tmp_path, V095)
@@ -1138,7 +1133,7 @@ def test_the_dashboard_data_file_is_removed_from_git_and_disk(tmp_path):
 
 # --- the evidence folder and the page -------------------------------------------
 
-# purlin: update PROOF-28
+# purlin: update PROOF-5
 def test_the_evidence_folder_gets_its_readme(tmp_path):
     root = _project(tmp_path, V095)
     assert not os.path.exists(os.path.join(root, '.purlin', 'evidence'))
@@ -1158,7 +1153,7 @@ def test_the_evidence_folder_gets_its_readme(tmp_path):
     assert 'evidence' not in _ids(root)
 
 
-# purlin: update PROOF-106
+# purlin: update PROOF-81
 def test_a_readme_already_there_is_left_alone(tmp_path):
     root = _project(tmp_path, V095)
     ours = '# Our evidence\n\nWritten by hand.\n'
@@ -1371,7 +1366,7 @@ def _title(tmp_path, capsys, old):
     return _read(root, PROXY_TS).splitlines(), printed
 
 
-# purlin: update PROOF-174
+# purlin: update PROOF-29
 def test_a_tag_joined_on_one_line_leaves_one_plain_title(tmp_path, capsys):
     now, printed = _title(tmp_path, capsys, (
         "it('every route is forwarded to it ' + "
@@ -1381,7 +1376,7 @@ def test_a_tag_joined_on_one_line_leaves_one_plain_title(tmp_path, capsys):
     assert not [line for line in printed if line.endswith(UNREAD)], printed
 
 
-# purlin: update PROOF-175
+# purlin: update PROOF-29
 def test_a_tag_on_a_line_of_its_own_goes_with_its_plus(tmp_path, capsys):
     now, _printed = _title(tmp_path, capsys, (
         "test(\n"
@@ -1392,7 +1387,7 @@ def test_a_tag_on_a_line_of_its_own_goes_with_its_plus(tmp_path, capsys):
                    "  'a role still plays',", '  () => {', '});']
 
 
-# purlin: update PROOF-176
+# purlin: update PROOF-29
 def test_a_plus_ending_the_line_above_the_tag_goes_too(tmp_path, capsys):
     now, _printed = _title(tmp_path, capsys, (
         "test(\n"
@@ -1403,7 +1398,7 @@ def test_a_plus_ending_the_line_above_the_tag_goes_too(tmp_path, capsys):
                    "  'a role still plays',", '  () => {', '});']
 
 
-# purlin: update PROOF-177
+# purlin: update PROOF-29
 def test_a_tag_opening_a_title_leaves_no_leading_space(tmp_path, capsys):
     now, _printed = _title(tmp_path, capsys, (
         'it("[proof:dev_proxy:PROOF-1:RULE-1:unit] every setting is '
@@ -1412,7 +1407,7 @@ def test_a_tag_opening_a_title_leaves_no_leading_space(tmp_path, capsys):
                    'it("every setting is accepted", () => {', '});']
 
 
-# purlin: update PROOF-178
+# purlin: update PROOF-29
 def test_the_comment_goes_above_the_line_that_opens_the_test(tmp_path,
                                                              capsys):
     now, _printed = _title(tmp_path, capsys, (
@@ -1431,7 +1426,6 @@ def test_the_comment_goes_above_the_line_that_opens_the_test(tmp_path,
                    '    async () => {', '    },', '  );', '});']
 
 
-# purlin: update PROOF-179
 def test_a_title_the_reader_cannot_read_is_named(tmp_path, capsys):
     now, printed = _title(tmp_path, capsys, (
         "const NAME = 'forwarded';\n"
@@ -1474,7 +1468,6 @@ def _runs(root):
                 for entry in _config(root)['tests'])
 
 
-# purlin: update PROOF-182
 def test_the_command_proposed_starts_the_way_the_project_starts_it(
         tmp_path, capsys):
     root = _subfolder_project(tmp_path)
@@ -1490,7 +1483,6 @@ def test_the_command_proposed_starts_the_way_the_project_starts_it(
         in printed, printed
 
 
-# purlin: update PROOF-183
 def test_the_owner_is_shown_where_each_command_runs_and_may_type_another(
         tmp_path, capsys, monkeypatch):
     root = _subfolder_project(tmp_path)
@@ -1506,69 +1498,6 @@ def test_the_owner_is_shown_where_each_command_runs_and_may_type_another(
                                + UV_PYTEST), printed[at:at + 2]
     assert _runs(root) == {'pytest': TYPED,
                            'vitest': frameworks.entry_for('vitest')['run']}
-
-
-# --- what the update prints -----------------------------------------------------
-
-def _three_marked(tmp_path, more=()):
-    """The sample 0.9.5 project with three pytest files holding 2, 1 and 1
-    marks of 0.9.5, and `more`, committed and not yet updated."""
-    root = _project(tmp_path, V095)
-    for rel, text in (('tests/test_login.py', OLD_PYTEST),
-                      ('tests/test_keys.py', KEYS_PY_OLD.replace(
-                          '"piano"', '"login"')),
-                      ('tests/test_more.py', KEYS_PY_OLD.replace(
-                          '"piano"', '"login"'))) + tuple(more):
-        _write_bytes(root, rel, text.encode('utf-8'))
-    _git(root, 'add', '-A')
-    _git(root, 'commit', '-qm', 'the tests 0.9.5 marked')
-    return root
-
-
-def _three_marked_files(tmp_path, capsys, more=()):
-    root = _three_marked(tmp_path, more)
-    _apply(root)
-    return root, capsys.readouterr().out.splitlines()
-
-
-# purlin: update PROOF-184
-def test_each_migration_prints_one_line_of_totals(tmp_path, capsys):
-    root = _three_marked(tmp_path)
-    assert _apply(root) == 0
-    output = capsys.readouterr()
-    printed = output.out.splitlines()
-    assert printed.count('  markers: rewrote 4 markers in 3 files') == 1, \
-        printed
-    # Neither stream of the output holds a file's own line.
-    for line in printed + output.err.splitlines():
-        assert not line.endswith('as comments'), line
-        assert 'as comments' not in line, line
-        assert 'kept the previous bytes' not in line, line
-    log = _log(root)
-    assert 'rewrote 2 markers in tests/test_login.py as comments' in log
-    assert 'rewrote 1 marker in tests/test_keys.py as comments' in log
-    assert ('kept the previous bytes at %s/tests/test_login.py' % BACKUPS
-            in log), log
-
-
-MODULE_WIDE = ('import pytest\n\n'
-               'pytestmark = pytest.mark.proof("login", "PROOF-3", "RULE-3")\n')
-LEFT_LINE = ('  left tests/test_module.py:3 as it was: write the marker as a '
-             'comment above each test by hand')
-
-
-# purlin: update PROOF-185
-def test_the_lines_that_need_the_owner_come_last_under_a_heading(tmp_path,
-                                                                 capsys):
-    _root, printed = _three_marked_files(
-        tmp_path, capsys, more=(('tests/test_module.py', MODULE_WIDE),))
-    heading = printed.index('These need you:')
-    committed = [index for index, line in enumerate(printed)
-                 if line.startswith('  committed ')]
-    assert committed and committed[0] < heading
-    assert printed.index(LEFT_LINE) > heading
-    assert printed.index('  markers: rewrote 4 markers in 3 files') < heading
-    assert LEFT_LINE.strip() in _log(_root)
 
 
 # --- the questions --------------------------------------------------------------
@@ -1658,7 +1587,6 @@ DOCSTRING_PY = ('def test_documented():\n'
                 '    """[proof:login:PROOF-1:RULE-1:unit]"""\n')
 
 
-# purlin: update PROOF-190
 def test_each_file_still_naming_what_0_9_5_used_is_listed_most_first(
         tmp_path, capsys):
     root = _project(tmp_path, V095)
@@ -1676,7 +1604,6 @@ def test_each_file_still_naming_what_0_9_5_used_is_listed_most_first(
     assert _read(root, 'tests/test_documented.py') == DOCSTRING_PY
 
 
-# purlin: update PROOF-191
 def test_at_most_20_files_are_listed_and_the_rest_counted(tmp_path, capsys):
     root = _project(tmp_path, V095)
     for number in range(1, 23):
@@ -1709,7 +1636,6 @@ def test_at_most_20_files_are_listed_and_the_rest_counted(tmp_path, capsys):
     assert not [line for line in printed if 'notes/n21.md' in line]
 
 
-# purlin: update PROOF-192
 def test_the_gitignore_lines_for_the_cache_and_the_plugins_go(tmp_path):
     root = _project(tmp_path, V095)
     before = _read(root, '.gitignore').splitlines()
@@ -1724,40 +1650,6 @@ def test_the_gitignore_lines_for_the_cache_and_the_plugins_go(tmp_path):
         '.purlin/plugins/__pycache__/', '.purlin/cache/',
         '# Dashboard HTML (symlinked from framework)']
     assert '.venv/' in after and '/purlin-report.html' in after
-
-
-# --- what became of the old record --------------------------------------------------
-
-NOT_RUN = 'Every rule reads `not run` until the tests run again.'
-OLD_RECORD = ('The `verify:` commits 0.9.5 made stay in git as the earlier '
-              'record, and its receipts can be read from the commit before '
-              'the upgrade, %s.')
-
-
-# purlin: update PROOF-193
-def test_the_update_says_what_became_of_the_old_record(tmp_path, capsys):
-    root = _project(tmp_path, V095)
-    before = _git(root, 'rev-parse', '--short', 'HEAD').stdout.strip()
-    receipt = _walk(root, ('*.receipt.json',))[0]
-    _apply(root)
-    printed = capsys.readouterr().out.splitlines()
-    assert NOT_RUN in printed, printed
-    assert OLD_RECORD % before in printed, printed
-    assert not os.path.exists(os.path.join(root, receipt))
-    assert _git(root, 'show', '%s:%s' % (before, receipt)).returncode == 0
-
-
-# purlin: update PROOF-194
-def test_a_run_that_applies_nothing_says_nothing_of_the_record(
-        tmp_path, capsys, monkeypatch):
-    root = _project(tmp_path, V095)
-    _answers(monkeypatch, default='n')
-    _apply(root, argv=())
-    printed = capsys.readouterr().out
-    assert NOT_RUN not in printed
-    assert 'the commit before the upgrade' not in printed
-    assert LEFT_HEADING not in printed
-    assert not os.path.exists(os.path.join(root, BACKUPS))
 
 
 # --- the tags that end a proof running over several lines -----------------------
@@ -1801,7 +1693,7 @@ def _tabs(tmp_path, spec=TABS_SPEC, files=((TABS_TS, TABS_TS_OLD),)):
     return root
 
 
-# purlin: update PROOF-196
+# purlin: update PROOF-129
 def test_a_kind_tag_ending_a_proof_s_last_line_goes(tmp_path, capsys):
     root = _tabs(tmp_path)
     _apply(root)
@@ -1816,7 +1708,7 @@ def _went(printed):
     return int(found[0].group(1)), int(found[0].group(2))
 
 
-# purlin: update PROOF-197
+# purlin: update PROOF-129
 def test_the_totals_line_counts_the_tags_and_the_specs(tmp_path, capsys):
     plain = _project(tmp_path / 'plain', V095)
     _apply(plain)
@@ -1837,7 +1729,7 @@ TAGS_KEPT = TABS_HEAD + (
     '  @browser\n')
 
 
-# purlin: update PROOF-198
+# purlin: update PROOF-129
 def test_a_tag_no_marker_names_and_the_three_kept_tags_stay(tmp_path, capsys):
     root = _tabs(tmp_path, spec=TAGS_KEPT, files=())
     _apply(root)
@@ -1859,7 +1751,7 @@ AI_TS_OLD = (
     "[proof:tabs:PROOF-2:RULE-2:graded]', () => {\n});\n")
 
 
-# purlin: update PROOF-229
+# purlin: update PROOF-129
 def test_the_ai_and_graded_tags_stay_where_a_marker_names_them_as_kinds(
         tmp_path, capsys):
     root = _tabs(tmp_path, spec=AI_TAGS_KEPT, files=((TABS_TS, AI_TS_OLD),))
@@ -1873,7 +1765,7 @@ WINDOWS_THEN_KIND = TABS_HEAD + (
     '  are hidden @windows @unit\n')
 
 
-# purlin: update PROOF-199
+# purlin: update PROOF-129
 def test_the_windows_tag_on_a_continuation_line_is_rewritten(tmp_path,
                                                              capsys):
     root = _tabs(tmp_path, spec=WINDOWS_THEN_KIND, files=())
@@ -1885,7 +1777,7 @@ def test_the_windows_tag_on_a_continuation_line_is_rewritten(tmp_path,
     assert update.pending(root) == []
 
 
-# purlin: update PROOF-200
+# purlin: update PROOF-129
 def test_a_kind_is_still_known_once_the_markers_are_rewritten(tmp_path,
                                                              capsys):
     root = _tabs(tmp_path)
@@ -1904,133 +1796,12 @@ NOTED = TABS_HEAD + (
     '- PROOF-2 (RULE-2): Close the tab (the last one) and the strip is empty\n')
 
 
-# purlin: update PROOF-205
+# purlin: update PROOF-129
 def test_a_kind_tag_goes_from_before_a_note_in_brackets(tmp_path, capsys):
     root = _tabs(tmp_path, spec=NOTED, files=())
     _apply(root)
     capsys.readouterr()
     assert _read(root, TABS) == NOTED.replace(' @unit', '')
-
-
-# --- what a run ends on -----------------------------------------------------------
-
-HOW_TO_APPLY = ('Nothing was applied. Add --yes to apply every migration and '
-                'use each proposed test command, or --apply <id>[,<id>...] '
-                'to apply the migrations named.')
-
-
-# purlin: update PROOF-201
-def test_a_run_that_applied_nothing_ends_on_the_update_and_how_to_say_yes(
-        tmp_path):
-    root = _project(tmp_path, V095)
-    _write(root, 'conftest.py', '')
-    _git(root, 'add', '-A')
-    _git(root, 'commit', '-qm', 'a pytest project')
-    done = _piped(root, '')
-    assert done.returncode == 0, done.stderr
-    printed = done.stdout.splitlines()
-    assert printed[0].startswith('10 migrations pending in '), printed[0]
-    assert ('      pytest: python3 -m pytest {files} --junitxml={report}'
-            in printed), printed
-    assert printed[-2:] == [
-        '→ Run: purlin:init --update',
-        'Nothing was applied. Add --yes to apply every migration and use '
-        'each proposed test command, or --apply <id>[,<id>...] to apply the '
-        'migrations named.'], printed[-2:]
-    assert 'Left to do:' not in printed
-    for line in printed + done.stderr.splitlines():
-        assert 'Left to do:' not in line, line
-        assert 'pass their tests' not in line, line
-        assert 'purlin:build' not in line, line
-        assert 'purlin:test' not in line, line
-
-
-RUN_TESTS = ['→ Run: purlin:test --all --commit',
-             'Run it before anything else: every rule reads not run until '
-             'it has.',
-             'A test that fails in that run and passes when its feature is '
-             "run alone is the project's own: purlin:test <feature>."]
-
-
-# purlin: update PROOF-202
-def test_a_run_that_applied_everything_ends_on_the_test_run(tmp_path, capsys):
-    root = _project(tmp_path, V095)
-    _apply(root)
-    output = capsys.readouterr()
-    printed = output.out.splitlines()
-    assert printed[-3:] == [
-        '→ Run: purlin:test --all --commit',
-        'Run it before anything else: every rule reads not run until it has.',
-        'A test that fails in that run and passes when its feature is run '
-        "alone is the project's own: purlin:test <feature>."], printed[-3:]
-    assert 'Left to do:' not in output.out, printed
-    assert 'Left to do:' not in output.err, output.err
-    assert not [line for line in printed + output.err.splitlines()
-                if 'pass their tests' in line]
-
-
-# purlin: update PROOF-203
-def test_a_run_that_left_a_migration_pending_ends_on_the_update(tmp_path,
-                                                                capsys):
-    root = _project(tmp_path, V095)
-    _apply(root, argv=('--apply', 'evidence'))
-    output = capsys.readouterr()
-    printed = output.out.splitlines()
-    assert printed[-2:] == [
-        '→ Run: purlin:init --update',
-        '8 migrations are still pending: design-refs, anchor-lines, os-tags, '
-        'kind-tags, untracked-files, config, workflows, plugins. A test run '
-        'stops until nothing is pending.'], printed[-2:]
-    assert RUN_TESTS[0] not in printed
-    assert '→ Run: purlin:test --all --commit' not in output.out, printed
-    assert '→ Run: purlin:test --all --commit' not in output.err, output.err
-
-
-# --- the files that instruct an agent come first ---------------------------------
-
-NOTES = 'Run purlin:verify.\n'
-
-
-def _left(tmp_path, capsys, files):
-    """What the update prints under `Purlin left these for you:` for the
-    sample 0.9.5 project holding `files`, up to the line that explains it."""
-    root = _project(tmp_path, V095)
-    for rel, text in files:
-        _write(root, rel, text)
-    _git(root, 'add', '-A')
-    _git(root, 'commit', '-qm', 'what 0.9.5 left in the project')
-    _apply(root)
-    printed = capsys.readouterr().out.splitlines()
-    heading = printed.index(LEFT_HEADING)
-    end = [index for index, line in enumerate(printed)
-           if line.startswith('  Each line counted names')][0]
-    return printed[heading + 1:end]
-
-
-# purlin: update PROOF-206
-def test_claude_md_stands_first_among_what_is_left(tmp_path, capsys):
-    listed = _left(tmp_path, capsys, (
-        ('notes/a.md', NOTES * 9), ('notes/b.md', NOTES * 7),
-        ('CLAUDE.md', 'Run `purlin:verify` before a push.\n')))
-    assert listed[:3] == [
-        '  CLAUDE.md: 1 line' + CHANGE_FIRST,
-        '  notes/a.md: 9 lines', '  notes/b.md: 7 lines'], listed
-
-
-# purlin: update PROOF-207
-def test_agents_md_and_the_claude_folder_follow_claude_md(tmp_path, capsys):
-    listed = _left(tmp_path, capsys, (
-        ('notes/a.md', NOTES * 9),
-        ('.claude/commands/ship.md', NOTES * 3),
-        ('.claude/RESUME.md', NOTES * 2),
-        ('AGENTS.md', NOTES * 2),
-        ('CLAUDE.md', NOTES)))
-    assert listed[:5] == [
-        '  CLAUDE.md: 1 line' + CHANGE_FIRST,
-        '  AGENTS.md: 2 lines' + CHANGE_FIRST,
-        '  .claude/commands/ship.md: 3 lines' + CHANGE_FIRST,
-        '  .claude/RESUME.md: 2 lines' + CHANGE_FIRST,
-        '  notes/a.md: 9 lines'], listed
 
 
 # --- a docstring line that is only a 0.9.5 tag -------------------------------------
@@ -2146,124 +1917,7 @@ def test_a_docstring_the_update_cannot_take_stays(tmp_path, capsys):
         assert re.match(r'^  \S+: \d+ lines?$', line), line
 
 
-# --- the script the proposal cites ---------------------------------------------------
-
-def _scripts_project(tmp_path, scripts):
-    root = _project(tmp_path, V095)
-    _set_config(root, test_framework='vitest')
-    _write(root, 'package.json', json.dumps({
-        'name': 'studio', 'scripts': scripts,
-        'devDependencies': {'vitest': '^3.0.0'}}, indent=2) + '\n')
-    _git(root, 'add', '-A')
-    _git(root, 'commit', '-qm', 'vitest in tiers')
-    return root
-
-
-def _proposal(root, tool):
-    """The lines the listing run prints for `tool` under `config`."""
-    done = _piped(root, '')
-    assert done.returncode == 0, done.stderr
-    printed = done.stdout.splitlines()
-    at = [index for index, line in enumerate(printed)
-          if line.startswith('      %s: ' % tool)][0]
-    lines = [printed[at]]
-    for line in printed[at + 1:]:
-        if not line.startswith('        '):
-            break
-        lines.append(line)
-    return lines
-
-
-VITEST_PROPOSED = '      vitest: ' + frameworks.entry_for('vitest')['run']
-
-
-# purlin: update PROOF-210
-def test_the_proposal_cites_the_script_it_is_closest_to(tmp_path):
-    root = _scripts_project(tmp_path, {
-        'test': 'vitest run --project unit',
-        'test:integration': 'vitest run --project integration',
-        'test:all': 'vitest run'})
-    assert _proposal(root, 'vitest') == [
-        VITEST_PROPOSED,
-        '        package.json, "test:all", runs it as: vitest run']
-
-
-# purlin: update PROOF-211
-def test_the_proposal_says_which_option_of_the_script_it_leaves_out(tmp_path):
-    root = _scripts_project(tmp_path, {'test': 'vitest run --project unit'})
-    assert _proposal(root, 'vitest') == [
-        VITEST_PROPOSED,
-        '        package.json, "test", runs it as: vitest run --project unit',
-        '        The proposal leaves out --project unit, so every vitest '
-        'test runs.']
-
-
-# purlin: update PROOF-212
-def test_an_option_that_narrows_nothing_is_not_named(tmp_path):
-    root = _scripts_project(tmp_path, {
-        'test': 'vitest run --coverage --reporter=dot'})
-    assert _proposal(root, 'vitest') == [
-        VITEST_PROPOSED,
-        '        package.json, "test", runs it as: vitest run --coverage '
-        '--reporter=dot']
-
-
-# --- a run told to apply prints one line in place of the pending list ----------------
-
-# purlin: update PROOF-213
-def test_a_run_with_yes_prints_one_line_in_place_of_the_pending_list(
-        tmp_path, capsys):
-    root = _project(tmp_path, V095)
-    _apply(root)
-    printed = capsys.readouterr().out.splitlines()
-    assert printed[0] == UPDATING + 'Applying 10 migrations: %s.' % ', '.join(TEN)
-    assert printed[1].startswith('.github/workflows/') and \
-        ' names a proof file: ' in printed[1], printed[1]
-    assert printed[1] == (".github/workflows/windows-proofs.yml:11 names a "
-                          "proof file: - '**/*.proofs-windows.json'"), \
-        printed[1]
-    assert printed[2].startswith('  design-refs: '), printed[2]
-    # The line of totals: the sample holds two specs with a design reference.
-    assert printed[2] == ('  design-refs: removed the design reference from '
-                          '2 specs'), printed[2]
-    assert printed[3].startswith('  anchor-lines: '), printed[3]
-    assert not [line for line in printed if 'pending in' in line]
-    assert not [line for line in printed
-                if line.startswith('      specs/')]
-    # The lines of the migrations end at the commit; none names a spec.
-    committed = [index for index, line in enumerate(printed)
-                 if line.startswith('  committed ')]
-    assert len(committed) == 1, printed
-    assert [line for line in printed[1:committed[0]]
-            if 'specs/' in line] == [], printed[:committed[0]]
-    # Under a migration stands nothing but what the settings migration
-    # says of the test tools and the keys: each other line is one line of
-    # totals, one for each migration that has one, in order.
-    block = printed[2:committed[0]]
-    totals = [line for line in block if re.match(r'  [a-z-]+: ', line)]
-    assert [line.split(':')[0].strip() for line in totals] == [
-        'design-refs', 'anchor-lines', 'os-tags', 'kind-tags',
-        'untracked-files', 'config', 'evidence', 'agent-rules',
-        'plugins'], totals
-    under = [line for line in block if line not in totals]
-    assert under[0].startswith('    pytest: '), under
-    assert under[1:] == [
-        '    dropped jest from the tests: nothing in the tree runs it',
-        '    dropped shell from the tests: nothing in the tree runs it',
-        '    dropped vitest from the tests: nothing in the tree runs it',
-        '    removed from .purlin/config.json: test_framework, spec_dir, '
-        'pre_push, report, digest'], under
-
-
-# purlin: update PROOF-214
-def test_a_run_with_apply_names_the_migrations_it_applies(tmp_path, capsys):
-    root = _project(tmp_path, V095)
-    _apply(root, argv=('--apply', 'evidence'))
-    printed = capsys.readouterr().out.splitlines()
-    assert printed[0] == UPDATING + 'Applying 1 migration: evidence.'
-    assert [line for line in printed if line.startswith('  evidence: ')]
-    assert not [line for line in printed if 'pending in' in line]
-
+# --- a marker left below one that was rewritten --------------------------------
 
 MIXED_TS = 'packages/web/test/mixed.test.ts'
 MIXED_TS_OLD = (
@@ -2414,7 +2068,7 @@ def test_agents_md_and_the_claude_folder_lose_the_lines_too(tmp_path, capsys):
         '  .claude/hooks/check.sh: 1 line. '), printed[heading + 1]
 
 
-# purlin: update PROOF-219
+# purlin: update PROOF-217
 def test_the_totals_the_log_and_the_backup_name_each_line_removed(tmp_path,
                                                                   capsys):
     root = _agent_files(tmp_path, (('CLAUDE.md', AGENT_MD_OLD),))
@@ -2436,7 +2090,7 @@ def test_the_totals_the_log_and_the_backup_name_each_line_removed(tmp_path,
     assert _git(root, 'status', '--porcelain').stdout == ''
 
 
-# purlin: update PROOF-220
+# purlin: update PROOF-217
 def test_claude_md_is_left_where_markers_is_declined(tmp_path, capsys,
                                                      monkeypatch):
     _answers(monkeypatch, rules=(('Apply markers', 'n'),))
@@ -2467,6 +2121,18 @@ OF_095 = ('0.9.5', 'migrat', 'not run', 'verify:', 'update-backup',
           'Applying', 'Purlin left these for you:', 'These need you:')
 
 
+# What a project 0.9.5 set up is told of its earlier record, and its last lines.
+NOT_RUN = 'Every rule reads `not run` until the tests run again.'
+OLD_RECORD = ('The `verify:` commits 0.9.5 made stay in git as the earlier '
+              'record, and its receipts can be read from the commit before '
+              'the upgrade, %s.')
+RUN_TESTS = ['→ Run: purlin:test --all --commit',
+             'Run it before anything else: every rule reads not run until '
+             'it has.',
+             'A test that fails in that run and passes when its feature is '
+             "run alone is the project's own: purlin:test <feature>."]
+
+
 def _fresh(tmp_path):
     """A project this release set up, built by `sample_lab`: its `.gitignore`
     lacks `/purlin-report.html` and it has no evidence README. Its tests
@@ -2478,16 +2144,11 @@ def _fresh(tmp_path):
     return root
 
 
-def _status_ending(root):
-    """The lines the status ends on, as it prints them now."""
-    return status_module.sync_status(root).rsplit('\n\n', 1)[-1].splitlines()
-
-
 def _head(root):
     return _git(root, 'rev-parse', 'HEAD').stdout.strip()
 
 
-# purlin: update PROOF-221
+# purlin: update PROOF-6
 def test_a_project_of_this_release_has_its_missing_files_restored_and_named(
         tmp_path, capsys):
     root = _fresh(tmp_path)
@@ -2513,39 +2174,6 @@ def test_a_project_of_this_release_has_its_missing_files_restored_and_named(
     assert _ids(root) == []
 
 
-# purlin: update PROOF-222
-def test_a_restoring_run_ends_as_the_status_ends(tmp_path, capsys):
-    root = _fresh(tmp_path)
-    _apply(root)
-    printed = capsys.readouterr().out.splitlines()
-    ending = _status_ending(root)
-    assert [line for line in ending if 'pass' in line], ending
-    assert 'Left to do:' in ending, ending
-    assert printed[-len(ending) - 1:] == [''] + ending, printed
-    assert len(printed) == 4 + 1 + len(ending), printed
-
-
-# purlin: update PROOF-223
-def test_a_restoring_run_says_nothing_of_0_9_5_and_keeps_no_copy(tmp_path,
-                                                               capsys):
-    root = _fresh(tmp_path)
-    _apply(root)
-    output = capsys.readouterr()
-    # Both streams: a sentence on the error stream is output of the run too.
-    printed = output.out + output.err
-    assert output.out.strip(), 'the run printed nothing'
-    for word in ('0.9.5', 'migrat', 'not run', 'verify:', 'update-backup',
-                 'Run it before anything else', 'beside the specs',
-                 'untracked', 'Applying', 'Purlin left these for you:',
-                 'These need you:'):
-        assert word not in output.out, (word, output.out)
-        assert word not in output.err, (word, output.err)
-    assert [word for word in OF_095 if word in printed] == [], printed
-    assert not os.path.exists(os.path.join(root, BACKUPS))
-    assert not os.path.exists(
-        os.path.join(root, '.purlin', 'runtime', 'update-backup'))
-
-
 # purlin: update PROOF-240
 def test_a_plugin_older_than_the_project_updates_nothing(tmp_path, capsys):
     root = _fresh(tmp_path)
@@ -2565,7 +2193,7 @@ def test_a_plugin_older_than_the_project_updates_nothing(tmp_path, capsys):
     assert _ids(root) == []
 
 
-# purlin: update PROOF-224
+# purlin: update PROOF-6
 def test_a_restoring_run_lists_each_file_and_asks_about_it(tmp_path, capsys):
     root = _fresh(tmp_path)
     head, status = _head(root), _git(root, 'status', '--porcelain').stdout
@@ -2590,25 +2218,6 @@ def test_a_restoring_run_lists_each_file_and_asks_about_it(tmp_path, capsys):
     assert _git(root, 'status', '--porcelain').stdout == status
 
 
-# purlin: update PROOF-225
-def test_one_file_restored_leaves_the_other_and_the_status_names_the_update(
-        tmp_path, capsys, monkeypatch):
-    root = _fresh(tmp_path)
-    _answers(monkeypatch, rules=(('Restore %s?' % IGNORE, 'n'),))
-    _apply(root, argv=())
-    printed = capsys.readouterr().out.splitlines()
-    assert '  skipped %s' % IGNORE in printed, printed
-    assert '  restored %s: %s' % (EVIDENCE_README,
-                                  FOR[EVIDENCE_README]) in printed
-    assert _git(root, 'log', '-1', '--format=%s').stdout.strip() == (
-        'chore(update): restore %s' % EVIDENCE_README)
-    assert _ids(root) == ['untracked-files']
-    ending = _status_ending(root)
-    assert ending[0] == UPDATE_LINE, ending
-    assert printed[-len(ending):] == ending, printed
-
-
-# purlin: update PROOF-226
 def test_a_stale_version_and_a_page_not_shipped_are_restored_too(tmp_path,
                                                                  capsys):
     root = _fresh(tmp_path)
@@ -2632,7 +2241,7 @@ def test_a_stale_version_and_a_page_not_shipped_are_restored_too(tmp_path,
     assert _ids(root) == []
 
 
-# purlin: update PROOF-238
+# purlin: update PROOF-162
 def test_a_name_and_runs_are_settings_the_update_keeps(tmp_path, capsys):
     root = _fresh(tmp_path)
     tests = _config(root)['tests']
@@ -2649,7 +2258,7 @@ def test_a_name_and_runs_are_settings_the_update_keeps(tmp_path, capsys):
     assert _ids(root) == []
 
 
-# purlin: update PROOF-239
+# purlin: update PROOF-162
 def test_a_base_is_a_setting_the_update_keeps(tmp_path, capsys):
     root = _fresh(tmp_path)
     tests = _config(root)['tests']
@@ -2665,7 +2274,6 @@ def test_a_base_is_a_setting_the_update_keeps(tmp_path, capsys):
     assert _ids(root) == []
 
 
-# purlin: update PROOF-227
 def test_settings_with_no_tests_setting_make_it_a_project_0_9_5_set_up(
         tmp_path, capsys):
     root = _fresh(tmp_path)
@@ -2688,7 +2296,6 @@ def test_settings_with_no_tests_setting_make_it_a_project_0_9_5_set_up(
     assert not [line for line in printed if 'restored' in line.split(':')[0]]
 
 
-# purlin: update PROOF-228
 def test_a_line_0_9_5_wrote_in_gitignore_makes_it_a_project_0_9_5_set_up(
         tmp_path, capsys):
     root = _fresh(tmp_path)

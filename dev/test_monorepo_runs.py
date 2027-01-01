@@ -928,7 +928,7 @@ def updated(repo):
     return repo, done, head
 
 
-# purlin: update PROOF-234
+# purlin: update PROOF-233
 def test_update_all_projects_runs_each_deepest_first(updated):
     repo, done, head = updated
     assert done.returncode == 0, done.stdout + done.stderr
@@ -943,7 +943,7 @@ def test_update_all_projects_runs_each_deepest_first(updated):
         == '1'
 
 
-# purlin: update PROOF-245
+# purlin: update PROOF-233
 def test_update_all_projects_is_one_commit(repo):
     rels = ('components/a', 'components/b', 'components/b/sub', '')
     for rel in rels:
@@ -962,7 +962,6 @@ def test_update_all_projects_is_one_commit(repo):
     assert git(repo.top, 'status', '--porcelain') == ''
 
 
-# purlin: update PROOF-235
 def test_update_in_a_child_names_it_in_the_subject(updated):
     repo, _done, _head = updated
     assert _subjects(repo, 1)[0].startswith('a: chore(update): ')
@@ -972,7 +971,7 @@ def test_update_in_a_child_names_it_in_the_subject(updated):
     assert root_subjects and root_subjects[0].startswith('chore(update): ')
 
 
-# purlin: update PROOF-236
+# purlin: update PROOF-233
 def test_update_leaves_a_project_with_nothing_pending(updated):
     repo, _done, head = updated
     changed = git(repo.top, 'diff', '--name-only', head, 'HEAD').split()
@@ -1002,7 +1001,7 @@ def test_update_all_projects_leaves_a_newer_project_as_it_is(repo):
                                     '.purlin/evidence/README.md'))
 
 
-# purlin: update PROOF-237
+# purlin: update PROOF-162
 def test_update_keeps_name_and_runs(repo):
     import update
     rel = 'components/a'
