@@ -16,7 +16,9 @@ named: the person changing it is the one who reads the new wording. A later
 commit whose message holds the line `Tests read: <spec> PROOF-N`, or
 `<name>:<spec>` in a child project, says its author read the test against the
 proof as that commit words it, and the test still shows it: the comment is not
-named until the proof is reworded again.
+named until the proof is reworded again. Nor is a comment named that was
+itself written after the test, naming the proof as it reads now, where another
+proof holds the old wording: a renumbering moved both.
 
 The payload carries each line in its warnings and counts it under
 `to_correct`; a test run prints them after its `Markers:` line; drift reads
@@ -66,7 +68,9 @@ def stale_comments(project_root, features, scanned=None, read_in=None):
     changed the test, differs from its wording now. A test is last changed at the newest
     commit git blame names for the lines below its comment down to the test's last line,
     or for any line of its file when the file is run whole. A test with an uncommitted
-    line is never named, nor is one a later commit's `Tests read:` line names while the
+    line is never named, nor is one whose comment was itself written later, naming the
+    proof as it reads now, where another proof holds the old wording: a renumbering moved
+    that comment with its proof. Nor is one a later commit's `Tests read:` line names while the
     proof reads as that commit had it; that commit is added to the list `read_in`.
     By file, then line.
     Each: {'file','line','feature','id','commit' (sha7),'old','new','now_under','text','last'}, `last` the
@@ -102,6 +106,9 @@ def stale_comments(project_root, features, scanned=None, read_in=None):
             continue
         now_under = next((other for other in sorted(words, key=_number)
                           if other != marker.id and words[other] == old), None)
+        if now_under and reader.written_after(
+                path, marker, sha, features[marker.feature]['spec_path'], new):
+            continue
         said = None if now_under else next(
             (commit for commit in reader.read_in(sha, marker.feature, marker.id)
              if reader.words_at(commit, features[marker.feature][
@@ -282,6 +289,16 @@ class _Reader(object):
                              '--end-of-options', *tied) or sha).strip() or sha
         email = next(who for line_sha, _when, who in span if line_sha == sha)
         return sha, email
+
+    def written_after(self, path, marker, sha, spec_path, new):
+        """True where the comment `marker` was written after the commit `sha`,
+        or is not committed, while its proof read `new`."""
+        wrote = self.blame(path)[marker.line - 1][0]
+        return wrote == _UNCOMMITTED or (
+            wrote != sha and self.words_at(wrote, spec_path).get(
+                marker.id) == new
+            and self._git('merge-base', '--is-ancestor', sha,
+                          wrote) is not None)
 
     def fetch_specs(self, keys):
         """Read every `(sha, spec path)` asked for through one `git cat-file`."""

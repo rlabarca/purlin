@@ -40,7 +40,9 @@ not where conflicts alone are resolved, both sides kept and no number moving.
    comment not yet committed is named, not changed.
 3. A test comment whose proof's wording changed after its test was last
    changed, where the wording it had then is now another id of the same
-   spec: the comment moves to that id, the one `wording.py` names.
+   spec: the comment moves to that id, the one `wording.py` names. Not
+   taken in a run that reads a conflict: that run moves the comments of
+   step 2 alone.
 4. `> Highest-Rule:` / `> Highest-Proof:` raised to the new number.
 5. Comments on other branches that name the moved id are named, never
    touched: every local branch but the current one, and every branch of a
@@ -639,6 +641,12 @@ class _Run(object):
         return self._scanned
 
     def stale(self):
+        """Step 3's comments; none while a spec this run reads holds a
+        conflict, so resolving one moves no comment whose number stays."""
+        if self._stale is None and any(
+                _blocks(_read(os.path.join(self.root, *self.features[name][
+                    'spec_path'].split('/')))) for name in self.names):
+            self._stale = {}
         if self._stale is None:
             self._stale = {
                 (entry['file'], entry['line'], entry['id']): entry['now_under']

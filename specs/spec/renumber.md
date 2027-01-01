@@ -14,8 +14,8 @@
 >   asked, and claims them for the worktree, so two worktrees never get the same number.
 > Scope: scripts/spec/renumber.py, scripts/mcp/purlin/collisions.py
 > Stack: python/stdlib (argparse, re, subprocess), git
-> Highest-Rule: 48
-> Highest-Proof: 105
+> Highest-Rule: 49
+> Highest-Proof: 106
 
 ## Rules
 
@@ -62,6 +62,7 @@
 - RULE-43: `--against` with no ref named fetches first as RULE-36 says, unless this branch changed no spec since its merge base with the branch it compares with; `--against <ref>` fetches nothing
 - RULE-47: A spec whose file is not UTF-8 text or cannot be opened is named and never written, and the other specs are still renumbered
 - RULE-48: No person is stopped for a merge conflict in which nothing is decided, and none is passed over where something is: a dry run says which of the two it is
+- RULE-49: A test comment is never pointed away from the proof its test was written for, and resolving a merge conflict changes only a comment whose own number moves in that resolution
 
 ## Proof
 
@@ -162,3 +163,4 @@
 - PROOF-97 (RULE-22): In a repository with no remote, two worktrees each typed a `RULE-9` by hand and the first's, `A`, was merged into `main`; `renumber.py --all --against --yes` in the second prints `login: RULE-9 at line 14 becomes RULE-10: "B". main holds RULE-9 with other text.` and exits 0
 - PROOF-104 (RULE-47): `login` writes `PROOF-4` twice beside `latin`, saved in Latin-1; `--all --yes` moves `login`'s, prints `latin: spec to repair. Its file is not UTF-8 text.`, leaves the bytes of `latin` as they were and exits 1
 - PROOF-105 (RULE-48): Two branches each add a proof under a number of its own, `> Highest-Proof:` 9 and 10; the line before the dry run's last reads `No need to ask: both sides are kept and no number moves.`; where both add `RULE-9` it reads `Ask first: a number or a test comment moves.`, and where both reword `RULE-2`, or one conflict of two is so, `Ask first: a conflict is left.`
+- PROOF-106 (RULE-49): An earlier merge moved `PROOF-9` and `PROOF-10` and their test comments up one and left the tests as they were; two branches then each add a proof under a number of its own, and resolving that conflict with `--yes` leaves the test file as it was; once merged, the plan reads `login: nothing to renumber.`; a comment whose proof was reworded and its words given to `PROOF-11` also stays in the resolution, and moves in the run after it

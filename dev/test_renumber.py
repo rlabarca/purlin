@@ -503,6 +503,56 @@ class TestConflicts:
         assert [line for line in lines
                 if line.startswith(('No need', 'Ask first'))] == [said]
 
+    # purlin: renumber PROOF-106
+    @pytest.mark.parametrize('how', ['moved by an earlier merge',
+                                     'reworded and not read since'])
+    def test_resolving_a_conflict_moves_no_comment_whose_number_stays(
+            self, tmp_path, how):
+        # Two tests written for PROOF-9 and PROOF-10. Either a merge then
+        # moved both proofs and both comments up one, leaving the tests
+        # below the comments as they were, or PROOF-10 alone was reworded and
+        # its words went to PROOF-11.
+        two = ('# purlin: login %s\ndef test_grows():\n    pass\n\n\n'
+               '# purlin: login %s\ndef test_refuses():\n    pass\n')
+        tests = 'tests/test_map.py'
+        moved = how.startswith('moved')
+        proofs = EIGHT_PROOFS + (
+            ['PROOF-9 (RULE-1): Main', 'PROOF-10 (RULE-1): Grows',
+             'PROOF-11 (RULE-1): Refuses'] if moved else
+            ['PROOF-9 (RULE-1): Grows', 'PROOF-10 (RULE-1): Shrinks',
+             'PROOF-11 (RULE-1): Refuses'])
+        root = _repo(str(tmp_path / 'proj'), {
+            SPEC: _login(EIGHT_RULES, EIGHT_PROOFS + [
+                'PROOF-9 (RULE-1): Grows', 'PROOF-10 (RULE-1): Refuses'],
+                (8, 10)),
+            tests: two % ('PROOF-9', 'PROOF-10')})
+        _commit(root, {SPEC: _login(EIGHT_RULES, proofs, (8, 11)),
+                       tests: two % (('PROOF-10', 'PROOF-11') if moved else
+                                     ('PROOF-9', 'PROOF-10'))})
+        _git(['checkout', '-q', '-b', 'qa/login'], root)
+        _commit(root, {SPEC: _login(EIGHT_RULES, proofs + [
+            'PROOF-13 (RULE-2): Branch'], (8, 13))})
+        _git(['checkout', '-q', 'main'], root)
+        _commit(root, {SPEC: _login(EIGHT_RULES, proofs + [
+            'PROOF-12 (RULE-2): Main too'], (8, 12))})
+        assert _git(['merge', 'qa/login'], root, check=False).returncode
+        before = _read(root, tests)
+        _code, lines = _renumber(root, '--dry-run')
+        assert lines[-2] == ('No need to ask: both sides are kept and no '
+                             'number moves.'), lines
+        code, lines = _renumber(root, '--yes')
+        assert code == 0 and not [line for line in lines if tests in line], \
+            lines
+        assert _read(root, tests) == before
+        # Once the merge is committed, a comment that names the proof its
+        # test shows is not taken for one left behind.
+        _git(['commit', '-qam', 'merge: qa/login'], root)
+        _code, lines = _renumber(root, '--dry-run')
+        assert lines[0] == (
+            'login: nothing to renumber.' if moved else
+            'tests/test_map.py:6 names login PROOF-10 and moves to PROOF-11, '
+            'where its old wording is now.'), lines
+
     # purlin: renumber PROOF-20
     def test_a_line_both_sides_changed_is_left(self, tmp_path):
         rules = ['RULE-1: Rule 1', 'RULE-2: Rule 2']

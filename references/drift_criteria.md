@@ -194,7 +194,8 @@ line not yet committed is never named, and the line clears once the test itself 
 says the test was read (`references/commit_conventions.md`, "Tests read"). The check is `scripts/mcp/purlin/wording.py`'s, the same the status and every test run make.
 
 The line ends `Move the comment to PROOF-6, which holds the old wording.` in place of the build,
-where a proof of the same spec now holds the old wording exactly.
+where a proof of the same spec now holds the old wording exactly. A comment written later than its
+test, while its proof read as it reads now, is not named then: a renumbering moved it with its proof.
 
 ## Anchors behind
 

@@ -152,6 +152,9 @@ a report it can tie nothing of is refused with the reason.
   wrote itself has to follow. It still stops and asks where both sides changed the same line. Where
   both sides wrote the same proof line for a rule that moves, the branch's takes a number of its own.
   With no branch to compare with, it changes nothing and exits 0.
+- **Resolving a conflict moves no test comment whose own number stays.** 0.10.4 could move the
+  comments of other tests in the same run, after an earlier merge had moved both their proofs and
+  the comments.
 - **Lines that still cite a moved number are named**, up to 20, and left to you:
   `docs/guide.md:3 names login PROOF-4, which is not changed. If it means the line that moves, change it to PROOF-5.`
 - **The backstop** is a pull request check running
