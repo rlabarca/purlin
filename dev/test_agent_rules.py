@@ -1,6 +1,8 @@
 """Proofs for `.claude/rules/purlin.md`, the words that tell an agent a
 project has rules: `scripts/mcp/purlin/agent_rules.py`, driven through setup,
-the update and the status as a person runs them."""
+the update and the status as a person runs them. The last, the status naming a
+file that is missing or different, is a plain test: `bash dev/run_tests.sh` and
+the workflow `tests.yml` run it."""
 
 import hashlib
 import json
@@ -80,17 +82,6 @@ def test_setup_leaves_the_words_in_the_topmost_project(repo, folder):
     assert not os.path.exists(os.path.join(child, '.claude'))
     assert _git(repo, 'status', '--porcelain') == ''
     assert FILE not in _run(STATUS, child)
-
-
-# purlin: agent_rules PROOF-2
-def test_what_the_project_tells_its_agent_is_left_alone(repo):
-    _write(os.path.join(repo, 'CLAUDE.md'), '# Ours\n')
-    _run(SCAFFOLD, repo, '--yes')
-    _run(SCAFFOLD, repo, '--update', '--yes')
-    _write(os.path.join(repo, 'specs/core/login.md'), SPEC)
-    assert _read(os.path.join(repo, 'CLAUDE.md')) == '# Ours\n'
-    status = _run(STATUS, repo)
-    assert 'CLAUDE.md' not in status, status
 
 
 # purlin: agent_rules PROOF-4
@@ -178,6 +169,17 @@ def test_what_a_person_wrote_there_is_kept(repo, held, tracked, command):
 
 
 # purlin: agent_rules PROOF-5
+def test_what_the_project_tells_its_agent_is_left_alone(repo):
+    _write(os.path.join(repo, 'CLAUDE.md'), '# Ours\n')
+    _run(SCAFFOLD, repo, '--yes')
+    _run(SCAFFOLD, repo, '--update', '--yes')
+    _write(os.path.join(repo, 'specs/core/login.md'), SPEC)
+    assert _read(os.path.join(repo, 'CLAUDE.md')) == '# Ours\n'
+    status = _run(STATUS, repo)
+    assert 'CLAUDE.md' not in status, status
+
+
+# purlin: agent_rules PROOF-5
 # purlin: agent_rules PROOF-6
 def test_an_older_text_of_purlins_goes_and_no_kept_file_is_written_over(repo):
     _write(os.path.join(repo, 'specs/core/login.md'), SPEC)
@@ -195,7 +197,6 @@ def test_an_older_text_of_purlins_goes_and_no_kept_file_is_written_over(repo):
         repo, KEPT.replace('kept', 'kept-2'))) == 'Second.\n'
 
 
-# purlin: agent_rules PROOF-3
 @pytest.mark.parametrize('held', [None, 'Older words.\n', ''])
 def test_the_status_names_a_file_that_is_missing_or_different(repo, held):
     _write(os.path.join(repo, 'specs/core/login.md'), SPEC)
