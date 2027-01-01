@@ -214,6 +214,49 @@ def unknown_flags(text):
             if (ROOT / script).is_file() and flag not in script_flags(script)]
 
 
+# What follows a command is read to the end of its quote, its sentence or its
+# line, or to the next command.
+_COMMAND_RE = re.compile(r'(?<![\w-])purlin:([a-z][\w-]*)([^`\n]*?)'
+                         r'(?=`|$|purlin:|[.,;] )', re.M)
+# The option a skill answers itself: `status` opens the page with
+# `scripts/report/open_page.py`, and its script has no such option.
+_BY_THE_SKILL = {('status', '--open')}
+
+
+def unknown_commands(text):
+    """Each `purlin:<name>` the text names that no skill under `skills/` is."""
+    return sorted({'purlin:' + found.group(1)
+                   for found in _COMMAND_RE.finditer(text)
+                   if not (ROOT / skill_path(found.group(1))).is_file()})
+
+
+def _command_flags(name):
+    """Every option of `purlin:<name>`: those of the scripts its skill runs,
+    and the one the skill answers itself."""
+    flags = {flag for skill, flag in _BY_THE_SKILL if skill == name}
+    for script in set(_SCRIPT_RE.findall(read(skill_path(name)))):
+        if (ROOT / script).is_file():
+            flags |= script_flags(script)
+    return flags
+
+
+def unknown_options(text):
+    """Each option the text names that nothing takes: `purlin:<name> --flag`
+    where the command does not, and a quote opening on a `--flag` that no
+    command takes. A command that is no skill is `unknown_commands`' to
+    name."""
+    skills = {rel.split('/')[1] for rel in skill_files()}
+    found = {'purlin:%s %s' % (command.group(1), flag)
+             for command in _COMMAND_RE.finditer(text)
+             if command.group(1) in skills
+             for flag in _FLAG_RE.findall(command.group(2))
+             if flag not in _command_flags(command.group(1))}
+    every = set().union(*(_command_flags(name) for name in skills))
+    return sorted(found | {flag for quote in re.findall(r'`(--[^`]*)`', text)
+                           for flag in _FLAG_RE.findall(quote)
+                           if flag not in every})
+
+
 STATUS_TOOL = 'mcp__plugin_purlin_purlin__sync_status'
 STATUS_SCRIPT = 'scripts/run/purlin_status.py'
 
