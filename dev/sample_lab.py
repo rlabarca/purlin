@@ -54,8 +54,9 @@ each grade the audit's replays ask for, and `note_settle` runs the script
 with `--settle`. `wrong_outputs` is the reply that names one wrong output
 for each proof.
 
-**The lab a real session is handed** is what the three AI proofs of
-`specs/skills/` run on. `for_a_session(folder)` builds the lab, restores
+**The lab a real session is handed** is what the two AI proofs of
+`specs/skills/skill_build.md` and the test in `dev/test_skill_audit.py` run
+on. `for_a_session(folder)` builds the lab, restores
 the files `purlin:init` writes so the status names no update, audits it
 once with a fake `claude` that answers `REPLY`, and commits everything
 under an identity the repository itself holds, so a session can commit in
@@ -942,7 +943,7 @@ def note_runs(root, proof):
 
 
 # ---------------------------------------------------------------------------
-# The lab a real session is handed: the three AI proofs of `specs/skills/`
+# The lab a real session is handed
 # ---------------------------------------------------------------------------
 
 UPDATE_SCRIPT = os.path.join(_ROOT, 'scripts', 'init', 'update.py')
@@ -1021,7 +1022,7 @@ def for_a_session(folder, audit_first=True, loose=False):
 
 def _helper(fake, *args):
     """The helper `PURLIN_AI` names, started with `args` in this
-    repository, where the specs of the three proofs are: the process as it
+    repository, where the specs of the proofs are: the process as it
     ended. `fake`, the folder of the fake `claude` of `dev/conftest.py`, is
     taken off PATH for the helper and for what it starts, and the folder
     of this Python goes first, so a session's `python3` has pytest. Python
