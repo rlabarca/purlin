@@ -4,6 +4,10 @@ With `PURLIN_TESTS_FOR=windows`, or `macos` or `linux`, a session runs only the
 tests tied to a proof tagged `@env` for that system. The Windows runs set it:
 `purlin_run.py --ci` starts a test file whole, and the files holding the tagged
 tests take 40 minutes there.
+
+A plain test that only Windows can show carries `@pytest.mark.needs_windows`:
+it is skipped on any other system, and the Windows job of
+`.github/workflows/tests.yml` runs it with `-m needs_windows`.
 """
 import os
 import sys
@@ -34,7 +38,17 @@ def tagged_tests(system):
             if tagged & {marker.key() for marker in test.markers}}
 
 
+def pytest_configure(config):
+    config.addinivalue_line(
+        'markers', 'needs_windows: a plain test that only Windows can show')
+
+
 def pytest_collection_modifyitems(config, items):
+    if os.name != 'nt':
+        for item in items:
+            if item.get_closest_marker('needs_windows'):
+                item.add_marker(pytest.mark.skip(
+                    reason='only a Windows machine can show it'))
     system = os.environ.get(TESTS_FOR)
     if not system:
         return

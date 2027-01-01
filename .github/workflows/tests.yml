@@ -11,7 +11,8 @@ name: tests
 # dashboard's browser suites, which `--part` leaves out.
 #
 # macOS, because that is where the suite is kept passing. The Windows job runs
-# only the tests tied to a proof tagged @env(windows): what can differ there.
+# what can differ there and no more: the tests tied to a proof tagged
+# @env(windows), then the plain tests marked `needs_windows`.
 # Neither writes evidence or commits anything; dev/windows_run.py is what
 # brings Windows results back for a sign-off.
 #
@@ -85,7 +86,7 @@ jobs:
         run: bash dev/run_tests.sh --held
 
   windows:
-    name: the tests tagged for Windows
+    name: the tests that need Windows
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -101,8 +102,15 @@ jobs:
         shell: bash
         run: python3 -m pip install pytest
 
-      - name: Run them
+      - name: Run the tests tagged for Windows
         shell: bash
         env:
           PURLIN_TESTS_FOR: windows
         run: python3 -m pytest dev -v -rs -p no:cacheprovider
+
+      # pytest exits 5 where no test carries the mark, so this step cannot
+      # pass by running nothing.
+      - name: Run the plain tests that need Windows
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: python3 -m pytest dev -m needs_windows -v -rs -p no:cacheprovider
