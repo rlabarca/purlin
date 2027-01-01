@@ -3,6 +3,7 @@ project has rules: `scripts/mcp/purlin/agent_rules.py`, driven through setup,
 the update and the status as a person runs them."""
 
 import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -109,6 +110,28 @@ def test_the_update_writes_the_words_unasked_and_says_so(repo):
     assert _git(repo, 'log', '-1', '--format=%s').strip() == \
         'chore(update): restore ' + FILE
     assert _git(repo, 'show', '--format=', '--name-only').split() == [FILE]
+
+
+# purlin: update PROOF-246
+@pytest.mark.parametrize('older', [False, True])
+def test_a_file_whose_words_changed_is_updated_not_restored(
+        repo, older):
+    _run(SCAFFOLD, repo, '--yes')
+    _write(os.path.join(repo, FILE), 'Older words.\n')
+    settings = os.path.join(repo, '.purlin/config.json')
+    config = json.loads(_read(settings))
+    version = config['version']
+    if older:
+        config['version'] = '0.10.4'
+        _write(settings, json.dumps(config, indent=2) + '\n')
+    _git(repo, 'commit', '-qam', 'chore: as an older release left it')
+    printed = _run(SCAFFOLD, repo, '--update', '--yes')
+    both = ('.purlin/config.json, ' if older else '') + FILE
+    assert printed.splitlines()[0] == (
+        'Updating to Purlin %s. Updating %s.' % (version, both)), printed
+    first = 'update .purlin/config.json to %s, ' % version if older else ''
+    assert _git(repo, 'log', '-1', '--format=%s').strip() == (
+        'chore(update): %supdate %s' % (first, FILE))
 
 
 KEPT = '.claude/rules/purlin-kept.md'

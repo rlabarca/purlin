@@ -34,8 +34,9 @@ A project 0.9.5 did not set up has no migration to apply. Where it lacks a
 file setup writes, the same run restores it: it lists each file with what the
 file is for, asks `Restore <file>? [y/N]`, prints one line for each file
 restored, commits them as `chore(update): restore <files>`, or as `update
-.purlin/config.json to <version>` for the version line, and ends on the
-lines `purlin:status` ends on. It keeps no copy and writes no log there, and
+.purlin/config.json to <version>` for the version line and `update
+.claude/rules/purlin.md` where that file is there with other words, and ends
+on the lines `purlin:status` ends on. It keeps no copy and writes no log there, and
 `set_up_by_095` is what tells the two kinds of project apart.
 
 `--project <name|path>` updates the project below of that name or path
@@ -300,12 +301,13 @@ RESTORED = {
 TO_RESTORE = '%d file%s to %s in %s:'
 RESTORING = 'Updating to Purlin %s.'
 RESTORING_FILES = ' Restoring %d file%s: %s.'
-UPDATING_CONFIG = ' Updating %s.'
+UPDATING_FILES = ' Updating %s.'
 # The settings file is not lost: its version line is brought up to date.
 VERSION_LINE = 'config'
 _RESTORE_COMMIT = 'chore(update): %s'
 RESTORE_FILES = 'restore %s'
 UPDATE_CONFIG = 'update %s to %s'
+UPDATE_FILE = 'update %s'
 NOTHING_RESTORED = 'Nothing was restored. Add --yes to restore each file.'
 
 # The one step no question is asked of: the update writes the file and says so.
@@ -2473,27 +2475,37 @@ def _restored(name):
     rel, what = RESTORED[name]
     return rel, what % _version() if '%s' in what else what
 
+def _updated(root):
+    """The steps whose file is there with other words, so is not restored."""
+    there = agent_rules.state(root) == agent_rules.DIFFERENT
+    return (VERSION_LINE, UNASKED) if there else (VERSION_LINE,)
+
+
 def _verb(name):
     """What the update does to the file of the step `name`."""
     return 'update' if name == VERSION_LINE else 'restore'
 
 
-def _restoring_line(names):
-    """The first line of a run that was told to restore the steps `names`."""
-    lost = [_restored(name)[0] for name in names if name != VERSION_LINE]
+def _restoring_line(names, updated):
+    """The first line of a run that was told to restore the steps `names`,
+    `updated` being those whose file is there (`_updated`)."""
+    lost = [_restored(name)[0] for name in names if name not in updated]
+    there = [_restored(name)[0] for name in names if name in updated]
     return (RESTORING % _version()
-            + (UPDATING_CONFIG % _restored(VERSION_LINE)[0]
-               if VERSION_LINE in names else '')
+            + (UPDATING_FILES % ', '.join(there) if there else '')
             + (RESTORING_FILES % (len(lost), _s(lost), ', '.join(lost))
                if lost else ''))
 
 
-def _restore_subject(names, paths):
-    """The commit of the steps `names` that wrote a file of `paths`."""
+def _restore_subject(names, paths, updated):
+    """The commit of the steps `names` that wrote a file of `paths`,
+    `updated` being those whose file was there before (`_updated`)."""
     wrote = [name for name in names if _restored(name)[0] in paths]
-    lost = [_restored(name)[0] for name in wrote if name != VERSION_LINE]
+    lost = [_restored(name)[0] for name in wrote if name not in updated]
     said = [UPDATE_CONFIG % (_restored(VERSION_LINE)[0], _version())] \
         if VERSION_LINE in wrote else []
+    if UNASKED in wrote and UNASKED in updated:
+        said.append(UPDATE_FILE % _restored(UNASKED)[0])
     if lost:
         said.append(RESTORE_FILES % ', '.join(lost))
     return _RESTORE_COMMIT % ', '.join(said)
@@ -2915,8 +2927,9 @@ def main(argv=None, gather=None):
     listed = [item['id'] for item in items
               if chosen is None or item['id'] in chosen]
     told = not args.ask and bool(listed)
+    updated = _updated(root)
     if told and restoring:
-        print(_restoring_line(listed))
+        print(_restoring_line(listed, updated))
     elif told:
         print(APPLYING % (_version(), len(listed), _s(listed),
                           ', '.join(listed)))
@@ -2984,7 +2997,7 @@ def main(argv=None, gather=None):
     for line in report.lines:
         print(line)
     if restoring:
-        subject = _restore_subject(applied, report.paths)
+        subject = _restore_subject(applied, report.paths, updated)
     else:
         subject = _COMMIT % (_version(), ', '.join(applied))
     subject = projects_module.subject(root, subject)
