@@ -28,7 +28,10 @@ word from "Proofs" below.
 1. Read the input whole, an image included. Take no `purlin:status` first. Where more than one
    folder of the repository holds `.purlin/config.json`, read "On every task" now.
 2. For each thing the input asks for, put the question of `${CLAUDE_PLUGIN_ROOT}/references/musts.md`,
-   "What makes a rule a must". Most hold one or two, some none: then no spec changes.
+   "What makes a rule a must". Most hold one or two, some none: then no spec changes. Only where a
+   person asks to review or trim the rules already recorded, follow
+   `${CLAUDE_PLUGIN_ROOT}/references/spec_quality_guide.md`, "Reviewing the rules a project has",
+   in place of these steps.
 3. Before you write a rule, list the rules that already cover the files the request touches, or
    will create:
 

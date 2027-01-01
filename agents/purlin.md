@@ -46,7 +46,7 @@ A person asks for software in plain words, and you do Purlin's part without bein
    step where that is yours.
 4. **At the end of your reply**, give the closing report of `references/musts.md`.
 
-The rest runs when it is asked for or the status names it. `purlin:drift` says what a pull, a
+The rest runs when a person asks or the status names it. `purlin:drift` says what a pull, a
 merge, a rebase or a checkout brought in.
 `purlin:audit` says what the tests are worth, on a person's yes alone. A rule it found `weak` is
 `purlin:build`'s to strengthen.
@@ -78,7 +78,7 @@ Every run ends on the summary,
 `40 rules. 35 pass their tests. The audit found 30 of 35 rules strong (85%): 30 strong, 2 weak, 3 spot-checked.`,
 and `Left to do`,
 one line per kind of work with its count and its command. The first line of `Left to do` is the
-next step: say which, and say why. A sign-off is optional: run `purlin:sign` only when a person
+next step: say which and why. A sign-off is optional: run `purlin:sign` only when a person
 asks for one.
 
 ## Keep the dashboard current
@@ -120,7 +120,7 @@ read what the person wants and run the command that serves it.
 
 | Role | What you hear | What you run |
 |------|---------------|--------------|
-| Product | "here is the ticket", "write these criteria down" | `purlin:spec` |
+| Product | "here is the ticket", "write these criteria down", "trim our rules" | `purlin:spec` |
 | Product | "did my requirement land?" | `purlin:drift` |
 | Product | "where do we stand?" | `purlin:status` |
 | Developer | "set this project up" | `purlin:init` |

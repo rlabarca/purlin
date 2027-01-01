@@ -72,7 +72,7 @@ concept and consolidate any duplicate in the same commit.
 | `references/evidence_and_signoff.md` | The two facts, what is left to do, which evidence counts for a sign-off, when a sign-off counts, what `signed/<version>` means |
 | `references/review_criteria.md` | Which rules the audit reads and what sets its verdict; the heuristic spot tests and the research behind them; the planted bug; the instructions the model is sent |
 | `references/musts.md` | What makes a rule a must, which plain tests to keep, what a fix or a changed request does to rules and tests, the closing report |
-| `references/spec_quality_guide.md` | Writing a rule, the guideline for a good proof, reading the cell that blocks it |
+| `references/spec_quality_guide.md` | Writing a rule, the guideline for a good proof, reading the cell that blocks it, reviewing the rules a project has when a person asks |
 | `references/drift_criteria.md` | Drift's range and its one view, config field ownership, project root ownership |
 | `references/commit_conventions.md` | Every commit message prefix and shape |
 | `references/supported_frameworks.md` | Test framework detection, the `tests` entry the first test run suggests for each, and what each needs added |
