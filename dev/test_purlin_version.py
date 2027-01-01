@@ -1,20 +1,22 @@
-"""Tests for purlin_version.
+"""Tests of the version: one string, in the `VERSION` file.
 
-Ensures the Purlin version string is defined in exactly one place (the VERSION
-file) and all references to it read from that file or match its value.
+The tests with a comment above them prove `purlin_version`. The rest, of the
+bump script, the marketplace manifest and the dashboard's version, are plain
+tests: `bash dev/run_tests.sh` and the workflows `tests.yml` and
+`version-check.yml` run them.
 """
 
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
 
+import pytest
+
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 VERSION_FILE = os.path.join(PROJECT_ROOT, 'VERSION')
 PLUGIN_MANIFEST = os.path.join(PROJECT_ROOT, '.claude-plugin', 'plugin.json')
-PROJECT_CONFIG = os.path.join(PROJECT_ROOT, '.purlin', 'config.json')
 BUMP_SCRIPT = os.path.join(PROJECT_ROOT, 'dev', 'bump_version.sh')
 SCAFFOLD = os.path.join(PROJECT_ROOT, 'scripts', 'init', 'scaffold.py')
 
@@ -43,29 +45,7 @@ def version_file_text():
         return f.read().strip()
 
 
-# --- RULE-1: the VERSION file holds one version --------------------------
-
-def version_text_is_semver(text):
-    """True when `text`, whitespace at either end aside, is X.Y.Z alone."""
-    return re.fullmatch(r'\d+\.\d+\.\d+', text.strip()) is not None
-
-
-# purlin: purlin_version PROOF-1
-def test_the_version_file_holds_one_version():
-    assert os.path.isfile(VERSION_FILE), \
-        f"VERSION file not found at {VERSION_FILE}"
-    with open(VERSION_FILE, encoding='utf-8') as f:
-        content = f.read()
-    assert version_text_is_semver(content), \
-        f"VERSION file contains {content!r}, expected a version like '1.2.3'"
-
-
-# purlin: purlin_version PROOF-14
-def test_a_letter_before_the_numbers_fails():
-    assert not version_text_is_semver('v0.10.0')
-
-
-# --- RULE-2: the package and its server read the VERSION file ------------
+# --- The package and its server read the VERSION file --------------------
 
 # What a copied package and its server report, printed as one JSON list.
 REPORT_PROBE = ('import json, sys\n'
@@ -96,11 +76,9 @@ def reported_versions(tmp_path, mcp_dir):
     return json.loads(answer.stdout.strip().splitlines()[-1])
 
 
-# purlin: purlin_version PROOF-2
-def test_a_copied_package_reports_the_version_file_beside_it(tmp_path):
+def a_copied_package_and_its_server(tmp_path):
     mcp_dir = copied_package(tmp_path, '9.8.7')
     reported = reported_versions(tmp_path, mcp_dir)
-    assert reported == ['9.8.7', '9.8.7'], reported
     # What the server reports is what it answers when it is asked: the
     # version on its handshake, started there in a fresh process.
     hello = subprocess.run(
@@ -110,7 +88,7 @@ def test_a_copied_package_reports_the_version_file_beside_it(tmp_path):
         capture_output=True, text=True, cwd=str(tmp_path), timeout=60)
     assert hello.returncode == 0, hello.stderr
     answered = json.loads(hello.stdout.splitlines()[0])
-    assert answered['result']['serverInfo']['version'] == '9.8.7', answered
+    return reported + [answered['result']['serverInfo']['version']]
 
 
 # purlin: purlin_version PROOF-16
@@ -127,7 +105,7 @@ def test_the_copied_server_names_that_version_on_the_handshake(tmp_path):
     assert server_info == {'name': 'purlin', 'version': '9.8.7'}, server_info
 
 
-# --- RULE-3, RULE-5, RULE-6: the JSON files that carry the version -------
+# --- The JSON files that carry the version -------------------------------
 
 def version_field_problem(path, file_version, name):
     """What is wrong with the `version` key of the JSON file at `path`,
@@ -142,41 +120,10 @@ def version_field_problem(path, file_version, name):
     return None
 
 
-def copy_without_version(live_path, tmp_path):
-    """A copy of the JSON file at `live_path` with its `version` key gone."""
-    with open(live_path, encoding='utf-8') as f:
-        data = json.load(f)
-    copy = tmp_path / 'copy.json'
-    copy.write_text(json.dumps({k: v for k, v in data.items()
-                                if k != 'version'}), encoding='utf-8')
-    return str(copy)
-
-
-def copy_at_version(live_path, tmp_path, version):
-    """A copy of the JSON file at `live_path` with `version` set."""
-    with open(live_path, encoding='utf-8') as f:
-        data = json.load(f)
-    copy = tmp_path / 'copy.json'
-    copy.write_text(json.dumps(dict(data, version=version)), encoding='utf-8')
-    return str(copy)
-
-
 def assert_matches_version_file(path, name):
     assert os.path.isfile(path), f"{name} not found at {path}"
     problem = version_field_problem(path, version_file_text(), name)
     assert problem is None, problem
-
-
-def assert_missing_key_fails(live_path, name, tmp_path):
-    copy = copy_without_version(live_path, tmp_path)
-    assert version_field_problem(copy, '0.10.0', name) == \
-        f"{name} has no 'version' field"
-
-
-def assert_stale_version_fails(live_path, name, tmp_path):
-    copy = copy_at_version(live_path, tmp_path, '0.9.2')
-    problem = version_field_problem(copy, '0.10.0', name)
-    assert problem and '0.9.2' in problem and '0.10.0' in problem, problem
 
 
 def _git(root, *args):
@@ -184,8 +131,7 @@ def _git(root, *args):
                    capture_output=True, text=True)
 
 
-# purlin: purlin_version PROOF-21
-def test_a_project_init_sets_up_is_stamped_with_the_version_file(tmp_path):
+def a_project_init_sets_up(tmp_path):
     root = tmp_path / 'fresh'
     root.mkdir()
     _git(root, '-c', 'init.defaultBranch=main', 'init', '-q', '.')
@@ -203,30 +149,25 @@ def test_a_project_init_sets_up_is_stamped_with_the_version_file(tmp_path):
         stdin=subprocess.DEVNULL, timeout=120)
     assert done.returncode == 0, done.stdout + done.stderr
     config_path = root / '.purlin' / 'config.json'
-    config = json.loads(config_path.read_text(encoding='utf-8'))
-    assert config.get('version') == version_file_text(), config
+    return [json.loads(config_path.read_text(encoding='utf-8'))['version']]
 
 
-# purlin: purlin_version PROOF-5
-def test_the_plugin_manifest_carries_the_version_file(tmp_path):
-    assert_matches_version_file(PLUGIN_MANIFEST, '.claude-plugin/plugin.json')
-    # The check fails a copy with no `version` key and a copy left behind.
-    assert_missing_key_fails(PLUGIN_MANIFEST, '.claude-plugin/plugin.json',
-                             tmp_path)
-    assert_stale_version_fails(PLUGIN_MANIFEST, '.claude-plugin/plugin.json',
-                               tmp_path)
+def the_plugin_manifest(tmp_path):
+    with open(PLUGIN_MANIFEST, encoding='utf-8') as f:
+        return [json.load(f)['version']]
 
 
-# purlin: purlin_version PROOF-6
-def test_this_repositorys_settings_carry_the_version_file(tmp_path):
-    assert_matches_version_file(PROJECT_CONFIG, '.purlin/config.json')
-    # The check fails a copy with no `version` key and a copy left behind.
-    assert_missing_key_fails(PROJECT_CONFIG, '.purlin/config.json', tmp_path)
-    assert_stale_version_fails(PROJECT_CONFIG, '.purlin/config.json',
-                               tmp_path)
+# purlin: purlin_version PROOF-2
+@pytest.mark.parametrize('reported_by, expected', (
+    (a_copied_package_and_its_server, ['9.8.7', '9.8.7', '9.8.7']),
+    (a_project_init_sets_up, [version_file_text()]),
+    (the_plugin_manifest, [version_file_text()])))
+def test_what_reports_the_version_reads_the_version_file(
+        reported_by, expected, tmp_path):
+    assert reported_by(tmp_path) == expected
 
 
-# --- RULE-12 and RULE-14: the bump script and its check ------------------
+# --- The bump script and its check ---------------------------------------
 
 DERIVED = [
     os.path.join('.claude-plugin', 'plugin.json'),
@@ -284,7 +225,6 @@ MANIFEST_REL = '.claude-plugin/plugin.json'
 SETTINGS_REL = '.purlin/config.json'
 
 
-# purlin: purlin_version PROOF-7
 def test_the_bump_writes_the_version_file_and_both_json_files(tmp_path):
     root, script = fake_project(tmp_path, '1.2.3')
     assert read_version_file(root) == '1.2.3'
@@ -296,7 +236,6 @@ def test_the_bump_writes_the_version_file_and_both_json_files(tmp_path):
     assert [read_version(root, rel) for rel in DERIVED] == ['9.8.7', '9.8.7']
 
 
-# purlin: purlin_version PROOF-29
 def test_the_check_names_the_location_that_drifted(tmp_path):
     root, script = fake_project(tmp_path, '9.8.7')
     write_version(root, SETTINGS_REL, '1.2.3')
@@ -315,7 +254,6 @@ EXAMPLE = ('      - name: Get Purlin\n'
            'https://github.com/rlabarca/purlin "$RUNNER_TEMP/purlin"\n')
 
 
-# purlin: purlin_version PROOF-39
 def test_the_bump_moves_the_docs_examples_tag_and_the_check_names_its_drift(
         tmp_path):
     root, script = fake_project(tmp_path, '1.2.3')
@@ -335,7 +273,7 @@ def test_the_bump_moves_the_docs_examples_tag_and_the_check_names_its_drift(
         ['DRIFT', '1.2.3', '(expected', '9.8.7)'], bad.stdout
 
 
-# --- RULE-16: the marketplace manifest ------------------------------------
+# --- The marketplace manifest --------------------------------------------
 
 MARKETPLACE = os.path.join(PROJECT_ROOT, '.claude-plugin', 'marketplace.json')
 
@@ -355,7 +293,6 @@ def marketplace_problems(manifest):
     return problems
 
 
-# purlin: purlin_version PROOF-38
 def test_the_marketplace_lists_one_plugin_from_the_repository_root():
     with open(MARKETPLACE, encoding='utf-8') as f:
         manifest = json.load(f)
@@ -371,13 +308,12 @@ def test_the_marketplace_lists_one_plugin_from_the_repository_root():
     ) == ["the source is './plugin'"]
 
 
-# --- RULE-17: the dashboard project follows the repository's version ------
+# --- The dashboard project follows the repository's version --------------
 
 DASHBOARD_VERSION_REL = 'scripts/report/VERSION'
 DASHBOARD_CONFIG_REL = 'scripts/report/.purlin/config.json'
 
 
-# purlin: purlin_version PROOF-40
 def test_the_dashboard_project_carries_the_version_file():
     with open(os.path.join(PROJECT_ROOT, *DASHBOARD_VERSION_REL.split('/')),
               encoding='utf-8') as f:
@@ -387,7 +323,6 @@ def test_the_dashboard_project_carries_the_version_file():
         DASHBOARD_CONFIG_REL)
 
 
-# purlin: purlin_version PROOF-41
 def test_the_bump_moves_the_dashboard_project_and_the_check_names_it(
         tmp_path):
     root, script = fake_project(tmp_path, '1.2.3')

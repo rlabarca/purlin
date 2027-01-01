@@ -105,9 +105,9 @@ Add a row there and `--check` guards it in the same edit. `scripts/mcp/purlin/__
 and every other doc names the `VERSION` file rather than restating a number.
 
 `.github/workflows/version-check.yml` runs `bash dev/bump_version.sh --check` on every push or
-pull request touching a version-bearing file, then the `purlin_version` proofs. The job log prints
+pull request touching a version-bearing file, then `dev/test_purlin_version.py`. The job log prints
 `VERSION` beside each derived location marked `ok`, `DRIFT`, `FAIL` or `absent`. Run the same
-command locally before committing a bump. `specs/instructions/purlin_version.md` covers every
+command locally before committing a bump. `dev/test_purlin_version.py` covers every
 location plus the script itself.
 
 ## Running the tests

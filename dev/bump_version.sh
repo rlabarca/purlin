@@ -23,7 +23,7 @@
 #   scripts/mcp/purlin/__init__.py  reads VERSION at runtime via _read_version()
 #   skills/init/SKILL.md          documents the field, never restates a number
 #
-# Governed by specs/instructions/purlin_version.md (RULE-5, 6, 12 and 14).
+# Tested by dev/test_purlin_version.py.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
