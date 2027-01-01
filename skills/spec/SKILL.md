@@ -162,15 +162,13 @@ test comment whose proof's old wording now stands under another id, run the dry 
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/purlin_python.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/spec/renumber.py" <name> --dry-run
 ```
 
-It reads this checkout alone and changes nothing. Show every line it prints: the
-spec line that moves to the next free number, the side not already on the default branch; each
-proof line that follows a moved rule; each test comment in this checkout that moves; the raised `> Highest-` line; and each comment on
-another branch that names the moved id. Where it prints
-`<name>: nothing to renumber.`, say so and ask nothing. Otherwise **Stop and ask**, exactly:
-
-```
-Do it? [y/N]
-```
+It reads this checkout alone and changes nothing. Where it prints
+`<name>: nothing to renumber.` alone, say so and ask nothing. Where it prints `No need to ask`,
+run it with `--yes` without asking and say in one line what it did. Otherwise show every line it
+prints and **Stop and ask**, exactly `Do it? [y/N]`. The lines name the spec line that moves to
+the next free number, the side not already on the default branch; each proof line that follows a
+moved rule; each test comment in this checkout that moves; the raised `> Highest-` line; and each
+comment on another branch that names the moved id.
 
 On yes, run it with `--yes`:
 

@@ -4,8 +4,8 @@
 >   form into rules and proofs; this spec holds the one list of the commands and files it names.
 > Scope: skills/spec/SKILL.md, skills/build/SKILL.md
 > Stack: markdown, Claude Code skill definition
-> Highest-Rule: 42
-> Highest-Proof: 74
+> Highest-Rule: 43
+> Highest-Proof: 75
 
 ## Rules
 
@@ -18,6 +18,7 @@
 - RULE-40: A spec written in the shape the skill shows is read as the skill says: each rule has its proof, proven by a test whose comment names that proof
 - RULE-41: The rules already recorded are looked up before a rule is written, with `purlin:status --covering`, and neither a whole status nor the spec files are read for it
 - RULE-42: No skill has an agent reword a recorded rule or its proof for a new case of it: a line changes only where the request makes it false
+- RULE-43: An agent resolves a merge in which nothing is decided without asking and says what it did, and asks wherever a number moves or both sides changed one line
 
 ## Proof
 
@@ -32,3 +33,4 @@
 - PROOF-72 (RULE-40): The example under `The shape`, with one test marked `purlin: login PROOF-1` and one `purlin: login PROOF-2`, is run; both markers are tied and both rules pass
 - PROOF-73 (RULE-41): The part headed `Procedure` holds the command ending `scripts/run/purlin_status.py" --project-root . --covering <path> [<path>...]` before the step that writes the rules, and says ``Take no `purlin:status` first`` and `Open a spec only to change it`; the command, run on a project whose `login` covers the file, prints that spec's rules
 - PROOF-74 (RULE-42): For a new command that must keep a recorded rule, the spec skill says to leave the rule's line as written and make the case a row in its test, and the build skill says the rule and its proof stay as written; neither says to widen or reword one
+- PROOF-75 (RULE-43): The part headed `Renumbering` says that where the dry run prints `No need to ask`, the agent runs it with `--yes` without asking and says in one line what it did, and that anything else is asked; the script prints those words

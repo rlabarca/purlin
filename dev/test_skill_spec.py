@@ -112,6 +112,15 @@ def test_every_commit_of_a_spec_repairs_the_branchs_numbers_first():
     assert '**Stop and ask**' in part
 
 
+# purlin: skill_spec PROOF-75
+def test_a_merge_that_decides_nothing_is_resolved_without_asking():
+    part = flat(_part('Renumbering'))
+    assert ('Where it prints `No need to ask`, run it with `--yes` without '
+            'asking and say in one line what it did. Otherwise show every '
+            'line it prints and **Stop and ask**') in part, part
+    assert "'No need to ask: " in read('scripts/spec/renumber.py')
+
+
 # purlin: skill_spec PROOF-69
 def test_the_skill_points_at_the_criteria_and_stops_only_on_ambiguity():
     opening = flat(read(SKILL).split('\n## Procedure\n')[0])

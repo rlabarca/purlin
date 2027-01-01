@@ -12,7 +12,8 @@ it stages nothing and commits nothing. It plans these edits in the feature's
 spec and in the test files of this checkout, prints the plan, and asks
 `Do it? [y/N] ` on its input. `y`, `yes` or `--yes` makes them; any other answer, an empty one or
 the end of input changes nothing. `--dry-run` prints the plan and asks
-nothing.
+nothing, and says before its last line whether a person has anything to decide:
+not where conflicts alone are resolved, both sides kept and no number moving.
 
 0. A conflict git left in the spec. Where both sides only added rule lines
    or proof lines, both sides' lines are kept, the first side's first and a
@@ -153,6 +154,12 @@ CITED = ('%s:%d names %s, which is not changed. If it means the line that '
          'moves, change it to %s.')
 CITED_REST = ('%s a number that moves and %s not changed. Search the project '
               'for each number above.')
+# The line before a dry run's last, which `skills/spec/SKILL.md` keys on:
+# whether a person has anything to decide.
+NO_NEED = 'No need to ask: both sides are kept and no number moves.'
+ASK_FIRST = 'Ask first: %s.'
+ASK_LEFT = 'a conflict is left'
+ASK_MOVES = 'a number or a test comment moves'
 DRY_RUN = 'Nothing is changed: this is a dry run.'
 DONE = 'Renumbered in %s: %s and %s.'
 NOTHING = '%s: nothing to renumber.'
@@ -1188,6 +1195,12 @@ def run(project_root, feature, dry_run=False, yes=False, out=None,
     doing = [planned for planned in plans
              if planned['spec_edits'] or planned['comment_edits']
              or planned['conflicts']]
+    left = any(planned['left'] for planned in plans)
+    if dry_run and (doing or left):
+        moves = any(planned['spec_edits'] or planned['comment_edits']
+                    for planned in doing)
+        print(ASK_FIRST % (ASK_LEFT if left else ASK_MOVES)
+              if left or moves else NO_NEED, file=out)
     if not doing:
         if committing:
             pass

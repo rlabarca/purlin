@@ -337,11 +337,11 @@ class TestTheRest:
         assert [line for line in lines if 'names login' in line
                 and 'which this checkout' in line] == [
             line for line in lines if line.startswith('origin/qa/age-proofs')]
-        # The one comment is named once, as the plan's last line before the
-        # closing one, in the dry run and in the run that makes the edits.
+        # The one comment is named once, the last line before the two that
+        # close a dry run, and in the run that makes the edits.
         assert [line for line in lines if 'origin/' in line] == [sentence], \
             lines
-        assert lines.index(sentence) == len(lines) - 2, lines
+        assert lines.index(sentence) == len(lines) - 3, lines
         _code, lines = _renumber(root, '--yes')
         assert [line for line in lines if 'origin/' in line] == [sentence], \
             lines
@@ -477,6 +477,31 @@ class TestConflicts:
         assert _conflict_lines(root) == []
         assert _git(['status', '--porcelain'], root).stdout.splitlines() == [
             'UU specs/auth/login.md']
+
+    # purlin: renumber PROOF-105
+    @pytest.mark.parametrize('ours, theirs, said', [
+        ((EIGHT_RULES, EIGHT_PROOFS + ['PROOF-9 (RULE-1): Main'], (8, 9)),
+         (EIGHT_RULES, EIGHT_PROOFS + ['PROOF-10 (RULE-2): Branch'], (8, 10)),
+         'No need to ask: both sides are kept and no number moves.'),
+        ((EIGHT_RULES + ['RULE-9: A'], EIGHT_PROOFS, (9, 8)),
+         (EIGHT_RULES + ['RULE-9: B'], EIGHT_PROOFS, (9, 8)),
+         'Ask first: a number or a test comment moves.'),
+        ((EIGHT_RULES[:1] + ['RULE-2: A2'] + EIGHT_RULES[2:], EIGHT_PROOFS),
+         (EIGHT_RULES[:1] + ['RULE-2: B2'] + EIGHT_RULES[2:], EIGHT_PROOFS),
+         'Ask first: a conflict is left.'),
+        ((EIGHT_RULES[:1] + ['RULE-2: A2'] + EIGHT_RULES[2:],
+          EIGHT_PROOFS + ['PROOF-9 (RULE-1): Main'], (8, 9)),
+         (EIGHT_RULES[:1] + ['RULE-2: B2'] + EIGHT_RULES[2:],
+          EIGHT_PROOFS + ['PROOF-10 (RULE-2): Branch'], (8, 10)),
+         'Ask first: a conflict is left.')])
+    def test_a_dry_run_says_whether_anything_is_decided(
+            self, tmp_path, ours, theirs, said):
+        root = _stopped(tmp_path, _login(EIGHT_RULES, EIGHT_PROOFS),
+                        _login(*ours), _login(*theirs))
+        code, lines = _renumber(root, '--dry-run')
+        assert lines[-2] == said, lines
+        assert [line for line in lines
+                if line.startswith(('No need', 'Ask first'))] == [said]
 
     # purlin: renumber PROOF-20
     def test_a_line_both_sides_changed_is_left(self, tmp_path):

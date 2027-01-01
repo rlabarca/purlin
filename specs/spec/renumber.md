@@ -14,8 +14,8 @@
 >   asked, and claims them for the worktree, so two worktrees never get the same number.
 > Scope: scripts/spec/renumber.py, scripts/mcp/purlin/collisions.py
 > Stack: python/stdlib (argparse, re, subprocess), git
-> Highest-Rule: 47
-> Highest-Proof: 104
+> Highest-Rule: 48
+> Highest-Proof: 105
 
 ## Rules
 
@@ -61,6 +61,7 @@
 - RULE-42: A plan starts no more git programs where the clone holds 30 more branches, none with a comment naming a moved number of its own, than where it holds none
 - RULE-43: `--against` with no ref named fetches first as RULE-36 says, unless this branch changed no spec since its merge base with the branch it compares with; `--against <ref>` fetches nothing
 - RULE-47: A spec whose file is not UTF-8 text or cannot be opened is named and never written, and the other specs are still renumbered
+- RULE-48: No person is stopped for a merge conflict in which nothing is decided, and none is passed over where something is: a dry run says which of the two it is
 
 ## Proof
 
@@ -160,3 +161,4 @@
 - PROOF-96 (RULE-43): In a clone last updated 6 minutes ago, `--all --against --yes` starts no `git fetch` where the branch changed only `notes.txt`, and one where it changed `login`; `--all --against origin/main --yes` starts none in either
 - PROOF-97 (RULE-22): In a repository with no remote, two worktrees each typed a `RULE-9` by hand and the first's, `A`, was merged into `main`; `renumber.py --all --against --yes` in the second prints `login: RULE-9 at line 14 becomes RULE-10: "B". main holds RULE-9 with other text.` and exits 0
 - PROOF-104 (RULE-47): `login` writes `PROOF-4` twice beside `latin`, saved in Latin-1; `--all --yes` moves `login`'s, prints `latin: spec to repair. Its file is not UTF-8 text.`, leaves the bytes of `latin` as they were and exits 1
+- PROOF-105 (RULE-48): Two branches each add a proof under a number of its own, `> Highest-Proof:` 9 and 10; the line before the dry run's last reads `No need to ask: both sides are kept and no number moves.`; where both add `RULE-9` it reads `Ask first: a number or a test comment moves.`, and where both reword `RULE-2`, or one conflict of two is so, `Ask first: a conflict is left.`
