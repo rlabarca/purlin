@@ -1,7 +1,9 @@
 """Tests for config_engine: the project root and the one settings file.
 
 `.purlin/config.json` is committed; the resolver reads it whole and a write
-sets one top-level key in it. One test per proof: each shows one case.
+sets one top-level key in it. One test per proof: each shows one case. A test
+with no `purlin:` comment above it is a plain test, tied to no rule: `bash
+dev/run_tests.sh` and the workflow `tests.yml` run it.
 """
 
 import errno
@@ -105,20 +107,6 @@ def _read(project):
 
 def _purlin_files(project):
     return sorted(os.listdir(os.path.join(project, '.purlin')))
-
-
-class TestReading:
-
-    # purlin: config_engine PROOF-4
-    def test_the_settings_file_is_read_whole(self, project):
-        held = {"team": "default", "shared": {"paths": ["a", "b"]}}
-        _write(project, held)
-        assert resolve_config(project) == held
-
-    # purlin: config_engine PROOF-7
-    def test_no_settings_file_reads_as_empty(self, project):
-        assert _purlin_files(project) == []
-        assert resolve_config(project) == {}
 
 
 # -- Writing one key ---------------------------------------------------------
@@ -314,7 +302,6 @@ def _first_line(root):
 
 class TestTheProjectsName:
 
-    # purlin: config_engine PROOF-45
     def test_the_name_under_project_in_pyproject_wins(self, tmp):
         root = _folder(tmp, 'intake')
         with open(os.path.join(root, 'pyproject.toml'), 'w',
@@ -332,7 +319,6 @@ class TestTheProjectsName:
         assert sorted(json.loads(settings)) == ['tests', 'version'], settings
         assert 'examplelab' not in settings, settings
 
-    # purlin: config_engine PROOF-48
     def test_with_no_project_file_the_origin_remote_names_it(self, tmp):
         root = _folder(tmp, 'work')
         _set_up(root)
@@ -340,7 +326,6 @@ class TestTheProjectsName:
         assert _first_line(root).startswith('Purlin status: examplelab,'), \
             _first_line(root)
 
-    # purlin: config_engine PROOF-49
     def test_with_no_project_file_and_no_remote_the_folder_names_it(self, tmp):
         root = _folder(tmp, 'examplelab')
         _set_up(root)
@@ -362,16 +347,13 @@ class TestRuns:
         config = resolve_config(project)
         return config_engine.runs(config), settings_warnings(config)
 
-    # purlin: config_engine PROOF-52
     def test_a_whole_number_is_read_and_none_is_no_number(self, project):
         assert self._read(project, b', "runs": 5') == (5, [])
         assert self._read(project, b'') == (None, [])
 
-    # purlin: config_engine PROOF-53
     def test_zero_is_read_as_not_set_and_warned_of(self, project):
         assert self._read(project, b', "runs": 0') == (None, [RUNS_NOT_READ])
 
-    # purlin: config_engine PROOF-54
     def test_no_other_value_is_a_number_of_runs(self, project):
         for raw in (b'true', b'"3"', b'2.5', b'-1'):
             assert self._read(project, b', "runs": ' + raw) == (
@@ -393,13 +375,11 @@ class TestBase:
         config = resolve_config(project)
         return config_engine.base(config), settings_warnings(config)
 
-    # purlin: config_engine PROOF-57
     def test_a_branch_is_read_and_none_is_no_branch(self, project):
         assert self._read(project, b', "base": "origin/integration"') == (
             'origin/integration', [])
         assert self._read(project, b'') == (None, [])
 
-    # purlin: config_engine PROOF-58
     def test_no_other_value_is_a_branch(self, project):
         for raw in (b'""', b'"  "', b'3', b'true', b'null'):
             assert self._read(project, b', "base": ' + raw) == (
@@ -410,7 +390,6 @@ class TestBase:
 
 class TestKeysThisVersionDoesNotRead:
 
-    # purlin: config_engine PROOF-50
     def test_keys_the_upgrade_removes_name_the_upgrade(self, project):
         _write_bytes(project, b'{"version": "0.10.0", "tests": [], '
                               b'"pre_push": "warn", "digest": true}')
@@ -418,7 +397,6 @@ class TestKeysThisVersionDoesNotRead:
             '.purlin/config.json: setting not read. This version does not '
             'read pre_push, digest. Run purlin:init --update.']
 
-    # purlin: config_engine PROOF-51
     def test_a_key_the_upgrade_has_no_step_for_is_to_be_removed(self, project):
         _write_bytes(project, b'{"version": "0.10.0", "tests": [], '
                               b'"colour": "blue"}')

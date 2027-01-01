@@ -1025,7 +1025,6 @@ def test_update_keeps_name_and_runs(repo):
 # The settings
 # ---------------------------------------------------------------------------
 
-# purlin: config_engine PROOF-56
 def test_a_cwd_that_is_no_path_from_the_top_is_warned():
     import config_engine
     entry = suites.pytest_suite()
