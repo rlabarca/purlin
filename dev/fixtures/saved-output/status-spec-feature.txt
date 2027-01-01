@@ -1,0 +1,34 @@
+specs/auth/login.md: 9 rules
+  login RULE-1: A known user with the right password is signed in  passed  strong
+    PROOF-1  passed  tests/test_login.py::test_proof_1
+                     tests/test_login.py::test_proof_1_again
+      reused from a1b2c3d on <System>, 3 days
+  login RULE-2: A wrong password signs nobody in, whatever the letter case of the address, and whether or not the ...  failed  waiting
+    failed: failing: <System>, local
+    PROOF-2  failed  tests/test_login.py::test_proof_2
+      failed with: AssertionError: signed in as adaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaadaada...
+  login RULE-3: The page names the address it was given  passed  no proof
+    no proof: the rule has a test and no proof
+    RULE-3  tests/test_login.py::test_rule_3
+      reused from a1b2c3d on <System>, today
+  login RULE-4: The reset mail is readable on a phone  checked at sign-off  checked at sign-off
+    checked at sign-off: no sign-off has checked it yet
+    PROOF-4  hand check
+  login RULE-5: The reply names the wait  not run  waiting
+    not run: slow: runs with purlin:test --all
+    not run: claude-sonnet-5-5: no run yet
+    PROOF-5  passed  3 of 3 on claude-opus-5-5  tests/test_login.py::test_proof_5
+    PROOF-5  not run  0 of 3 on claude-sonnet-5-5  tests/test_login.py::test_proof_5
+  login RULE-6: The reply blames nobody  graded  not audited
+    PROOF-6  graded  19 of 24, bar 18, on claude-opus-5-5  tests/test_login.py::test_proof_6
+  login RULE-7: The reply gives no other address  failed  waiting
+    failed: failing: <System>, local
+    failed: claude-opus-5-5: 16 of 24 passed, bar 18
+    PROOF-7  failed  16 of 24, bar 18, on claude-opus-5-5  tests/test_login.py::test_proof_7
+      kept until the spec, the code or the tests change; purlin:test --clean starts it again
+  login RULE-8: An account locks after 5 wrong passwords  no test  waiting
+    no test: no test for PROOF-8
+    PROOF-8  no test
+  login RULE-9: A locked account opens again after 15 minutes  failed  waiting
+    failed: failing: <System>, local
+    PROOF-9  failed  tests/test_login.py::test_proof_9

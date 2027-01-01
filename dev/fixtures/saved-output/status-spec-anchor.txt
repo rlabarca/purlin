@@ -1,0 +1,4 @@
+specs/_anchors/security.md: 1 rule
+  security RULE-1: No eval anywhere  no test  waiting
+    no test: no test for PROOF-1
+    PROOF-1  no test
