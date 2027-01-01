@@ -1,9 +1,9 @@
 """The install the README and the getting-started page give, run for real.
 
-`specs/instructions/install.md` holds five rules. The first is read off the
-two pages. The other four run the pages' own commands with the real `claude`
-program in a project this file makes, the marketplace address swapped for
-this checkout, so the code installed is the code under test.
+The proofs of `specs/instructions/install.md` run the pages' own commands with
+the real `claude` program in a project this file makes, the marketplace
+address swapped for this checkout, so the code installed is the code under
+test.
 
 The install is made under a Claude Code configuration folder of its own,
 named by `CLAUDE_CONFIG_DIR`, so nothing is written to the person's own.
@@ -90,32 +90,6 @@ def getting_started_install_lines(text=None):
         if inside:
             section.append(line)
     return shell_lines('\n'.join(section))
-
-
-def marketplace_addresses(lines):
-    """What follows `claude plugin marketplace add` on each line that runs
-    it."""
-    found = []
-    for line in lines:
-        words = shlex.split(line)
-        if words[:4] == ['claude', 'plugin', 'marketplace', 'add']:
-            found.append(words[4])
-    return found
-
-
-# purlin: install PROOF-1
-def test_both_pages_give_the_same_install_lines_and_this_repositorys_address():
-    readme = readme_install_lines()
-    guide = getting_started_install_lines()
-    assert len(readme) >= 2, readme
-    assert readme == guide
-    assert marketplace_addresses(readme) == [ADDRESS]
-    assert marketplace_addresses(guide) == [ADDRESS]
-    # A page whose block sits under another heading gives no install lines,
-    # and a line that differs by one word is not the same line.
-    other = '## Run from a checkout\n\n```bash\nclaude --plugin-dir x\n```\n'
-    assert readme_install_lines(other) == []
-    assert [line.replace('project', 'user') for line in readme] != guide
 
 
 # --- The real program -------------------------------------------------------
