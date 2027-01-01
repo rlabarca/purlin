@@ -14,6 +14,10 @@ What the tests hold:
            reports an anchor whose source names no repository as `error`
 `--check`  changes nothing and exits 1 when a pin is behind
 the status names a pin behind its source and pulls nothing
+
+What `sync --check` prints of an anchor behind, one with no pin and one whose
+source is gone is held by the saved copy `anchor-check` of
+`dev/test_saved_output.py`.
 """
 
 import contextlib
@@ -268,7 +272,7 @@ def test_an_added_anchor_keeps_the_author_text_under_source_and_pin(workspace):
     assert _runtime_files(workspace) == []
 
 
-# purlin: upstream PROOF-2
+# purlin: upstream PROOF-1
 def test_the_pin_is_the_full_head_sha_and_names_no_branch(workspace):
     result = _add(workspace)
     head = _git(['rev-parse', 'HEAD'], workspace.anchor_work)
@@ -293,7 +297,7 @@ def test_with_no_name_the_anchor_is_named_after_its_file(workspace):
     assert _anchors_held(workspace) == ['no_secrets.md']
 
 
-# purlin: upstream PROOF-4
+# purlin: upstream PROOF-1
 def test_tracking_lines_the_source_carried_give_way_to_this_projects(workspace):
     """A source that is itself a consumer copy must not bring its pin along."""
     _write(os.path.join(workspace.anchor_work, 'specs', 'no_eval.md'),
@@ -403,28 +407,6 @@ def test_check_exits_2_when_the_source_is_gone(workspace):
     assert json.loads(out)['anchors'][0]['status'] == 'error'
 
 
-# purlin: upstream PROOF-57
-def test_check_names_the_source_that_could_not_be_read_and_the_fix(workspace):
-    _add(workspace)
-    _rmtree(workspace.anchor_repo)
-    # Git's message, from git itself and not from the code under test: what
-    # `git ls-remote` writes of a repository that is gone, on one line. The
-    # printed line carries its first sentence, cut at 80 characters.
-    asked = subprocess.run(['git', 'ls-remote', workspace.anchor_repo, 'HEAD'],
-                           capture_output=True, text=True, cwd=workspace.root)
-    assert asked.returncode != 0
-    message = ' '.join(asked.stderr.split())
-    assert message.startswith('fatal: ') and workspace.anchor_repo in message
-    code, out = _cli(workspace, ['sync', '--check'])
-    assert code == 2
-    shown = message.split('. ')[0]
-    assert len(shown) > 80, shown
-    assert out.splitlines() == [
-        'no_eval: anchor source not read. Reading it gave "%s...". Check its '
-        '> Source: line, then run purlin:anchor sync no_eval.'
-        % shown[:80].rstrip()]
-
-
 # purlin: upstream PROOF-33
 def test_json_when_behind_carries_both_shas(workspace):
     _add(workspace)
@@ -439,17 +421,6 @@ def test_json_when_behind_carries_both_shas(workspace):
     assert len(payload['anchors']) == 1
     assert payload['anchors'][0]['pinned'] == workspace.first_sha
     assert payload['anchors'][0]['remote_sha'] == new_sha
-
-
-# purlin: upstream PROOF-34
-def test_text_when_behind_names_the_sync_that_fixes_it(workspace):
-    _add(workspace)
-    new_sha = _advance(workspace)
-    code, out = _cli(workspace, ['sync', '--check'])
-    assert code == 1
-    assert out.splitlines() == [
-        'no_eval: anchor pin behind. The pin %s is behind its source, now %s. '
-        'Run purlin:anchor sync no_eval.' % (workspace.first_sha[:7], new_sha[:7])]
 
 
 # ---------------------------------------------------------------------------
@@ -661,7 +632,7 @@ def test_add_refuses_a_repository_file_that_holds_no_rule(workspace):
     assert _runtime_files(workspace) == []
 
 
-# purlin: upstream PROOF-43
+# purlin: upstream PROOF-9
 def test_check_reports_an_anchor_from_a_text_file_as_error(workspace, started):
     _write(os.path.join(workspace.root, 'policy.txt'), POLICY)
     _hand_anchor(workspace, 'policy.txt')
@@ -674,7 +645,7 @@ def test_check_reports_an_anchor_from_a_text_file_as_error(workspace, started):
     assert _files(workspace.root) == before
 
 
-# purlin: upstream PROOF-45
+# purlin: upstream PROOF-9
 def test_sync_all_reports_the_text_file_anchor_and_syncs_the_others(
         workspace, started):
     _add(workspace)
@@ -733,24 +704,11 @@ def test_add_with_no_path_names_the_flag_and_writes_nothing(workspace):
     assert _anchors_held(workspace) == []
 
 
-# purlin: upstream PROOF-55
-def test_check_names_an_anchor_with_a_source_and_no_pin(workspace):
-    _write(upstream.anchor_path(workspace.root, 'loose'),
-           ANCHOR_V1.replace('# Anchor: no_eval', '# Anchor: loose').replace(
-               '> Type: security',
-               '> Type: security\n> Source: %s specs/no_eval.md'
-               % workspace.anchor_repo))
-    _code, out = _cli(workspace, ['sync', '--check'])
-    assert out.splitlines() == [
-        'loose: anchor with no pin. It names a source and no pin. Run '
-        'purlin:anchor sync loose.']
-
-
 # ---------------------------------------------------------------------------
 # The status
 # ---------------------------------------------------------------------------
 
-# purlin: upstream PROOF-60
+# purlin: upstream PROOF-8
 def test_the_status_names_a_pin_behind_its_source_and_leaves_the_copy_as_it_was(
         workspace):
     sys.path.insert(0, os.path.join(ROOT, 'scripts', 'mcp'))
