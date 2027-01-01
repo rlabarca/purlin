@@ -1,4 +1,4 @@
-"""The three-person test (specs/workflow/collaboration.md).
+"""The three-person walk to a signed version, a check before a release.
 
 Pat (product), Quinn (QA) and Dana (dev) work at once in three clones of one
 bare repository on disk, through git and the commands Purlin's skills give.
@@ -9,6 +9,9 @@ output, which pytest shows when the test fails.
 A Purlin command is run only after the test has found it in the output of
 the step before it, or in the skill that gives it: `given` fails where the
 words are absent, so a step nobody was told to take cannot pass.
+
+It is a plain test, tied to no rule: `bash dev/run_tests.sh` and the workflow
+`tests.yml` run it.
 """
 
 import json
@@ -398,7 +401,6 @@ def opening(status):
     return lines[1], lines[2]
 
 
-# purlin: collaboration PROOF-1
 def test_three_people_reach_a_signed_version(tmp_path):
     if not shutil.which('ssh-keygen'):
         pytest.skip('ssh-keygen is not on this machine')

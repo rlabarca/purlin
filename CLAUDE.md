@@ -86,7 +86,9 @@ concept and consolidate any duplicate in the same commit.
 The version string lives in one file: `VERSION` at the root. Never hand-edit any other literal.
 
 1. `bash dev/bump_version.sh <semver>` writes `VERSION` and propagates it everywhere.
-2. Commit `VERSION` and every file the script touched in the same commit.
+2. Commit `VERSION` and every file the script touched in the same commit, and have the whole sweep
+   pass on it, `bash dev/run_tests.sh` or `tests.yml`: it runs the plain tests, the walk of three
+   people to a signed version in `dev/test_collaboration.py` among them, which `purlin:test` does not.
 3. Sign the dashboard first: `purlin:test --all --commit --project dashboard`, then
    `purlin:sign --project dashboard`, which writes `signed/dashboard/<version>`. Then run
    `purlin:test --all --commit` and `python3 dev/windows_run.py` at the root, then `purlin:sign`.
