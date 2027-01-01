@@ -13,7 +13,9 @@ disk, in the index and in the history afterwards. The project:
     tests/test_detect.py       cites detect
     tests/test_main.py         cites main
 
-Each case adds what it needs to that, commits, and splits.
+Each case adds what it needs to that, commits, and splits. A test with no
+`purlin:` comment above it is a plain test, tied to no rule: `bash
+dev/run_tests.sh` and the workflow `tests.yml` run it.
 """
 
 import json
@@ -238,7 +240,6 @@ class TestTheCommit:
 
 class TestTheChild:
 
-    # purlin: split PROOF-5
     def test_the_child_config_names_the_folder(self, project):
         code, _out, err = project.split('--apply')
         assert code == 0, err
@@ -248,7 +249,6 @@ class TestTheChild:
         assert config['version'] == VERSION
         assert project.read(FOLDER + '/.purlin/evidence/README.md') == README
 
-    # purlin: split PROOF-6
     def test_the_child_is_a_project_holding_the_spec(self, project):
         code, _out, err = project.split('--apply')
         assert code == 0, err
@@ -324,7 +324,7 @@ class TestTheSpecs:
         assert project.exists('specs/vision/near.md')
         assert not project.exists(FOLDER + '/specs/vision/near.md')
 
-    # purlin: split PROOF-10
+    # purlin: split PROOF-7
     def test_a_straddling_spec_is_listed_and_stays(self, project):
         project.write('specs/vision/frames.md', spec(
             'frames', 'components/vision/src/frames.py, libs/common/**'))
@@ -340,7 +340,7 @@ class TestTheSpecs:
         assert project.read('specs/vision/frames.md') == before
         assert not project.exists(FOLDER + '/specs/vision/frames.md')
 
-    # purlin: split PROOF-11
+    # purlin: split PROOF-7
     def test_include_moves_it_with_shared_paths(self, project):
         project.write('specs/vision/frames.md', spec(
             'frames', 'components/vision/src/frames.py, libs/common/**'))
@@ -351,7 +351,7 @@ class TestTheSpecs:
         assert '> Scope: src/frames.py, /libs/common/**\n' in project.read(
             FOLDER + '/specs/vision/frames.md').decode('utf-8')
 
-    # purlin: split PROOF-12
+    # purlin: split PROOF-7
     def test_a_spec_reaching_another_project_is_refused(self, project):
         project.write('components/other/.purlin/config.json',
                       json.dumps({'version': VERSION, 'tests': []}))
@@ -367,7 +367,7 @@ class TestTheSpecs:
         assert project.read('specs/vision/cross.md') == before
         assert not project.exists(FOLDER + '/specs/vision/cross.md')
 
-    # purlin: split PROOF-13
+    # purlin: split PROOF-7
     def test_anchors_loose_and_outside_specs_stay(self, project):
         kept = {rel: project.read(rel) for rel in (
             'specs/_anchors/security.md', 'specs/misc/loose.md',
@@ -387,7 +387,6 @@ class TestTheSpecs:
 
 class TestTheTests:
 
-    # purlin: split PROOF-14
     def test_a_test_inside_stays_in_place(self, project):
         project.write(FOLDER + '/tests/test_inside.py', marked('detect'))
         project.commit()
@@ -401,7 +400,6 @@ class TestTheTests:
         assert code == 0, err
         assert project.read(FOLDER + '/tests/test_inside.py') == data
 
-    # purlin: split PROOF-15
     def test_a_test_inside_citing_a_spec_that_stays_is_named(self, project):
         project.write(FOLDER + '/tests/test_mixed.py', marked('main'))
         project.commit()
@@ -443,7 +441,6 @@ class TestTheTests:
 
 class TestTheTestsSetting:
 
-    # purlin: split PROOF-18
     def test_the_setting_is_rewritten_from_the_parent(self, project):
         config = json.loads(project.read('.purlin/config.json'))
         config['tests'] = [config['tests'][0],
@@ -464,7 +461,6 @@ class TestTheTestsSetting:
         assert entry['run'] == config['tests'][0]['run']
         assert 'cwd' not in entry
 
-    # purlin: split PROOF-19
     def test_a_folder_glob_is_rewritten_and_a_workspace_gets_cwd(
             self, project):
         config = json.loads(project.read('.purlin/config.json'))
@@ -556,7 +552,7 @@ class TestTheRefusals:
         assert message in err, err
         assert 'in the project at components/b/sub' not in err, err
 
-    # purlin: split PROOF-24
+    # purlin: split PROOF-21
     def test_two_tests_landing_on_one_path_are_refused(self, project):
         project.write('tests/a/test_x.py', marked('detect'))
         project.write('tests/b/test_x.py', marked('detect'))
@@ -572,7 +568,7 @@ class TestTheRefusals:
         assert project.head() == head
         assert project.tree() == tree
 
-    # purlin: split PROOF-25
+    # purlin: split PROOF-21
     def test_a_tracked_dashboard_page_in_the_folder_stops_apply(self, project):
         project.write(FOLDER + '/purlin-report.html', '<html>ours</html>\n')
         project.commit()
@@ -589,7 +585,7 @@ class TestTheRefusals:
         assert project.head() == head
         assert project.tree() == tree
 
-    # purlin: split PROOF-26
+    # purlin: split PROOF-21
     def test_a_move_onto_a_file_already_there_is_refused(self, project):
         project.write(FOLDER + '/specs/vision/detect.md', spec('detect', 'x'))
         project.commit()
@@ -608,7 +604,6 @@ class TestTheRefusals:
 
 class TestTheName:
 
-    # purlin: split PROOF-27
     def test_name_names_the_child_in_config_subject_and_tail(self, project):
         code, out, err = project.split('--apply', '--name', 'eyes')
         assert code == 0, err
@@ -619,7 +614,6 @@ class TestTheName:
         assert out.rstrip('\n').splitlines()[-1] == \
             'Run purlin:test --all --project eyes.'
 
-    # purlin: split PROOF-29
     def test_a_child_split_opens_its_subject_on_its_name(self, project):
         config = json.loads(project.read('.purlin/config.json'))
         config['name'] = 'app'
@@ -633,7 +627,6 @@ class TestTheName:
         sha = project.git('rev-parse', '--short=7', 'HEAD').strip()
         assert 'Committed %s, %s.' % (sha, subject) in out.splitlines(), out
 
-    # purlin: split PROOF-28
     def test_a_name_a_config_cannot_hold_is_refused(self, project):
         head, tree = project.head(), project.tree()
         code, out, err = project.split('--apply', '--name', 'bad/name')
