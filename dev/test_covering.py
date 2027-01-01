@@ -1,5 +1,8 @@
 """Proofs of `covering`: `purlin:status --covering`, the rules that already
-cover some files, driven through the script a session runs."""
+cover some files, driven through the script a session runs. The last, how long
+an answer takes, is a plain test: `bash dev/run_tests.sh` and the workflow
+`tests.yml` run it. The lines an answer prints are held by the saved copy
+`status-covering` of `dev/test_saved_output.py`."""
 
 import os
 import re
@@ -81,7 +84,7 @@ def test_the_specs_whose_scope_covers_a_path(project, words, features):
     assert _features(_ask(project, *words)) == features
 
 
-# purlin: covering PROOF-2
+# purlin: covering PROOF-1
 def test_the_anchors_that_apply_are_named(repo):
     child = repo.path('components/a')
     lines = _ask(child, 'src/alpha.py')
@@ -89,23 +92,7 @@ def test_the_anchors_that_apply_are_named(repo):
     assert _features(_ask(child, 'other/x.py')) == ['security']
 
 
-# purlin: covering PROOF-3
-def test_a_line_per_rule_then_the_count(project):
-    monorepo_project.write(project, 'specs/_anchors/house.md',
-                           _spec('house', '', kind='Anchor'))
-    assert _ask(project, 'src/login.py') == [
-        'all RULE-1: all holds 1', 'login RULE-1: login holds 1',
-        'login RULE-2: login holds 2', 'house RULE-1: house holds 1',
-        '4 rules cover src/login.py: 3 from 2 specs and 1 from 1 anchor.']
-
-
-# purlin: covering PROOF-4
-def test_a_path_nothing_covers_is_said_so(project):
-    os.remove(os.path.join(project, 'specs', 'core', 'docs.md'))
-    assert _ask(project, 'docs/a.md') == ['No rule covers docs/a.md.']
-
-
-# purlin: covering PROOF-5
+# purlin: covering PROOF-1
 def test_the_project_that_holds_it_answers(repo):
     for word in ('components/a/src/alpha.py', 'alpha'):
         lines = _ask(repo.top, word)
@@ -120,7 +107,6 @@ def test_the_project_that_holds_it_answers(repo):
     assert 'alpha' in _features(lines), lines
 
 
-# purlin: covering PROOF-6
 def test_thousands_of_rules_are_read_in_two_seconds(project):
     for number in range(400):
         monorepo_project.write(
