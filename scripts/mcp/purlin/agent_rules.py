@@ -31,7 +31,8 @@ KEPT = 'purlin-kept%s.md'
 SHIPPED = (
     'cdc9329e86b5a870019d76e84f398f9810d76b12c58f5335d92f873d1895b694',
     'def07d0681fb354ba05f9646509d2fc0c23c99ce2491e0ef5904a13c6ea3c4fa',
-    'b090c0c1041ff7ad2c315ece7a581a2a00fbddff070aa4d124a4c638855e40b0',)
+    'b090c0c1041ff7ad2c315ece7a581a2a00fbddff070aa4d124a4c638855e40b0',
+    '4447e9b2c12207d83f5fda26a93bf569744820ce2983653a8ac1e36a63cfcece',)
 TEMPLATE = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
         os.path.abspath(__file__))))), 'templates', 'agent-rules.md')
