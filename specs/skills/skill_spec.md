@@ -2,10 +2,10 @@
 
 > Description: What `skills/spec/SKILL.md` must name. The spec skill turns a requirement in any
 >   form into rules and proofs; this spec holds the one list of the commands and files it names.
-> Scope: skills/spec/SKILL.md, skills/build/SKILL.md
+> Scope: skills/spec/SKILL.md, skills/build/SKILL.md, references/spec_quality_guide.md
 > Stack: markdown, Claude Code skill definition
-> Highest-Rule: 43
-> Highest-Proof: 75
+> Highest-Rule: 44
+> Highest-Proof: 76
 
 ## Rules
 
@@ -19,6 +19,7 @@
 - RULE-41: The rules already recorded are looked up before a rule is written, with `purlin:status --covering`, and neither a whole status nor the spec files are read for it
 - RULE-42: No skill has an agent reword a recorded rule or its proof for a new case of it: a line changes only where the request makes it false
 - RULE-43: An agent resolves a merge in which nothing is decided without asking and says what it did, and asks wherever a number moves or both sides changed one line
+- RULE-44: Asked to review the rules a project has, an agent removes none before a person has read, spec by spec, what protection is lost and said yes
 
 ## Proof
 
@@ -34,3 +35,4 @@
 - PROOF-73 (RULE-41): The part headed `Procedure` holds the command ending `scripts/run/purlin_status.py" --project-root . --covering <path> [<path>...]` before the step that writes the rules, and says ``Take no `purlin:status` first`` and `Open a spec only to change it`; the command, run on a project whose `login` covers the file, prints that spec's rules
 - PROOF-74 (RULE-42): For a new command that must keep a recorded rule, the spec skill says to leave the rule's line as written and make the case a row in its test, and the build skill says the rule and its proof stay as written; neither says to widen or reword one
 - PROOF-75 (RULE-43): The part headed `Renumbering` says that where the dry run prints `No need to ask`, the agent runs it with `--yes` without asking and says in one line what it did, and that anything else is asked; the script prints those words
+- PROOF-76 (RULE-44): The spec skill sends such a request to the quality guide's section `Reviewing the rules a project has`; its steps there, in order, show a card for each spec that holds `Protection lost`, stop and ask, and only then remove a rule

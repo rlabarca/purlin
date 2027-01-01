@@ -193,6 +193,9 @@ a report it can tie nothing of is refused with the reason.
   rules. `references/musts.md` is the one home of these criteria.
 - **Your old rules are left as written.** A rule's words change only when a request makes them
   untrue. A new command that must keep an old rule adds a case to that rule's test.
+- **Ask your agent to trim the rules you have.** It shows a card per spec, with the protection lost,
+  and removes none before your yes (`references/spec_quality_guide.md`, "Reviewing the rules a
+  project has").
 - **The rest stays a plain test**, tied to no rule. It is the project's own: Purlin does not run,
   count or record it.
 - **A request that conflicts with a rule changes the rule.** The agent changes the rules so they

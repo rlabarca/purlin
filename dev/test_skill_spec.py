@@ -191,3 +191,18 @@ def test_a_new_case_leaves_the_words_of_the_recorded_rule_alone():
             'stay as written.') in build
     for text in (flat(read(SKILL)), build):
         assert re.search(r'\bwiden', text, re.I) is None
+
+
+# purlin: skill_spec PROOF-76
+def test_a_review_of_the_rules_asks_before_it_removes_one():
+    named = ('`${CLAUDE_PLUGIN_ROOT}/references/spec_quality_guide.md`, '
+             '"Reviewing the rules a project has"')
+    assert named in flat(_part('Procedure'))
+    guide = read('references/spec_quality_guide.md').split(
+        '\n## Reviewing the rules a project has\n')[1]
+    card = guide.index('1. Write a card for each spec')
+    lost = guide.index('**Protection lost.**')
+    ask = guide.index('2. **Stop and ask.** Remove nothing before a yes.')
+    removes = guide.index('3. Make one commit per spec.')
+    assert card < lost < ask < removes
+    assert not re.search(r'\bremove\b', guide[:ask]), guide[:ask]

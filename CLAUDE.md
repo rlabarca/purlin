@@ -12,7 +12,8 @@ is the authority for its half. They bind the dashboard, the CLI output, the docs
 - **Two surfaces, one system.** Warm navy, cream, blush and copper for the brand, the docs and
   the dashboard, which sets no surface; `data-surface="product"` for the slate product ground.
   Green, amber, red and teal mean pass, warn, fail and neutral on both. No other accent, no gradient, no shadow, no icon set beyond the unicode
-  glyphs `▶ ▼ ▲ → ◐ ◑`, and no emoji anywhere, CLI output included.
+  glyphs `▶ ▼ ▲ → ◐ ◑`, and no emoji anywhere: not in CLI output, `scripts/`,
+  `templates/`, a skill or the agent definition.
 - **Machine text is monospace, human text is sans.** Commands, rule ids, paths and shas in
   Courier New; prose in Arial. Sentence case; command names lowercase with the colon.
 - **Tokens only.** Reference the semantic aliases in `design/tokens/theme-dark.css` and
@@ -72,7 +73,7 @@ concept and consolidate any duplicate in the same commit.
 | `references/evidence_and_signoff.md` | The two facts, what is left to do, which evidence counts for a sign-off, when a sign-off counts, what `signed/<version>` means |
 | `references/review_criteria.md` | Which rules the audit reads and what sets its verdict; the heuristic spot tests and the research behind them; the planted bug; the instructions the model is sent |
 | `references/musts.md` | What makes a rule a must, which plain tests to keep, what a fix or a changed request does to rules and tests, the closing report |
-| `references/spec_quality_guide.md` | Writing a rule, the guideline for a good proof, reading the cell that blocks it |
+| `references/spec_quality_guide.md` | Writing a rule, the guideline for a good proof, reading the cell that blocks it, reviewing the rules a project has when a person asks |
 | `references/drift_criteria.md` | Drift's range and its one view, config field ownership, project root ownership |
 | `references/commit_conventions.md` | Every commit message prefix and shape |
 | `references/supported_frameworks.md` | Test framework detection, the `tests` entry the first test run suggests for each, and what each needs added |
@@ -105,9 +106,9 @@ Add a row there and `--check` guards it in the same edit. `scripts/mcp/purlin/__
 and every other doc names the `VERSION` file rather than restating a number.
 
 `.github/workflows/version-check.yml` runs `bash dev/bump_version.sh --check` on every push or
-pull request touching a version-bearing file, then the `purlin_version` proofs. The job log prints
+pull request touching a version-bearing file, then `dev/test_purlin_version.py`. The job log prints
 `VERSION` beside each derived location marked `ok`, `DRIFT`, `FAIL` or `absent`. Run the same
-command locally before committing a bump. `specs/instructions/purlin_version.md` covers every
+command locally before committing a bump. `dev/test_purlin_version.py` covers every
 location plus the script itself.
 
 ## Running the tests

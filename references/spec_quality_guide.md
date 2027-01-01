@@ -416,3 +416,59 @@ the most common way an agent introduces a correctness bug.
 For an AI proof the code is the prompt or the skill. One failed model run of three is a
 failure, not noise: never change `runs` to get past it, never add or lower a pass bar, never
 run `purlin:test --clean` for another try, and never loosen the proof.
+
+## Reviewing the rules a project has
+
+Only when a person asks. Reword no rule unless asked.
+
+Read each rule with its tests and code. The first line that fits decides.
+
+| The rule | Verdict |
+|---|---|
+| Alone states a file format's field, an option, an exit code or a setting others depend on | Keep |
+| Fixes wording or layout no program reads | Cut, into the command's saved-output test |
+| Harms and misleads nobody if it breaks, says how the code works, or is about a document or process | Cut |
+| Is one more case of another rule in the same spec | Fold |
+| None of these | Keep, and say what would break |
+
+Judge the harm, not the words: a rule in code words may guard a real one.
+
+1. Write a card for each spec. Show them in groups a person reads in about ten minutes:
+
+   ```markdown
+   ## booking
+
+   8 rules today, 3 after: keep 2, fold 2, plain test 1, saved output 1, delete 1, question 1.
+
+   **Stays, and what would break without it**
+   - 1, two patients never hold one slot: *two people arrive at once.*
+   - 4, the feed gives `start` in UTC: *the hospital's calendar shows the wrong hour.*
+
+   **Folds**
+   - Into 1: 2, a slot booked by phone; 3, two bookings in one second.
+
+   **Cut**
+   - Plain test: 5, a reminder is retried 3 times, a tuned number.
+   - Saved output: 6, the words of the daily list.
+   - Delete: 7, the order of the setup page.
+
+   **Question.** 8: does anyone rely on weeks starting on Monday?
+
+   **Protection lost.** Only plain tests notice a reminder sent once. Nothing checks the setup page.
+
+   **Ask by name.** 3 is proven on Windows: its proof moves to 1 with the tag.
+   ```
+
+   Ask by name about each rule that goes and has a hand check, a tagged proof or a case the kept
+   rule's words leave out, or is an anchor's.
+2. **Stop and ask.** Remove nothing before a yes.
+3. Make one commit per spec. Where the code shows a card is wrong, leave the rule and say so.
+   - **Fold:** put the case in the kept rule's test as a row first. Then remove the rule, its proof
+     and its comment.
+   - **Cut:** remove the same three. The test stays where `references/musts.md`, "Plain tests",
+     keeps it; else it goes, with what only it used.
+   - Correct each line citing the rule, and the spec's description and scope. Leave the
+     `> Highest-` lines. Delete a spec with no rule left.
+   - Never weaken a test that proves a kept rule.
+4. Run the plain tests, and say what runs them from now on: Purlin does not. Then run
+   `purlin:test --all`. Signed packages do not change.

@@ -43,6 +43,6 @@ two facts:
 | [Evidence format](../references/formats/evidence_format.md) | The file a run writes for each feature |
 | [Package format](../references/formats/package_format.md) | The evidence package `purlin:sign` builds |
 | [Signature format](../references/formats/signature_format.md) | The sign-off file `purlin:sign` writes |
-| [Spec quality](../references/spec_quality_guide.md) | Writing a rule and a proof worth having |
+| [Spec quality](../references/spec_quality_guide.md) | Writing a rule and a proof worth having, and reviewing the rules a project has |
 | [Audit criteria](../references/review_criteria.md) | The heuristic spot tests, and what the model is sent |
 | [Supported frameworks](../references/supported_frameworks.md) | The test tools the first test run recognises |

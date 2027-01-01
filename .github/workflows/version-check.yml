@@ -13,7 +13,7 @@ name: version-check
 # that same script in `--check` mode, so the list cannot drift away from the
 # check that enforces it.
 #
-# Governed by specs/instructions/purlin_version.md (RULE-5, 6, 12 and 14).
+# Tested by dev/test_purlin_version.py.
 
 on:
   push:
@@ -49,7 +49,7 @@ jobs:
       - name: Check version consistency
         run: bash dev/bump_version.sh --check
 
-      - name: Run the purlin_version proofs
+      - name: Run the version tests
         run: |
           pip install pytest
           python -m pytest dev/test_purlin_version.py -v
