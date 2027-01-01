@@ -1,4 +1,4 @@
-"""Tests for security_no_dangerous_patterns: 9 rules.
+"""Tests for security_no_dangerous_patterns.
 
 The dangerous patterns no file under `scripts/` may carry, in the form each
 language `scripts/` holds, Python, shell and JavaScript, spells them, plus the
@@ -104,13 +104,13 @@ _DANGEROUS_BY_EXT = {
             ('child_process.exec(', r'child_process\s*\.\s*exec\s*\(')],
 }
 
-# RULE-2: the per-language opt-in to a shell.
+# RULE-1: the per-language opt-in to a shell.
 _SHELL_FLAG_BY_EXT = {
     '.py': [('shell=True', r'shell\s*=\s*True')],
     '.js': [('shell: true', r'shell\s*:\s*true')],
 }
 
-# RULE-3: the builtin that hands a whole command line to the OS shell.
+# RULE-1: the builtin that hands a whole command line to the OS shell.
 _SYSTEM_CALL_BY_EXT = {
     '.py': [('os.system(', r'os\.system\s*\(')],
 }
@@ -155,7 +155,7 @@ def _credential_hits(paths):
     return hits
 
 
-# RULE-5: the launch forms and what their argument vector must look like.
+# RULE-1: the launch forms and what their argument vector must look like.
 _PY_LAUNCHES = ('run', 'call', 'check_call', 'check_output')
 _PY_CALL = re.compile(r'subprocess\.(run|call|check_call|check_output)\s*\(')
 # `Popen` is held to a list written in place: its first argument opens `[`.
@@ -316,9 +316,9 @@ class TestRule1RunsNoStringAsCode:
             ('a.py', '# eval(src) is never called\n')], _DANGEROUS_BY_EXT)
 
 
-class TestRule2OptsNoSubprocessIntoAShell:
+class TestOptsNoSubprocessIntoAShell:
 
-    # purlin: security_no_dangerous_patterns PROOF-2
+    # purlin: security_no_dangerous_patterns PROOF-1
     def test_no_py_or_js_file_under_scripts_asks_for_a_shell(self):
         files = _all_script_files(extensions=('.py', '.js'))
         assert files, "no .py or .js file found under scripts/"
@@ -326,21 +326,21 @@ class TestRule2OptsNoSubprocessIntoAShell:
         assert not hits, "\n".join(f"Found {form!r} in {path}"
                                    for path, form in hits)
 
-    # purlin: security_no_dangerous_patterns PROOF-24
+    # purlin: security_no_dangerous_patterns PROOF-1
     def test_python_shell_true_is_found(self, tmp_path):
         _assert_names(tmp_path, 'a.py', 'subprocess.run(argv, shell=True)\n',
                       'shell=True', _SHELL_FLAG_BY_EXT, strip=False)
 
-    # purlin: security_no_dangerous_patterns PROOF-28
+    # purlin: security_no_dangerous_patterns PROOF-1
     def test_python_shell_false_is_not_counted(self, tmp_path):
         _assert_none_counted(tmp_path, [
             ('a.py', 'subprocess.run(argv, shell=False)\n')],
             _SHELL_FLAG_BY_EXT, strip=False)
 
 
-class TestRule3CallsNoShellBuiltin:
+class TestCallsNoShellBuiltin:
 
-    # purlin: security_no_dangerous_patterns PROOF-3
+    # purlin: security_no_dangerous_patterns PROOF-1
     def test_no_py_file_under_scripts_calls_os_system(self):
         files = _all_script_files(extensions=('.py',))
         assert files, "no .py file found under scripts/"
@@ -349,12 +349,12 @@ class TestRule3CallsNoShellBuiltin:
         assert not hits, "\n".join(f"Found {form!r} in {path}"
                                    for path, form in hits)
 
-    # purlin: security_no_dangerous_patterns PROOF-29
+    # purlin: security_no_dangerous_patterns PROOF-1
     def test_python_os_system_is_found(self, tmp_path):
         _assert_names(tmp_path, 'a.py', 'os.system(cmd)\n', 'os.system(',
                       _SYSTEM_CALL_BY_EXT)
 
-    # purlin: security_no_dangerous_patterns PROOF-31
+    # purlin: security_no_dangerous_patterns PROOF-1
     def test_a_python_comment_naming_os_system_is_not_counted(self, tmp_path):
         _assert_none_counted(tmp_path, [
             ('a.py', '# os.system(cmd) is never called\n')],
@@ -382,21 +382,21 @@ class TestRule4AssignsNoCredential:
             ('test_a.py', 'password = "x"\n')])
 
 
-class TestRule5LaunchesWithAnArgumentVector:
+class TestLaunchesWithAnArgumentVector:
 
-    # purlin: security_no_dangerous_patterns PROOF-5
+    # purlin: security_no_dangerous_patterns PROOF-1
     def test_no_launch_in_a_py_or_js_file_under_scripts_is_handed_a_command_string(self):
         files = _all_script_files(extensions=('.py', '.js'))
         assert files, "no .py or .js file found under scripts/"
         faults = _launch_faults(files)
         assert not faults, "\n".join(faults)
 
-    # purlin: security_no_dangerous_patterns PROOF-35
+    # purlin: security_no_dangerous_patterns PROOF-1
     def test_python_run_given_a_string_is_found(self, tmp_path):
         _assert_each_launch_found(tmp_path, [
             ('a.py', 'subprocess.run("git status")\n')])
 
-    # purlin: security_no_dangerous_patterns PROOF-36
+    # purlin: security_no_dangerous_patterns PROOF-1
     def test_python_run_given_a_list_is_not_counted(self, tmp_path):
         _assert_no_launch_counted(tmp_path, [
             ('a.py', 'subprocess.run(["git", "status"])\n')])
@@ -607,7 +607,7 @@ def _is_path_operand(arg):
 
 
 class TestGitArgvHardening:
-    """RULE-6, RULE-7 and RULE-8: nothing repository-supplied reaches git in
+    """RULE-6 and RULE-8: nothing repository-supplied reaches git in
     option position."""
 
     # purlin: security_no_dangerous_patterns PROOF-6
@@ -669,7 +669,7 @@ class TestGitArgvHardening:
             f"drift handed git no revision in some of rev-list, diff and show; "
             f"only {sorted(took_a_revision)}")
 
-    # purlin: security_no_dangerous_patterns PROOF-11
+    # purlin: security_no_dangerous_patterns PROOF-9
     def test_every_path_follows_a_double_dash(self, tmp_path, monkeypatch):
         project = _project(tmp_path)
         _branch_changing_a_spec(project)
