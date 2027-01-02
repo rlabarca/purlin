@@ -1,0 +1,17 @@
+== five features
+a0: code changed since <sha7>. PROOF-1, PROOF-2 in tests/test_a0.py.
+a1: code changed since <sha7>. PROOF-1, PROOF-2 in tests/test_a1.py.
+a2: code changed since <sha7>. PROOF-1, PROOF-2 in tests/test_a2.py.
+a3: code changed since <sha7>. PROOF-1, PROOF-2 in tests/test_a3.py.
+a4: code changed since <sha7>. PROOF-1, PROOF-2 in tests/test_a4.py.
+Listed 5 of 5 features: 10 proofs in 5 test files. Nothing was run. Run purlin:test a0 a1 a2 a3 a4 to run them.
+
+exit 0
+
+== several projects
+a:alpha: code changed since <sha7>. PROOF-1, PROOF-2 in components/a/tests/test_alpha.py.
+b:beta: code changed since <sha7>. PROOF-1, PROOF-2 in components/b/tests/test_beta.py.
+security: code changed since <sha7>. PROOF-1 in tests/test_security.py.
+Listed 3 of 5 features: 5 proofs in 3 test files. Nothing was run. Run purlin:test a:alpha and purlin:test b:beta and purlin:test security to run them.
+
+exit 0

@@ -1,0 +1,8 @@
+== list
+Nothing to run: every feature's spec, code and tests match its evidence. purlin:test --clean runs them anyway.
+Listed 0 of 2 features. Nothing was run.
+
+exit 0
+
+== the run
+Nothing to run: every feature's spec, code and tests match its evidence. purlin:test --clean runs them anyway.
