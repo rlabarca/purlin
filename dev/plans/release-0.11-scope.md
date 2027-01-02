@@ -47,8 +47,7 @@ Rules stay in the two-line form 0.10 reads: `RULE-N` and `PROOF-N (RULE-N)`.
 The one-line rule and `one_line.py`; results kept off git; the status opening with what changed
 and the `--check` gate; anchors that carry tests; allowed signers, the signing statement, the
 role report, the rebuild of a signed package, changes since the last signed version; the
-pre-push summary; `purlin:init --remove`; `purlin:spec --trim`; the docs rewrite; cutting
-Purlin's own rules (`/Users/richlabarca/LocalCode/purlin-wt/cutlist`).
+pre-push summary; `purlin:init --remove`; `purlin:spec --trim`; the docs rewrite.
 
 ## After the first trial round on this branch (2026-12-29)
 
@@ -102,7 +101,6 @@ and its fixes; full sweep and the Windows run; then, on the owner's word, push a
 | Dashboard, `purlin:drift` | Frozen |
 | `purlin:sign` | Signs only a full run |
 | Options | Fewer flags and settings than 0.11.0 |
-| Purlin's own rules | Cut from about 1,130 to about 390 (`purlin-wt/cutlist`) |
 
 KODA's trial of 0.11.0 decides whether the gate at the merge works at scale. Later: the must
 format, the tie to a proof and the signed record work from any agent or CI without the plugin.
@@ -142,7 +140,33 @@ cancelled: no runner was given, so look at the account's Actions limits, then re
 `python3 dev/windows_run.py`. The lock's `msvcrt` path has never run on Windows; `evidence_writer`
 PROOF-135 and PROOF-138 are the Windows-tagged tests that reach it.
 
-## Where the branch stands (2026-12-30, stopped by the owner; nothing pushed, KODA not briefed)
+## Purlin's own rules, reviewed (2027-01-02)
+
+1,110 rules to 515, in eleven groups by "Reviewing the rules a project has" in
+`references/spec_quality_guide.md`, each group approved by the owner (`purlin-wt/cutlist-r11`).
+
+| What | Decision |
+|------|----------|
+| Wording and layout | To saved-output tests |
+| How the code works, and process | To ordinary tests, or nothing |
+| A further case | A row under the kept rule's proof |
+| Kept against the first list | Where the rule it folds into said the opposite, or losing it could let the status, the evidence or an audit say something untrue, or lose a result |
+| Operating systems | A rule is the same on every system. A proof names one only where that system could change the answer. Whether the software runs there in general is the project's own CI |
+| Rewording | 69 kept rules now say what their tests check. `package` RULE-77, no claim of compliance, is a rule of its own again |
+
+A large project hit a renumber fault: resolving a conflict moved test comments whose proofs had
+not moved. Fixed in `347e7da09`; 0.10.4 has it.
+
+## Where the branch stands (2027-01-02)
+
+Head `5c6a42997` plus this note. Full sweep 2,116 passed, 20 skipped, 0 failed; dashboard 163. Windows run
+53247736855 succeeded at `4451c6d89`.
+
+Unproven: the `needs_windows` step of `.github/workflows/tests.yml` has never run; the
+real-session proofs, `skill_sign` PROOF-71 among them, are not run; Purlin's own release
+evidence is not recorded.
+
+## Where the branch stood (2026-12-30, stopped by the owner; nothing pushed, KODA not briefed)
 
 Head `03691e9bf`. Full sweep 2,319 passed, 17 skipped, 0 failed; dashboard 173; golden `same`.
 Trial records: `purlin-wt/trials-r11`, `trials-r12`, `trials-r13`; the design behind the rule
