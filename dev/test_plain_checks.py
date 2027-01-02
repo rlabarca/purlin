@@ -1,4 +1,7 @@
-"""The heuristic spot tests: each check fires on a wrong test and stays silent on a right one."""
+"""The heuristic spot tests: each check fires on a wrong test and stays silent on a right one.
+
+The test with no `purlin:` comment above it is a plain test, tied to no rule:
+`bash dev/run_tests.sh` and the workflow `tests.yml` run it."""
 
 import io
 import json
@@ -98,7 +101,7 @@ def test_a_test_that_only_expects_an_error_asserts(tmp_path):
     assert findings(tmp_path, path, 'test_bad_zone') == []
 
 
-# purlin: plain_checks PROOF-9
+# purlin: plain_checks PROOF-1
 def test_a_value_compared_with_itself_cannot_fail(tmp_path):
     write(tmp_path, 'src/age.py', APP)
     path = write(tmp_path, 'tests/test_age.py', '''
@@ -112,7 +115,7 @@ def test_a_value_compared_with_itself_cannot_fail(tmp_path):
         'tests/test_age.py::test_age: the check cannot fail: assert days == days.']
 
 
-# purlin: plain_checks PROOF-10
+# purlin: plain_checks PROOF-1
 def test_a_weak_but_failable_check_is_not_flagged(tmp_path):
     write(tmp_path, 'src/age.py', APP)
     path = write(tmp_path, 'tests/test_age.py', '''
@@ -125,7 +128,7 @@ def test_a_weak_but_failable_check_is_not_flagged(tmp_path):
     assert findings(tmp_path, path, 'test_age') == []
 
 
-# purlin: plain_checks PROOF-11
+# purlin: plain_checks PROOF-1
 def test_expect_true_to_be_true_cannot_fail(tmp_path):
     path = write(tmp_path, 'tests/age.test.ts', '''
         import { age } from "../src/age";
@@ -139,7 +142,7 @@ def test_expect_true_to_be_true_cannot_fail(tmp_path):
         'tests/age.test.ts::age: the check cannot fail: expect(true).toBe(true).']
 
 
-# purlin: plain_checks PROOF-13
+# purlin: plain_checks PROOF-1
 def test_an_except_that_only_passes_swallows_the_error(tmp_path):
     write(tmp_path, 'src/age.py', APP)
     path = write(tmp_path, 'tests/test_age.py', '''
@@ -156,7 +159,7 @@ def test_an_except_that_only_passes_swallows_the_error(tmp_path):
         in found
 
 
-# purlin: plain_checks PROOF-14
+# purlin: plain_checks PROOF-1
 def test_an_except_that_asserts_on_the_error_is_not_flagged(tmp_path):
     write(tmp_path, 'src/age.py', APP)
     path = write(tmp_path, 'tests/test_age.py', '''
@@ -171,7 +174,7 @@ def test_an_except_that_asserts_on_the_error_is_not_flagged(tmp_path):
     assert findings(tmp_path, path, 'test_bad_zone') == []
 
 
-# purlin: plain_checks PROOF-17
+# purlin: plain_checks PROOF-1
 def test_an_empty_catch_in_csharp_swallows_the_error(tmp_path):
     path = write(tmp_path, 'Tests/AgeTests.cs', '''
         using Xunit;
@@ -194,7 +197,7 @@ def test_an_empty_catch_in_csharp_swallows_the_error(tmp_path):
         'Tests/AgeTests.cs::BadZone: the test swallows the error the code raises.']
 
 
-# purlin: plain_checks PROOF-18
+# purlin: plain_checks PROOF-1
 def test_an_expected_value_from_the_code_under_test(tmp_path):
     write(tmp_path, 'src/age.py', APP)
     path = write(tmp_path, 'tests/test_age.py', '''
@@ -209,7 +212,7 @@ def test_an_expected_value_from_the_code_under_test(tmp_path):
         'tests/test_age.py::test_age: the expected value comes from age(), the code under test.']
 
 
-# purlin: plain_checks PROOF-19
+# purlin: plain_checks PROOF-1
 def test_an_expected_value_from_another_function_is_not_flagged(tmp_path):
     write(tmp_path, 'src/age.py', APP)
     path = write(tmp_path, 'tests/test_age.py', '''
@@ -223,7 +226,7 @@ def test_an_expected_value_from_another_function_is_not_flagged(tmp_path):
     assert findings(tmp_path, path, 'test_age') == []
 
 
-# purlin: plain_checks PROOF-20
+# purlin: plain_checks PROOF-1
 def test_an_expected_value_from_the_code_under_test_in_typescript(tmp_path):
     path = write(tmp_path, 'tests/age.test.ts', '''
         import { age } from "../src/age";
@@ -238,7 +241,7 @@ def test_an_expected_value_from_the_code_under_test_in_typescript(tmp_path):
         'tests/age.test.ts::age: the expected value comes from age(), the code under test.']
 
 
-# purlin: plain_checks PROOF-22
+# purlin: plain_checks PROOF-1
 def test_a_patch_of_the_function_it_checks(tmp_path):
     write(tmp_path, 'app.py', APP)
     path = write(tmp_path, 'tests/test_age.py', '''
@@ -254,7 +257,7 @@ def test_a_patch_of_the_function_it_checks(tmp_path):
         'tests/test_age.py::test_age: the test mocks age(), the function it checks.']
 
 
-# purlin: plain_checks PROOF-23
+# purlin: plain_checks PROOF-1
 def test_a_patch_of_a_dependency_is_not_flagged(tmp_path):
     write(tmp_path, 'app.py', APP)
     path = write(tmp_path, 'tests/test_age.py', '''
@@ -270,7 +273,7 @@ def test_a_patch_of_a_dependency_is_not_flagged(tmp_path):
     assert findings(tmp_path, path, 'test_age') == []
 
 
-# purlin: plain_checks PROOF-24
+# purlin: plain_checks PROOF-1
 def test_a_spy_on_the_function_it_checks_in_typescript(tmp_path):
     path = write(tmp_path, 'tests/age.test.ts', '''
         import * as lib from "../src/age";
@@ -285,7 +288,7 @@ def test_a_spy_on_the_function_it_checks_in_typescript(tmp_path):
         'tests/age.test.ts::age: the test mocks age(), the function it checks.']
 
 
-# purlin: plain_checks PROOF-25
+# purlin: plain_checks PROOF-1
 def test_a_value_the_proof_names_and_the_file_never_holds(tmp_path):
     write(tmp_path, 'src/age.py', APP)
     path = write(tmp_path, 'tests/test_age.py', '''
@@ -298,7 +301,7 @@ def test_a_value_the_proof_names_and_the_file_never_holds(tmp_path):
         'tests/test_age.py::test_age: the proof expects 90 and the test never checks it.']
 
 
-# purlin: plain_checks PROOF-37
+# purlin: plain_checks PROOF-1
 @pytest.mark.parametrize('value,flagged', [('90', []), ('80', [
     'tests/test_%s.py::test_%s: the proof expects 90 and the test never '
     'checks it.' % (name, name) for name in ('age', 'moved')])])
@@ -318,7 +321,7 @@ def test_the_tests_of_one_proof_are_read_together(tmp_path, value, flagged):
     assert [line for line in found if 'the proof expects' in line] == flagged
 
 
-# purlin: plain_checks PROOF-26
+# purlin: plain_checks PROOF-1
 def test_the_same_number_written_another_way_is_held(tmp_path):
     write(tmp_path, 'src/age.py', APP)
     path = write(tmp_path, 'tests/test_age.py', '''
@@ -331,7 +334,7 @@ def test_the_same_number_written_another_way_is_held(tmp_path):
     assert findings(tmp_path, path, 'test_age', AGE_PROOF) == []
 
 
-# purlin: plain_checks PROOF-27
+# purlin: plain_checks PROOF-1
 def test_a_value_held_in_a_data_file_the_test_names(tmp_path):
     write(tmp_path, 'src/age.py', APP)
     write(tmp_path, 'tests/data/ages.json', '{"2026-01-01": 90}\n')
@@ -350,7 +353,7 @@ def test_a_value_held_in_a_data_file_the_test_names(tmp_path):
     assert findings(tmp_path, path, 'test_age', AGE_PROOF) == []
 
 
-# purlin: plain_checks PROOF-32
+# purlin: plain_checks PROOF-1
 def test_an_empty_pair_of_backticks_names_no_value(tmp_path):
     write(tmp_path, 'src/intake.py', APP)
     path = write(tmp_path, 'tests/test_intake.py', '''
@@ -388,7 +391,7 @@ def project(root, features, files):
     subprocess.run(['git', '-C', str(root), 'add', '-A'], check=True)
 
 
-# purlin: plain_checks PROOF-28
+# purlin: plain_checks PROOF-31
 def test_a_check_shell_is_not_read_for_is_named_once(tmp_path):
     project(tmp_path, {'login': ['logs in', 'logs out']}, {
         'tests/login_in.sh': '# purlin: login PROOF-1\n[ "$(./login)" = "in" ]\n',
@@ -399,7 +402,6 @@ def test_a_check_shell_is_not_read_for_is_named_once(tmp_path):
     assert lines.count('The test replaces what it is testing is not read in shell tests.') == 1
 
 
-# purlin: plain_checks PROOF-30
 def test_the_spot_tests_start_no_claude(tmp_path, own_claude):
     project(tmp_path, {'age': ['has an age of `90` minutes'],
                        'login': ['logs in'], 'zone': ['reads `UTC`']}, {
@@ -425,13 +427,13 @@ READS_THE_REPLY = '''
 '''
 
 
-# purlin: plain_checks PROOF-33
+# purlin: plain_checks PROOF-1
 def test_a_graded_proofs_test_that_never_calls_grade(tmp_path):
     path = write(tmp_path, 'tests/test_note.py', READS_THE_REPLY)
     assert findings(tmp_path, path, 'test_note', GRADED) == [NEVER_GRADES]
 
 
-# purlin: plain_checks PROOF-34
+# purlin: plain_checks PROOF-1
 def test_a_graded_proofs_test_that_calls_grade_is_not_flagged(tmp_path):
     path = write(tmp_path, 'tests/test_note.py', '''
         import os
@@ -446,7 +448,7 @@ def test_a_graded_proofs_test_that_calls_grade_is_not_flagged(tmp_path):
     assert findings(tmp_path, path, 'test_note', GRADED) == []
 
 
-# purlin: plain_checks PROOF-35
+# purlin: plain_checks PROOF-1
 def test_a_proof_that_is_not_graded_needs_no_grade(tmp_path):
     path = write(tmp_path, 'tests/test_note.py', READS_THE_REPLY)
     proof = {'id': 'PROOF-1', 'text': 'the reply names the barcode', 'graded': None}
@@ -459,7 +461,7 @@ def test_a_proof_that_is_not_graded_needs_no_grade(tmp_path):
     assert plain_checks.check_project(str(tmp_path), out=io.StringIO()) == []
 
 
-# purlin: plain_checks PROOF-36
+# purlin: plain_checks PROOF-1
 def test_the_grader_is_read_from_the_spec_in_any_language(tmp_path):
     project(tmp_path, {'note': [
         'the reply names the barcode @ai(claude-opus-5-5)',
