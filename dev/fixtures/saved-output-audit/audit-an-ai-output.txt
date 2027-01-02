@@ -1,0 +1,55 @@
+== survives
+refusal_note RULE-1   weak
+  PROOF-1: the test still passes when reply.md:1 reads "Sample LC-7654321 was refused: its barcode is not LC- and 8 digits."
+  PROOF-1: the AI says this breaks: the refusal of `LC-1234567`; the proof says the reply names `LC-1234567`; the changed output names `LC-7654321`
+refusal_note RULE-2   weak
+  PROOF-2: the test still passes when reply.md:2 reads "Nothing more is needed."
+  PROOF-2: the AI says this breaks: the refusal of `LC-1234567`; the proof says the reply tells the site to send a new sample; the changed output asks for nothing
+The audit found 0 of 2 rules strong (0%): 0 strong, 2 weak.
+
+exit 0
+
+== settled, test as it was
+refusal_note RULE-1   weak
+  PROOF-1: its test is as it was when the wrong output got past it. Strengthen it with purlin:build, then settle.
+  PROOF-1: the test still passes when reply.md:1 reads "Sample LC-7654321 was refused: its barcode is not LC- and 8 digits."
+  PROOF-1: the AI says this breaks: the refusal of `LC-1234567`; the proof says the reply names `LC-1234567`; the changed output names `LC-7654321`
+The audit found 0 of 2 rules strong (0%): 0 strong, 2 weak.
+
+exit 0
+
+== settled, test changed
+refusal_note RULE-1   strong
+  PROOF-1: the test now catches the wrong output it missed at reply.md:1.
+The audit found 1 of 1 rules strong (100%): 1 strong.
+
+exit 0
+
+== the kept output does not pass
+refusal_note RULE-1   weak
+  PROOF-1: the test still passes when reply.md:1 reads "Sample LC-7654321 was refused: its barcode is not LC- and 8 digits."
+  PROOF-1: the AI says this breaks: the refusal of `LC-1234567`; the proof says the reply names `LC-1234567`; the changed output names `LC-7654321`
+refusal_note RULE-2   spot-checked
+  The spot tests found nothing. No wrong output was planted: the test of PROOF-2 does not pass on the kept output.
+The audit found 0 of 2 rules strong (0%): 0 strong, 1 weak, 1 spot-checked.
+
+exit 0
+
+== the model is not reached
+refusal_note RULE-1   spot-checked
+  The spot tests found nothing. No wrong output was planted: the model could not be reached: claude exited with an error.
+refusal_note RULE-2   spot-checked
+  The spot tests found nothing. No wrong output was planted: the model could not be reached: claude exited with an error.
+The model could not be reached: claude exited with an error. 2 rules are spot-checked alone. Run purlin:audit again.
+The audit found 0 of 2 rules strong (0%): 0 strong, 2 spot-checked.
+
+exit 0
+
+== no output kept
+refusal_note RULE-1   spot-checked
+  The spot tests found nothing. No wrong output was planted: this machine keeps no passing output of PROOF-1. Run purlin:test --clean to take one here.
+refusal_note RULE-2   spot-checked
+  The spot tests found nothing. No wrong output was planted: this machine keeps no passing output of PROOF-2. Run purlin:test --clean to take one here.
+The audit found 0 of 2 rules strong (0%): 0 strong, 2 spot-checked.
+
+exit 0

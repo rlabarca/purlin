@@ -1,0 +1,86 @@
+== a planted bug
+sample_intake RULE-3
+
+Rule
+  A sample's age is the whole hours between collection and receipt, rounded down
+
+Proof
+  PROOF-5: A sample collected at `2026-03-01T08:00` is received at `2026-03-02T09:30`; its age is `25` hours
+
+Test
+  PROOF-5  tests/test_intake.py::test_age_is_whole_hours
+    def test_age_is_whole_hours():
+        collected = at('2026-03-01T08:00')
+        received = at('2026-03-02T09:30')
+        record = Bench().intake('LC-12345678', 'BOS', collected, received)
+        assert record['age_hours'] == age_hours(collected, received)
+
+What the audit found
+  Weak.
+  PROOF-5: the test still passes when src/intake.py:17 reads "return int(round(seconds / 3600))"
+  PROOF-5: the AI says this breaks: a sample collected at 2026-03-01T08:00 and received at 2026-03-02T09:30; the proof names an age of 25 hours; the changed code gives 26 hours
+    PROOF-5: the test takes its expected age from the code.
+  Read by claude-fake-1 at <time>.
+
+
+exit 0
+
+== an AI output
+refusal_note RULE-1
+
+Rule
+  The note names the barcode of the sample that was refused
+
+Proof
+  PROOF-1 @ai(claude-opus-5-5): Given the refusal of `LC-1234567`, the reply names the barcode `LC-1234567`
+
+Test
+  PROOF-1  tests/test_note.py::test_the_note_names_the_barcode
+    def test_the_note_names_the_barcode(tmp_path):
+        folder = output(tmp_path)
+        with open(os.path.join(folder, 'reply.md'), encoding='utf-8') as handle:
+            note = handle.read()
+        assert 'LC-' in note
+
+Output
+  PROOF-1  .purlin/runtime/ai/refusal_note/PROOF-1/claude-opus-5-5/1
+
+What the audit found
+  Weak.
+  PROOF-1: the test still passes when reply.md:1 reads "Sample LC-7654321 was refused: its barcode is not LC- and 8 digits."
+  PROOF-1: the AI says this breaks: the refusal of `LC-1234567`; the proof says the reply names `LC-1234567`; the changed output names `LC-7654321`
+    PROOF-1: the test looks for `LC-` and not for the barcode.
+  Read by claude-fake-1 at <time>.
+
+
+exit 0
+
+== its output not kept
+refusal_note RULE-1
+
+Rule
+  The note names the barcode of the sample that was refused
+
+Proof
+  PROOF-1 @ai(claude-opus-5-5): Given the refusal of `LC-1234567`, the reply names the barcode `LC-1234567`
+
+Test
+  PROOF-1  tests/test_note.py::test_the_note_names_the_barcode
+    def test_the_note_names_the_barcode(tmp_path):
+        folder = output(tmp_path)
+        with open(os.path.join(folder, 'reply.md'), encoding='utf-8') as handle:
+            note = handle.read()
+        assert 'LC-' in note
+
+Output
+  PROOF-1  no passing output kept on this machine
+
+What the audit found
+  Weak.
+  PROOF-1: the test still passes when reply.md:1 reads "Sample LC-7654321 was refused: its barcode is not LC- and 8 digits."
+  PROOF-1: the AI says this breaks: the refusal of `LC-1234567`; the proof says the reply names `LC-1234567`; the changed output names `LC-7654321`
+    PROOF-1: the test looks for `LC-` and not for the barcode.
+  Read by claude-fake-1 at <time>.
+
+
+exit 0

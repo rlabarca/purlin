@@ -1,0 +1,16 @@
+== test fixed
+sample_intake RULE-7   spot-checked
+  tests/test_intake.py::test_accession_numbers_count_up: the spot tests now find nothing.
+  PROOF-11: no bug is on record for its test as it stands. Run purlin:audit sample_intake to plant one.
+  The spot tests found nothing.
+The audit found 1 of 8 rules strong (12%): 1 strong, 2 weak, 5 spot-checked.
+
+exit 0
+
+== test as it was
+sample_intake RULE-7   weak
+  tests/test_intake.py::test_accession_numbers_count_up: the test checks nothing.
+  No bug was planted: the model's answer for PROOF-11 could not be used: it holds none.
+The audit found 1 of 8 rules strong (12%): 1 strong, 3 weak, 4 spot-checked.
+
+exit 0

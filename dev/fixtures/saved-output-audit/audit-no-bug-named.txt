@@ -1,0 +1,13 @@
+== asked
+age RULE-1   spot-checked
+  The spot tests found nothing. No bug was planted: the model found no change that would break PROOF-1: the refund path the proof names is not in the project.
+The audit found 0 of 1 rules strong (0%): 0 strong, 1 spot-checked.
+
+exit 0
+
+== read again
+age RULE-1   spot-checked
+  The spot tests found nothing. No bug was planted: the model found no change that would break PROOF-1: the refund path the proof names is not in the project.
+The audit found 0 of 1 rules strong (0%): 0 strong, 1 spot-checked.
+
+exit 0
