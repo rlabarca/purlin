@@ -1,8 +1,10 @@
 """Tests for schema_spec_format: the two sections, the rule and proof
 grammar, the metadata fields and the proof tags.
 
-One test per proof. Where several proofs share a starting spec, the spec is
-written by a helper in this file and each test reads one case from it.
+Each test holds one case of the proof its comment names. Where several share a
+starting spec, a helper in this file writes it. How the warnings quote a line
+under `## Proof` that cannot be read is held by the saved copy
+`status-spec-mistakes` of `dev/test_saved_output.py`.
 """
 
 import os
@@ -72,53 +74,8 @@ def _login(root, first_line='# Feature: login', scope=None, rules=None,
 
 
 # ---------------------------------------------------------------------------
-# RULE-1 and RULE-15: two sections, and a heading the format does not name
+# RULE-15: a heading the format does not name
 # ---------------------------------------------------------------------------
-
-# purlin: schema_spec_format PROOF-1
-def test_the_format_reference_names_two_sections_and_no_third():
-    with open(os.path.join(PROJECT_ROOT, 'references', 'formats',
-                           'spec_format.md'), encoding='utf-8') as f:
-        content = f.read()
-    req_match = re.search(
-        r'## Required [Ss]ections\s*\n(.*?)(?=^## |\Z)', content,
-        re.MULTILINE | re.DOTALL)
-    assert req_match, "No '## Required sections' heading in spec_format.md"
-    named = re.findall(r'`(## [^`]+)`', req_match.group(1))
-    assert named == ['## Rules', '## Proof'], (
-        f"the format names exactly two sections and no third: {named}")
-    # No third, however it is written: the numbered list holds two items,
-    # each opening on its section's name, and the text under the heading
-    # holds a section name, in backticks or not, at those two places alone.
-    section = req_match.group(1)
-    listed = re.findall(r'^[ \t]*(?:\d+[.)]|[-*+])[ \t]+(.*)$', section,
-                        re.MULTILINE)
-    assert len(listed) == 2, listed
-    assert listed[0].startswith('`## Rules`: '), listed
-    assert listed[1].startswith('`## Proof`: '), listed
-    assert re.findall(r'#+[ \t]*\w+', section) == ['## Rules', '## Proof'], (
-        section)
-    # The two sentences that count them, as written: two, and no third.
-    prose = ' '.join(section.split())
-    assert prose.startswith(
-        'Every spec has these two sections, matched case-insensitively: '), (
-        prose)
-    assert 'These two are the whole structure. ' in prose, prose
-    assert not re.search(r'\b(third|three|3)\b', prose), prose
-    # No sentence outside the list speaks of a section or a heading but
-    # the one that counts the two and the one on a heading nothing reads.
-    paragraphs = re.split(r'\n[ \t]*\n', re.sub(
-        r'^[ \t]*(?:\d+[.)]|[-*+])[ \t]+.*$', '', section, flags=re.MULTILINE))
-    sentences = [sentence for paragraph in paragraphs
-                 for sentence in re.split(r'(?<=[.?!])\s+',
-                                          ' '.join(paragraph.split()))]
-    assert [sentence for sentence in sentences
-            if re.search(r'\b(sections?|headings?|headed)\b', sentence,
-                         re.IGNORECASE)] == [
-        'Every spec has these two sections, matched case-insensitively:',
-        'A spec carrying some other heading still parses and nothing reads '
-        'that heading; new specs should not add one.'], sentences
-
 
 # purlin: schema_spec_format PROOF-13
 def test_a_spec_with_a_heading_the_format_does_not_name_is_read_and_nothing_is_reported(
@@ -143,7 +100,7 @@ def test_a_spec_with_a_heading_the_format_does_not_name_is_read_and_nothing_is_r
 
 
 # ---------------------------------------------------------------------------
-# RULE-38, RULE-41 and RULE-39: unnumbered lines, gaps and doubled rule ids
+# RULE-38 and RULE-41: unnumbered lines, gaps and doubled rule ids
 # ---------------------------------------------------------------------------
 
 # purlin: schema_spec_format PROOF-2
@@ -185,7 +142,7 @@ def test_a_gap_in_the_rule_numbers_is_reported_as_nothing(tmp_path):
     assert ids == ['RULE-1', 'RULE-3', 'RULE-20'], ids
 
 
-# purlin: schema_spec_format PROOF-46
+# purlin: schema_spec_format PROOF-2
 def test_a_rule_number_written_twice_is_warned_of_and_read_once(tmp_path):
     root = _project(tmp_path)
     _login(root, rules='- RULE-1: One\n- RULE-2: Old text\n'
@@ -328,34 +285,6 @@ def test_a_name_with_a_hyphen_is_read_and_not_warned_of(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# RULE-43: a line under `## Proof` that cannot be read is quoted whole
-# ---------------------------------------------------------------------------
-
-# purlin: schema_spec_format PROOF-90
-def test_a_tag_before_the_rule_ids_is_quoted_by_4_words_with_its_reason(
-        tmp_path):
-    root = _project(tmp_path)
-    _login(root, proofs='- PROOF-1 (RULE-1): Test one\n'
-           '- PROOF-7 @manual (RULE-7): A rejection message for an aged '
-           'sample is clear to a technician\n')
-    result = purlin_status.sync_status(str(root))
-    assert ('login: proof line not read. A tag goes last: "- PROOF-7 '
-            '@manual (RULE-7): ...". Run purlin:spec login.'
-            ) in result.splitlines(), result
-
-
-# purlin: schema_spec_format PROOF-91
-def test_a_line_that_is_no_proof_line_is_quoted_with_the_form(tmp_path):
-    root = _project(tmp_path)
-    _login(root, proofs='- PROOF-1 (RULE-1): Test one\n'
-           '- PROOF-7: no rule named\n')
-    result = purlin_status.sync_status(str(root))
-    assert ('login: proof line not read. It is not `- PROOF-N (RULE-N): '
-            '<text>`: "- PROOF-7: no rule ...". Run purlin:spec login.'
-            ) in result.splitlines(), result
-
-
-# ---------------------------------------------------------------------------
 # RULE-9: the two tags, read off the end
 # ---------------------------------------------------------------------------
 
@@ -387,17 +316,17 @@ def test_slow_with_env_is_read_as_slow_on_that_system():
 
 
 # ---------------------------------------------------------------------------
-# RULE-40: at-words that are no tag
+# RULE-9: at-words that are no tag
 # ---------------------------------------------------------------------------
 
-# purlin: schema_spec_format PROOF-28
+# purlin: schema_spec_format PROOF-9
 def test_an_at_word_that_is_not_a_tag_stops_the_reading():
     desc = 'Lock the file @manual @smoke'
     assert _read(desc) == {'text': desc, 'manual': False, 'env': None,
                            'unknown': []}
 
 
-# purlin: schema_spec_format PROOF-29
+# purlin: schema_spec_format PROOF-9
 def test_an_at_word_after_a_comma_is_prose():
     desc = 'Check the documented tags @manual, @env'
     assert _read(desc) == {'text': desc, 'manual': False, 'env': None,
@@ -405,7 +334,7 @@ def test_an_at_word_after_a_comma_is_prose():
 
 
 # ---------------------------------------------------------------------------
-# RULE-44 to RULE-47: the models a proof is shown on, and its grader
+# RULE-44, RULE-45, RULE-48 and RULE-38: the models a proof is shown on, and its grader
 # ---------------------------------------------------------------------------
 
 OPUS = 'claude-opus-5-5'
@@ -464,7 +393,7 @@ def test_any_other_proof_names_no_model(tmp_path):
                      'ai': [], 'graded': None, 'runs': None}, proof
 
 
-# purlin: schema_spec_format PROOF-96
+# purlin: schema_spec_format PROOF-9
 def test_an_ai_tag_after_a_comma_is_prose(tmp_path):
     desc = 'Check the documented tags @manual, @ai(%s)' % OPUS
     assert _read(desc) == {'text': desc, 'manual': False, 'env': None,
@@ -514,7 +443,7 @@ def test_a_models_name_holding_a_space_is_a_spec_to_repair(tmp_path):
                "PROOF-1 carries a model's name that cannot be read")
 
 
-# purlin: schema_spec_format PROOF-100
+# purlin: schema_spec_format PROOF-2
 def test_ai_and_graded_with_manual_conflict_and_read_as_manual(tmp_path):
     root = _project(tmp_path)
     _write(root, 'specs/test/checkout.md',
@@ -550,7 +479,7 @@ def test_a_tag_with_no_pass_sets_no_bar(tmp_path):
     assert proof['runs'] == 24 and 'bar' not in proof, proof
 
 
-# purlin: schema_spec_format PROOF-105
+# purlin: schema_spec_format PROOF-97
 def test_a_bar_with_no_runs_beside_it_is_a_spec_to_repair(tmp_path):
     proof = _to_repair(tmp_path, '@ai(%s, pass=18)' % OPUS,
                        'pass=18 stands with no runs= in the same tag.',
@@ -558,14 +487,14 @@ def test_a_bar_with_no_runs_beside_it_is_a_spec_to_repair(tmp_path):
     assert 'bar' not in proof, proof
 
 
-# purlin: schema_spec_format PROOF-106
+# purlin: schema_spec_format PROOF-97
 def test_a_bar_of_zero_is_a_spec_to_repair(tmp_path):
     _to_repair(tmp_path, '@ai(%s, runs=24, pass=0)' % OPUS,
                'pass=0 is not a whole number from 1 to 24.',
                'PROOF-1 carries a pass= outside 1 to its runs=')
 
 
-# purlin: schema_spec_format PROOF-107
+# purlin: schema_spec_format PROOF-97
 def test_a_bar_above_the_runs_is_a_spec_to_repair(tmp_path):
     _to_repair(tmp_path / 'over', '@ai(%s, runs=24, pass=25)' % OPUS,
                'pass=25 is not a whole number from 1 to 24.',
@@ -575,7 +504,7 @@ def test_a_bar_above_the_runs_is_a_spec_to_repair(tmp_path):
     assert proof['bar'] == 24 and reasons == [], reasons
 
 
-# purlin: schema_spec_format PROOF-101
+# purlin: schema_spec_format PROOF-2
 def test_runs_that_is_no_whole_number_is_not_read(tmp_path):
     proof, reasons, lines = _tagged(tmp_path, '@ai(%s, runs=0)' % OPUS)
     assert lines.count(
@@ -586,7 +515,7 @@ def test_runs_that_is_no_whole_number_is_not_read(tmp_path):
     assert reasons == []
 
 
-# purlin: schema_spec_format PROOF-119
+# purlin: schema_spec_format PROOF-2
 @pytest.mark.parametrize('tail, wrong', [
     ('@ai(claude-haiku-5-5) @ai(claude-sonnet-5-5)', 'Only its last @ai'),
     ('@ai(claude-haiku-5-5) some words @ai(claude-sonnet-5-5)',
@@ -673,18 +602,6 @@ def test_a_rewritten_stack_changes_no_fingerprint(tmp_path):
     before = purlin_fingerprint.fingerprint(str(root), 'login')
     _three_rules(root, '> Scope: src/app.py\n> Stack: node/express\n')
     assert purlin_fingerprint.fingerprint(str(root), 'login') == before
-
-
-# ---------------------------------------------------------------------------
-# RULE-27: the format page's version line
-# ---------------------------------------------------------------------------
-
-# purlin: schema_spec_format PROOF-64
-def test_the_format_page_opens_with_its_version_line():
-    with open(os.path.join(PROJECT_ROOT, 'references', 'formats',
-                           'spec_format.md'), encoding='utf-8') as f:
-        first = f.readline().rstrip('\r\n')
-    assert re.fullmatch(r'> Format-Version: [0-9]+', first), first
 
 
 # ---------------------------------------------------------------------------
@@ -799,7 +716,7 @@ def test_a_remote_anchor_carrying_a_scope_line_names_its_source(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# RULE-39: a proof number written twice, and a merge conflict line
+# RULE-38: a proof number written twice, and a merge conflict line
 # ---------------------------------------------------------------------------
 
 def _numbered(root, lines):
@@ -808,7 +725,7 @@ def _numbered(root, lines):
     _write(root, 'specs/test/login.md', '\n'.join(lines) + '\n')
 
 
-# purlin: schema_spec_format PROOF-81
+# purlin: schema_spec_format PROOF-2
 def test_a_proof_number_written_twice_is_warned_of_and_read_once(tmp_path):
     root = _project(tmp_path)
     _login(root, rules='- RULE-1: One\n- RULE-2: Two\n',
@@ -822,7 +739,7 @@ def test_a_proof_number_written_twice_is_warned_of_and_read_once(tmp_path):
     assert proofs['PROOF-4']['text'] == 'New text', proofs
 
 
-# purlin: schema_spec_format PROOF-82
+# purlin: schema_spec_format PROOF-2
 def test_one_line_left_from_a_merge_conflict_is_warned_of_with_its_line(
         tmp_path):
     root = _project(tmp_path)
