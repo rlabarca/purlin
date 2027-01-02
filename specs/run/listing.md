@@ -12,7 +12,7 @@
 
 ## Rules
 
-- RULE-1: `--list` lists the features the same command line without `--list` would run, and no other: with no feature named, with features named, and with `--all`
+- RULE-1: `--list` lists the features and proofs the same command line without `--list` would run, and no other: with no feature named, with features named, with `--all`, and with `--all-projects`
 - RULE-5: `--list` writes nothing: no file of the project changes, none under `.purlin/` is made, and no dashboard is built, in this project and in each below it
 - RULE-7: `--json` prints one JSON object and nothing else on stdout: `against`, `features`, each with `project`, `name`, `reason`, `proofs` and `left_out`, and `files`, the test files of the listed `proofs`, sorted, each once; a proof is `id`, `tags` and `tests`, each test its `file` and `name`; every path is from the git top folder
 - RULE-8: `--list --against <ref>` lists a feature where its spec file, a file under its `> Scope:` or a test file carrying one of its markers differs between the merge base of `HEAD` and `<ref>` and the working tree, uncommitted and untracked files included; a file none of these names, such as a `conftest.py` or a helper outside the scope, is not seen, so a feature it breaks is not listed
