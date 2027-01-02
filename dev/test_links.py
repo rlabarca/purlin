@@ -1,5 +1,11 @@
 """Proofs of `links`: `purlin:status --links`, the static check of the links
-between specs and tests."""
+between specs and tests.
+
+A test with no marker comment is a plain test. The line of a marker naming a
+spec of a project below, the lines that end a check of every project and the
+age of the ref are held by the saved copies `status-links` and
+`status-links-against` of `dev/test_saved_output.py`.
+"""
 
 import json
 import re
@@ -89,7 +95,7 @@ def test_each_problem_is_a_line_and_the_count_ends_it(login):
     assert code == 1
 
 
-# purlin: links PROOF-3
+# purlin: links PROOF-2
 def test_a_proof_with_no_test_is_counted_and_fails_nothing(login):
     write(login, TESTS, projects_project.LOGIN_TESTS.split('\n\n')[0] + '\n')
     lines, code = links(login)
@@ -98,7 +104,7 @@ def test_a_proof_with_no_test_is_counted_and_fails_nothing(login):
     assert code == 0
 
 
-# purlin: links PROOF-4
+# purlin: links PROOF-2
 def test_a_marker_naming_no_proof_reads_the_runs_line(login):
     write(login, TESTS, read(login, TESTS) + BAD_MARKER)
     lines, _code = links(login)
@@ -109,7 +115,7 @@ def test_a_marker_naming_no_proof_reads_the_runs_line(login):
     assert lines[0] in run.stdout + run.stderr
 
 
-# purlin: links PROOF-5
+# purlin: links PROOF-2
 def test_a_misspelt_spec_and_a_rule_with_proofs_read_the_runs_lines(login):
     write(login, TESTS, read(login, TESTS)
           + '\n# purlin: logn PROOF-1\ndef test_logn():\n    pass\n'
@@ -138,22 +144,7 @@ def billing():
         repo.close()
 
 
-# purlin: links PROOF-6
-def test_a_marker_naming_a_childs_spec_says_whose_it_is(billing):
-    billing.write('', 'tests/test_x.py',
-                  'import os\n\n# purlin: invoice PROOF-1\n'
-                  'def test_x():\n    pass\n')
-    lines, code = links(billing.top)
-    want = ('invoice PROOF-1: test comment to correct. invoice is a spec of '
-            'the project at billing; its tests belong there. Run '
-            'purlin:build.')
-    assert want in lines, lines
-    assert code == 1
-    run = projects_project.run(billing.top, '--all', '--test')
-    assert want in run.stdout + run.stderr
-
-
-# purlin: links PROOF-7
+# purlin: links PROOF-2
 def test_a_number_twice_and_conflict_lines_read_the_status_lines(login):
     spec = read(login, SPEC)
     write(login, SPEC, spec.replace(
@@ -184,7 +175,6 @@ def test_a_scope_reaching_into_a_child_reads_the_status_line(billing):
     assert code == 1
 
 
-# purlin: links PROOF-9
 @pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
 def test_no_history_hashing_or_network_is_asked_of_git(login):
     folder = tempfile.mkdtemp(prefix='purlin-git-')
@@ -209,7 +199,6 @@ def test_no_history_hashing_or_network_is_asked_of_git(login):
         shutil.rmtree(folder, ignore_errors=True)
 
 
-# purlin: links PROOF-10
 def test_an_evidence_file_that_cannot_be_read_is_not_warned_of(login):
     write(login, '.purlin/evidence/local/login.json', '{ not json')
     lines, code = links(login)
@@ -229,16 +218,7 @@ def test_the_check_writes_nothing(login):
     assert _porcelain(login) == before
 
 
-# purlin: links PROOF-12
-def test_purlins_own_root_and_dashboard_are_each_checked():
-    lines, code = links(ROOT, '--all-projects')
-    assert lines[-3].startswith('purlin: no problems in '), lines
-    assert lines[-2].startswith('dashboard: no problems in '), lines
-    assert lines[-1] == 'Links: no problems in 2 projects.'
-    assert code == 0
-
-
-# purlin: links PROOF-13
+# purlin: links PROOF-2
 def test_an_untracked_spec_is_read(login):
     write(login, 'specs/auth/logout.md',
           '# Feature: logout\n\n> Scope: src/login.py\n\n## Rules\n\n'
@@ -274,7 +254,7 @@ def test_a_windows_path_is_printed_with_slashes(login):
     assert '\\' not in lines[0]
 
 
-# purlin: links PROOF-25
+# purlin: links PROOF-2
 def test_a_number_twice_reads_the_same_in_the_status(login):
     spec = read(login, SPEC)
     write(login, SPEC, spec.replace(
@@ -468,7 +448,6 @@ def test_a_number_retired_before_the_branch_began_is_retired(login):
     assert code == 1
 
 
-# purlin: links PROOF-18
 def test_the_same_number_with_the_same_text_is_no_collision(branched):
     _on_main(branched, lambda: add_rule(branched, 9, 'Same'))
     add_rule(branched, 9, 'Same')
@@ -513,29 +492,6 @@ def test_a_shallow_clone_with_no_merge_base_is_said_so(login):
         assert lines == ['origin/main: no merge base in this clone. Fetch '
                          'more history: git fetch --deepen 200.']
         assert code == 1
-    finally:
-        shutil.rmtree(scratch, ignore_errors=True)
-
-
-# purlin: links PROOF-21
-def test_a_ref_fetched_days_ago_is_said_so(login):
-    scratch = tempfile.mkdtemp(prefix='purlin-fetched-')
-    try:
-        clone = os.path.join(scratch, 'clone')
-        git(scratch, 'clone', '-q', 'file://' + login, clone)
-        git(clone, 'checkout', '-q', '-b', 'feature')
-        three_days = int(time.time()) - 3 * 86400 - 60
-        env = dict(os.environ, GIT_COMMITTER_DATE='%d +0000' % three_days)
-        sha = git(clone, 'rev-parse', 'origin/main').strip()
-        subprocess.run(['git', 'update-ref', '--create-reflog', '-m',
-                        'fetch', 'refs/remotes/origin/main', sha],
-                       cwd=clone, env=env, check=True)
-        fetch_head = os.path.join(clone, '.git', 'FETCH_HEAD')
-        with open(fetch_head, 'w', encoding='utf-8') as handle:
-            handle.write("%s\t\tbranch 'main' of %s\n" % (sha, login))
-        os.utime(fetch_head, (three_days, three_days))
-        lines, _code = links(clone, '--against', 'origin/main')
-        assert lines[0] == 'origin/main was fetched 3 days ago.', lines
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 
@@ -600,7 +556,7 @@ def test_a_branch_adding_nothing_wrong_passes_over_an_old_backlog(branched):
                          '--links to see them.')
 
 
-# purlin: links PROOF-29
+# purlin: links PROOF-27
 def test_a_problem_moved_down_the_file_still_counts_as_held(branched):
     _three_on_main(branched)
     body = read(branched, TESTS)
@@ -901,7 +857,7 @@ def test_the_check_against_a_branch_writes_nothing(login, tmp_path):
     assert git(other, 'rev-parse', '--abbrev-ref', 'HEAD').strip() == 'other'
 
 
-# purlin: links PROOF-44
+# purlin: links PROOF-27
 @pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
 def test_with_no_problem_the_merge_base_is_not_read(branched, tmp_path):
     lines, code, words = _logged(branched, tmp_path, '--against', 'main')
@@ -910,7 +866,7 @@ def test_with_no_problem_the_merge_base_is_not_read(branched, tmp_path):
     assert not {'read-tree', 'cat-file', 'worktree'} & set(words), words
 
 
-# purlin: links PROOF-45
+# purlin: links PROOF-27
 def test_a_merge_base_that_cannot_be_read_is_said_so(login):
     _bad_on_main(login)
     sha = git(login, 'rev-parse', 'main:' + TESTS).strip()
