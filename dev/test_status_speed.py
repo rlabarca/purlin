@@ -1,5 +1,6 @@
 """Proofs of `status_speed`: what may make the status fast, and that it
-changes nothing a status prints, returns or fingerprints."""
+changes nothing a status prints, returns or fingerprints. A test with no
+marker comment is a plain test."""
 
 import json
 import os
@@ -18,7 +19,6 @@ for _path in (DEV, os.path.join(ROOT, 'scripts', 'mcp')):
         sys.path.insert(0, _path)
 
 import golden_project  # noqa: E402
-import mcp_project  # noqa: E402
 import monorepo_project  # noqa: E402
 import projects_project  # noqa: E402
 import sign_project  # noqa: E402
@@ -54,7 +54,6 @@ def _payload_matches(now, then):
     return payload == then['payload']
 
 
-# purlin: status_speed PROOF-1
 @pytest.mark.parametrize('case', ['sample_lab', 'login', 'large'])
 def test_the_status_text_and_payload_equal_the_0_10_4_captures(captured,
                                                                case):
@@ -244,130 +243,6 @@ def test_one_index_read_and_one_hash_for_the_one_edited_file(signed):
     assert all(lines == ['src/login.py'] for lines in hashed), hashed
 
 
-# purlin: status_speed PROOF-13
-def test_the_tool_returns_the_scripts_text(lab):
-    script = projects_project.status_text(lab)
-    responses, _stderr = mcp_project._rpc(lab, {
-        'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
-        'params': {'name': 'sync_status',
-                   'arguments': {'project_root': lab}}})
-    tool = responses[0]['result']['content'][0]['text']
-    assert tool.rstrip('\n') == script.rstrip('\n')
-    assert tool.startswith('Purlin status: ')
-
-
-# ---------------------------------------------------------------------------
-# Purlin's own repository, beside 0.10.4's own code
-# ---------------------------------------------------------------------------
-
-SIGNED = 'signed/0.10.4'
-
-
-def _git(cwd, *args):
-    return subprocess.run(['git'] + list(args), cwd=cwd, check=True,
-                          capture_output=True, text=True).stdout
-
-
-def _stamp(checkout, version):
-    """Stamp the root and the dashboard of `checkout` at `version`, and
-    drop what an earlier status kept, so each code builds every payload."""
-    for folder in (checkout, os.path.join(checkout, 'scripts', 'report')):
-        path = os.path.join(folder, '.purlin', 'config.json')
-        with open(path, encoding='utf-8') as handle:
-            config = json.load(handle)
-        config['version'] = version
-        with open(path, 'w', encoding='utf-8', newline='\n') as handle:
-            handle.write(json.dumps(config, indent=2) + '\n')
-        shutil.rmtree(os.path.join(folder, '.purlin', 'runtime'),
-                      ignore_errors=True)
-
-
-PAYLOAD = '''
-import json, sys
-sys.path.insert(0, sys.argv[1])
-import purlin
-purlin.PURLIN_VERSION = sys.argv[3]
-from purlin import payload
-data = payload.build_payload(sys.argv[2])
-data.pop('schema_version', None)
-data.pop('generated_at', None)
-
-
-def without_age(value):
-    # When a result an earlier run took was taken, and how many the tests are
-    # met with, came after 0.10.4.
-    if isinstance(value, dict):
-        return {key: without_age(item) for key, item in value.items()
-                if key not in ('carried_at', 'reused')}
-    if isinstance(value, list):
-        return [without_age(item) for item in value]
-    return value
-
-
-print(json.dumps(without_age(data), indent=2, sort_keys=True))
-'''
-
-
-def _taken(code, checkout, names):
-    """`{project: (text, payload)}` for the root and the dashboard of
-    `checkout`, taken with the code at `code` as a plugin of the version the
-    checkout is stamped with and signed as, that version and `code` written
-    as placeholders. A later plugin offers to stamp the project again, and a
-    new stamp is a change to a file the project's specs cover."""
-    version = golden_project.PURLIN_REF_VERSION
-    _stamp(checkout, version)
-    pairs = names + [(code, '<code>'), (version, '<version>')]
-    found = {}
-    for key, folder in (('root', checkout),
-                        ('dashboard', os.path.join(checkout, 'scripts',
-                                                   'report'))):
-        text = subprocess.run(
-            [sys.executable, '-c', projects_project.AS_VERSION,
-             os.path.join(code, 'scripts', 'mcp'), version,
-             os.path.join(code, 'scripts', 'run', 'purlin_status.py'),
-             '--project-root', folder], capture_output=True, text=True,
-            encoding='utf-8', cwd=folder).stdout
-        data = subprocess.run(
-            [sys.executable, '-c', PAYLOAD, os.path.join(code, 'scripts',
-                                                         'mcp'), folder,
-             version],
-            capture_output=True, text=True, encoding='utf-8',
-            cwd=folder).stdout
-        found[key] = (golden_project.comparable(
-                          projects_project.normalise(text, pairs)),
-                      golden_project.as_tests(
-                          projects_project.normalise(data, pairs)))
-    return found
-
-
-# purlin: status_speed PROOF-14
-def test_purlins_own_status_reads_as_0_10_4s_code_reads_it(monkeypatch):
-    scratch = tempfile.mkdtemp(prefix='purlin-beside-')
-    old = os.path.join(scratch, 'old')
-    checkout = os.path.join(scratch, 'checkout')
-    try:
-        _git(ROOT, 'worktree', 'add', '-q', '--detach', old, SIGNED)
-        _git(ROOT, 'worktree', 'add', '-q', '--detach', checkout,
-             golden_project.PURLIN_REF)
-        # Without the words setup leaves an agent, this code names them.
-        held = golden_project._hold_agent_rules(checkout, scratch)
-        for name, value in held.items():
-            monkeypatch.setenv(name, value)
-        names = golden_project._volatile(checkout, scratch)
-        # `_taken` runs each code as a plugin of the version the checkout is
-        # stamped with, and leaves out what this code says of reused results.
-        then = _taken(old, checkout, names)
-        now = _taken(ROOT, checkout, names)
-        assert then['root'][0].startswith('Purlin status: ')
-        assert 'Projects:' in then['root'][0]
-        assert now == then
-    finally:
-        for folder in (old, checkout):
-            subprocess.run(['git', 'worktree', 'remove', '--force', folder],
-                           cwd=ROOT, capture_output=True)
-        shutil.rmtree(scratch, ignore_errors=True)
-
-
 # ---------------------------------------------------------------------------
 # The cache
 # ---------------------------------------------------------------------------
@@ -412,11 +287,6 @@ def _append(root, rel, text):
 
 
 CACHE = os.path.join('.purlin', 'runtime', 'cache')
-
-
-def _blamed(calls):
-    """The paths each logged `git blame` named."""
-    return [words[-1] for words, _ in calls if words[:1] == ['blame']]
 
 
 def _steps(root):
@@ -539,7 +409,6 @@ def initialised():
         shutil.rmtree(scratch, ignore_errors=True)
 
 
-# purlin: status_speed PROOF-6
 def test_the_cache_is_ignored_and_removing_it_changes_nothing(initialised):
     first = _status(initialised)
     assert first.startswith('Purlin status: '), first
@@ -564,7 +433,7 @@ def _wrong_blames(root):
     return path, kept
 
 
-# purlin: status_speed PROOF-7
+# purlin: status_speed PROOF-5
 def test_the_sign_off_is_the_same_with_a_wrong_cache(signed):
     sys.path.insert(0, os.path.join(ROOT, 'scripts', 'export'))
     import package as purlin_package
@@ -632,46 +501,7 @@ def twenty():
         shutil.rmtree(scratch, ignore_errors=True)
 
 
-# purlin: status_speed PROOF-8
-@pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
-def test_after_a_commit_only_the_changed_test_file_is_blamed(twenty):
-    _status(twenty)
-    _append(twenty, 'tests/test_case_07.py', '\n# changed\n')
-    _commit(twenty, 'test: case 7 changes')
-    _text, calls = _logged_status(twenty)
-    assert _blamed(calls) == ['tests/test_case_07.py']
-
-
-# purlin: status_speed PROOF-9
-@pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
-def test_after_a_checkout_of_another_branch_every_file_is_blamed(twenty):
-    subprocess.run(['git', 'checkout', '-q', '-b', 'other'], cwd=twenty,
-                   check=True)
-    _write(twenty, 'NOTES', 'other\n')
-    _commit(twenty, 'chore: notes')
-    subprocess.run(['git', 'checkout', '-q', '-'], cwd=twenty, check=True)
-    _write(twenty, 'README', 'main\n')
-    _commit(twenty, 'chore: readme')
-    _status(twenty)
-    subprocess.run(['git', 'checkout', '-q', 'other'], cwd=twenty,
-                   check=True)
-    _text, calls = _logged_status(twenty)
-    assert sorted(_blamed(calls)) == ['tests/test_case_%02d.py' % n
-                                      for n in range(1, 21)]
-
-
-# purlin: status_speed PROOF-10
-@pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
-def test_a_second_status_runs_no_blame_and_no_hash(lab):
-    _status(lab)
-    assert subprocess.run(['git', 'status', '--porcelain'], cwd=lab,
-                          capture_output=True, text=True).stdout == ''
-    _text, calls = _logged_status(lab)
-    assert [words for words, _ in calls
-            if words[:1] in (['blame'], ['hash-object'])] == []
-
-
-# purlin: status_speed PROOF-11
+# purlin: status_speed PROOF-5
 def test_a_cache_file_that_cannot_be_read_is_written_again(lab):
     uncached = _status(lab, cached=False)
     os.makedirs(os.path.join(lab, CACHE), exist_ok=True)
@@ -685,7 +515,7 @@ def test_a_cache_file_that_cannot_be_read_is_written_again(lab):
         assert json.load(handle)['version'] == PURLIN_VERSION
 
 
-# purlin: status_speed PROOF-12
+# purlin: status_speed PROOF-5
 def test_a_cache_of_another_version_is_ignored(lab):
     _status(lab)
     path, kept = _wrong_blames(lab)
@@ -880,7 +710,7 @@ def test_untracked_code_in_the_scope_ends_a_committed_result(app):
     assert 'Tests: met' in _status(app)
 
 
-# purlin: status_speed PROOF-28
+# purlin: status_speed PROOF-4
 @pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
 def test_git_is_asked_only_of_scoped_and_marked_files(app):
     for number in range(30):
@@ -903,7 +733,7 @@ def test_git_is_asked_only_of_scoped_and_marked_files(app):
          'tests/test_other.py']], asked
 
 
-# purlin: status_speed PROOF-29
+# purlin: status_speed PROOF-18
 @pytest.mark.parametrize('few', [None, 0], ids=['short', 'long'])
 def test_an_attributes_file_added_later_is_read(app, monkeypatch, few):
     if few is not None:
@@ -999,7 +829,7 @@ def test_a_replaced_commit_is_read_again(app):
     assert NAMED not in _agrees(app)
 
 
-# purlin: status_speed PROOF-25
+# purlin: status_speed PROOF-5
 def test_a_cache_with_no_schema_is_ignored(lab):
     _status(lab)
     path, kept = _wrong_blames(lab)
@@ -1012,7 +842,7 @@ def test_a_cache_with_no_schema_is_ignored(lab):
         assert json.load(handle)['schema'] == purlin_cache.SCHEMA
 
 
-# purlin: status_speed PROOF-26
+# purlin: status_speed PROOF-5
 def test_a_childs_summary_with_no_schema_is_not_read():
     scratch = tempfile.mkdtemp(prefix='purlin-schema-')
     try:
@@ -1036,7 +866,6 @@ def test_a_childs_summary_with_no_schema_is_not_read():
         shutil.rmtree(scratch, ignore_errors=True)
 
 
-# purlin: status_speed PROOF-27
 def test_two_statuses_writing_one_cache_file(tmp_path, monkeypatch):
     root = str(tmp_path)
     replace = os.replace

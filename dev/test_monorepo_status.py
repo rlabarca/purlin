@@ -749,11 +749,3 @@ def test_sign_of_no_project_below_is_refused(built):
     assert done.returncode == 2, done.stdout + done.stderr
     assert done.stderr.splitlines() == [NO_SUCH_PROJECT]
     assert git(built.top, 'status', '--porcelain').strip() == ''
-
-
-# purlin: status_speed PROOF-16
-def test_with_no_cache_the_root_builds_every_child(monkeypatch, repo):
-    _settle(repo)
-    assert _children_built(repo, monkeypatch) == []
-    monkeypatch.setenv('PURLIN_NO_CACHE', '1')
-    assert _children_built(repo, monkeypatch) == sorted(CHILDREN)

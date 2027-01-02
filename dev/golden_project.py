@@ -288,7 +288,7 @@ def comparable(data):
     """`data`, a payload or a status's text, without what this code says of
     results an earlier run took and 0.10.4 did not: when, `carried_at`, and
     how many, `reused` and the words for it, nor each rule's own line in
-    the status's text (`status_speed` RULE-1)."""
+    the status's text."""
     if isinstance(data, str):
         data = projects_project.without_rule_lines(data)
         data = _REUSED.sub('', data)
