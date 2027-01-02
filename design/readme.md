@@ -58,6 +58,7 @@ letter-spacing.
 `tokens/theme-light.css` defines the same aliases under `[data-theme="light"]`.
 `[data-surface="product"]` overrides the grounds and the text for the slate surface and composes
 with either theme. Reference the semantic aliases only, never a raw palette value.
+The dashboard's page writes no colour outside its one inlined token block.
 
 Both themes ship. The light theme is ink on paper, extrapolated from the warm half. Its page
 ground is a paper tan, `#E8DDC6`; cards and tables sit on it one step lighter, `#F5EFE1`, bands

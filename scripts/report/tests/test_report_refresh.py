@@ -7,6 +7,9 @@ from the plugin's own page, and nothing runs in the background, so an edit
 made with no Purlin command leaves it as it was. Each test drives the real
 command against a throwaway project and reads the page back.
 
+A test with no `purlin:` comment above it is a plain test, tied to no rule:
+`bash dev/run_tests.sh` and the workflow `tests.yml` run it.
+
     python3 -m pytest tests/test_report_refresh.py -q
 """
 
@@ -174,7 +177,6 @@ def _write_page(root, text):
         handle.write(text)
 
 
-# purlin: purlin_report PROOF-230
 def test_status_replaces_an_older_page_with_the_plugins_own(browser,  # noqa: F811
                                                             tmp_path):
     shipped = build_page()
@@ -202,7 +204,6 @@ def test_status_replaces_an_older_page_with_the_plugins_own(browser,  # noqa: F8
         made.close()
 
 
-# purlin: purlin_report PROOF-306
 def test_each_status_writes_the_page_again_with_the_new_commit(browser):  # noqa: F811
     made = Project()
     try:
@@ -232,7 +233,6 @@ def test_each_status_writes_the_page_again_with_the_new_commit(browser):  # noqa
         made.close()
 
 
-# purlin: purlin_report PROOF-312
 def test_a_status_removes_the_data_file_an_earlier_version_wrote(browser,  # noqa: F811
                                                                tmp_path):
     made = Project()
@@ -276,7 +276,7 @@ NO_FILES = ('login: spec with no scope. Its tests run every time. Run '
             'purlin:spec login to add its > Scope: line.')
 
 
-# purlin: purlin_report PROOF-270
+# purlin: purlin_report PROOF-198
 def test_the_page_data_carries_the_line_for_a_spec_that_names_no_files():
     assert '> Scope:' not in NO_SCOPE_SPEC
     made = Project(spec=NO_SCOPE_SPEC)
@@ -291,7 +291,7 @@ def test_the_page_data_carries_the_line_for_a_spec_that_names_no_files():
         made.close()
 
 
-# purlin: purlin_report PROOF-271
+# purlin: purlin_report PROOF-198
 def test_the_page_data_carries_an_anchor_rule_with_nothing_to_check():
     made = Project()
     try:
@@ -321,7 +321,7 @@ def test_the_page_data_carries_an_anchor_rule_with_nothing_to_check():
         made.close()
 
 
-# purlin: purlin_report PROOF-272
+# purlin: purlin_report PROOF-198
 def test_the_page_data_carries_no_line_for_a_changed_tests_setting(tmp_path):
     root, _sha = _touched_project(tmp_path)
     _setting_gains_v(root)
@@ -351,7 +351,7 @@ def _anchor_source(folder):
     return shas
 
 
-# purlin: purlin_report PROOF-273
+# purlin: purlin_report PROOF-198
 def test_the_page_data_carries_an_anchor_whose_pin_is_behind(tmp_path):
     source = str(tmp_path / 'policy-source')
     old, new = _anchor_source(source)
@@ -379,7 +379,7 @@ def test_the_page_data_carries_an_anchor_whose_pin_is_behind(tmp_path):
         made.close()
 
 
-# purlin: purlin_report PROOF-274
+# purlin: purlin_report PROOF-198
 def test_the_page_data_carries_the_uncommitted_spec_files_on_one_line():
     made = Project()
     try:
@@ -398,7 +398,7 @@ def test_the_page_data_carries_the_uncommitted_spec_files_on_one_line():
         made.close()
 
 
-# purlin: purlin_report PROOF-277
+# purlin: purlin_report PROOF-198
 def test_the_page_data_names_no_update_once_the_page_is_replaced():
     made = Project()
     try:

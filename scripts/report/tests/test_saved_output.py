@@ -21,10 +21,9 @@ import pytest
 
 from test_purlin_report import (FIXTURES, browser,  # noqa: F401
                                 feature_names, give_lines, login_reworded,
-                                notice_module, one_line_of_each_kind,
-                                open_board, payload_named, read,
+                                notice_module, not_written_line, open_board,
+                                payload_named, read, reworded_proof_line,
                                 status_sentences, without_proof_lines)
-from test_purlin_report_board_layout import TOP_BAR
 
 SAVED = os.path.join(FIXTURES, 'saved-output')
 WRITTEN_AT = '2026-10-01T10:42:13Z'
@@ -167,10 +166,36 @@ NOTICES = "() => (%s)().split('\\n').filter(l => l.startsWith('(dot)')" \
           ").join('\\n')" % SCREEN
 
 
+def one_line_of_each_kind(name):
+    """The line the status writes about `name` for each kind of warning about
+    one spec, in the order `notices.KINDS` lists the kinds."""
+    specs, _status, _wording, evidence = status_sentences()
+    mistake = specs._mistake
+    return [
+        reworded_proof_line(name),
+        mistake('to_repair', name, specs.WRITTEN_TWICE,
+                about='%s RULE-2' % name, rule='RULE-2'),
+        mistake('unnumbered', name, specs.UNNUMBERED_ONE),
+        mistake('same_name', name, specs.SAME_NAME % ('specs/a/%s.md' % name),
+                specs.SAME_NAME_DO % ('specs/b/%s.md' % name, 'specs/b')),
+        mistake('name_refused', name, specs.NAME_REFUSED,
+                specs.NAME_REFUSED_DO % ('specs/a/%s.md' % name,
+                                         'specs/a/renamed.md')),
+        mistake('proof_unread', name, specs.PROOF_LINE_UNREAD % (
+            specs.TAG_AT_END, '- PROOF-1 @slow (RULE-1): text')),
+        mistake('heading', name, specs.HEADING_NAMES_OTHER % 'other'),
+        specs._proof_mistake('tags_conflict', {}, name, 'PROOF-3',
+                             specs.READ_AS_MANUAL % '@slow'),
+        mistake('line_unread', name, specs.UNREAD_FIELD % '> Requires:'),
+        evidence._ignored(evidence.evidence_path('local', name), name,
+                          evidence.NOT_JSON,
+                          evidence.rewrite_fix('local', name)),
+    ]
+
+
 def one_line_of_information_of_each_kind(name, number):
     """`name`'s line for each kind of information about one spec but the one
     that names the specs with no scope, which is one line for them all."""
-    from test_purlin_report import not_written_line
     status = status_sentences()[1]
     return [not_written_line(name, 'src/a.py'),
             notice_module().line(
@@ -187,7 +212,7 @@ def test_each_kind_of_notice_alone_and_grouped(browser, tmp_path):  # noqa: F811
                           ('Three of each kind', names)):
         payload = payload_named('regulated')
         warnings = [line for kind in zip(*map(one_line_of_each_kind, chosen))
-                    for _words, line in kind]
+                    for line in kind]
         information = [
             line for kind in zip(*(one_line_of_information_of_each_kind(name, n)
                                    for n, name in enumerate(chosen, 1)))
@@ -204,6 +229,27 @@ def test_each_kind_of_notice_alone_and_grouped(browser, tmp_path):  # noqa: F811
     read_as.append('A reworded proof\n\n%s' % page.evaluate(NOTICES))
     page.close()
     same('notices', '\n\n'.join(read_as))
+
+
+# Where the top bar's theme button and its two boxes stand, against the
+# mark: the button's distance from the bar's right edge, whether its middle is
+# on the mark's line, and how many boxes stand below the mark's line.
+TOP_BAR = """() => {
+  const bar = document.querySelector('.topbar').getBoundingClientRect();
+  const mark = document.querySelector('.brand').getBoundingClientRect();
+  const btn = document.querySelector('.topbar [data-act="theme"]')
+    .getBoundingClientRect();
+  const boxes = Array.from(document.querySelectorAll('.topbar .fact')).map(
+    f => f.getBoundingClientRect());
+  const middle = btn.top + btn.height / 2;
+  return {
+    gap: Math.round(bar.right - btn.right),
+    onMarkLine: middle > mark.top && middle < mark.bottom,
+    clear: boxes.every(b => b.right <= btn.left || b.top >= btn.bottom),
+    boxes: boxes.length,
+    below: boxes.filter(b => b.top >= mark.bottom).length,
+  };
+}"""
 
 
 def test_where_the_theme_button_and_the_boxes_stand(browser, tmp_path):  # noqa: F811

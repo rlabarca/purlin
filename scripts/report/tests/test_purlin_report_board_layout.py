@@ -2,6 +2,8 @@
 a browser.
 
 The page and the samples are `tests/test_purlin_report.py`'s, opened the same way.
+Each test here is a plain test, tied to no rule: `bash dev/run_tests.sh` and
+the workflow `tests.yml` run it.
 """
 
 import os
@@ -57,7 +59,6 @@ MEASURED = """() => document.querySelectorAll(
   '.fact b, .stamp, .pill, .tile-v, .rule .rid, h1, .kv dt').length"""
 
 
-# purlin: purlin_report PROOF-75
 def test_both_screens_fit_every_width_in_the_dark_theme(browser, tmp_path):  # noqa: F811
     wrong = []
     for width in EVERY_WIDTH:
@@ -110,7 +111,6 @@ def test_a_long_rule_keeps_its_row_to_a_line_and_its_screen_whole(browser, tmp_p
 MODEL_PARTS = """() => document.querySelectorAll('.models .nowrap').length"""
 
 
-# purlin: purlin_report PROOF-303
 def test_an_ai_proofs_models_fit_every_width_in_both_themes(browser, tmp_path):  # noqa: F811
     payload = payload_named('prompts')
     (reply,) = [feature for feature in payload['features']
@@ -143,42 +143,3 @@ def test_an_ai_proofs_models_fit_every_width_in_both_themes(browser, tmp_path): 
     assert wrong == [], wrong
     # Six rules' model lines and their runs, at five widths in two themes.
     assert parts == 10 * 64, parts
-
-
-# Where the top bar's theme button and its two boxes stand, against the
-# mark: the button's distance from the bar's right edge, whether its middle is
-# on the mark's line, and how many boxes stand below the mark's line.
-TOP_BAR = """() => {
-  const bar = document.querySelector('.topbar').getBoundingClientRect();
-  const mark = document.querySelector('.brand').getBoundingClientRect();
-  const btn = document.querySelector('.topbar [data-act="theme"]')
-    .getBoundingClientRect();
-  const boxes = Array.from(document.querySelectorAll('.topbar .fact')).map(
-    f => f.getBoundingClientRect());
-  const middle = btn.top + btn.height / 2;
-  return {
-    gap: Math.round(bar.right - btn.right),
-    onMarkLine: middle > mark.top && middle < mark.bottom,
-    clear: boxes.every(b => b.right <= btn.left || b.top >= btn.bottom),
-    boxes: boxes.length,
-    below: boxes.filter(b => b.top >= mark.bottom).length,
-  };
-}"""
-
-
-# purlin: purlin_report PROOF-248
-def test_the_theme_button_keeps_the_top_right_and_the_boxes_move_whole(browser, tmp_path):  # noqa: F811
-    seen = {}
-    for width in (1500, 1280, 1120, 1024, 768, 390):
-        page = open_board(browser, tmp_path / str(width),
-                          payload_named('regulated'),
-                          viewport={'width': width, 'height': 900})
-        seen[width] = page.evaluate(TOP_BAR)
-        page.close()
-    for width, bar in seen.items():
-        assert bar['boxes'] == 2, (width, bar)
-        assert bar['onMarkLine'] and bar['clear'], (width, bar)
-        assert bar['gap'] == (32 if width >= 1024 else 20), (width, bar)
-        assert bar['below'] in (0, 2), (width, bar)
-    assert seen[1500]['below'] == 0, seen[1500]
-    assert seen[390]['below'] == 2, seen[390]
