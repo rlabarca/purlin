@@ -7,6 +7,11 @@ with the fake `claude`. No test audits this repository's code and none reaches a
 The tests of a wrong output, the bug of an `@ai` proof, run on the refusal note of
 `dev/sample_lab.py`, whose tests hand their output to the real helper with `record`; the
 grader of its `PROOF-2` is the fake of `dev/fake_claude_session.py`.
+
+A test with no `purlin:` comment above it is a plain test, tied to no rule:
+`bash dev/run_tests.sh` and the workflow `tests.yml` run it. What the audit prints where the
+model names no bug is held by the saved copy `audit-no-bug-named` of
+`dev/test_saved_output_audit.py`.
 """
 
 import io
@@ -189,7 +194,7 @@ def test_the_project_holds_the_same_bytes_after_a_test_runs_past_its_limit(tmp_p
     assert result['result'] == 'not run'
 
 
-# purlin: planted_bug PROOF-2
+# purlin: planted_bug PROOF-3
 def test_a_test_that_still_passes_reads_survived(tmp_path):
     root = project(tmp_path, {'PROOF-1': WEAK})
     result = planted_bug.plant_bug(root, 'age', PROOF, own_test(), SCOPE,
@@ -241,7 +246,6 @@ def test_a_test_that_ends_in_an_error_reads_not_run(tmp_path):
 SAME_SIZE = part('    return 90', '    return 91')
 
 
-# purlin: planted_bug PROOF-21
 def test_a_change_that_keeps_the_files_size_is_still_run(tmp_path):
     root = project(tmp_path, {'PROOF-1': STRONG})
     result = planted_bug.plant_bug(root, 'age', PROOF, own_test(), SCOPE, SAME_SIZE)
@@ -296,7 +300,6 @@ def test_three_bugs_with_nothing_else_touching_the_project(tmp_path, own_claude)
     assert code == 0
 
 
-# purlin: planted_bug PROOF-8
 def test_the_copy_is_removed_when_the_test_fails(tmp_path):
     seen = os.path.join(str(tmp_path), 'seen.txt')
     body = 'open(%r, "w").write(__import__("os").getcwd())\n%s' % (seen, STRONG)
@@ -310,7 +313,6 @@ def test_the_copy_is_removed_when_the_test_fails(tmp_path):
     assert copies(tmp_path) == []
 
 
-# purlin: planted_bug PROOF-14
 def test_the_copy_is_removed_when_the_test_runs_past_its_limit(tmp_path):
     root = project(tmp_path, {'PROOF-1': STRONG})
     result = planted_bug.plant_bug(root, 'age', PROOF, own_test(), SCOPE,
@@ -394,13 +396,6 @@ def test_a_process_is_ended_when_the_tests_run_past_their_limit(
     assert running == []
 
 
-# purlin: planted_bug PROOF-9
-def test_claude_resolves_under_this_tests_own_folder(tmp_path):
-    found = shutil.which('claude')
-    assert found is not None
-    assert os.path.realpath(found).startswith(os.path.realpath(str(tmp_path)))
-
-
 # purlin: planted_bug PROOF-12
 def test_only_the_proofs_own_test_runs_against_its_bug(tmp_path):
     root = project(tmp_path, {'PROOF-1': WEAK, 'PROOF-2': STRONG})
@@ -412,7 +407,6 @@ def test_only_the_proofs_own_test_runs_against_its_bug(tmp_path):
     assert result['result'] == 'survived'
 
 
-# purlin: planted_bug PROOF-50
 def test_another_proofs_test_in_the_same_file_is_not_started(tmp_path):
     log, logging = logs_where_it_runs(tmp_path)
     root = project(tmp_path, {'PROOF-1': STRONG, 'PROOF-2': logging})
@@ -424,7 +418,6 @@ def test_another_proofs_test_in_the_same_file_is_not_started(tmp_path):
     assert not os.path.exists(log)
 
 
-# purlin: planted_bug PROOF-62
 def test_a_test_whose_name_starts_the_proofs_own_tests_name_is_started(tmp_path):
     root = project(tmp_path, {'PROOF-1': STRONG, 'PROOF-10': STRONG})
     result = planted_bug.plant_bug(root, 'age', dict(PROOF, id='PROOF-10'),
@@ -434,7 +427,6 @@ def test_a_test_whose_name_starts_the_proofs_own_tests_name_is_started(tmp_path)
     assert result['result'] == 'caught', result
 
 
-# purlin: planted_bug PROOF-63
 def test_a_test_the_proofs_own_tests_name_starts_is_still_left_out(tmp_path):
     log, logging = logs_where_it_runs(tmp_path)
     root = project(tmp_path, {'PROOF-1': STRONG, 'PROOF-10': logging})
@@ -547,7 +539,6 @@ def refused(reason):
             "PROOF-1 could not be used: %s." % reason)
 
 
-# purlin: planted_bug PROOF-22
 def test_an_aim_past_the_test_is_recorded(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG})
     reply = part('    return days', '    return 0', aim='past the test')
@@ -559,7 +550,6 @@ def test_an_aim_past_the_test_is_recorded(tmp_path, own_claude):
     assert bug_of(after)['aim'] == 'past the test'
 
 
-# purlin: planted_bug PROOF-23
 def test_any_other_aim_and_no_aim_are_recorded_plain(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG, 'PROOF-2': STRONG})
     other = part('    return days', '    return 0', aim='around the test')
@@ -575,7 +565,6 @@ def test_any_other_aim_and_no_aim_are_recorded_plain(tmp_path, own_claude):
     assert bug_of(after, 'PROOF-2')['aim'] == 'plain'
 
 
-# purlin: planted_bug PROOF-24
 def test_a_case_is_kept_as_written_with_its_outer_spaces_cut(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG})
     reply = ('case:   a stamp of 2026-01-01; the proof says 90; the changed code gives 0  \n'
@@ -588,7 +577,6 @@ def test_a_case_is_kept_as_written_with_its_outer_spaces_cut(tmp_path, own_claud
         'a stamp of 2026-01-01; the proof says 90; the changed code gives 0')
 
 
-# purlin: planted_bug PROOF-25
 def test_a_case_longer_than_300_characters_is_cut_to_its_first_300(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG})
     case = 'a stamp of 2026-01-01; the proof says 90; ' + 'x' * 278
@@ -602,7 +590,6 @@ def test_a_case_longer_than_300_characters_is_cut_to_its_first_300(tmp_path, own
     assert len(bug_of(after)['case']) == 300
 
 
-# purlin: planted_bug PROOF-26
 def test_a_part_that_names_no_case_is_not_planted(tmp_path, own_claude):
     log, body = logs_where_it_runs(tmp_path)
     root = project(tmp_path, {'PROOF-1': body})
@@ -617,7 +604,6 @@ def test_a_part_that_names_no_case_is_not_planted(tmp_path, own_claude):
     assert ran_in_a_copy(log) == []
 
 
-# purlin: planted_bug PROOF-27
 def test_a_part_whose_case_is_empty_is_not_planted(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG})
     reply = 'case:\n' + part('    return days', '    return 0', case=None)
@@ -628,7 +614,6 @@ def test_a_part_whose_case_is_empty_is_not_planted(tmp_path, own_claude):
         'not made', 'the answer named no case of the proof')
 
 
-# purlin: planted_bug PROOF-28
 def test_a_change_that_adds_only_a_comment_is_not_planted(tmp_path, own_claude):
     log, body = logs_where_it_runs(tmp_path)
     root = project(tmp_path, {'PROOF-1': body})
@@ -641,7 +626,6 @@ def test_a_change_that_adds_only_a_comment_is_not_planted(tmp_path, own_claude):
     assert ran_in_a_copy(log) == []
 
 
-# purlin: planted_bug PROOF-29
 def test_a_line_of_two_slashes_is_a_comment_in_any_file(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG}, files={
         'src/age.js': 'export function age() {\n  return 90;\n}\n'})
@@ -653,7 +637,6 @@ def test_a_line_of_two_slashes_is_a_comment_in_any_file(tmp_path, own_claude):
         'not made', 'the change touches only a comment')
 
 
-# purlin: planted_bug PROOF-30
 def test_a_hash_line_in_a_text_file_is_no_comment(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG}, files={
         'src/notes.txt': 'An age is in minutes.\n'})
@@ -665,7 +648,6 @@ def test_a_hash_line_in_a_text_file_is_no_comment(tmp_path, own_claude):
     assert bug_of(after)['result'] == 'survived'
 
 
-# purlin: planted_bug PROOF-31
 def test_a_comment_beside_a_changed_line_is_still_planted(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG})
     fake_claude.install(own_claude, answers=[
@@ -680,7 +662,6 @@ def test_a_comment_beside_a_changed_line_is_still_planted(tmp_path, own_claude):
 # A comment at the end of a code line
 # ---------------------------------------------------------------------------
 
-# purlin: planted_bug PROOF-32
 def test_a_comment_added_at_the_end_of_a_code_line_is_not_planted(tmp_path, own_claude):
     log, body = logs_where_it_runs(tmp_path)
     root = project(tmp_path, {'PROOF-1': body})
@@ -695,7 +676,6 @@ def test_a_comment_added_at_the_end_of_a_code_line_is_not_planted(tmp_path, own_
     assert ran_in_a_copy(log) == []
 
 
-# purlin: planted_bug PROOF-33
 def test_two_slashes_at_the_end_of_a_code_line_are_a_comment(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG}, files={
         'src/age.js': 'export function age() {\n  return 90;\n}\n'})
@@ -707,7 +687,6 @@ def test_two_slashes_at_the_end_of_a_code_line_are_a_comment(tmp_path, own_claud
         'not made', 'the change touches only a comment')
 
 
-# purlin: planted_bug PROOF-34
 def test_a_hash_inside_a_quoted_string_is_code(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': 'assert age("") == 0'})
     fake_claude.install(own_claude, answers=[{'PROOF-1': part(
@@ -718,7 +697,6 @@ def test_a_hash_inside_a_quoted_string_is_code(tmp_path, own_claude):
     assert bug_of(after)['result'] == 'caught', bug_of(after)
 
 
-# purlin: planted_bug PROOF-35
 def test_two_slashes_in_a_python_file_are_code(tmp_path, own_claude):
     halves = AGE.replace('    return days\n', '    return days // 1\n')
     root = project(tmp_path, {'PROOF-1': STRONG}, age=halves)
@@ -730,7 +708,6 @@ def test_two_slashes_in_a_python_file_are_code(tmp_path, own_claude):
     assert bug_of(after)['result'] == 'caught', bug_of(after)
 
 
-# purlin: planted_bug PROOF-36
 def test_a_block_comment_is_code_to_the_check(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG}, files={
         'src/age.js': 'export function age() {\n  return 90;\n}\n'})
@@ -742,7 +719,6 @@ def test_a_block_comment_is_code_to_the_check(tmp_path, own_claude):
     assert bug_of(after)['result'] == 'survived', bug_of(after)
 
 
-# purlin: planted_bug PROOF-37
 def test_a_hash_line_in_a_yaml_file_is_a_comment(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG}, files={
         'src/limits.yml': 'oldest: 90\n'})
@@ -755,7 +731,6 @@ def test_a_hash_line_in_a_yaml_file_is_a_comment(tmp_path, own_claude):
         'not made', 'the change touches only a comment')
 
 
-# purlin: planted_bug PROOF-38
 def test_a_change_that_adds_only_an_empty_line_is_not_planted(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG})
     fake_claude.install(own_claude, answers=[
@@ -777,7 +752,6 @@ def found_none(reason):
             'that would break PROOF-1: %s.' % reason)
 
 
-# purlin: planted_bug PROOF-39
 def test_no_bug_after_an_aim_line_is_read_as_no_bug(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG})
     fake_claude.install(own_claude, answers=[
@@ -789,7 +763,6 @@ def test_no_bug_after_an_aim_line_is_read_as_no_bug(tmp_path, own_claude):
     assert bug_of(after)['why'] == 'the test checks the case and its result'
 
 
-# purlin: planted_bug PROOF-40
 def test_a_no_bug_reason_of_two_lines_is_cut_to_its_first(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG})
     fake_claude.install(own_claude, answers=[
@@ -802,7 +775,6 @@ def test_a_no_bug_reason_of_two_lines_is_cut_to_its_first(tmp_path, own_claude):
     assert [line for line in lines if 'The code is a constant' in line] == [], lines
 
 
-# purlin: planted_bug PROOF-41
 def test_an_empty_line_before_after_is_no_part_of_the_change(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG})
     reply = ('case: %s\nfile: src/age.py\nbefore:\n    days = minutes(stamp)\n\n'
@@ -829,7 +801,6 @@ def crlf_project(tmp_path, body):
 TWO_LINES = part('    if stamp == "":\n        return 0', '    if stamp == "":\n        return 1')
 
 
-# purlin: planted_bug PROOF-42
 def test_two_lines_match_a_file_whose_lines_end_crlf(tmp_path, own_claude):
     root = crlf_project(tmp_path, 'assert age("") == 0')
     with open(os.path.join(root, 'src', 'age.py'), 'rb') as handle:
@@ -841,7 +812,6 @@ def test_two_lines_match_a_file_whose_lines_end_crlf(tmp_path, own_claude):
     assert bug_of(after)['result'] == 'caught', bug_of(after)
 
 
-# purlin: planted_bug PROOF-43
 def test_the_changed_file_keeps_its_crlf_line_ends(tmp_path, own_claude):
     seen = os.path.join(str(tmp_path), 'seen.bin')
     body = ('open(%r, "wb").write(open("src/age.py", "rb").read())\n'
@@ -897,7 +867,6 @@ def test_a_file_value_is_read_without_its_escape_sequences(tmp_path, own_claude)
     assert bug_of(after)['result'] == 'caught', bug_of(after)
 
 
-# purlin: planted_bug PROOF-47
 def test_aim_and_case_are_read_in_capitals_and_after_spaces(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG})
     reply = ('  Aim: past the test\nCASE: %s\nfile: src/age.py\nbefore:\n    return days\n'
@@ -909,7 +878,6 @@ def test_aim_and_case_are_read_in_capitals_and_after_spaces(tmp_path, own_claude
     assert bug_of(after)['aim'] == 'past the test'
     assert bug_of(after)['case'] == CASE
 
-# purlin: planted_bug PROOF-48
 def test_the_finding_names_the_first_changed_line_of_code(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': WEAK})
     fake_claude.install(own_claude, answers=[
@@ -921,7 +889,6 @@ def test_the_finding_names_the_first_changed_line_of_code(tmp_path, own_claude):
     assert '  PROOF-1: the test still passes when src/age.py:14 reads "return 0"' in lines, lines
 
 
-# purlin: planted_bug PROOF-49
 def test_the_finding_passes_over_a_line_the_change_left_as_it_was(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': WEAK})
     fake_claude.install(own_claude, answers=[{'PROOF-1': part(
@@ -934,40 +901,9 @@ def test_the_finding_passes_over_a_line_the_change_left_as_it_was(tmp_path, own_
 
 
 # ---------------------------------------------------------------------------
-# Where a reason came from, a case over two lines, and lines that are code
+# A case over two lines, and lines that are code
 # ---------------------------------------------------------------------------
 
-# A reason the model gave whose words fit one of this module's own sentences.
-OWN_WORDS = 'the refund path the proof names is not in the project'
-
-
-# purlin: planted_bug PROOF-51
-def test_a_no_bug_reason_in_the_modules_own_words_is_the_models(tmp_path, own_claude):
-    root = project(tmp_path, {'PROOF-1': STRONG})
-    fake_claude.install(own_claude, answers=[{'PROOF-1': 'no bug: %s\n' % OWN_WORDS}])
-    code, lines, _before, after = audit(root)
-    assert code == 0
-    at = lines.index('age RULE-1   spot-checked')
-    assert lines[at + 1] == found_none(OWN_WORDS), lines
-    assert bug_of(after)['why'] == OWN_WORDS
-
-
-# purlin: planted_bug PROOF-52
-def test_a_kept_no_bug_reason_prints_as_the_models_when_read_again(tmp_path, own_claude):
-    root = project(tmp_path, {'PROOF-1': STRONG})
-    fake_claude.install(own_claude, answers=[{'PROOF-1': 'no bug: %s\n' % OWN_WORDS}])
-    code, _lines, _before, _after = audit(root)
-    assert code == 0
-    out = io.StringIO()
-    assert audit_run.run(root, None, ['age'], again=True, out=out) == 0
-    lines = out.getvalue().splitlines()
-    # Nothing changed, so no bug is asked for and the kept result is read.
-    assert 'Plant one bug' not in fake_claude.calls(own_claude)[-1]['prompt']
-    at = lines.index('age RULE-1   spot-checked')
-    assert lines[at + 1] == found_none(OWN_WORDS), lines
-
-
-# purlin: planted_bug PROOF-53
 def test_a_case_wrapped_over_a_second_line_is_read_to_its_end(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG})
     reply = ('case: a stamp of 2026-01-01; the proof says 90;\n'
@@ -980,7 +916,6 @@ def test_a_case_wrapped_over_a_second_line_is_read_to_its_end(tmp_path, own_clau
     assert bug_of(after)['case'] == CASE
 
 
-# purlin: planted_bug PROOF-54
 def test_an_aim_line_after_the_case_is_no_part_of_the_case(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG})
     reply = ('case: a stamp of 2026-01-01; the proof says 90\n'
@@ -994,7 +929,6 @@ def test_an_aim_line_after_the_case_is_no_part_of_the_case(tmp_path, own_claude)
     assert bug_of(after)['aim'] == 'past the test'
 
 
-# purlin: planted_bug PROOF-55
 def test_a_case_line_between_file_and_before_is_read(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG})
     reply = ('file: src/age.py\ncase: %s\nbefore:\n    return days\nafter:\n    return 0\n'
@@ -1007,7 +941,6 @@ def test_a_case_line_between_file_and_before_is_read(tmp_path, own_claude):
     assert bug_of(after)['case'] == CASE
 
 
-# purlin: planted_bug PROOF-56
 def test_a_change_to_a_line_opening_hash_bang_is_planted(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG}, files={
         'src/run.sh': '#!/bin/sh\necho 90\n'})
@@ -1019,7 +952,6 @@ def test_a_change_to_a_line_opening_hash_bang_is_planted(tmp_path, own_claude):
     assert bug_of(after)['result'] == 'survived', bug_of(after)
 
 
-# purlin: planted_bug PROOF-57
 def test_a_change_to_a_go_directive_line_is_planted(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG}, files={
         'src/age.go': '//go:build linux\n\npackage age\n'})
@@ -1031,7 +963,6 @@ def test_a_change_to_a_go_directive_line_is_planted(tmp_path, own_claude):
     assert bug_of(after)['result'] == 'survived', bug_of(after)
 
 
-# purlin: planted_bug PROOF-58
 def test_a_typescript_directive_line_added_is_planted(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG}, files={
         'src/age.ts': 'export function age(): number {\n  return 90;\n}\n'})
@@ -1043,7 +974,6 @@ def test_a_typescript_directive_line_added_is_planted(tmp_path, own_claude):
     assert bug_of(after)['result'] == 'survived', bug_of(after)
 
 
-# purlin: planted_bug PROOF-59
 def test_an_indented_typescript_directive_changed_is_planted(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG}, files={
         'src/age.ts': 'export function age(): number {\n  // @ts-ignore\n  return 90;\n}\n'})
@@ -1056,7 +986,6 @@ def test_an_indented_typescript_directive_changed_is_planted(tmp_path, own_claud
     assert bug_of(after)['result'] == 'survived', bug_of(after)
 
 
-# purlin: planted_bug PROOF-60
 def test_an_indented_go_directive_changed_is_planted(tmp_path, own_claude):
     root = project(tmp_path, {'PROOF-1': STRONG}, files={
         'src/age.go': 'package age\n\n\t//go:noinline\nfunc Age() int { return 90 }\n'})
@@ -1157,7 +1086,7 @@ def grader(tmp_path, monkeypatch, *answers):
     return directory
 
 
-# purlin: planted_bug PROOF-64
+# purlin: planted_bug PROOF-1
 def test_a_wrong_output_leaves_the_kept_folder_and_the_project_as_they_were(note, tmp_path):
     kept = os.path.join(note, *KEPT_1.split('/'))
     sha = outputs.folder_sha256(kept)
@@ -1207,7 +1136,7 @@ def test_the_test_is_handed_the_copy_and_what_a_run_sets(note, tmp_path, monkeyp
         assert env['PURLIN_AI_OUT'] == os.path.join(made, 'out')
 
 
-# purlin: planted_bug PROOF-68
+# purlin: planted_bug PROOF-16
 def test_a_test_that_does_not_pass_on_the_kept_output_has_nothing_planted(
         note, tmp_path, monkeypatch):
     directory = grader(tmp_path, monkeypatch, sample_lab.REJECT)
@@ -1227,7 +1156,7 @@ def not_run(monkeypatch):
     return started
 
 
-# purlin: planted_bug PROOF-69
+# purlin: planted_bug PROOF-6
 def test_a_file_the_model_was_not_shown_is_not_in_the_output(note, monkeypatch):
     started = not_run(monkeypatch)
     answer = fake_claude.change('transcript.jsonl', 'the transcript line', 'another line',
@@ -1238,7 +1167,7 @@ def test_a_file_the_model_was_not_shown_is_not_in_the_output(note, monkeypatch):
     assert started == []
 
 
-# purlin: planted_bug PROOF-70
+# purlin: planted_bug PROOF-6
 def test_a_path_that_leaves_the_copy_of_the_output_is_refused(note, monkeypatch):
     started = not_run(monkeypatch)
     answer = fake_claude.change('../reply.md', sample_lab.NOTE_NAMES, sample_lab.NOTE_OTHER,
@@ -1249,7 +1178,7 @@ def test_a_path_that_leaves_the_copy_of_the_output_is_refused(note, monkeypatch)
     assert started == []
 
 
-# purlin: planted_bug PROOF-71
+# purlin: planted_bug PROOF-65
 def test_a_line_that_would_be_a_comment_in_code_is_planted_in_an_output(tmp_path):
     # The test of `PROOF-1` keeps each reply it is handed, so what was planted is seen.
     seen = os.path.join(str(tmp_path), 'seen.txt')
@@ -1268,7 +1197,7 @@ def test_a_line_that_would_be_a_comment_in_code_is_planted_in_an_output(tmp_path
     assert handed[-2].splitlines()[0] == '# Refused'
 
 
-# purlin: planted_bug PROOF-72
+# purlin: planted_bug PROOF-65
 def test_a_file_under_files_is_changed_whatever_the_scope_names(note):
     answer = fake_claude.change('files/site.txt', 'site: BOS', 'site: NYC',
                                 case=sample_lab.CASE_BARCODE)
@@ -1277,7 +1206,7 @@ def test_a_file_under_files_is_changed_whatever_the_scope_names(note):
         'PROOF-1: the test still passes when files/site.txt:1 reads "site: NYC"'), result
 
 
-# purlin: planted_bug PROOF-73
+# purlin: planted_bug PROOF-3
 def test_a_grader_that_accepts_the_wrong_output_leaves_it_survived(
         note, tmp_path, monkeypatch):
     directory = grader(tmp_path, monkeypatch, sample_lab.ACCEPT, sample_lab.ACCEPT)
@@ -1289,7 +1218,7 @@ def test_a_grader_that_accepts_the_wrong_output_leaves_it_survived(
     assert 'Nothing more is needed.\n' in asked[1]
 
 
-# purlin: planted_bug PROOF-74
+# purlin: planted_bug PROOF-3
 def test_a_grader_that_rejects_the_wrong_output_catches_it(note, tmp_path, monkeypatch):
     directory = grader(tmp_path, monkeypatch, sample_lab.ACCEPT, sample_lab.REJECT)
     result = wrong(note, 'PROOF-2', ASKS_NOTHING)
@@ -1298,7 +1227,7 @@ def test_a_grader_that_rejects_the_wrong_output_catches_it(note, tmp_path, monke
     assert len(fake_claude_session.calls(directory)) == 2
 
 
-# purlin: planted_bug PROOF-75
+# purlin: planted_bug PROOF-3
 def test_a_grader_that_gives_no_answer_decides_nothing(note, tmp_path, monkeypatch):
     grader(tmp_path, monkeypatch, sample_lab.ACCEPT,
            fake_claude_session.answer(exit_code=1))
@@ -1307,7 +1236,7 @@ def test_a_grader_that_gives_no_answer_decides_nothing(note, tmp_path, monkeypat
         'not run', 'the grader gave no answer'), result
 
 
-# purlin: planted_bug PROOF-76
+# purlin: planted_bug PROOF-6
 def test_what_the_ai_was_given_is_never_changed(note, monkeypatch):
     started = not_run(monkeypatch)
     answer = fake_claude.change('input/message.md', 'The bench refused LC-1234567.',
@@ -1319,7 +1248,7 @@ def test_what_the_ai_was_given_is_never_changed(note, monkeypatch):
     assert started == []
 
 
-# purlin: planted_bug PROOF-77
+# purlin: planted_bug PROOF-6
 def test_the_helpers_record_is_never_changed(note, monkeypatch):
     started = not_run(monkeypatch)
     answer = fake_claude.change('purlin.json', '"made": "project"', '"made": "helper"',

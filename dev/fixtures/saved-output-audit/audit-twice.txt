@@ -1,0 +1,49 @@
+== audited
+sample_intake RULE-1   spot-checked
+  The spot tests found nothing. No bug was planted: the model's answer for PROOF-1 could not be used: it holds none. No bug was planted: the model's answer for PROOF-2 could not be used: it holds none.
+sample_intake RULE-2   weak
+  PROOF-3: the test still passes when src/intake.py:52 reads "return record"
+  PROOF-3: the AI says this breaks: a sample with the barcode `LC-12345678` is handed in; the proof names it stored with the status `accepted`; the changed code returns a record with status `accepted` but never stores it, so the bench's `received` stays empty
+  No bug was planted: the model's answer for PROOF-4 could not be used: it holds none.
+sample_intake RULE-3   weak
+  PROOF-5: the test still passes when src/intake.py:17 reads "return int(round(seconds / 3600))"
+  PROOF-5: the AI says this breaks: a sample collected at 2026-03-01T08:00 and received at 2026-03-02T09:30; the proof names an age of 25 hours; the changed code gives 26 hours
+sample_intake RULE-4   strong
+  No bug was planted: the model's answer for PROOF-7 could not be used: it holds none.
+sample_intake RULE-5   spot-checked
+  The spot tests found nothing. No bug was planted: the model's answer for PROOF-8 could not be used: it holds none. No bug was planted: the model's answer for PROOF-9 could not be used: it holds none.
+sample_intake RULE-6   spot-checked
+  The spot tests found nothing. No bug was planted: the model's answer for PROOF-10 could not be used: it holds none.
+sample_intake RULE-7   weak
+  tests/test_intake.py::test_accession_numbers_count_up: the test checks nothing.
+  No bug was planted: the model's answer for PROOF-11 could not be used: it holds none.
+sample_intake RULE-8   spot-checked
+  The spot tests found nothing. No bug was planted: the model's answer for PROOF-12 could not be used: it holds none.
+The audit found 1 of 8 rules strong (12%): 1 strong, 3 weak, 4 spot-checked.
+
+exit 0
+
+== read again
+sample_intake RULE-1   spot-checked
+  The spot tests found nothing. No bug was planted: the model's answer for PROOF-1 could not be used: it holds none. No bug was planted: the model's answer for PROOF-2 could not be used: it holds none.
+sample_intake RULE-2   weak
+  PROOF-3: the test still passes when src/intake.py:52 reads "return record"
+  PROOF-3: the AI says this breaks: a sample with the barcode `LC-12345678` is handed in; the proof names it stored with the status `accepted`; the changed code returns a record with status `accepted` but never stores it, so the bench's `received` stays empty
+  No bug was planted: the model's answer for PROOF-4 could not be used: it holds none.
+sample_intake RULE-3   weak
+  PROOF-5: the test still passes when src/intake.py:17 reads "return int(round(seconds / 3600))"
+  PROOF-5: the AI says this breaks: a sample collected at 2026-03-01T08:00 and received at 2026-03-02T09:30; the proof names an age of 25 hours; the changed code gives 26 hours
+sample_intake RULE-4   strong
+  No bug was planted: the model's answer for PROOF-7 could not be used: it holds none.
+sample_intake RULE-5   spot-checked
+  The spot tests found nothing. No bug was planted: the model's answer for PROOF-8 could not be used: it holds none. No bug was planted: the model's answer for PROOF-9 could not be used: it holds none.
+sample_intake RULE-6   spot-checked
+  The spot tests found nothing. No bug was planted: the model's answer for PROOF-10 could not be used: it holds none.
+sample_intake RULE-7   weak
+  tests/test_intake.py::test_accession_numbers_count_up: the test checks nothing.
+  No bug was planted: the model's answer for PROOF-11 could not be used: it holds none.
+sample_intake RULE-8   spot-checked
+  The spot tests found nothing. No bug was planted: the model's answer for PROOF-12 could not be used: it holds none.
+The audit found 1 of 8 rules strong (12%): 1 strong, 3 weak, 4 spot-checked.
+
+exit 0

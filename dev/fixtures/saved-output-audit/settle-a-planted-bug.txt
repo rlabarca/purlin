@@ -1,0 +1,31 @@
+== now caught
+sample_intake RULE-3   strong
+  PROOF-5: the test now catches the bug it missed at src/intake.py:17.
+The audit found 2 of 8 rules strong (25%): 2 strong, 2 weak, 4 spot-checked.
+
+exit 0
+
+== test as it was
+sample_intake RULE-3   weak
+  PROOF-5: its test is as it was when the bug got past it. Strengthen it with purlin:build, then settle.
+  PROOF-5: the test still passes when src/intake.py:17 reads "return int(round(seconds / 3600))"
+  PROOF-5: the AI says this breaks: a sample collected at 2026-03-01T08:00 and received at 2026-03-02T09:30; the proof names an age of 25 hours; the changed code gives 26 hours
+The audit found 1 of 8 rules strong (12%): 1 strong, 3 weak, 4 spot-checked.
+
+exit 0
+
+== new bug caught
+sample_intake RULE-3   strong
+  PROOF-5: the bug at src/intake.py:17 did not break what the proof says. A new bug was planted.
+  PROOF-5 was settled with its test unchanged: it was judged to assert what the proof names.
+The audit found 2 of 8 rules strong (25%): 2 strong, 2 weak, 4 spot-checked.
+
+exit 0
+
+== new bug survives
+sample_intake RULE-3   spot-checked
+  PROOF-5: the bug at src/intake.py:17 did not break what the proof says. A new bug was planted.
+  The spot tests found nothing. No bug was caught for PROOF-5: two planted bugs left the proof's check passing. PROOF-5 was settled with its test unchanged: it was judged to assert what the proof names.
+The audit found 1 of 8 rules strong (12%): 1 strong, 2 weak, 5 spot-checked.
+
+exit 0

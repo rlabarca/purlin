@@ -3489,8 +3489,8 @@ def _plural(count, one, many):
 def _audit(project_root, args, features, selected, exit_code):
     """The `--audit` arm, after the tests have written their evidence.
 
-    `audit_run.run` reads the rules of `selected` (`ai_audit RULE-1`), every
-    passing one again under `--all`, or the rules `--settle` names alone,
+    `audit_run.run` reads the rules of `selected`, every passing one again
+    under `--all`, or the rules `--settle` names alone,
     writes what it found under `audit` in each feature's local evidence and
     prints it. The exit code is the tests'
     (`run_script RULE-48`), or 1 where the audit stopped because the project

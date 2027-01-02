@@ -4,8 +4,8 @@
    then the rule's id. */
 
 /* The open rule, by the spec that owns it and its id: opening
-   `ai_audit RULE-1` and `security_no_dangerous_patterns RULE-1` opens two
-   rules, wherever either was clicked. */
+   `login RULE-1` and `billing RULE-1` opens two rules, wherever either was
+   clicked. */
 function ruleInView() {
   var feature = featureNamed(VIEW.feature);
   var found = ruleNamed(VIEW.feature, VIEW.rule);
