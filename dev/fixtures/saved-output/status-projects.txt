@@ -1,0 +1,204 @@
+Purlin status: lab, plugin <version>
+Tests: met
+Sign-off: not signed
+Projects: 2 · 1 met · 0 signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Project          Tests    Sign-off    Rules                          Next
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+a  components/a  met      not signed  2 of 2                         purlin:sign --project a
+b  components/b  not met  not signed  0 of 2 · 1 project, 0 not met  2 rules to test: purlin:test --project b
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+Spec         Rules  Proofs  Tests
+──────────────────────────────────
+Anchors
+security     1      1       1 of 1
+Specs
+integration  2      2       2 of 2
+──────────────────────────────────
+
+security RULE-1: No source file holds the word password  passed
+integration RULE-1: integration answers 1                passed
+integration RULE-2: integration answers 2                passed
+
+→ Run: purlin:init --update
+3 rules. 3 pass their tests.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
+
+Purlin status: a, plugin <version>
+Tests: met
+Sign-off: not signed
+Part of: the root
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec   Rules  Proofs  Tests
+────────────────────────────
+alpha  2      2       2 of 2
+────────────────────────────
+Anchors from the root: 1, all pass
+
+alpha RULE-1: alpha answers 1  passed
+alpha RULE-2: alpha answers 2  passed
+
+→ Run: purlin:init --update
+2 rules. 2 pass their tests.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
+
+Purlin status: sub, plugin <version>
+Tests: met
+Sign-off: not signed
+Part of: components/b
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec   Rules  Proofs  Tests
+────────────────────────────
+gamma  2      2       2 of 2
+────────────────────────────
+Anchors from the root: 1, all pass
+
+gamma RULE-1: gamma answers 1  passed
+gamma RULE-2: gamma answers 2  passed
+
+→ Run: purlin:init --update
+2 rules. 2 pass their tests.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
+
+Purlin status: a, plugin <version>
+Tests: met
+Sign-off: not signed
+Part of: the project at the root, not in this checkout
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec   Rules  Proofs  Tests
+────────────────────────────
+alpha  2      2       2 of 2
+────────────────────────────
+
+alpha RULE-1: alpha answers 1  passed
+alpha RULE-2: alpha answers 2  passed
+
+.claude/rules/purlin.md: file to restore. It is missing, so an agent here is not told of the rules. Run purlin:init --update.
+
+→ Run: purlin:init --update
+2 rules. 2 pass their tests.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
+
+Purlin status: lab, plugin <version>
+Tests: met, 3 results reused from earlier runs
+Sign-off: not signed
+Projects: 2 · 1 met · 0 signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Project          Tests    Sign-off    Rules                          Next
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+a  components/a  met      not signed  3 of 3                         1 number to move: purlin:spec --project a
+b  components/b  not met  not signed  0 of 2 · 1 project, 0 not met  2 rules to test: purlin:test --project b
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+Spec         Rules  Proofs  Tests
+──────────────────────────────────
+Anchors
+security     1      1       1 of 1
+Specs
+integration  2      2       2 of 2
+──────────────────────────────────
+
+security RULE-1: No source file holds the word password  passed
+integration RULE-1: integration answers 1                passed
+integration RULE-2: integration answers 2                passed
+
+→ Run: purlin:init --update
+3 rules. 3 pass their tests.
+3 results are reused from earlier runs. purlin:test --clean --commit runs every test: optional, except before a release.
+Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test --all --commit: a sign-off counts only results recorded on this version of the code.
+
+Purlin status: a, plugin <version>
+Tests: met
+Sign-off: not signed
+Part of: the root
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec   Rules  Proofs  Tests
+────────────────────────────
+alpha  3      2       3 of 3
+────────────────────────────
+Anchors from the root: 1, all pass
+
+alpha RULE-1: alpha answers 1  passed
+alpha RULE-2: alpha answers 2  passed
+alpha RULE-3: Ours             passed
+
+alpha RULE-3: number taken on origin/main. Run purlin:spec alpha.
+
+→ Run: purlin:init --update
+3 rules. 3 pass their tests.
+Left to do:
+  1 number to move: purlin:spec
+  1 rule to write a proof for: purlin:spec
+
+Purlin status: lab, plugin <version>
+Tests: met
+Sign-off: not signed
+Projects: 2 · 1 met · 0 signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Project          Tests    Sign-off    Rules                          Next
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+a  components/a  met      not signed  2 of 2                         purlin:sign --project a
+b  components/b  not met  not signed  0 of 2 · 1 project, 0 not met  2 rules to test: purlin:test --project b
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+→ Run: purlin:init --update
+1 project not met: purlin:test --all-projects
+
+Purlin status: lab, plugin <version>
+Tests: met
+Sign-off: not signed
+Projects: 2 · 2 met · 0 signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Project          Tests  Sign-off    Rules                          Next
+──────────────────────────────────────────────────────────────────────────────────────────
+a  components/a  met    not signed  2 of 2                         purlin:sign --project a
+b  components/b  met    not signed  2 of 2 · 1 project, 0 not met  purlin:sign --project b
+──────────────────────────────────────────────────────────────────────────────────────────
+
+→ Run: purlin:init --update
+2 projects not signed at their code: purlin:sign
+
+Purlin status: lab, plugin <version>
+Tests: met
+Sign-off: not signed
+Projects: 4 · 4 met · 0 signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Project          Tests  Sign-off    Rules                          Next
+────────────────────────────────────────────────────────────────────────────────────────────────────
+a  components/a  met    not signed  2 of 2                         purlin:sign --project a
+b  components/b  met    not signed  2 of 2 · 1 project, 0 not met  purlin:sign --project b
+c  components/c  met    not signed  0 of 0                         purlin:spec-from-code --project c
+d  components/d  met    not signed  0 of 0                         purlin:spec <name> --project d
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+→ Run: purlin:init --update
+2 projects with no spec: purlin:spec-from-code --project c and purlin:spec <name> --project d
+
+specs/_anchors/security.md: 1 rule
+  security RULE-1: No source file holds the word password  out of date  waiting
+    out of date: out of date in a
+    PROOF-1  not run  tests/test_security.py::test_no_source_holds_a_password
+
+specs/_anchors/security.md: 1 rule
+  security RULE-1: No source file holds the word password  out of date  waiting
+    out of date: out of date in a and b
+    PROOF-1  not run  tests/test_security.py::test_no_source_holds_a_password
+
+specs/_anchors/security.md: 1 rule
+  security RULE-1: No source file holds the word password  out of date  waiting
+    out of date: code changed since <sha7>
+    PROOF-1  not run  tests/test_security.py::test_no_source_holds_a_password
+
+Its own last line.
+1 project not signed at its code: purlin:sign
+2 projects not met: purlin:test --all-projects

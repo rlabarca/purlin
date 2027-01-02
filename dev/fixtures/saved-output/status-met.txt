@@ -1,0 +1,74 @@
+Purlin status: <project>, plugin <version>
+Tests: met
+Sign-off: not signed
+
+Spec      Rules  Proofs         Tests               Strong
+────────────────────────────────────────────────────────────────
+Anchors
+security  2      2 · 2 no test  2 of 2              spot-checked
+Specs
+login     5      5              4 of 5 · 1 by hand  1 of 4
+────────────────────────────────────────────────────────────────
+
+security RULE-1: No eval anywhere               passed
+security RULE-2: No key in a file               passed
+login RULE-1: A known user is signed in         passed
+login RULE-2: A wrong password signs nobody in  passed
+login RULE-3: The reply blames nobody           graded
+login RULE-4: The reply gives no address        passed
+login RULE-5: The mail is readable on a phone   checked at sign-off
+
+→ Run: purlin:init --update
+7 rules. 6 pass their tests, 1 of them graded by an AI, 1 of them at a pass bar. 1 is checked at sign-off. The audit found 1 of 4 rules strong (25%): 1 strong, 2 spot-checked, 3 not audited.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
+
+Purlin status: <project>, plugin <version>
+Tests: not met
+Sign-off: not signed
+
+Spec      Rules  Proofs         Tests               Strong
+────────────────────────────────────────────────────────────────
+Anchors
+security  2      2 · 2 no test  2 of 2              spot-checked
+Specs
+login     5      5              4 of 5 · 1 by hand  1 of 4
+────────────────────────────────────────────────────────────────
+
+security RULE-1: No eval anywhere               passed
+security RULE-2: No key in a file               passed
+login RULE-1: A known user is signed in         passed
+login RULE-2: A wrong password signs nobody in  passed
+login RULE-3: The reply blames nobody           graded
+login RULE-4: The reply gives no address        passed
+login RULE-5: The mail is readable on a phone   checked at sign-off
+
+→ Run: purlin:init --update
+7 rules. 6 pass their tests, 1 of them graded by an AI, 1 of them at a pass bar. 1 is checked at sign-off. The audit found 1 of 4 rules strong (25%): 1 strong, 2 spot-checked, 3 not audited.
+Left to do:
+  2 features whose results are not committed: purlin:test --commit
+
+Purlin status: <project>, plugin <version>
+Tests: not met
+Sign-off: not signed
+
+Spec      Rules  Proofs         Tests                   Strong
+──────────────────────────────────────────────────────────────
+Anchors
+security  2      2 · 2 no test  0 of 2 · 2 out of date
+Specs
+login     5      5              0 of 5 · 1 by hand
+──────────────────────────────────────────────────────────────
+
+security RULE-1: No eval anywhere               out of date
+security RULE-2: No key in a file               out of date
+login RULE-1: A known user is signed in         out of date
+login RULE-2: A wrong password signs nobody in  out of date
+login RULE-3: The reply blames nobody           out of date
+login RULE-4: The reply gives no address        out of date
+login RULE-5: The mail is readable on a phone   checked at sign-off
+
+→ Run: purlin:init --update
+7 rules. 0 pass their tests. 1 is checked at sign-off.
+Left to do:
+  4 rules to test: purlin:test
+  2 slow proofs to run: purlin:test --all

@@ -1,0 +1,36 @@
+the results stand for this code
+  Tests: met
+  Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
+  The sign-off is taken.
+a commit came after them
+  Tests: met, 2 results reused from earlier runs
+  Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test --all --commit: a sign-off counts only results recorded on this version of the code.
+  No sign-off: these results are not recorded on this version of the code, <sha7>: login on <System>. Run purlin:test --all --commit, then purlin:sign.
+files were uncommitted
+  Tests: met, 2 results reused from earlier runs
+  Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test --all --commit: a sign-off counts only results taken with nothing uncommitted.
+  No sign-off: these results were taken while files were changed and not committed: login on <System>. Run purlin:test --all --commit, then purlin:sign.
+another command took them
+  Tests: met
+  Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test --all --commit: the test command changed since these results were taken.
+  No sign-off: these results are not recorded on this version of the code, <sha7>: login on <System>. Run purlin:test --all --commit, then purlin:sign.
+another command, then a commit
+  Tests: met, 2 results reused from earlier runs
+  Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test --all --commit: a sign-off counts only results recorded on this version of the code.
+  No sign-off: these results are not recorded on this version of the code, <sha7>: login on <System>. Run purlin:test --all --commit, then purlin:sign.
+a report that says when
+  Tests: met, 2 results reused from earlier runs
+  Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
+  The sign-off is taken.
+a report that says when, elsewhere
+  Tests: met, 2 results reused from earlier runs
+  Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
+  The sign-off is taken.
+a report that does not say when
+  Tests: met, 2 results reused from earlier runs
+  Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test --all --commit: a sign-off counts no result from a report whose time, machine or person is not recorded.
+  No sign-off: these results were recorded from a report with no time of its own: login on <System>. Run purlin:test --all --commit, then purlin:sign.
+a report that does not say when, elsewhere
+  Tests: met, 2 results reused from earlier runs
+  Every rule passes its tests on the committed evidence. Before a sign-off, run purlin:test on <System>: a sign-off counts no result from a report whose time, machine or person is not recorded.
+  No sign-off: these results were recorded from a report with no time of its own: login on <System>. Run purlin:test on <System>, then purlin:sign.

@@ -1,0 +1,33 @@
+login PROOF-1 (RULE-1): test comment to correct. "sixteen" became "seventeen" after tests/test_login.py:1 last changed (<sha7>). Run purlin:build login.
+login PROOF-2 (RULE-2): test comment to correct. "90" became "90 minutes" after tests/test_login.py:5 last changed (<sha7>). Run purlin:build login.
+login PROOF-3 (RULE-3): test comment to correct. "a header line" became "a line" after tests/test_login.py:9 last changed (<sha7>). Run purlin:build login.
+login PROOF-4 (RULE-4): test comment to correct. "one two three four five six seven eight ..." became "nothing" after tests/test_login.py:13 last changed (<sha7>). Run purlin:build login.
+login PROOF-5 (RULE-5): test comment to correct. It was reworded after tests/test_login.py:17 last changed (<sha7>). Run purlin:build login.
+login PROOF-6 (RULE-6): test comment to correct. It was reworded after tests/test_login.py:21 last changed (<sha7>). Run purlin:build login.
+6 test comments to correct.
+
+Purlin status: <project>, plugin <version>
+Tests: not met
+Sign-off: not signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec   Rules  Proofs  Tests
+────────────────────────────
+login  6      6       0 of 6
+────────────────────────────
+
+login RULE-1: Rule 1 holds  not run
+login RULE-2: Rule 2 holds  not run
+login RULE-3: Rule 3 holds  not run
+login RULE-4: Rule 4 holds  not run
+login RULE-5: Rule 5 holds  not run
+login RULE-6: Rule 6 holds  not run
+
+test comment to correct: login, in 6 places. Run purlin:status login.
+
+→ Run: purlin:init --update
+6 rules. 0 pass their tests.
+Left to do:
+  1 test comment to correct: purlin:build
+  6 tests not read against their reworded proofs: purlin:build
+  6 rules to test: purlin:test

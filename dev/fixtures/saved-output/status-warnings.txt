@@ -1,0 +1,98 @@
+Purlin status: <project>, plugin <version>
+Tests: not met
+Sign-off: not signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec     Rules  Proofs         Tests
+─────────────────────────────────────────────────
+Anchors
+far      1      1 · 1 no test  0 of 1
+refused  1      1 · 1 no test  0 of 1
+Specs
+alpha    1      1 · 1 no test  0 of 1
+beta     1      1 · 1 no test  0 of 1
+delta    1      1 · 1 no test  0 of 1
+login    1      1 · 1 no test  0 of 1 · 1 failing
+─────────────────────────────────────────────────
+
+far RULE-1: Every answer is JSON      no test
+refused RULE-1: Every answer is JSON  no test
+alpha RULE-1: It works                no test
+beta RULE-1: It works                 no test
+delta RULE-1: It works                no test
+login RULE-1: A user signs in again   failed
+
+delta: spec with no scope. Its tests run every time. Run purlin:spec delta to add its > Scope: line.
+alpha: spec ahead of its code. 3 files are not written yet, the first a.py. Run purlin:build alpha, or purlin:spec alpha to correct the path.
+beta: spec ahead of its code. src/beta.py is not written yet. Run purlin:build beta, or purlin:spec beta to correct the path.
+
+far: anchor source not read. Reading it gave "fatal: '/nowhere/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...". Check its > Source: line, then run purlin:anchor sync far.
+refused: anchor source refused. Its > Source: line begins with "-". Run purlin:spec refused.
+
+specs/: spec change not committed. M specs/auth/login.md. Commit it.
+
+.purlin/config.json: setting not read. This version does not read color. Remove it from the file.
+login: rule line with no number. 1 line under ## Rules is not numbered. Run purlin:spec login.
+login RULE-1: spec to repair. It is written twice, and the second is read. Run purlin:spec login.
+line not read: 4 specs, alpha, beta and 2 more. Run purlin:status for each.
+
+→ Run: purlin:init --update
+6 rules. 0 pass their tests.
+Left to do:
+  1 spec to repair: purlin:spec
+  5 rules to write a test for: purlin:build
+
+login: rule line with no number. 1 line under ## Rules is not numbered. Run purlin:spec login.
+login RULE-1: spec to repair. It is written twice, and the second is read. Run purlin:spec login.
+login: line not read. Every anchor covers the whole project, so > Requires: is not read. Run purlin:spec login.
+
+specs/auth/login.md: 1 rule
+  login RULE-1: A user signs in again  failed  waiting
+    failed: RULE-1 is written twice in the spec
+    PROOF-1  no test
+
+The dashboard's information
+  delta: spec with no scope. Its tests run every time. Run purlin:spec delta to add its > Scope: line.
+  alpha: spec ahead of its code. 3 files are not written yet, the first a.py. Run purlin:build alpha, or purlin:spec alpha to correct the path.
+  beta: spec ahead of its code. src/beta.py is not written yet. Run purlin:build beta, or purlin:spec beta to correct the path.
+
+The dashboard's warnings
+  far: anchor source not read. Reading it gave "fatal: '/nowhere/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...". Check its > Source: line, then run purlin:anchor sync far.
+  refused: anchor source refused. Its > Source: line begins with "-". Run purlin:spec refused.
+  specs/: spec change not committed. M specs/auth/login.md. Commit it.
+  .purlin/config.json: setting not read. This version does not read color. Remove it from the file.
+  login: rule line with no number. 1 line under ## Rules is not numbered. Run purlin:spec login.
+  login RULE-1: spec to repair. It is written twice, and the second is read. Run purlin:spec login.
+  alpha: line not read. Every anchor covers the whole project, so > Requires: is not read. Run purlin:spec alpha.
+  beta: line not read. Every anchor covers the whole project, so > Requires: is not read. Run purlin:spec beta.
+  delta: line not read. Every anchor covers the whole project, so > Requires: is not read. Run purlin:spec delta.
+  login: line not read. Every anchor covers the whole project, so > Requires: is not read. Run purlin:spec login.
+
+Purlin status: <project>, plugin <version>
+Tests: not met
+Sign-off: not signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec   Rules  Proofs         Tests
+───────────────────────────────────
+alpha  1      1 · 1 no test  0 of 1
+login  1      1 · 1 no test  0 of 1
+───────────────────────────────────
+
+alpha RULE-1: It works         no test
+login RULE-1: A user signs in  no test
+
+2 specs: spec with no scope. Their tests run every time: alpha, login. Run purlin:spec with each name to add its > Scope: line.
+
+alpha: line not read. Every anchor covers the whole project, so > Requires: is not read. Run purlin:spec alpha.
+login: line not read. Every anchor covers the whole project, so > Requires: is not read. Run purlin:spec login.
+
+→ Run: purlin:init --update
+2 rules. 0 pass their tests.
+Left to do:
+  2 rules to write a test for: purlin:build
+
+No specs found under specs/.
+→ Run: purlin:spec-from-code to write the specs this code already implies.
+
+.purlin/config.json cannot be read: Expecting property name enclosed in double quotes at line 1. Fix the file by hand; nothing ran and nothing was saved.

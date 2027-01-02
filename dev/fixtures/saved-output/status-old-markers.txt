@@ -1,0 +1,70 @@
+Purlin status: <project>, plugin <version>
+Tests: not met
+Sign-off: not signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec   Rules  Proofs         Tests
+───────────────────────────────────
+login  2      2 · 2 no test  0 of 2
+───────────────────────────────────
+
+login RULE-1: Valid credentials return 200 with a session token     no test
+login RULE-2: Invalid credentials return 401 and the body "denied"  no test
+
+23 tests: marker from Purlin 0.9.5. It is not read. For each, write the proof with purlin:spec, put the comment above the test, and take the old tag out.
+  tests/login.test.ts:5  login RULE-1
+  tests/test_login.py:4  login RULE-2
+  tests/test_login.py:9  login
+  tests/test_login.py:14  login RULE-2
+  tests/test_login.py:19  login RULE-2
+  tests/test_login.py:24  login RULE-2
+  tests/test_login.py:29  login RULE-2
+  tests/test_login.py:34  login RULE-2
+  tests/test_login.py:39  login RULE-2
+  tests/test_login.py:44  login RULE-2
+  tests/test_login.py:49  login RULE-2
+  tests/test_login.py:54  login RULE-2
+  tests/test_login.py:59  login RULE-2
+  tests/test_login.py:64  login RULE-2
+  tests/test_login.py:69  login RULE-2
+  tests/test_login.py:74  login RULE-2
+  tests/test_login.py:79  login RULE-2
+  tests/test_login.py:84  login RULE-2
+  tests/test_login.py:89  login RULE-2
+  tests/test_login.py:94  login RULE-2
+  and 3 more
+
+→ Run: purlin:init --update
+2 rules. 0 pass their tests.
+Left to do:
+  2 rules to write a test for: purlin:build
+
+In the dashboard: 23 tests: marker from Purlin 0.9.5. It is not read. Run purlin:status to see each.
+
+Every rule passes its tests on the committed evidence. Before a sign-off, rewrite the 23 tests that still carry a marker from Purlin 0.9.5: purlin:status names each.
+
+Purlin status: <project>, plugin <version>
+Tests: not met
+Sign-off: not signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec   Rules  Proofs         Tests
+───────────────────────────────────
+login  2      2 · 2 no test  0 of 2
+───────────────────────────────────
+
+login RULE-1: Valid credentials return 200 with a session token     no test
+login RULE-2: Invalid credentials return 401 and the body "denied"  no test
+
+tests/test_login.py:4: marker from Purlin 0.9.5. It is not read. Write the proof with purlin:spec, put the comment above the test, and take the old tag out.
+  tests/test_login.py:4  login RULE-2
+
+→ Run: purlin:init --update
+2 rules. 0 pass their tests.
+Left to do:
+  2 rules to write a test for: purlin:build
+
+In the dashboard: tests/test_login.py:4: marker from Purlin 0.9.5. It is not read. Run purlin:status to see what it names.
+
+Every rule passes its tests on the committed evidence. Before a sign-off, rewrite the 1 test that still carries a marker from Purlin 0.9.5: purlin:status names it.
+

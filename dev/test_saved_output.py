@@ -17,6 +17,7 @@ import datetime
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -31,11 +32,14 @@ import test_init_scaffold as setup
 import test_init_update as upgrade
 import test_links as links
 import test_renumber as renumber
+import test_states as states
+import test_summary as sums
 import test_upstream as anchors
 from mcp_project import (GRADER, OPUS, PROJECT_ROOT, SONNET, Project,
                          _ai_entry, _commit_tests, _entry, _git,
                          _marked_tests, _model, _write, ai_spec,
                          purlin_evidence, spec_with_a_hand_check)
+from purlin import summary
 from skill_checks import read, skill_path, under_heading
 
 SAVED = os.path.join(PROJECT_ROOT, 'dev', 'fixtures', 'saved-output')
@@ -473,7 +477,467 @@ def ai_helper_no_answer(folder):
     return shown
 
 
-CASES = {'status-spec-feature': lambda folder: _page(a_feature),
+# --- `purlin:status`, one project ----------------------------------------------
+
+def _spec(name, rules, kind='Feature', meta=''):
+    """A spec of `rules`, each `(rule, the tag of its proof, None for no
+    proof)`."""
+    numbered = list(enumerate(rules, 1))
+    return ('# %s: %s\n\n%s\n## Rules\n\n' % (kind, name, meta)
+            + ''.join('- RULE-%d: %s\n' % (number, rule)
+                      for number, (rule, _tag) in numbered)
+            + '\n## Proof\n\n'
+            + ''.join('- PROOF-%d (RULE-%d): Case %d is as the rule says%s\n'
+                      % (number, number, number, tag)
+                      for number, (_rule, tag) in numbered if tag is not None))
+
+
+def _told(made, *args):
+    """What the status prints for `made`, its name, its commits and its
+    folder put in words."""
+    shown = _settled(printed(made, *args), made.root)
+    return shown.replace(os.path.basename(made.root), '<project>')
+
+
+def _committed(made, message, files=()):
+    for rel, text in dict(files).items():
+        _write(os.path.join(made.root, *rel.split('/')), text)
+    _git(made.root, 'add', '-A')
+    _git(made.root, 'commit', '-q', '-m', message)
+
+
+def _page_data(made):
+    return states._dashboard_data(made.root)
+
+
+# One rule for each word a passed cell and a strong cell can read.
+WORK = (
+    ('A known user is signed in', None),
+    ('A wrong password signs nobody in', ''),
+    ('A file lock is let go', ''),
+    ('The reset mail names the address', ''),
+    ('A session ends after 15 minutes', ''),
+    ('A path with a backslash is read', ' @env(windows)'),
+    ('The list of sessions is complete', ''),
+    ('The mail is readable on a phone', ' @manual'),
+    ('A thousand sign-ins leave no session behind', ' @slow'),
+    ('The reply names the wait', ' @ai(%s, %s)' % (OPUS, SONNET)),
+    ('The reply blames nobody', ' @ai(%s) @graded(%s)' % (OPUS, GRADER)))
+
+
+def status_work_left(folder):
+    """Work of every kind, an anchor out of date with a rule checked by hand,
+    an anchor behind its source, a model that gave no answer, and two numbers
+    the branch this one joins took too."""
+    source = str(folder / 'policy-source')
+    old = states._anchor_source(source)
+    new = states._advance(source)
+    login = _spec('login', WORK, meta='> Scope: src/login.py, src/gone.py\n')
+    made = Project(spec=login)
+    try:
+        made.spec(_spec('security', (
+            ('No eval anywhere', ''), ('No key in a file', ''),
+            ('The policy is on the wall', ' @manual')), 'Anchor'),
+            name='security', category='_anchors')
+        made.spec(_spec('policy', (('Every answer is JSON', ''),), 'Anchor',
+                        '> Source: %s\n> Pinned: %s\n' % (source, old)),
+                  name='policy', category='_anchors')
+        made.spec(_spec('export', (('An export is a CSV file', ''),
+                                   ('An empty export has a header', '')),
+                        meta='> Scope: src/export.py\n')
+                  + '- PROOF-2 (RULE-1): Case 2 again\n', name='export')
+        proofs = [2, 3, 5, 6, 7, 9, 10, 11]
+        _committed(made, 'feat: the code and its tests', {
+            'src/export.py': 'ROWS = 1\n',
+            'tests/test_login.py': _marked_tests(
+                'RULE-1', *['PROOF-%d' % number for number in proofs])
+            + _marked_tests('PROOF-40')})
+        for name, count in (('security', 2), ('export', 2), ('policy', 1)):
+            states._all_passing(made, name, count)
+        # Later a proof is reworded and, on the branch this one joins, two
+        # numbers are taken that this branch adds after it.
+        base = made.head()
+        taken = login.replace('\n\n## Proof', '\n- RULE-12: Theirs\n\n## Proof')
+        made.spec(taken + '- PROOF-12 (RULE-12): Theirs\n')
+        _committed(made, 'spec(login): theirs')
+        _git(made.root, 'update-ref', 'refs/remotes/origin/main', 'HEAD')
+        _git(made.root, 'reset', '-q', '--hard', base)
+        made.spec(login.replace(
+            '\n\n## Proof', '\n- RULE-12: Ours\n\n## Proof').replace(
+            'Case 7 is as', 'Case seven is as')
+            + '- PROOF-12 (RULE-12): Ours @env(windows)\n')
+        _committed(made, 'spec(login): ours', {
+            'src/login.py': 'def login():\n    return 201\n'})
+        # No model answered the second one; RULE-3 fails on another system.
+        silent = dict(_model(SONNET, 'not run'), passed=0)
+        silent['runs'][0]['why'] = 'The login expired.'
+        made.evidence([_entry('PROOF-3', 'RULE-3', status='fail')],
+                      ci=True, os_name='linux'
+                      if purlin_evidence.host_os() != 'linux' else 'macos')
+        made.evidence([
+            _entry('RULE-1', 'RULE-1'),
+            _entry('PROOF-2', 'RULE-2', status='fail'),
+            _entry('PROOF-3', 'RULE-3'),
+            _entry('PROOF-5', 'RULE-5', status='not run'),
+            _entry('PROOF-6', 'RULE-6', status='not run'),
+            _entry('PROOF-7', 'RULE-7'),
+            _entry('PROOF-9', 'RULE-9', status='not run'),
+            _ai_entry('PROOF-10', 'RULE-10',
+                      _model(OPUS, 'pass', 'pass', 'pass'), silent,
+                      status='not run'),
+            _ai_entry('PROOF-11', 'RULE-11', _model(
+                OPUS, 'pass', 'pass', 'pass', grader=GRADER))])
+        made.audit('RULE-7', observations=['The test reads the status alone.'])
+        shown = _told(made)
+        for sha, word in ((old, '<old7>'), (new, '<new7>')):
+            shown = shown.replace(sha[:7], word)
+        return shown.replace(
+            {'macos': 'Linux/Unix', 'linux': 'macOS'}.get(
+                purlin_evidence.host_os(), 'Linux/Unix'), '<Other system>')
+    finally:
+        made.close()
+
+
+def status_met(folder):
+    """A project met and not signed, with an audit, a graded rule, a rule at
+    a pass bar and one checked by hand, whose page git does not ignore; then
+    results written and not committed, and then the code changed."""
+    rules = (('A known user is signed in', ''),
+             ('A wrong password signs nobody in', ''),
+             ('The reply blames nobody', ' @ai(%s) @graded(%s)'
+              % (OPUS, GRADER)),
+             ('The reply gives no address', ' @ai(%s, runs=3, pass=2)' % OPUS),
+             ('The mail is readable on a phone', ' @manual'))
+    made = Project(spec=_spec('login', rules, meta='> Scope: src/login.py\n'))
+    try:
+        made.spec(_spec('security', (('No eval anywhere', ''),
+                                     ('No key in a file', '')), 'Anchor'),
+                  name='security', category='_anchors')
+        _committed(made, 'test(login): marked tests', {
+            '.gitignore': '.purlin/runtime/\n',
+            'tests/test_login.py': _marked_tests(
+                *['PROOF-%d' % number for number in range(1, 5)])})
+        entries = [
+            _entry('PROOF-1', 'RULE-1'), _entry('PROOF-2', 'RULE-2'),
+            _ai_entry('PROOF-3', 'RULE-3', _model(
+                OPUS, 'pass', 'pass', 'pass', grader=GRADER)),
+            _ai_entry('PROOF-4', 'RULE-4', _model(
+                OPUS, 'pass', 'pass', 'fail', bar=2))]
+        made.evidence(entries)
+        states._all_passing(made, 'security', 2)
+        made.audit('RULE-1')
+        for rule_id in ('RULE-1', 'RULE-2'):
+            made.audit(rule_id, feature='security', word='spot-checked')
+        _committed(made, 'purlin: audit')
+        shown = _told(made)
+        for name in ('login', 'security'):
+            path = os.path.join(made.root, '.purlin', 'evidence', 'local',
+                                name + '.json')
+            _write(path, read(path) + '\n')
+        shown += '\n' + _told(made)
+        _committed(made, 'feat(login): 201', {
+            'src/login.py': 'def login():\n    return 201\n'})
+        return shown + '\n' + _told(made)
+    finally:
+        made.close()
+
+
+def status_sentences(folder):
+    """The sentence over the rules, one line for each of its forms."""
+    rule, barred = sums.rule, sums.barred
+
+    def graded(strong='not audited'):
+        return rule('graded', strong=strong)
+
+    def anchor(*rules):
+        return sums.feature(list(rules), name='security', anchor=True)
+    strong, weak = rule(strong='strong'), rule(strong='weak')
+    spot = rule(strong='spot-checked')
+    hand = rule('checked at sign-off', strong='checked at sign-off',
+                manual=True)
+    cases = (
+        [sums.feature([rule()])],
+        [sums.feature([rule()]), sums.feature([rule('failed')], name='b')],
+        [sums.feature([rule()] * 9 + [hand])],
+        [sums.feature([strong] * 9 + [hand])],
+        [sums.feature([hand] * 2)],
+        [sums.feature([graded()])],
+        [sums.feature([rule()] * 7 + [graded()] * 2 + [hand])],
+        [sums.feature([graded(strong='strong')] + [strong] * 33 + [weak] * 4
+                      + [spot] * 2)],
+        [sums.feature([strong, rule(strong='out of date'), rule()])],
+        [sums.feature([strong] * 2 + [weak]), anchor(*[spot] * 8)],
+        [anchor(*[spot] * 7 + [weak])],
+        [sums.feature([barred()])],
+        [sums.feature([barred(), rule()])],
+        [sums.feature([barred('failed'), rule()])],
+        [sums.feature([rule()] * 32 + [barred()] * 2 + [graded()] * 6)])
+    return ''.join(sums.payload(features)['summary']['sentence'] + '\n'
+                   for features in cases)
+
+
+def status_last_line(folder):
+    """The line a status that is met ends on, beside what `purlin:sign` says
+    of the same results."""
+    here = purlin_evidence.os_word(purlin_evidence.host_os())
+    command = {'command': '0' * 64}
+    note = {'notes.txt': 'a note\n'}
+    timed, untimed = ({'at': '2026-09-12T12:00:00Z'}, {'at': ''})
+
+    def of(what, section=(), given=None, files=(), ci=False):
+        made = Project()
+        try:
+            made.evidence(sums.PASSING, ci=ci, commit_it=False)
+            path, data, held = sums._local_section(
+                made, 'ci' if ci else 'local')
+            held.update(section)
+            for entry in held['proofs'] if given else ():
+                held['email'] = 'dev@example.com'
+                entry['from_report'] = given
+                entry['reported'] = {'cases': [], 'report': {
+                    'file': 'out/core.xml', 'sha256': 'a' * 64}}
+            _write(path, json.dumps(data, indent=2, sort_keys=True))
+            _committed(made, 'purlin: evidence')
+            if files:
+                _committed(made, 'chore: later', files)
+            lines = sums._status(made)
+            refused = _settled(sums._refusal(made), made.root)
+        finally:
+            made.close()
+        return '%s\n  %s\n  %s\n  %s\n' % (
+            what, lines[1], lines[-1], refused or 'The sign-off is taken.')
+    shown = ''.join((
+        of('the results stand for this code'),
+        of('a commit came after them', files=note),
+        of('files were uncommitted', {'dirty': True}),
+        of('another command took them', command),
+        of('another command, then a commit', command, files=note),
+        of('a report that says when', given=timed),
+        of('a report that says when, elsewhere', given=timed, ci=True),
+        of('a report that does not say when', given=untimed),
+        of('a report that does not say when, elsewhere', given=untimed,
+           ci=True)))
+    return shown.replace(here, '<System>')
+
+
+OLD_MARK = ('\n\n@pytest.mark.proof("login", "PROOF-2b"%s)\n'
+            'def test_denied_%02d():\n    assert True\n')
+
+
+def status_old_markers(folder):
+    """23 tests under a marker of Purlin 0.9.5, one of them naming no rule
+    and one a title joined over two lines; then one test. After each, the
+    last warning of the dashboard's data."""
+    shown = ''
+    for files in (
+            {'tests/test_login.py': 'import pytest\n' + ''.join(
+                OLD_MARK % ('' if number == 2 else ', "RULE-2"', number)
+                for number in range(1, 23)),
+             'tests/login.test.ts':
+                "import { test } from 'vitest';\n"
+                "// purlin: login PROOF-1\n"
+                "test('signs in', () => {});\n"
+                "test('signs in again '\n"
+                "  + '[proof:login:PROOF-1b:RULE-1:unit]', () => {});\n"},
+            {'tests/test_login.py': 'import pytest\n'
+                                    + OLD_MARK % (', "RULE-2"', 1)}):
+        made = Project()
+        try:
+            _committed(made, 'test: old tests', files)
+            shown += _told(made) + '\nIn the dashboard: %s\n\n' % (
+                _page_data(made)['warnings'][-1])
+            made.evidence(sums.PASSING)
+            shown += printed(made).splitlines()[-1] + '\n\n'
+        finally:
+            made.close()
+    return shown
+
+
+def status_warnings(folder):
+    """Specs, settings and anchors with something wrong: three or more lines
+    of one kind fold into one, and `purlin:status <name>` prints each whole."""
+    unread = '> Requires: api\n'
+    made = Project(spec=_spec('login', (('A user signs in', ''),),
+                              meta=unread + '> Scope: src/login.py\n'),
+                   extra_config={'color': 'blue'})
+    try:
+        for name, meta in (
+                ('alpha', unread + '> Scope: a.py, b.py, c.py\n'),
+                ('beta', unread + '> Scope: src/beta.py\n'),
+                ('delta', unread)):
+            made.spec(_spec(name, (('It works', ''),), meta=meta), name=name)
+        # Read from a path of a fixed length, so the cut falls at one place.
+        for name, source in (('far', '/nowhere/' + 'x' * 90),
+                             ('refused', '--upload-pack=/bin/echo')):
+            made.spec(_spec(name, (('Every answer is JSON', ''),), 'Anchor',
+                            '> Source: %s\n> Pinned: abc1234\n' % source),
+                      name=name, category='_anchors')
+        _committed(made, 'spec: the specs')
+        made.spec(read(os.path.join(made.root, 'specs', 'auth', 'login.md'))
+                  .replace('## Proof', '- RULE-1: A user signs in again\n'
+                                       '- No number here\n\n## Proof'))
+        shown = _told(made) + '\n' + made_status(made, '--spec', 'login').stdout
+        data = _page_data(made)
+        for tone in ('information', 'warnings'):
+            shown += '\nThe dashboard\'s %s\n%s' % (
+                tone, _settled(''.join('  %s\n' % line
+                                       for line in data[tone]), made.root))
+    finally:
+        made.close()
+    made = Project(spec=_spec('login', (('A user signs in', ''),),
+                              meta=unread))
+    try:
+        made.spec(_spec('alpha', (('It works', ''),), meta=unread),
+                  name='alpha')
+        _committed(made, 'spec: two')
+        shown += '\n' + _told(made)
+        _git(made.root, 'rm', '-q', '-r', 'specs')
+        shown += '\n' + _told(made)
+        _write(os.path.join(made.root, '.purlin', 'config.json'),
+               '{"version": "0.10.0",')
+        return shown + '\n' + made_status(made).stdout
+    finally:
+        made.close()
+
+
+# What a proof said when its test was committed, and what it says now.
+REWORDED = (
+    ('The package holds exactly the sixteen keys the rule names',
+     'The package holds exactly the seventeen keys the rule names'),
+    ('A sample taken 90 minutes ago reads 90',
+     'A sample taken 90 minutes ago reads 90 minutes'),
+    ('The export holds a header line and then one line per row',
+     'The export holds a line and then one line per row'),
+    ('Open the page and read one two three four five six seven eight nine '
+     'ten words then stop', 'Open the page and read nothing then stop'),
+    ('A', 'B'),
+    ('Start %s end' % ' '.join('old%d' % n for n in range(9)),
+     'Start %s end' % ' '.join('new%d' % n for n in range(9))))
+
+
+def status_reworded_proofs(folder):
+    """The list of the test comments to correct: each way a proof can be
+    reworded, and a comment that names a proof no spec has."""
+    def spec(at):
+        return ('# Feature: login\n\n> Scope: src/login.py\n\n## Rules\n\n'
+                + ''.join('- RULE-%d: Rule %d holds\n' % (n, n)
+                          for n in range(1, 7)) + '\n## Proof\n\n'
+                + ''.join('- PROOF-%d (RULE-%d): %s\n' % (n, n, texts[at])
+                          for n, texts in enumerate(REWORDED, 1)))
+    made = Project(spec=spec(0))
+    try:
+        _commit_tests(made, *['PROOF-%d' % n for n in range(1, 8)])
+        made.spec(spec(1))
+        _committed(made, 'spec(login): reworded')
+        done = subprocess.run(
+            [sys.executable, os.path.join(
+                PROJECT_ROOT, 'scripts', 'mcp', 'purlin', 'wording.py'),
+             '--project-root', made.root], capture_output=True,
+            encoding='utf-8', stdin=subprocess.DEVNULL)
+        assert done.returncode == 0, done.stderr
+        return _settled(done.stdout, made.root) + '\n' + _told(made)
+    finally:
+        made.close()
+
+
+# --- `purlin:status`, several projects -------------------------------------------
+
+def status_projects(folder):
+    """The root and two children, one child that added a number the branch it
+    joins took; a child whose parent this checkout leaves out; the root with
+    no spec of its own, as the projects below it are run; and a rule of the
+    root's anchor out of date in one child, in both and in the root."""
+    made = monorepo_project.Monorepo(str(folder / 'lab'))
+
+    def told(rel='', *args, root=None):
+        done = subprocess.run(
+            [sys.executable, STATUS_PY, '--project-root',
+             root or made.path(rel)] + list(args), capture_output=True,
+            encoding='utf-8', stdin=subprocess.DEVNULL, timeout=180)
+        assert done.returncode == 0, done.stdout + done.stderr
+        return _settled(done.stdout, made.top) + '\n'
+
+    def copied(name):
+        one = monorepo_project.Monorepo.__new__(monorepo_project.Monorepo)
+        one.top, one._made = str(folder / name / 'lab'), False
+        shutil.copytree(made.top, one.top, symlinks=True)
+        return one
+    for rel in ('components/a', 'components/b', 'components/b/sub'):
+        made.write(rel, '.gitignore', monorepo_project.suites.ignored())
+    made.commit('chore: each child ignores what its runs write')
+    for rel in ('components/b/sub', 'components/a', ''):
+        made.evidence(rel, commit=True)
+    shown = told() + told('components/a') + told('components/b/sub')
+    clone = str(folder / 'clone')
+    monorepo_project.git(str(folder), 'clone', '-q', '--no-checkout',
+                         made.top, clone)
+    monorepo_project.git(clone, 'sparse-checkout', 'set', 'components/a')
+    monorepo_project.git(clone, 'checkout', '-q', 'main')
+    shown += told(root=os.path.join(clone, 'components', 'a'))
+
+    built, made = made, copied('number')
+    spec, base = 'specs/core/alpha.md', read(
+        made.path('components/a', 'specs/core/alpha.md'))
+    head = monorepo_project.git(made.top, 'rev-parse', 'HEAD').strip()
+
+    def added(words):
+        made.write('components/a', spec, base.replace(
+            '\n\n## Proof', '\n- RULE-3: %s\n\n## Proof' % words))
+        made.write('components/a', 'tests/test_three.py',
+                   '# purlin: alpha RULE-3\ndef test_three():\n    pass\n')
+        made.commit('spec(alpha): ' + words)
+        return monorepo_project.git(made.top, 'rev-parse', 'HEAD').strip()
+    theirs = added('Theirs')
+    monorepo_project.git(made.top, 'reset', '-q', '--hard', head)
+    added('Ours')
+    made.evidence('components/a', commit=True)
+    # Fetched after the run, which would have moved the number itself.
+    monorepo_project.git(made.top, 'update-ref', 'refs/remotes/origin/main',
+                         theirs)
+    shown += told() + told('components/a')
+
+    made = built
+    made = copied('bare')
+    for path in ('specs', 'tests', 'src', '.purlin/evidence/local'):
+        made.remove('', path)
+    made.commit('chore: the root holds no spec')
+    shown += told()
+    made.evidence('components/b', commit=True)
+    shown += told()
+    for name in ('c', 'd'):
+        made.write('components/' + name, '.purlin/config.json', json.dumps(
+            monorepo_project.config(name), indent=2) + '\n')
+    made.write('components/c', 'src/c.py', 'def one():\n    return 1\n')
+    made.commit('chore: set up c and d')
+    shown += told()
+
+    made = built
+    for rel, name in (('components/a', 'alpha'), ('components/b', 'beta'),
+                      ('', 'integration')):
+        made.write(rel, 'src/%s.py' % name,
+                   monorepo_project.source(name) + '\n# changed\n')
+        made.commit('feat: change ' + name)
+        shown += told('', '--spec', 'security')
+
+    signed = {'met': True, 'signoff': {
+        'word': 'signed 1.0.0 at abc1234', 'version': '1.0.0',
+        'commit': 'abc1234', 'since': 0}}
+    unmet = dict(signed, met=False)
+    for rows in ([signed] * 2, [signed, dict(signed, signoff={})],
+                 [unmet] * 2):
+        shown += summary.projects_ending(rows, 'Its own last line.')[1] + '\n'
+    return shown
+
+
+CASES = {'status-work-left': status_work_left,
+         'status-met': status_met,
+         'status-sentences': status_sentences,
+         'status-last-line': status_last_line,
+         'status-old-markers': status_old_markers,
+         'status-warnings': status_warnings,
+         'status-reworded-proofs': status_reworded_proofs,
+         'status-projects': status_projects,
+         'status-spec-feature': lambda folder: _page(a_feature),
          'status-spec-anchor': lambda folder: _page(an_anchor, 'security'),
          'status-spec-mistakes': status_spec_mistakes,
          'status-covering': status_covering,

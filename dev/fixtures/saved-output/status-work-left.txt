@@ -1,0 +1,59 @@
+Purlin status: <project>, plugin <version>
+Tests: not met, 2 results reused from earlier runs
+Sign-off: not signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec      Rules  Proofs          Tests                                        Strong
+────────────────────────────────────────────────────────────────────────────────────
+Anchors
+security  3      3 · 2 no test   0 of 3 · 1 by hand · 2 out of date
+policy    1      1 · 1 no test   0 of 1 · 1 out of date
+Specs
+login     12     11 · 2 no test  3 of 12 · 1 by hand · 1 partial · 1 failing  0 of 2
+export    2      2 · 2 no test   0 of 2 · 2 failing
+────────────────────────────────────────────────────────────────────────────────────
+
+security RULE-1: No eval anywhere                          out of date
+security RULE-2: No key in a file                          out of date
+security RULE-3: The policy is on the wall                 checked at sign-off
+policy RULE-1: Every answer is JSON                        out of date
+login RULE-1: A known user is signed in                    passed
+login RULE-2: A wrong password signs nobody in             failed
+login RULE-3: A file lock is let go                        partial
+login RULE-4: The reset mail names the address             no test
+login RULE-5: A session ends after 15 minutes              not run
+login RULE-6: A path with a backslash is read              not run
+login RULE-7: The list of sessions is complete             passed
+login RULE-8: The mail is readable on a phone              checked at sign-off
+login RULE-9: A thousand sign-ins leave no session behind  not run
+login RULE-10: The reply names the wait                    not run
+login RULE-11: The reply blames nobody                     graded
+login RULE-12: Ours                                        no test
+export RULE-1: An export is a CSV file                     failed
+export RULE-2: An empty export has a header                failed
+
+login: spec ahead of its code. src/gone.py is not written yet. Run purlin:build login, or purlin:spec login to correct the path.
+
+policy: anchor pin behind. The pin <old7> is behind its source, now <new7>. Run purlin:anchor sync policy.
+
+export PROOF-2: spec to repair. It is written twice, and the second is read. Run purlin:spec export.
+login RULE-12: number taken on origin/main. Run purlin:spec login.
+login PROOF-12: number taken on origin/main. Run purlin:spec login.
+login PROOF-7 (RULE-7): test comment to correct. "7" became "seven" after tests/test_login.py:21 last changed (<sha7>). Run purlin:build login.
+claude-sonnet-5-5: model not reached. The login expired. Run purlin:test --all.
+
+→ Run: purlin:init --update
+18 rules. 3 pass their tests, 1 of them graded by an AI. 2 are checked at sign-off. The audit found 0 of 2 rules strong (0%): 0 strong, 1 weak, 1 not audited.
+Left to do:
+  1 spec to repair: purlin:spec
+  2 numbers to move: purlin:spec
+  1 rule to write a proof for: purlin:spec
+  1 test comment to correct: purlin:build
+  1 test not read against its reworded proof: purlin:build
+  2 rules to fix: purlin:build
+  2 rules to write a test for: purlin:build
+  4 rules to test: purlin:test
+  1 slow proof to run: purlin:test --all
+  1 rule to test on claude-sonnet-5-5: purlin:test --all
+  1 rule to test on Windows: run purlin:test on Windows
+  1 rule to strengthen: purlin:build

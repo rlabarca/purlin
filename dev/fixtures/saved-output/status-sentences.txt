@@ -1,0 +1,15 @@
+1 rule. 1 passes its tests.
+2 rules. 1 passes its tests.
+10 rules. 9 pass their tests. 1 is checked at sign-off.
+10 rules. 9 pass their tests. 1 is checked at sign-off. The audit found 9 of 9 rules strong (100%): 9 strong.
+2 rules. 0 pass their tests. 2 are checked at sign-off.
+1 rule. 1 passes its tests, graded by an AI.
+10 rules. 9 pass their tests, 2 of them graded by an AI. 1 is checked at sign-off.
+40 rules. 40 pass their tests, 1 of them graded by an AI. The audit found 34 of 40 rules strong (85%): 34 strong, 4 weak, 2 spot-checked.
+3 rules. 3 pass their tests. The audit found 1 of 3 rules strong (33%): 1 strong, 1 out of date, 1 not audited.
+11 rules. 11 pass their tests. The audit found 2 of 3 rules strong (66%): 2 strong, 1 weak, 8 spot-checked.
+8 rules. 8 pass their tests. The audit found 1 weak, 7 spot-checked.
+1 rule. 1 passes its tests, at a pass bar.
+2 rules. 2 pass their tests, 1 of them at a pass bar.
+2 rules. 1 passes its tests.
+40 rules. 40 pass their tests, 6 of them graded by an AI, 2 of them at a pass bar.
