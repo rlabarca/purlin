@@ -199,6 +199,11 @@ a report it can tie nothing of is refused with the reason.
 - **Ask your agent to trim the rules you have.** It shows a card per spec, with the protection lost,
   and removes none before your yes (`references/spec_quality_guide.md`, "Reviewing the rules a
   project has").
+- **Purlin's own rules went through that review**: 1,110 became 515, each removal approved by a
+  person.
+- **A proof names an operating system only where that system could change the answer**, in a
+  project that supports it: paths, other programs, locks, text encoding. The rule stays the same on
+  every system. Whether your software runs there in general is for your own CI.
 - **The rest stays a plain test**, tied to no rule. It is the project's own: Purlin does not run,
   count or record it.
 - **A request that conflicts with a rule changes the rule.** The agent changes the rules so they
@@ -258,8 +263,8 @@ a report it can tie nothing of is refused with the reason.
 |---|---|---|
 | `spec_format.md` | 26 to 27 | `pass=` in an `@ai(...)` tag; a number written twice fails only the rules it touches; a spec that is not UTF-8 text is named |
 | `marker_format.md` | 7 to 8 | reading a report a build wrote: the format from its content, which proofs a report updates, the `cwd` a report's names are read from |
-| `evidence_format.md` | 20 to 25 | 21: `reports` on a section recorded from reports; what a `ci/` section holds; proofs carried within a section; the fingerprint's `version`, and its `tests` part without the `tests` setting; `command`; `from_report`; `bar`, `earlier` and what each model run records; `graders`. 22: `machine` in `from_report`. 23: `part` on a result a child's run added. 24: files git does not track count. 25: `.claude/rules/purlin.md` counts in no part |
-| `package_format.md` | 20 to 22 | `from_report` on a run and on a test whose result a report gave; `commits` on a run; `result` on a hand check; `covers` and `suite_change` on a test |
+| `evidence_format.md` | 20 to 27 | 21: `reports` on a section recorded from reports; what a `ci/` section holds; proofs carried within a section; the fingerprint's `version`, and its `tests` part without the `tests` setting; `command`; `from_report`; `bar`, `earlier` and what each model run records; `graders`. 22: `machine` in `from_report`. 23: `part` on a result a child's run added. 24: files git does not track count. 25: `.claude/rules/purlin.md` counts in no part. 26: `commit` in `from_report`; runs at once write one after the other. 27: `kept`, an earlier result that no longer counts |
+| `package_format.md` | 20 to 23 | `from_report` on a run and on a test whose result a report gave; `commits` on a run; `result` on a hand check; `covers` and `suite_change` on a test; `report_commit` on a run |
 | `signature_format.md` | 19 to 21 | `shown.ai_proofs`, the lines on the AI proofs; `result` in `notes`; `commits` in `shown.runs` |
 
 ### Coming from 0.10
