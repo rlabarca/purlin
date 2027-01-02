@@ -6,6 +6,11 @@ ending is composed the way `payload.build_payload` composes it: the steps and
 the sentence over the rules each feature owns, then `left` over every
 feature, then the last line. The opening lines and the commit of results are
 read from a throwaway git project, `dev/mcp_project.py`'s.
+
+A test with no marker comment is a plain test. The summary sentence, the lines
+of `Left to do` and the last line beside `purlin:sign`'s refusal are held by
+the saved copies `status-sentences`, `status-work-left`, `status-last-line` and
+`status-old-markers` of `dev/test_saved_output.py`.
 """
 
 import json
@@ -40,10 +45,6 @@ TWO_PROOFS_SPEC = (
     '- PROOF-1 (RULE-1): POST /login with valid credentials; verify 200\n'
     '- PROOF-2 (RULE-1): POST /login with valid credentials; verify a '
     'token\n')
-SECURITY_ANCHOR = (
-    '# Anchor: security\n\n'
-    '## Rules\n\n- RULE-1: No eval anywhere\n\n'
-    '## Proof\n\n- PROOF-1 (RULE-1): Grep for eval(; verify 0 matches\n')
 SIGN_OPTIONAL = ('Every rule passes its tests on the committed evidence. Optional: '
              'sign this version with purlin:sign')
 # The last line where `purlin:sign` would refuse the results as they stand:
@@ -51,14 +52,8 @@ SIGN_OPTIONAL = ('Every rule passes its tests on the committed evidence. Optiona
 OPENS = 'Every rule passes its tests on the committed evidence. '
 RUN_FIRST = (OPENS + 'Before a sign-off, run %s: a sign-off counts only '
              'results recorded on this version of the code.')
-RUN_CLEAN = (OPENS + 'Before a sign-off, run purlin:test --all --commit: a '
-             'sign-off counts only results taken with nothing uncommitted.')
 NOT_THIS_CODE = ('No sign-off: these results are not recorded on this '
                  'version of the code')
-OLD_FIRST = (OPENS + 'Before a sign-off, rewrite the 1 test that still '
-             'carries a marker from Purlin 0.9.5: purlin:status names it.')
-TAKEN_DIRTY = ('No sign-off: these results were taken while files were '
-               'changed and not committed')
 PASSING = [_entry('PROOF-1', 'RULE-1'), _entry('PROOF-2', 'RULE-2')]
 
 
@@ -160,84 +155,6 @@ class TestTheOpeningLines:
 # The sentence
 # ---------------------------------------------------------------------------
 
-class TestTheSentence:
-
-    # purlin: summary PROOF-5
-    def test_one_rule_that_passes_reads_one_rule_one_passes_its_tests(self):
-        assert ending([rule()])[0] == '1 rule. 1 passes its tests.'
-
-    # purlin: summary PROOF-4
-    def test_an_anchor_rule_beside_two_features_reads_three_rules(self):
-        features = [
-            feature([rule(feature='security')], name='security'),
-            feature([rule()], name='login'),
-            feature([rule(feature='export')], name='export'),
-        ]
-        made = payload(features)
-        assert made['summary']['sentence'] == '3 rules. 3 pass their tests.'
-        assert made['left'] == []
-
-    # purlin: summary PROOF-43
-    def test_fifty_rules_forty_two_strong_read_the_audits_share_84(self):
-        rules = [rule(strong='strong')] * 42 + [rule(strong='weak')] * 8
-        assert ending(rules)[0] == (
-            '50 rules. 50 pass their tests. '
-            'The audit found 42 of 50 rules strong (84%): 42 strong, 8 weak.')
-
-    # purlin: summary PROOF-57
-    def test_forty_rules_read_each_count_that_is_not_zero(self):
-        rules = ([rule(strong='strong')] * 34 + [rule(strong='weak')] * 4
-                 + [rule(strong='spot-checked')] * 2)
-        assert ending(rules)[0] == (
-            '40 rules. 40 pass their tests. The audit found 34 of 40 rules '
-            'strong (85%): 34 strong, 4 weak, 2 spot-checked.')
-
-
-    # purlin: summary PROOF-61
-    def test_an_anchors_rules_are_left_out_of_the_share_and_kept_in_the_counts(
-            self):
-        features = [
-            feature([rule(strong='strong')] * 2 + [rule(strong='weak')]),
-            feature([rule(strong='spot-checked', feature='security')] * 8,
-                    name='security', anchor=True),
-        ]
-        assert payload(features)['summary']['sentence'] == (
-            '11 rules. 11 pass their tests. The audit found 2 of 3 rules '
-            'strong (66%): 2 strong, 1 weak, 8 spot-checked.')
-
-    # purlin: summary PROOF-62
-    def test_a_project_reaches_100_per_cent_beside_a_spot_checked_anchor(self):
-        made = Project(spec=ONE_RULE_SPEC)
-        try:
-            made.spec(SECURITY_ANCHOR, name='security', category='_anchors')
-            _git(made.root, 'add', '-A')
-            _git(made.root, 'commit', '-q', '-m', 'anchor(security): create')
-            _commit_tests(made, 'PROOF-1')
-            made.evidence([_entry('PROOF-1', 'RULE-1')])
-            made.evidence([_entry('PROOF-1', 'RULE-1', feature='security',
-                                  test_file='tests/test_security.py')],
-                          feature='security')
-            made.audit('RULE-1')
-            made.audit('RULE-1', feature='security', word='spot-checked')
-            sentence = made.payload()['summary']['sentence']
-        finally:
-            made.close()
-        assert sentence == (
-            '2 rules. 2 pass their tests. The audit found 1 of 1 rules '
-            'strong (100%): 1 strong, 1 spot-checked.'), sentence
-
-    # purlin: summary PROOF-63
-    def test_an_audit_that_read_an_anchor_alone_lists_what_it_found(self):
-        features = [
-            feature([rule(strong='spot-checked', feature='security')] * 7
-                    + [rule(strong='weak', feature='security')],
-                    name='security', anchor=True),
-        ]
-        assert payload(features)['summary']['sentence'] == (
-            '8 rules. 8 pass their tests. The audit found 1 weak, '
-            '7 spot-checked.')
-
-
 def _nine_tested_rules_and_a_hand_check(audited=False):
     """A project of 10 rules on committed evidence: 9 pass their tests, and
     the tenth's one proof is `@manual` and no sign-off has noted it. With
@@ -255,27 +172,6 @@ def _nine_tested_rules_and_a_hand_check(audited=False):
 
 class TestAHandCheckInTheSentence:
 
-    # purlin: summary PROOF-58
-    def test_nine_passing_rules_and_a_hand_check_read_one_is_checked(self):
-        made = _nine_tested_rules_and_a_hand_check()
-        try:
-            sentence = made.payload()['summary']['sentence']
-        finally:
-            made.close()
-        assert sentence == ('10 rules. 9 pass their tests. '
-                            '1 is checked at sign-off.'), sentence
-
-    # purlin: summary PROOF-60
-    def test_nine_strong_rules_and_a_hand_check_read_nine_of_nine_strong(self):
-        made = _nine_tested_rules_and_a_hand_check(audited=True)
-        try:
-            sentence = made.payload()['summary']['sentence']
-        finally:
-            made.close()
-        assert sentence == (
-            '10 rules. 9 pass their tests. 1 is checked at sign-off. '
-            'The audit found 9 of 9 rules strong (100%): 9 strong.'), sentence
-
     # purlin: summary PROOF-59
     def test_an_unchecked_hand_check_leaves_the_tests_met(self):
         made = _nine_tested_rules_and_a_hand_check()
@@ -287,156 +183,14 @@ class TestAHandCheckInTheSentence:
         assert 'Left to do:' not in lines, lines
         assert lines[-1] == SIGN_OPTIONAL, lines
 
+
 # ---------------------------------------------------------------------------
 # Left to do
 # ---------------------------------------------------------------------------
 
-# One rule of each kind of rule work, on macOS.
-EACH_KIND = (
-    ('no_proof', lambda: rule(proofs=0, strong='no proof')),
-    ('to_fix', lambda: rule(passed='partial')),
-    ('no_test', lambda: rule(passed='no test')),
-    ('to_test', lambda: rule(passed='not run')),
-    ('to_test_remote', lambda: rule(passed='not run',
-                                    missing_env=['windows'])),
-    ('to_strengthen', lambda: rule(strong='weak')),
-)
-
-
 class TestTheLines:
 
-    # purlin: summary PROOF-8
-    def test_two_rules_of_each_of_the_six_kinds_read_in_rule_23s_order(
-            self, monkeypatch):
-        features = [feature([make(), make()], name=kind)
-                    for kind, make in EACH_KIND]
-        lines = summary.ending(payload(features)).splitlines()
-        assert lines[1:] == [
-            'Left to do:',
-            '  2 rules to write a proof for: purlin:spec',
-            '  2 rules to fix: purlin:build',
-            '  2 rules to write a test for: purlin:build',
-            '  2 rules to test: purlin:test',
-            '  2 rules to test on Windows: run purlin:test on Windows',
-            '  2 rules to strengthen: purlin:build',
-        ]
-        # The status of a project on macOS, over committed evidence: twelve
-        # rules of `login`, two of each kind. `RULE-1` and `RULE-2` have no
-        # proof and a passing test, 3 and 4 fail, 5 and 6 have no test,
-        # 7 and 8 have a test that has not run, 9 and 10 are tagged for
-        # Windows alone, 11 and 12 pass and were found weak.
-        monkeypatch.setattr(purlin_evidence, 'host_os', lambda: 'macos')
-        numbers = range(1, 13)
-        made = Project(spec=(
-            '# Feature: login\n\n> Scope: src/login.py\n\n## Rules\n\n'
-            + ''.join('- RULE-%d: Case %d returns %d\n'
-                      % (number, number, 200 + number) for number in numbers)
-            + '\n## Proof\n\n'
-            + ''.join('- PROOF-%d (RULE-%d): Send case %d; verify %d%s\n'
-                      % (number, number, number, 200 + number,
-                         ' @env(windows)' if number in (9, 10) else '')
-                      for number in numbers if number > 2)))
-        try:
-            _commit_tests(made, *['PROOF-%d' % number
-                                  for number in (3, 4, 7, 8, 9, 10, 11, 12)])
-            made.evidence(
-                [{'id': 'RULE-%d' % number, 'rule': 'RULE-%d' % number,
-                  'status': 'pass'} for number in (1, 2)]
-                + [_entry('PROOF-%d' % number, 'RULE-%d' % number,
-                          status=word)
-                   for number, word in ((3, 'fail'), (4, 'fail'),
-                                        (9, 'not run'), (10, 'not run'),
-                                        (11, 'pass'), (12, 'pass'))],
-                os_name='macos')
-            for number in (11, 12):
-                made.audit('RULE-%d' % number, word='weak',
-                           observations=['The test reads the status alone.'])
-            _git(made.root, 'add', '-A')
-            _git(made.root, 'commit', '-q', '-m',
-                 'purlin: evidence at abc1234')
-            printed = _status(made)
-        finally:
-            made.close()
-        assert printed[-7:] == [
-            'Left to do:',
-            '  2 rules to write a proof for: purlin:spec',
-            '  2 rules to fix: purlin:build',
-            '  2 rules to write a test for: purlin:build',
-            '  2 rules to test: purlin:test',
-            '  2 rules to test on Windows: run purlin:test on Windows',
-            '  2 rules to strengthen: purlin:build',
-        ], printed
-        assert printed[-2] == ('  2 rules to test on Windows: '
-                               'run purlin:test on Windows'), printed
-        assert printed.count('Left to do:') == 1, printed
-
-    # purlin: summary PROOF-40
-    def test_a_broken_spec_reads_one_spec_to_repair_before_one_rule_to_fix(
-            self):
-        twice = ['PROOF-2 is written twice in the spec']
-        # Each rule of `login` is named by a copy of `PROOF-2`, so each
-        # reads failed for it.
-        failing = dict(rule(passed='failed'), left='to_repair')
-        made = payload([feature([failing] * 3, broken=twice),
-                        feature([rule(passed='failed')], name='export')])
-        lines = summary.ending(made).splitlines()
-        assert lines[1:] == ['Left to do:',
-                             '  1 spec to repair: purlin:spec',
-                             '  1 rule to fix: purlin:build'], lines
-        # The status of a project: `login`, which writes `PROOF-2` twice,
-        # the second copy naming its three failing rules, beside `export`
-        # of one failing rule.
-        project = Project(spec=(
-            '# Feature: login\n\n> Scope: src/login.py\n\n## Rules\n\n'
-            + ''.join('- RULE-%d: Case %d returns %d\n'
-                      % (number, number, 200 + number)
-                      for number in (1, 2, 3))
-            + '\n## Proof\n\n'
-            + ''.join('- PROOF-%d (RULE-%d): Send case %d; verify %d\n'
-                      % (number, number, number, 200 + number)
-                      for number in (1, 2, 3))
-            + '- PROOF-2 (RULE-1, RULE-2, RULE-3): Send case 2 again; '
-            'verify 202\n'))
-        try:
-            project.spec(
-                '# Feature: export\n\n> Scope: src/export.py\n\n'
-                '## Rules\n\n- RULE-1: An export is a CSV file\n\n'
-                '## Proof\n\n'
-                '- PROOF-1 (RULE-1): Export one row; verify one line\n',
-                name='export')
-            _write(os.path.join(project.root, 'src', 'export.py'),
-                   'ROWS = 1\n')
-            _git(project.root, 'add', '-A')
-            _git(project.root, 'commit', '-q', '-m',
-                 'feat(export): the export')
-            project.evidence([_entry('PROOF-%d' % number, 'RULE-%d' % number,
-                                     status='fail') for number in (1, 2, 3)])
-            project.evidence(
-                [_entry('PROOF-1', 'RULE-1', status='fail', feature='export',
-                        test_file='tests/test_export.py')], feature='export')
-            printed = _status(project)
-        finally:
-            project.close()
-        assert printed[-4:] == ['4 rules. 0 pass their tests.',
-                                'Left to do:',
-                                '  1 spec to repair: purlin:spec',
-                                '  1 rule to fix: purlin:build'], printed
-        assert printed.count('Left to do:') == 1, printed
-
-    # purlin: summary PROOF-29
-    def test_a_comment_naming_login_proof_9_on_committed_evidence(self):
-        made = Project()
-        try:
-            _commit_tests(made, 'PROOF-1', 'PROOF-2', 'PROOF-9')
-            made.evidence(PASSING)
-            lines = _status(made)
-        finally:
-            made.close()
-        assert lines[-2:] == ['Left to do:',
-                              '  1 test comment to correct: purlin:build'], \
-            lines
-
-    # purlin: summary PROOF-52
+    # purlin: summary PROOF-53
     def test_two_features_with_results_not_committed_end_on_the_commit(self):
         made = Project(spec=ONE_RULE_SPEC)
         try:
@@ -503,7 +257,7 @@ def slow_rule(result='not run', env=None, passed='not run'):
 
 class TestSlowProofsToRun:
 
-    # purlin: summary PROOF-55
+    # purlin: summary PROOF-53
     def test_one_slow_proof_not_run_is_the_one_line_and_stops_the_sign_off(
             self):
         made = payload([feature([slow_rule()])])
@@ -514,7 +268,7 @@ class TestSlowProofsToRun:
         assert made['last_line'] is None
         assert 'purlin:sign' not in '\n'.join(lines)
 
-    # purlin: summary PROOF-56
+    # purlin: summary PROOF-53
     def test_a_slow_proof_tagged_for_windows_is_to_test_on_windows(self):
         rules = [feature([slow_rule()], name='cart'),
                  feature([slow_rule()], name='checkout'),
@@ -536,69 +290,6 @@ def ai_rule(*missing):
         'models': [{'model': name, 'word': 'not run', 'passed': 1, 'of': 1,
                     'runs': [{'result': 'pass'}]} for name in missing]}]
     return made
-
-
-class TestAGradedRuleInTheSentence:
-
-    # purlin: summary PROOF-71
-    def test_six_graded_of_forty_end_the_second_part(self):
-        rules = [rule()] * 34 + [rule('graded', strong='not audited')] * 6
-        assert ending(rules) == [
-            '40 rules. 40 pass their tests, 6 of them graded by an AI.',
-            SIGN_OPTIONAL]
-
-    # purlin: summary PROOF-72
-    def test_one_graded_rule_comes_before_the_audit_s_sentence(self):
-        rules = ([rule('graded', strong='strong')]
-                 + [rule(strong='strong')] * 33 + [rule(strong='weak')] * 4
-                 + [rule(strong='spot-checked')] * 2)
-        assert ending(rules)[0] == (
-            '40 rules. 40 pass their tests, 1 of them graded by an AI. '
-            'The audit found 34 of 40 rules strong (85%): 34 strong, '
-            '4 weak, 2 spot-checked.')
-
-    # purlin: summary PROOF-73
-    def test_the_one_rule_that_passes_graded_and_graded_before_by_hand(self):
-        assert ending([rule('graded', strong='not audited')])[0] == (
-            '1 rule. 1 passes its tests, graded by an AI.')
-        rules = ([rule()] * 7 + [rule('graded', strong='not audited')] * 2
-                 + [rule('checked at sign-off', strong='checked at sign-off',
-                         manual=True)])
-        assert ending(rules)[0] == (
-            '10 rules. 9 pass their tests, 2 of them graded by an AI. '
-            '1 is checked at sign-off.')
-
-
-def barred(passed='passed'):
-    """A rule whose one proof holds a pass bar."""
-    made = rule(passed, strong='not audited' if passed == 'passed' else None)
-    made['proofs'][0]['bar'] = 18
-    return made
-
-
-class TestARuleAtAPassBar:
-
-    # purlin: summary PROOF-94
-    def test_two_at_a_bar_come_after_the_graded(self):
-        rules = ([rule()] * 32 + [barred()] * 2
-                 + [rule('graded', strong='not audited')] * 6)
-        assert ending(rules)[0] == (
-            '40 rules. 40 pass their tests, 6 of them graded by an AI, '
-            '2 of them at a pass bar.')
-        assert summary.steps(rules)['at_bar'] == 2
-
-    # purlin: summary PROOF-95
-    def test_one_at_a_bar_alone_and_beside_another(self):
-        assert ending([barred()])[0] == (
-            '1 rule. 1 passes its tests, at a pass bar.')
-        assert ending([barred(), rule()])[0] == (
-            '2 rules. 2 pass their tests, 1 of them at a pass bar.')
-
-    # purlin: summary PROOF-96
-    def test_one_under_its_bar_is_not_counted(self):
-        rules = [barred('failed'), rule()]
-        assert ending(rules)[0] == '2 rules. 1 passes its tests.'
-        assert 'at_bar' not in summary.steps(rules)
 
 
 class TestRulesToTestOnAModel:
@@ -687,18 +378,6 @@ class TestWhatLetsTheTestsBeMet:
         assert lines[1] == 'Tests: met', lines
         assert '  1 rule to write a proof for: purlin:spec' in lines, lines
 
-    # purlin: summary PROOF-44
-    def test_two_passing_rules_with_no_tag_end_on_the_sign_off(self):
-        made = Project(spec=SPEC)
-        try:
-            made.evidence(PASSING)
-            lines = _status(made)
-        finally:
-            made.close()
-        assert lines[-1] == SIGN_OPTIONAL, lines
-        assert lines[-2] == '2 rules. 2 pass their tests.', lines
-
-
 # ---------------------------------------------------------------------------
 # A number the branch this one joins took too
 # ---------------------------------------------------------------------------
@@ -739,14 +418,6 @@ class TestANumberToMove:
         assert lines[-3:] == ['2 rules. 2 pass their tests.', 'Left to do:',
                               '  1 number to move: purlin:spec'], lines
         assert data['last_line'] is None, data['last_line']
-
-    # purlin: summary PROOF-98
-    def test_two_numbers_taken_are_counted_on_one_line(self):
-        _data, lines = _with_a_number_taken(ONE_RULE.replace(
-            '\n\n## Proof', '\n- RULE-2: Three wrong tries lock the account'
-            '\n\n## Proof') + '- PROOF-2 (RULE-2): Try three times\n')
-        assert lines[-1] == '  2 numbers to move: purlin:spec', lines
-
 
 # ---------------------------------------------------------------------------
 # The last line, where the sign-off would refuse the results
@@ -796,18 +467,6 @@ class TestTheLastLineAgreesWithTheSignOff:
         assert refused.endswith('Run purlin:test --all --commit, then '
                                 'purlin:sign.'), refused
 
-    # purlin: summary PROOF-65
-    def test_results_taken_on_this_code_end_on_the_sign_off(self):
-        made = Project(spec=SPEC)
-        try:
-            made.evidence(PASSING)
-            lines = _status(made)
-            refused = _refusal(made)
-        finally:
-            made.close()
-        assert lines[-1] == SIGN_OPTIONAL, lines
-        assert not refused.startswith((NOT_THIS_CODE, TAKEN_DIRTY)), refused
-
     # purlin: summary PROOF-66
     def test_a_result_carried_forward_ends_on_the_sign_off(self):
         made = Project(spec=SPEC)
@@ -850,97 +509,6 @@ class TestTheLastLineAgreesWithTheSignOff:
         assert refused.endswith('Run purlin:test on %s, then purlin:sign.'
                                 % word), refused
 
-    # purlin: summary PROOF-68
-    def test_results_taken_with_files_uncommitted_name_the_run_first(self):
-        made = Project(spec=SPEC)
-        try:
-            made.evidence(PASSING, commit_it=False)
-            path, data, section = _local_section(made)
-            section['dirty'] = True
-            _write(path, json.dumps(data, indent=2, sort_keys=True))
-            _commit_all(made, 'purlin: evidence at abc1234')
-            lines = _status(made)
-            refused = _refusal(made)
-        finally:
-            made.close()
-        assert lines[1] == (
-            'Tests: met, 2 results reused from earlier runs'), lines
-        assert lines[-1] == RUN_CLEAN, lines
-        assert refused.startswith(TAKEN_DIRTY), refused
-
-    # purlin: summary PROOF-92
-    def test_a_test_command_that_changed_is_named_as_such(self):
-        made = Project(spec=SPEC)
-        try:
-            made.evidence(PASSING, commit_it=False)
-            path, data, section = _local_section(made)
-            section['command'] = '0' * 64
-            _write(path, json.dumps(data, indent=2, sort_keys=True))
-            _commit_all(made, 'purlin: evidence at abc1234')
-            lines = _status(made)
-            _write(os.path.join(made.root, 'notes.txt'), 'a note\n')
-            _commit_all(made, 'docs: a note')
-            later = _status(made)
-        finally:
-            made.close()
-        assert lines[1] == 'Tests: met', lines
-        assert lines[-1] == (
-            OPENS + 'Before a sign-off, run purlin:test --all --commit: the '
-            'test command changed since these results were taken.'), lines
-        assert later[-1] == RUN_FIRST % 'purlin:test --all --commit', later
-
-    # purlin: summary PROOF-93
-    def test_results_a_report_gave_name_the_run_first(self):
-        time_held = {'at': '2026-09-12T12:00:00Z'}
-        here = purlin_evidence.os_word(purlin_evidence.host_os())
-        run_first = (OPENS + 'Before a sign-off, run %s: a sign-off counts no '
-                     'result from a report whose time, machine or person is '
-                     'not recorded.')
-        for ci, given, last in (
-                (False, time_held, SIGN_OPTIONAL),
-                (True, time_held, SIGN_OPTIONAL),
-                (False, {'at': ''}, run_first % 'purlin:test --all --commit'),
-                (True, {'at': ''}, run_first % 'purlin:test on %s' % here)):
-            made = Project(spec=SPEC)
-            try:
-                made.evidence(PASSING, ci=ci, commit_it=False)
-                path, data, section = _local_section(
-                    made, 'ci' if ci else 'local')
-                section['email'] = 'dev@example.com'
-                for entry in section['proofs']:
-                    entry['from_report'] = given
-                    entry['reported'] = {'cases': [], 'report': {
-                        'file': 'out/core.xml', 'sha256': 'a' * 64}}
-                _write(path, json.dumps(data, indent=2, sort_keys=True))
-                _commit_all(made, 'purlin: evidence at abc1234')
-                lines = _status(made)
-            finally:
-                made.close()
-            assert lines[1] == TWO_REUSED, lines
-            assert lines[-1] == last, lines
-
-    # purlin: summary PROOF-70
-    def test_a_test_with_a_095_marker_names_the_rewrite_before_a_sign_off(
-            self):
-        made = Project(spec=SPEC)
-        try:
-            made.evidence(PASSING)
-            _write(os.path.join(made.root, 'tests', 'test_old.py'),
-                   'import pytest\n\n\n'
-                   '@pytest.mark.proof("login", "PROOF-2b", "RULE-2")\n'
-                   'def test_denied():\n    pass\n')
-            _commit_all(made, 'test: an old test')
-            made.evidence(PASSING)
-            lines = _status(made)
-            refused = _refusal(made)
-        finally:
-            made.close()
-        assert lines[1] == 'Tests: met', lines
-        assert lines[-1] == OLD_FIRST, lines
-        assert refused.startswith('No sign-off: 1 test still carries'), \
-            refused
-
-    # purlin: summary PROOF-69
     def test_the_dashboard_data_carries_the_same_last_line(self):
         made = Project(spec=SPEC)
         try:

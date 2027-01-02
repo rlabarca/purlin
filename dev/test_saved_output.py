@@ -659,7 +659,13 @@ def status_met(folder):
 
 def status_sentences(folder):
     """The sentence over the rules, one line for each of its forms."""
-    rule, barred = sums.rule, sums.barred
+    rule = sums.rule
+
+    def barred(passed='passed'):
+        made = rule(passed, strong='not audited' if passed == 'passed'
+                    else None)
+        made['proofs'][0]['bar'] = 18
+        return made
 
     def graded(strong='not audited'):
         return rule('graded', strong=strong)
