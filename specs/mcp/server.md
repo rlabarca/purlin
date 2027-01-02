@@ -13,14 +13,14 @@
 ## Rules
 
 - RULE-1: The server answers `initialize` with protocol version `2024-11-05`, the server name `purlin`, the version the `VERSION` file carries, and the tools capability a client needs in order to discover that this server serves tools
-- RULE-2: `tools/list` returns exactly three tools, `sync_status`, `purlin_config` and `drift`, and every one of them declares the optional `project_root`
+- RULE-2: The server the plugin's manifest starts answers `tools/list` with exactly three tools, `sync_status`, `purlin_config` and `drift`, and every one of them declares the optional `project_root`
 - RULE-5: Stdout carries JSON-RPC responses and nothing else; the startup line naming the version and the root goes to stderr
 - RULE-7: A tool called on a root holding no `.purlin/config.json` answers only `No Purlin project root at <root>: .purlin/config.json is not there. Run purlin:init.`, one whose settings file cannot be read answers only what is wrong and what to do, and neither reports or writes anything there
 - RULE-8: A tool that raises answers the text `Error running <tool>: <message>`, so one bad call never ends the session
 - RULE-9: The configuration tool reads the whole of `.purlin/config.json` or one named key, a key that is absent or stored as null answering `{"<key>": null}`, and a write sets that key in `.purlin/config.json`
 - RULE-31: With no Python 3 found, the interpreter resolver writes its one line to standard error and exits 1, or exits 0 when `PURLIN_PYTHON_SOFT` is `1`
 - RULE-35: The server keeps to JSON-RPC 2.0: a notification gets no response, input that is not JSON answers error code `-32700`, and an unknown method or tool answers error code `-32601`
-- RULE-36: Each write the configuration tool refuses names why and leaves `.purlin/config.json` byte for byte as it was: a write with no key or no value, an action neither read nor write, a `tests` that is not a list, a `runs` that is not a whole number from 1 up, a write of `version`, and a write of any key but `version`, `name`, `tests`, `runs` and `base`
+- RULE-36: Each write the configuration tool refuses names why and leaves `.purlin/config.json` byte for byte as it was: a write with no key or no value, an action neither read nor write, a `tests` that is not a list, a `runs` that is not a whole number from 1 up, a `name` that is not a name, a `base` that is no branch name, a write of `version`, and a write of any key but `version`, `name`, `tests`, `runs` and `base`
 - RULE-37: A tool call that names no `project_root` is refused with the one line `<tool> needs project_root: pass the project folder, the nearest folder at or above the files you work on that holds .purlin/config.json.`, and nothing is read from or written to the folder the server started in, whatever an earlier call named
 - RULE-38: A tool called on the plugin's own folder, or a folder under it, is refused with one line and reports nothing, unless the server was started in that folder, under it, or in another checkout of the same repository
 - RULE-39: `scripts/run/purlin_status.py --project-root <dir>` prints the status the `sync_status` tool answers for that folder and exits 0, and where the tool would refuse it prints only that refusal and exits 1

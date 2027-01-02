@@ -10,7 +10,7 @@
 
 ## Rules
 
-- RULE-1: Every rule of each spec whose scope covers a path given is printed, whether the path exists yet or not, and no rule of any other feature
+- RULE-1: For a path or a spec given, every rule of each spec that covers it, and of each anchor that applies to it, those of the projects above included, is printed, read from the project that holds it, whether the path exists yet or not, and no rule of any other feature
 
 ## Proof
 

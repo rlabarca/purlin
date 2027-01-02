@@ -17,7 +17,7 @@
 
 - RULE-2: The fingerprint of every feature is the one Purlin 0.10.4 took for the same working tree, files with CRLF on Windows and files whose committed content git's line-ending settings, attributes or filters would now write differently included, but for the `tests` setting line its `tests` part no longer covers (`evidence` RULE-7); read as a section with no `version` is read, it equals 0.10.4's, so a section 0.10.4 wrote stays current after the upgrade; a status and the run before it take the same one
 - RULE-3: A status runs `git ls-files -s` once per project, a project with a sign-off included, and `git hash-object` only on files git reports changed or untracked and files whose committed content git would now write differently
-- RULE-4: A status with the cache present prints exactly what a status with `PURLIN_NO_CACHE=1` prints, after any sequence of commits, reverts, merges, edits, checkouts, rebases, amends, `.gitattributes` changes and changes to how much history the clone holds
+- RULE-4: The cache changes no answer: a status with it present prints exactly what a status with `PURLIN_NO_CACHE=1` prints, after any sequence of commits, reverts, merges, edits, checkouts, rebases, amends, `.gitattributes` changes and changes to how much history the clone holds, and where a cache file cannot be read or another build wrote it; and a sign-off never reads it
 - RULE-11: With git told to trust less of what it knows of a file, `core.trustctime` `false` or `core.checkStat` `minimal`, an uncommitted edit to a scoped or marked test file that keeps the file's size and time still makes the feature's results out of date
 
 ## Proof
