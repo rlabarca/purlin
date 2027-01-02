@@ -500,7 +500,8 @@ def test_name_is_a_setting():
         'Correct it in the file.']
 
 
-# purlin: server PROOF-200
+# purlin: server PROOF-134
+# purlin: server PROOF-155
 def test_the_configuration_tool_writes_a_name(repo):
     child = repo.path('components/a')
     assert server.handle_purlin_config(

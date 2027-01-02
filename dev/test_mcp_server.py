@@ -2,6 +2,9 @@
 
 What the server answers on stdin, and the package hygiene it keeps. The
 throwaway project and its helpers are in `dev/mcp_project.py`.
+
+What one spec's page prints is held by the saved copies `status-spec-feature`
+and `status-spec-anchor` of `dev/test_saved_output.py`.
 """
 
 import json
@@ -13,12 +16,9 @@ import sys
 
 import pytest
 
-from mcp_project import (GRADER, NO_PROOF_SPEC, OPUS, PROJECT_ROOT, SERVER_PY,
-                         SONNET, SPEC, Project, _ai_entry, _commit_tests,
-                         _entry, _git, _model, _report_held, _rpc, _write,
-                         ai_spec, project)
+from mcp_project import (PROJECT_ROOT, SERVER_PY, SPEC, Project, _git, _rpc,
+                         _write, project)
 # `mcp_project` puts `scripts/mcp` on the path.
-from purlin import evidence as purlin_evidence
 from purlin import server as purlin_srv
 from purlin import status as purlin_status
 
@@ -194,7 +194,6 @@ def _status_from_the_home_folder(project, tmp_path, monkeypatch):
 
 class TestWhichProjectRoot:
 
-    # purlin: server PROOF-129
     def test_a_workspace_named_from_the_home_folder_is_found(self, project,
                                                              tmp_path,
                                                              monkeypatch):
@@ -202,7 +201,7 @@ class TestWhichProjectRoot:
         assert text.startswith('Purlin status: ws,'), text
         assert 'login' in text, text
 
-    # purlin: server PROOF-160
+    @pytest.mark.needs_windows
     def test_on_windows_a_workspace_named_from_the_home_folder_is_found(
             self, project, tmp_path, monkeypatch):
         text = _status_from_the_home_folder(project, tmp_path, monkeypatch)
@@ -428,358 +427,9 @@ class TestTheStatusScript:
         assert code == 1, printed
 
 
-def _one_of_two_tested(project):
-    """`login`: `RULE-1`'s test passed in a current section, `RULE-2` with
-    no test."""
-    _commit_tests(project, 'PROOF-1')
-    project.evidence([_entry('PROOF-1', 'RULE-1')])
-
-
-def _view(project, name='login'):
-    code, printed = _script(STATUS_PY, project.root, '--spec', name)
-    assert code == 0, printed
-    return printed.splitlines()
-
-
-# A rule's line in the view: the spec, the rule, its sentence, its two cells.
-_RULE_LINE = re.compile(r'  \S+ (RULE-\d+): .*?  (\S.*?)  (\S.*)$')
-
-
-def _under(lines, line):
-    """The lines after the rule's line that reads the number and the two
-    cells of `line`, up to the next rule's line."""
-    out, wanted = [], tuple(line.split('  ')[1:])
-    at = [found and found.groups() for found in map(_RULE_LINE.match, lines)]
-    for text in lines[at.index(wanted) + 1:]:
-        if _RULE_LINE.match(text):
-            break
-        out.append(text)
-    return out
-
-
 LOGIN_1 = '  login RULE-1: Valid credentials return 200 with a session token'
 LOGIN_2 = ('  login RULE-2: Invalid credentials return 401 and the body '
            '"denied"')
-
-
-class TestOneSpecsView:
-
-    # purlin: server PROOF-179
-    def test_it_opens_on_the_path_then_one_line_per_rule(self, project):
-        _one_of_two_tested(project)
-        lines = _view(project)
-        assert lines[0] == 'specs/auth/login.md: 2 rules', lines
-        assert [line for line in lines if _RULE_LINE.match(line)] == [
-            LOGIN_1 + '  passed  not audited',
-            LOGIN_2 + '  no test  waiting'], lines
-
-    # purlin: server PROOF-180
-    def test_an_anchor_is_shown_as_a_feature_is(self, project):
-        project.spec('# Anchor: security\n\n## Rules\n\n- RULE-1: No eval '
-                     'anywhere\n\n## Proof\n\n- PROOF-1 (RULE-1): Grep for '
-                     'eval(; verify 0 matches\n', name='security',
-                     category='_anchors')
-        _git(project.root, 'add', '-A')
-        _git(project.root, 'commit', '-q', '-m', 'anchor(security): create')
-        lines = _view(project, 'security')
-        assert lines[:2] == ['specs/_anchors/security.md: 1 rule',
-                             '  security RULE-1: No eval anywhere  no test  '
-                             'waiting'], lines
-
-    # purlin: server PROOF-181
-    def test_a_cell_that_needs_work_gives_its_reasons_and_no_other_does(
-            self, project):
-        _one_of_two_tested(project)
-        lines = _view(project)
-        # Exactly the two lines under `RULE-2`, and exactly the one under
-        # `RULE-1`: no reason for a cell that needs no work, no line twice.
-        assert _under(lines, '  RULE-2  no test  waiting') == [
-            '    no test: no test for PROOF-2',
-            '    PROOF-2  no test'], lines
-        assert _under(lines, '  RULE-1  passed  not audited') == [
-            '    PROOF-1  passed  tests/test_login.py::test_proof_1'], lines
-        assert lines == [
-            'specs/auth/login.md: 2 rules',
-            LOGIN_1 + '  passed  not audited',
-            '    PROOF-1  passed  tests/test_login.py::test_proof_1',
-            LOGIN_2 + '  no test  waiting',
-            '    no test: no test for PROOF-2',
-            '    PROOF-2  no test'], lines
-
-    # purlin: server PROOF-182
-    def test_a_strong_rule_shows_no_reason(self, project):
-        _one_of_two_tested(project)
-        project.audit('RULE-1')
-        lines = _view(project)
-        # The one line under it: no reason, and the test named once.
-        assert _under(lines, '  RULE-1  passed  strong') == [
-            '    PROOF-1  passed  tests/test_login.py::test_proof_1'], lines
-        assert lines[1:4] == [
-            LOGIN_1 + '  passed  strong',
-            '    PROOF-1  passed  tests/test_login.py::test_proof_1',
-            LOGIN_2 + '  no test  waiting'], lines
-
-    # purlin: server PROOF-183
-    def test_each_rule_ends_on_its_proof_lines(self, project):
-        _one_of_two_tested(project)
-        lines = _view(project)
-        assert _under(lines, '  RULE-1  passed  not audited')[-1] == (
-            '    PROOF-1  passed  tests/test_login.py::test_proof_1'), lines
-        assert lines[-1] == '    PROOF-2  no test', lines
-
-    # purlin: server PROOF-184
-    def test_a_proof_of_two_tests_sets_the_second_under_the_first(
-            self, project):
-        _write(os.path.join(project.root, 'tests', 'test_login.py'),
-               '# purlin: login PROOF-1\ndef test_proof_1():\n    pass\n\n'
-               '# purlin: login PROOF-1\ndef test_proof_1_again():\n'
-               '    pass\n')
-        _git(project.root, 'add', '-A')
-        _git(project.root, 'commit', '-q', '-m', 'test(login): two tests')
-        again = dict(_entry('PROOF-1', 'RULE-1'),
-                     test_name='test_proof_1_again')
-        project.evidence([_entry('PROOF-1', 'RULE-1'), again])
-        lines = _view(project)
-        assert _under(lines, '  RULE-1  passed  not audited') == [
-            '    PROOF-1  passed  tests/test_login.py::test_proof_1',
-            '                     tests/test_login.py::test_proof_1_again'], \
-            lines
-
-    # purlin: server PROOF-185
-    def test_a_rule_with_no_proof_lists_the_tests_marked_with_its_id(self):
-        made = Project(spec=NO_PROOF_SPEC)
-        try:
-            _write(os.path.join(made.root, 'tests', 'test_login.py'),
-                   '# purlin: login RULE-1\ndef test_rule_1():\n    pass\n')
-            _git(made.root, 'add', '-A')
-            _git(made.root, 'commit', '-q', '-m', 'test(login): RULE-1')
-            made.evidence([_entry('RULE-1', 'RULE-1')])
-            lines = _view(made)
-        finally:
-            made.close()
-        assert lines[-1] == '    RULE-1  tests/test_login.py::test_rule_1', lines
-
-
-def _ai_view(tags, *models, **kwargs):
-    """The view of `login` with `PROOF-2` ending `tags`, both proofs
-    marked, `PROOF-1` passed and `models` held for `PROOF-2` in a committed
-    section. `runs` is the `runs` setting."""
-    made = Project(spec=ai_spec(tags),
-                   extra_config=({'runs': kwargs['runs']}
-                                 if kwargs.get('runs') else None))
-    try:
-        _commit_tests(made, 'PROOF-1', 'PROOF-2')
-        made.evidence([_entry('PROOF-1', 'RULE-1'),
-                       _ai_entry('PROOF-2', 'RULE-2', *models,
-                                 status=kwargs.get('status'))])
-        return _view(made)
-    finally:
-        made.close()
-
-
-AI_TEST = 'tests/test_login.py::test_proof_2'
-
-
-KEPT = ('      kept until the spec, the code or the tests change; '
-        'purlin:test --clean starts it again')
-BARRED = '@ai(%s, runs=24, pass=18)' % OPUS
-
-
-class TestAnAIProofInTheView:
-
-    # purlin: server PROOF-204
-    def test_a_pass_bar_stands_beside_the_count_that_met_it(self):
-        lines = _ai_view(BARRED, _model(OPUS, *['pass'] * 19 + ['fail'] * 5,
-                                        bar=18))
-        assert _under(lines, '  RULE-2  passed  not audited') == [
-            '    PROOF-2  passed  19 of 24, bar 18, on claude-opus-5-5  '
-            + AI_TEST], lines
-
-    # purlin: server PROOF-205
-    def test_a_pass_bar_stands_beside_the_count_that_missed_it(self):
-        lines = _ai_view(BARRED, _model(OPUS, *['pass'] * 16 + ['fail'] * 8,
-                                        bar=18))
-        assert lines[-2:] == [
-            '    PROOF-2  failed  16 of 24, bar 18, on claude-opus-5-5  '
-            + AI_TEST, KEPT], lines
-
-    # purlin: server PROOF-206
-    def test_a_failure_no_model_answered_in_is_not_said_to_be_kept(self):
-        model = _model(OPUS, 'pass', 'fail', 'pass')
-        for key in ('output', 'made'):
-            del model['runs'][1][key]
-        lines = _ai_view('@ai(%s)' % OPUS, model)
-        assert '    PROOF-2  failed  2 of 3 on claude-opus-5-5  ' + AI_TEST \
-            in lines, lines
-        assert not [line for line in lines
-                    if line.startswith('      kept until')], lines
-
-    # purlin: server PROOF-193
-    def test_a_model_that_passed_reads_its_runs_and_its_name(self):
-        lines = _ai_view('@ai(%s)' % OPUS,
-                         _model(OPUS, 'pass', 'pass', 'pass'))
-        assert _under(lines, '  RULE-2  passed  not audited') == [
-            '    PROOF-2  passed  3 of 3 on claude-opus-5-5  ' + AI_TEST], \
-            lines
-
-    # purlin: server PROOF-194
-    def test_a_model_one_run_failed_on_reads_failed_two_of_three(self):
-        lines = _ai_view('@ai(%s)' % OPUS,
-                         _model(OPUS, 'pass', 'fail', 'pass'))
-        assert _under(lines, '  RULE-2  failed  waiting') == [
-            '    failed: failing: %s, local' % purlin_evidence.os_word(
-                purlin_evidence.host_os()),
-            '    failed: claude-opus-5-5: 2 of 3 passed',
-            '    PROOF-2  failed  2 of 3 on claude-opus-5-5  ' + AI_TEST,
-            KEPT], lines
-
-    # purlin: server PROOF-195
-    def test_a_graded_proof_reads_graded_on_its_model(self):
-        lines = _ai_view('@ai(%s) @graded(%s)' % (OPUS, GRADER),
-                         _model(OPUS, 'pass', 'pass', 'pass', grader=GRADER))
-        assert _under(lines, '  RULE-2  graded  not audited') == [
-            '    PROOF-2  graded  3 of 3 on claude-opus-5-5  ' + AI_TEST], \
-            lines
-
-    # purlin: server PROOF-196
-    def test_two_models_are_two_lines_the_one_with_no_run_not_run(self):
-        lines = _ai_view('@ai(%s, %s)' % (OPUS, SONNET),
-                         _model(OPUS, 'pass', 'pass', 'pass'),
-                         status='not run')
-        assert _under(lines, '  RULE-2  not run  waiting') == [
-            '    not run: slow: runs with purlin:test --all',
-            '    not run: claude-sonnet-5-5: no run yet',
-            '    PROOF-2  passed  3 of 3 on claude-opus-5-5  ' + AI_TEST,
-            '    PROOF-2  not run  0 of 3 on claude-sonnet-5-5  ' + AI_TEST], \
-            lines
-
-    # purlin: server PROOF-197
-    def test_fewer_runs_than_asked_now_read_not_run_of_the_runs_asked(self):
-        lines = _ai_view('@ai(%s)' % OPUS,
-                         _model(OPUS, 'pass', 'pass', 'pass'), runs=5,
-                         status='not run')
-        assert lines[-1] == (
-            '    PROOF-2  not run  3 of 5 on claude-opus-5-5  ' + AI_TEST), \
-            lines
-
-
-def _days_ago(days):
-    """The ISO 8601 time `days` days before now, in UTC."""
-    import datetime
-    return (datetime.datetime.now(datetime.timezone.utc)
-            - datetime.timedelta(days=days)).strftime('%Y-%m-%dT%H:%M:%SZ')
-
-
-def _carry(project, taken_at, ids=None, feature='login',
-           at='2026-09-12T08:00:00Z'):
-    """Mark the results of `feature`'s local section as reused
-    from the commit `taken_at`, taken at `at`, those of `ids` or all, and
-    commit it."""
-    rel = os.path.join('.purlin', 'evidence', 'local', '%s.json' % feature)
-    path = os.path.join(project.root, rel)
-    with open(path, encoding='utf-8') as handle:
-        data = json.load(handle)
-    for section in data['platforms'].values():
-        for entry in section['proofs']:
-            if ids is None or entry['id'] in ids:
-                entry['carried'] = {
-                    'commit': taken_at, 'at': at,
-                    'machine': 'dana-laptop', 'email': 'dana@example.com'}
-    _write(path, json.dumps(data, indent=2, sort_keys=True) + '\n')
-    _git(project.root, 'add', '-A')
-    _git(project.root, 'commit', '-q', '-m', 'purlin: evidence carried')
-
-
-class TestACarriedResultInTheView:
-
-    # purlin: server PROOF-186
-    def test_a_carried_proof_names_the_commit_and_the_system(self, project):
-        _one_of_two_tested(project)
-        _carry(project, 'a1b2c3d4' * 5, at=_days_ago(3))
-        lines = _view(project)
-        assert _under(lines, '  RULE-1  passed  not audited') == [
-            '    PROOF-1  passed  tests/test_login.py::test_proof_1',
-            '      reused from a1b2c3d on %s, 3 days'
-            % purlin_evidence.os_word(purlin_evidence.host_os())], lines
-
-    # purlin: server PROOF-187
-    def test_a_result_the_run_took_has_no_such_line(self, project):
-        _one_of_two_tested(project)
-        assert not any('reused from' in line for line in _view(project))
-
-    # purlin: server PROOF-188
-    def test_a_carried_test_of_a_rule_with_no_proof_is_named_too(self):
-        made = Project(spec=NO_PROOF_SPEC)
-        try:
-            _write(os.path.join(made.root, 'tests', 'test_login.py'),
-                   '# purlin: login RULE-1\ndef test_rule_1():\n    pass\n')
-            _git(made.root, 'add', '-A')
-            _git(made.root, 'commit', '-q', '-m', 'test(login): RULE-1')
-            made.evidence([_entry('RULE-1', 'RULE-1')])
-            _carry(made, 'a1b2c3d4' * 5, at=_days_ago(0))
-            lines = _view(made)
-        finally:
-            made.close()
-        assert lines[-2:] == [
-            '    RULE-1  tests/test_login.py::test_rule_1',
-            '      reused from a1b2c3d on %s, today'
-            % purlin_evidence.os_word(purlin_evidence.host_os())], lines
-
-    # purlin: server PROOF-201
-    def test_one_day_and_many_days_are_counted_by_the_utc_date(self):
-        import datetime
-        import importlib.util
-        spec = importlib.util.spec_from_file_location('status_script',
-                                                      STATUS_PY)
-        script = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(script)
-        now = datetime.datetime(2026, 12, 27, 0, 30,
-                                tzinfo=datetime.timezone.utc)
-        assert script.age_words('2026-12-26T23:59:00Z', now) == \
-            '1 day'
-        assert script.age_words('2026-12-27T00:01:00Z', now) == \
-            'today'
-        assert script.age_words('2026-12-17T12:00:00Z', now) == \
-            '10 days'
-
-
-class TestAFailingTestsTextInTheView:
-
-    @staticmethod
-    def _failing(project):
-        _commit_tests(project, 'PROOF-1')
-        project.evidence([_entry('PROOF-1', 'RULE-1', status='fail')])
-
-    # purlin: server PROOF-189
-    def test_a_failing_test_gives_the_first_line_its_tool_reported(
-            self, project):
-        self._failing(project)
-        _report_held(project, "AssertionError: expected 'Account locked'\n\n"
-                              'def test_proof_1():\n>       assert shown == '
-                              "'Account locked'")
-        lines = _view(project)
-        under = _under(lines, '  RULE-1  failed  waiting')
-        at = under.index('    PROOF-1  failed  tests/test_login.py::'
-                         'test_proof_1')
-        assert under[at + 1:] == [
-            "      failed with: AssertionError: expected 'Account locked'"], \
-            lines
-
-    # purlin: server PROOF-190
-    def test_a_long_first_line_is_cut_at_200_characters(self, project):
-        self._failing(project)
-        _report_held(project, 'x' * 250 + '\nsecond line')
-        lines = _view(project)
-        assert ('      failed with: ' + 'x' * 200 + '...') in lines, lines
-        assert not any('second line' in line for line in lines), lines
-
-    # purlin: server PROOF-191
-    def test_a_failing_test_with_no_text_kept_has_no_such_line(self, project):
-        self._failing(project)
-        lines = _view(project)
-        assert ('    PROOF-1  failed  tests/test_login.py::test_proof_1'
-                in lines), lines
-        assert not any('failed with' in line for line in lines), lines
 
 
 class TestTheDriftScript:
@@ -938,7 +588,7 @@ class TestTheConfigurationTool:
         assert on_disk == {'version': _version(),
                            'tests': [{'name': 'pytest'}]}, on_disk
 
-    # purlin: server PROOF-198
+    # purlin: server PROOF-134
     def test_a_write_of_runs_sets_it_and_keeps_every_other_key(self, project):
         _settings(project.root, {'version': _version(), 'tests': []})
         text = _configure(project, {'action': 'write', 'key': 'runs',
@@ -949,7 +599,7 @@ class TestTheConfigurationTool:
         assert on_disk == {'version': _version(), 'tests': [],
                            'runs': 5}, on_disk
 
-    # purlin: server PROOF-202
+    # purlin: server PROOF-134
     def test_a_write_of_base_sets_it_and_keeps_every_other_key(self, project):
         _settings(project.root, {'version': _version(), 'tests': []})
         text = _configure(project, {'action': 'write', 'key': 'base',
@@ -1006,7 +656,7 @@ class TestAWriteTheToolRefuses:
             'up. Nothing was saved.' % shown
             for shown in ('0', 'five', 'true')], answers
 
-    # purlin: server PROOF-203
+    # purlin: server PROOF-155
     def test_a_base_that_is_no_branch_name_is_refused(self, project):
         answers = [_refused(project, {'key': 'base', 'value': value})
                    for value in ('', 3)]
@@ -1028,7 +678,7 @@ def _manifest_entry():
 
 class TestThePluginManifest:
 
-    # purlin: server PROOF-137
+    # purlin: server PROOF-2
     def test_the_manifest_command_starts_a_server_that_answers(self, project):
         entry = _manifest_entry()
         # On Windows `sh` is the one Git for Windows puts on the search path.
@@ -1056,7 +706,7 @@ class TestThePluginManifest:
         assert (answer['jsonrpc'], answer['id']) == ('2.0', 1), stdout
         assert answer['result']['serverInfo']['name'] == 'purlin', stdout
 
-    # purlin: server PROOF-158
+    # purlin: server PROOF-2
     def test_the_plugin_entry_asks_the_resolver_for_a_soft_exit(self):
         entry = _manifest_entry()
         assert entry['env'] == {'PURLIN_PYTHON_SOFT': '1'}, entry
