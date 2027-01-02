@@ -1,0 +1,94 @@
+== shown
+Sign sub (components/a/sub) first? yes / no
+Tests run by runner@example.com on build-7 at 2026-09-13 12:00 UTC on <sha7>: 2 rules on <system>.
+Signing 1.0.0 at <sha7>.
+  2 rules on <system>: 2 pass their tests, no hand check.
+  The audit: 2 strong.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+
+Sign alpha (components/a) first? yes / no
+Tests run by runner@example.com on build-7 at 2026-09-13 12:00 UTC on <sha7>: 2 rules on <system>.
+Signing 1.0.0 at <sha7>.
+  2 rules on <system>: 2 pass their tests, no hand check.
+  The audit: 2 strong.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+
+Sign beta (components/b) first? yes / no
+Tests run by runner@example.com on build-7 at 2026-09-13 12:00 UTC on <sha7>: 2 rules on <system>.
+Signing 1.0.0 at <sha7>.
+  2 rules on <system>: 2 pass their tests, no hand check.
+  The audit: 2 strong.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+
+Tests run by runner@example.com on build-7 at 2026-09-13 12:00 UTC on <sha7>: 2 rules on <system>.
+Signing 1.0.0 at <sha7>.
+  2 rules on <system>: 2 pass their tests, no hand check.
+  The audit: 2 strong.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+
+Answer each stop, then run purlin:sign --answers <file>.
+
+exit 0
+
+== signed
+Sign sub (components/a/sub) first? yes / no yes
+Tests run by runner@example.com on build-7 at 2026-09-13 12:00 UTC on <sha7>: 2 rules on <system>.
+Signing 1.0.0 at <sha7>.
+  2 rules on <system>: 2 pass their tests, no hand check.
+  The audit: 2 strong.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+
+Sign the evidence package for 1.0.0 as jane@acme.com? [y/N] y
+Signed 1.0.0 as jane@acme.com with the key ending ...<key>.
+Tagged signed/sub/1.0.0 at <sha7>.
+Push the branch and the tag: git push origin main signed/sub/1.0.0
+Sign alpha (components/a) first? yes / no yes
+Tests run by runner@example.com on build-7 at 2026-09-13 12:00 UTC on <sha7>: 2 rules on <system>.
+Signing 1.0.0 at <sha7>.
+  2 rules on <system>: 2 pass their tests, no hand check.
+  The audit: 2 strong.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+
+Sign the evidence package for 1.0.0 as jane@acme.com? [y/N] y
+Signed 1.0.0 as jane@acme.com with the key ending ...<key>.
+Tagged signed/alpha/1.0.0 at <sha7>.
+Push the branch and the tag: git push origin main signed/alpha/1.0.0
+Sign beta (components/b) first? yes / no yes
+Tests run by runner@example.com on build-7 at 2026-09-13 12:00 UTC on <sha7>: 2 rules on <system>.
+Signing 1.0.0 at <sha7>.
+  2 rules on <system>: 2 pass their tests, no hand check.
+  The audit: 2 strong.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+
+Sign the evidence package for 1.0.0 as jane@acme.com? [y/N] y
+Signed 1.0.0 as jane@acme.com with the key ending ...<key>.
+Tagged signed/beta/1.0.0 at <sha7>.
+Push the branch and the tag: git push origin main signed/beta/1.0.0
+Tests run by runner@example.com on build-7 at 2026-09-13 12:00 UTC on <sha7>: 2 rules on <system>.
+Signing 1.0.0 at <sha7>.
+  2 rules on <system>: 2 pass their tests, no hand check.
+  The audit: 2 strong.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+
+Sign the evidence package for 1.0.0 as jane@acme.com? [y/N] y
+Signed 1.0.0 as jane@acme.com with the key ending ...<key>.
+Tagged signed/1.0.0 at <sha7>.
+Push the branch and the tag: git push origin main signed/1.0.0
+
+exit 0
+
+== the code of beta changed
+Sign beta (components/b) first? yes / no
+No sign-off: signed/beta/1.0.0 is at <sha7>, and the code has changed since. To sign this code, name a new version: write it to components/b/VERSION, or run purlin:sign --project beta --version <version>.
+
+No sign-off: signed/1.0.0 is at <sha7>, and the code has changed since. To sign this code, name a new version: purlin:sign --version <version>.
+
+exit 1

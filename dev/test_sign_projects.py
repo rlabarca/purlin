@@ -16,11 +16,15 @@ What each group holds:
 *the package* `projects`, schema 4 still checked
 *strict*      the root refused while a child is not signed at its code
 *staleness*   a commit in a child, a sibling or the records alone
+
+A test with no `purlin:` comment above it is a plain test, tied to no rule:
+`bash dev/run_tests.sh` and the workflow `tests.yml` run it. What the walk of
+a project below prints is held by the saved copies of
+`dev/test_saved_output_signoff.py`.
 """
 
 import json
 import os
-import re
 import sys
 
 import pytest
@@ -166,7 +170,7 @@ class TestTags:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-323
+    # purlin: signatures PROOF-320
     def test_the_root_never_reads_a_childs_tag(self, tree):
         code, lines = sign(tree.folder('alpha'), projects=('sub',))
         assert code == 0, lines
@@ -174,7 +178,7 @@ class TestTags:
         assert fact(tree.root)['word'] == 'not signed'
         assert fact(tree.root)['warnings'] == []
 
-    # purlin: signatures PROOF-324
+    # purlin: signatures PROOF-320
     def test_a_child_never_reads_the_roots_or_a_siblings_tag(self, tree):
         git(tree.root, 'tag', 'signed/1.0.0')
         git(tree.root, 'tag', 'signed/beta/1.0.0')
@@ -186,7 +190,7 @@ class TestTags:
             'signed/1.0.0: tag with no sign-off. Its commit holds no evidence '
             'package for 1.0.0. Run git tag -d signed/1.0.0.']
 
-    # purlin: signatures PROOF-325
+    # purlin: signatures PROOF-320
     def test_a_child_named_by_its_path_skips_its_childs_tag(self):
         made = Tree(names=False)
         try:
@@ -219,7 +223,6 @@ class TestTags:
 
 class TestSubjects:
 
-    # purlin: signatures PROOF-326
     def test_a_childs_sign_off_subject_opens_on_its_name(self, signed):
         held = subjects(signed.root, 3)
         assert held[0] == 'sign(1.0.0): jane@acme.com'
@@ -362,7 +365,7 @@ class TestCheck:
 
 class TestMoving:
 
-    # purlin: signatures PROOF-332
+    # purlin: signatures PROOF-320
     def test_a_moved_child_keeps_its_sign_off(self, tree):
         code, lines = sign(tree.folder('alpha'), projects=('sub',))
         assert code == 0, lines
@@ -558,7 +561,7 @@ class TestStaleness:
         code, lines, _asked = walked(tree.root, ['no'])
         assert (code, lines) == (1, [refused])
 
-    # purlin: package PROOF-135
+    # purlin: package PROOF-129
     def test_a_shared_scope_commit_stales_the_child_and_refuses_the_root(
             self, tree):
         beta = tree['beta']
@@ -619,7 +622,7 @@ class TestStaleness:
             made.close()
 
 
-    # purlin: package PROOF-132
+    # purlin: package PROOF-130
     def test_another_projects_commit_is_not_where_the_evidence_was_taken(
             self, tree):
         taken = tree.root_project.head()
@@ -664,7 +667,7 @@ def _commands_carry(lines, name):
 
 class TestBelow:
 
-    # purlin: signatures PROOF-334
+    # purlin: signatures PROOF-243
     def test_a_child_with_no_version_is_named_with_its_own_command(self, tree):
         _no_version(tree, 'alpha')
         for version in (None, '2.0.0'):
@@ -680,7 +683,7 @@ class TestBelow:
         assert tags(tree.root) == ['signed/sub/1.0.0']
         assert git(tree.root, 'rev-parse', 'HEAD~1').stdout.strip() == before
 
-    # purlin: signatures PROOF-335
+    # purlin: signatures PROOF-225
     def test_a_moved_child_names_its_own_new_version(self, tree):
         code, lines = sign(tree.folder('alpha'), projects=('sub',))
         assert code == 0, lines
@@ -696,27 +699,6 @@ class TestBelow:
             'to components/a/VERSION, or run purlin:sign --project alpha '
             '--version <version>.' % at[:7])
 
-    # purlin: signatures PROOF-336
-    def test_each_command_in_a_childs_stop_names_the_child(self, tree):
-        tree.change_code('alpha')
-        code, lines = _shown(tree.root)
-        assert code == 1
-        at = lines.index('Sign alpha (components/a) first? yes / no')
-        refused = lines[at + 1]
-        assert refused.startswith('No sign-off: these results are not '
-                                  'recorded on this version of the code')
-        assert refused.endswith(', then purlin:sign --project alpha.')
-        assert 'purlin:test --all --commit --project alpha' in refused or \
-            'purlin:test --project alpha on ' in refused
-        assert _commands_carry([refused], 'alpha')
-        # The walk signs `sub` first, so the commit it names is the next.
-        code, lines, _asked = walked(tree.root, ['yes', 'y', 'yes'])
-        assert code == 1 and _sha7_out(lines[-1]) == _sha7_out(refused)
-        out = _Out()
-        assert sign_module.walk_with_answers(
-            tree.root, _answers(tree, ('alpha',)), out=out) == 1
-        assert _sha7_out(out.text().splitlines()[-1]) == _sha7_out(refused)
-
     # purlin: signatures PROOF-337
     def test_the_answers_give_a_child_its_version(self, tree):
         _no_version(tree, 'alpha')
@@ -730,7 +712,7 @@ class TestBelow:
             'signed/1.0.0', 'signed/alpha/2.0.0', 'signed/beta/1.0.0',
             'signed/sub/1.0.0']
 
-    # purlin: signatures PROOF-338
+    # purlin: signatures PROOF-243
     def test_project_option_names_each_command_with_the_project(
             self, tree, capsys):
         tree.change_code('beta')
@@ -749,10 +731,6 @@ class TestBelow:
             'components/b: no version: nothing in this project states one. '
             'Write it to components/b/VERSION, or run purlin:sign --project '
             'beta --version <version>.']
-
-
-def _sha7_out(line):
-    return re.sub(r'\b[0-9a-f]{7}\b', '<sha7>', line)
 
 
 def _answers(tree, projects, versions=None):
