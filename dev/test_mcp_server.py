@@ -4,7 +4,9 @@ What the server answers on stdin, and the package hygiene it keeps. The
 throwaway project and its helpers are in `dev/mcp_project.py`.
 
 What one spec's page prints is held by the saved copies `status-spec-feature`
-and `status-spec-anchor` of `dev/test_saved_output.py`.
+and `status-spec-anchor` of `dev/test_saved_output.py`, and the list of old
+markers by `status-old-markers`. A test with no marker comment is a plain
+test.
 """
 
 import json
@@ -852,7 +854,7 @@ class TestAPluginOlderThanTheProject:
         assert lines[0].startswith('This project was set up by Purlin 0.10.0, '
                                    'newer than this plugin, 0.9.5. ')
 
-    # purlin: states PROOF-366
+    # purlin: states PROOF-365
     def test_an_equal_a_lower_and_no_version_say_nothing(self, project,
                                                          monkeypatch):
         for stamped in ('0.11.0', '0.11', '0.9.9', 'next', None):
@@ -871,7 +873,7 @@ def _stamped(project, version):
 
 class TestAVersionPutBack:
 
-    # purlin: states PROOF-381
+    # purlin: states PROOF-364
     def test_the_commit_that_lowered_it_is_named(self, project, monkeypatch):
         for version in ('0.10.3', '0.11.0', '0.10.4'):
             _stamped(project, version)
@@ -884,7 +886,7 @@ class TestAVersionPutBack:
                 '--update.' % sha.stdout.strip()) in lines, lines
         assert '→ Run: purlin:init --update' in lines, lines
 
-    # purlin: states PROOF-382
+    # purlin: states PROOF-364
     def test_a_version_never_lowered_says_nothing(self, project, monkeypatch):
         monkeypatch.setattr(purlin_status.payload_module, 'PURLIN_VERSION',
                             '0.11.0')
@@ -913,8 +915,6 @@ OLD_DO = ('For each, write the proof with purlin:spec, put the comment above '
           'the test, and take the old tag out.')
 OLD_DO_ONE = ('Write the proof with purlin:spec, put the comment above the '
               'test, and take the old tag out.')
-OLD_DATA = OLD_OPENS + 'Run purlin:status to see each.'
-OLD_DATA_ONE = OLD_OPENS + 'Run purlin:status to see what it names.'
 OLD_TS = ("import { it } from 'vitest';\n"
           "it('signs in ' + '[proof:login:PROOF-1b:RULE-1:unit]', () => {});\n")
 OLD_MARK = ('@pytest.mark.proof("login", "%s", "RULE-2")\n'
@@ -953,14 +953,6 @@ def three_old_markers(project):
         'tests/login.test.ts:2  login RULE-1',
         'tests/test_login.py:4  login RULE-2',
         'tests/test_login.py:9  login RULE-2'])
-
-
-def _report_data(root):
-    """The payload the page holds, as the page reads it."""
-    from purlin import payload as payload_module
-    with open(os.path.join(root, 'purlin-report.html'),
-              encoding='utf-8') as handle:
-        return payload_module.page_data(handle.read())
 
 
 def _tree(root):
@@ -1033,71 +1025,6 @@ class TestMarkersFrom095StillInATest:
         count = lines.index('2 rules. 0 pass their tests.', at + 5)
         assert all(between.strip() for between in lines[at + 5:count]), lines
 
-    # purlin: states PROOF-313
-    def test_the_page_data_carries_one_line_last(self, three_old_markers):
-        project, _block = three_old_markers
-        purlin_status.sync_status(project.root)
-        warnings = _report_data(project.root)['warnings']
-        assert warnings[-1] == '3 tests' + OLD_DATA, warnings
-        assert sum('marker from Purlin 0.9.5' in line
-                   for line in warnings) == 1, warnings
-
-    # purlin: states PROOF-316
-    def test_the_line_named_is_the_tags_own_as_the_file_stands(self, project):
-        _tracked(project, {
-            'tests/login.test.ts':
-                "import { test } from 'vitest';\n"
-                "// purlin: login PROOF-1\n"
-                "test(\n"
-                "  'signs in',\n"
-                "  () => {});\n"
-                "test(\n"
-                "  'signs in again '\n"
-                "  + '[proof:login:PROOF-1b:RULE-1:unit]',\n"
-                "  () => {});\n"})
-        lines = purlin_status.sync_status(project.root).splitlines()
-        assert '  tests/login.test.ts:8  login RULE-1' in lines, lines
-
-    # purlin: states PROOF-317
-    def test_a_marker_that_names_no_rule_shows_its_feature_alone(
-            self, project):
-        _tracked(project, {
-            'tests/test_login.py':
-                'import pytest\n\n\n'
-                '@pytest.mark.proof("login", "PROOF-2b")\n'
-                'def test_denied():\n'
-                '    assert True\n',
-            'tests/login.test.ts':
-                "import { it } from 'vitest';\n"
-                "it('signs in [proof:login:PROOF-1b:unit]', () => {});\n"})
-        lines = purlin_status.sync_status(project.root).splitlines()
-        assert _holds(lines, _old_block('2 tests', [
-            'tests/login.test.ts:2  login',
-            'tests/test_login.py:4  login'])) == 1, lines
-
-    # purlin: states PROOF-318
-    def test_over_twenty_the_first_twenty_and_a_count(self, project):
-        _tracked(project, {
-            'tests/test_login.py': 'import pytest\n' + ''.join(
-                '\n\n' + OLD_MARK % ('PROOF-2b', 'denied_%02d' % number)
-                for number in range(1, 23))})
-        lines = purlin_status.sync_status(project.root).splitlines()
-        at = lines.index('22 tests' + OLD_OPENS + OLD_DO)
-        assert lines[at + 1:at + 23] == [
-            '  tests/test_login.py:%d  login RULE-2' % (4 + 5 * number)
-            for number in range(20)] + ['  and 2 more', ''], lines
-
-    # purlin: states PROOF-319
-    def test_one_in_the_page_data_is_named_by_its_file_and_line(
-            self, project):
-        _tracked(project, {
-            'tests/test_login.py': 'import pytest\n\n\n'
-            + OLD_MARK % ('PROOF-2b', 'denied')})
-        purlin_status.sync_status(project.root)
-        assert _report_data(project.root)['warnings'][-1] == (
-            'tests/test_login.py:4' + OLD_DATA_ONE)
-
-    # purlin: states PROOF-314
     def test_a_comment_a_docstring_and_an_untracked_file_are_not_one(
             self, project):
         _tracked(project, {
@@ -1121,7 +1048,6 @@ class TestMarkersFrom095StillInATest:
         assert 'marker from Purlin 0.9.5' not in printed, printed
         assert '2 rules. 0 pass their tests.' in printed.splitlines()
 
-    # purlin: states PROOF-315
     def test_a_pending_095_project_prints_its_three_lines_and_writes_nothing(
             self, set_up_by_095):
         project, three = set_up_by_095
@@ -1147,7 +1073,7 @@ class TestThePending095ProjectIsLeftAsItWas:
                self.DATA)
         return project, three
 
-    # purlin: states PROOF-320
+    # purlin: states PROOF-304
     def test_the_status_command_changes_no_file(self, with_its_page):
         project, three = with_its_page
         before = _tree(project.root)
@@ -1155,7 +1081,7 @@ class TestThePending095ProjectIsLeftAsItWas:
         assert printed.splitlines() == three, printed
         assert _tree(project.root) == before
 
-    # purlin: states PROOF-321
+    # purlin: states PROOF-305
     def test_the_tool_changes_no_file(self, with_its_page):
         project, three = with_its_page
         before = _tree(project.root)
@@ -1164,7 +1090,7 @@ class TestThePending095ProjectIsLeftAsItWas:
         assert _text(responses[0]).splitlines() == three
         assert _tree(project.root) == before
 
-    # purlin: states PROOF-322
+    # purlin: states PROOF-304
     def test_with_no_page_and_no_data_file_it_writes_neither(
             self, set_up_by_095):
         project, three = set_up_by_095

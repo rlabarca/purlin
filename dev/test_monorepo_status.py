@@ -9,7 +9,8 @@ checkouts") is the behaviour. Each test reads the repository of
 One repository is built for the module, with each child's own `.gitignore`
 as `purlin:init` writes it and the tests of `components/b/sub`,
 `components/a` and the root run and committed, `components/b` left not run.
-A test that changes it works on a copy.
+A test that changes it works on a copy. A test with no marker comment is a
+plain test.
 """
 
 import json
@@ -502,7 +503,6 @@ def test_a_child_with_no_spec_is_next_to_write_one(repo):
         assert 'purlin:sign' not in _row_line(lines, name)
 
 
-# purlin: states PROOF-356
 def test_a_child_payload_names_its_parent(built):
     a = built.payload('components/a')
     assert a['project'] == 'a'
@@ -546,7 +546,6 @@ def test_a_single_project_carries_none_of_the_three_keys():
     assert not {'projects', 'parent', 'inherited'} & set(data)
 
 
-# purlin: states PROOF-359
 def test_the_root_writes_each_childs_page_first(repo):
     for rel in CHILDREN + ('',):
         for name in (PAGE, '.purlin/runtime/summary.json'):

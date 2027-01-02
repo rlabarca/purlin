@@ -2933,7 +2933,6 @@ class TestAChangedTestsSetting:
         return [line for line in lines if 'tests setting' in line
                 or 'Every result is out of date.' in line]
 
-    # purlin: states PROOF-306
     def test_the_status_reads_as_before(self, tmp_path):
         root, _sha = _touched_project(tmp_path)
         before = purlin_status.sync_status(str(root)).splitlines()
@@ -2953,7 +2952,6 @@ class TestAChangedTestsSetting:
             'sign-off, run purlin:test --all --commit: the test command '
             'changed since these results were taken.'), after[-1]
 
-    # purlin: states PROOF-307
     def test_an_edited_test_file_alone_is_out_of_date(self, tmp_path):
         root, _sha = _touched_project(tmp_path)
         test = root / 'tests' / 'test_login.py'

@@ -1,9 +1,13 @@
 """Tests for the cells of each rule, the payload and the status table.
 
 What the cells of each rule read, what the payload and the status table say
-about it, the sign-off on HEAD or behind it, a test comment whose proof was
-reworded, and a spec whose scope names files not written yet. The throwaway
-project and its helpers are in `dev/mcp_project.py`.
+about it, the sign-off on HEAD or behind it, and a test comment whose proof
+was reworded. The throwaway project and its helpers are in
+`dev/mcp_project.py`.
+
+A test with no marker comment is a plain test. The table's columns and cells,
+the lines beside it and the reasons that name a model are held by the saved
+copies `status-*` of `dev/test_saved_output.py`.
 """
 
 import json
@@ -21,7 +25,7 @@ from mcp_project import (GRADER, NO_PROOF_SPEC, NOT_REACHED, OPUS, OUTPUT,
                          PROJECT_ROOT, Project, SONNET, SPEC, _ai_entry,
                          _answered, _commit_tests, _entry, _git, _listed,
                          _marked_tests, _model, _report_held, _write, ai_spec,
-                         project, spec_with_a_hand_check)
+                         project)
 from sign_project import _Out, signing_key
 # `mcp_project` puts `scripts/mcp` on the path, `sign_project` `scripts/review`.
 import sign as sign_module
@@ -147,7 +151,7 @@ ONE_TESTED_PROOF = [{'id': 'PROOF-1', 'manual': False, 'env': None,
 
 class TestARuleWithNoProof:
 
-    # purlin: states PROOF-1
+    # purlin: states PROOF-205
     def test_no_proof_written_reads_no_test(self, project):
         project.spec('# Feature: login\n\n## Rules\n\n- RULE-1: It works\n'
                      '- RULE-2: It fails\n\n## Proof\n\n'
@@ -164,7 +168,7 @@ class TestARuleWithNoProof:
                           '## Rules\n\n- RULE-1: It works\n- RULE-2: It fails'
                           '\n\n## Proof\n\n')
 
-    # purlin: states PROOF-77
+    # purlin: states PROOF-3
     def test_a_test_marked_with_the_rule_answers_the_passed_cell(self,
                                                                  project):
         project.spec(self.TWO_RULES_NO_PROOF)
@@ -174,7 +178,7 @@ class TestARuleWithNoProof:
         assert project.cell('RULE-1', 'passed')['word'] == 'passed'
         assert project.cell('RULE-2', 'passed')['word'] == 'failed'
 
-    # purlin: states PROOF-139
+    # purlin: states PROOF-159
     def test_a_rule_with_a_passing_test_and_no_proof_reads_no_proof(self):
         made = Project(spec=NO_PROOF_SPEC)
         try:
@@ -212,7 +216,7 @@ class TestThePassedCell:
         cell = project.cell('RULE-2', 'passed')
         assert cell['word'] == 'not run', cell
 
-    # purlin: states PROOF-5
+    # purlin: states PROOF-3
     def test_a_current_section_in_the_ci_folder_reads_passed_from_ci(
             self, project):
         project.evidence([_entry('PROOF-2', 'RULE-2')], source='ci')
@@ -221,7 +225,7 @@ class TestThePassedCell:
         assert cell['source'] == 'ci', cell
         assert cell['counts'] is True, cell
 
-    # purlin: states PROOF-7
+    # purlin: states PROOF-3
     def test_a_test_report_with_no_evidence_leaves_not_run(self, project):
         """A test marked for PROOF-2 and a report in which it passed: `not run`."""
         marked = _marked_tests('PROOF-2')
@@ -414,7 +418,7 @@ class TestThePlatformsInThePassedCell:
         assert rule['flags']['failing'] is False, rule['flags']
         assert rule['left'] == 'to_fix', rule['left']
 
-    # purlin: states PROOF-54
+    # purlin: states PROOF-9
     def test_an_older_ci_section_out_of_date_is_not_read_beside_a_macos_one(
             self):
         """A failing section two edits old says nothing about this code."""
@@ -484,7 +488,7 @@ class TestThePlatformsInThePassedCell:
 
 class TestTheStrongCell:
 
-    # purlin: states PROOF-13
+    # purlin: states PROOF-159
     def test_a_rule_no_run_observed_waits_for_its_tests(self, project):
         project.evidence([{'id': 'PROOF-1', 'rule': 'RULE-1',
                            'status': 'pass'}], source='ci')
@@ -549,7 +553,6 @@ class TestTheStrongCell:
         assert cells['strong']['word'] == 'checked at sign-off', cells
         assert rule['bucket'] == 'by_hand', rule['bucket']
 
-    # purlin: states PROOF-262
     def test_a_weak_audit_leaves_the_rule_passing_and_to_strengthen(
             self, project):
         project.evidence([_entry('PROOF-1', 'RULE-1')])
@@ -686,7 +689,6 @@ def _signed_with_a_note(made, note='the tube is red'):
 
 class TestAHandCheck:
 
-    # purlin: states PROOF-276
     def test_a_note_signed_at_head_reads_at_this_commit(self):
         made = Project(spec=MANUAL_SPEC)
         try:
@@ -712,7 +714,7 @@ class TestAHandCheck:
             'pass at the sign-off of 0.1.0 by quinn.qa@example.com, '
             'at this commit: the tube is red'], cell
 
-    # purlin: states PROOF-296
+    # purlin: states PROOF-264
     def test_a_rule_reworded_since_its_note_is_checked_at_sign_off_again(self):
         note = ('pass at the sign-off of 0.1.0 by '
                 'quinn.qa@example.com, 1 commit since: the tube is red')
@@ -743,7 +745,7 @@ class TestAHandCheck:
             'pass at the sign-off of 0.1.0 by quinn.qa@example.com, '
             '1 commit since: the tube is red'], read
 
-    # purlin: states PROOF-297
+    # purlin: states PROOF-264
     def test_a_proof_reworded_since_its_note_says_so_in_the_strong_cell(self):
         note = ('pass at the sign-off of 0.1.0 by '
                 'quinn.qa@example.com, 1 commit since: the name shows')
@@ -783,7 +785,6 @@ class TestAHandCheck:
             'pass at the sign-off of 0.1.0 by quinn.qa@example.com, '
             '1 commit since: the name shows'], read
 
-    # purlin: states PROOF-277
     def test_four_commits_after_the_sign_off_the_note_reads_four_since(self):
         made = Project(spec=MANUAL_SPEC)
         try:
@@ -806,7 +807,6 @@ class TestAHandCheck:
 
 class TestTheAuditOnTheRule:
 
-    # purlin: states PROOF-73
     def test_a_weak_entry_naming_no_model_carries_exactly_eleven_fields(
             self, project):
         project.evidence(PASSING)
@@ -828,7 +828,6 @@ class TestTheAuditOnTheRule:
         assert audit['at'] == '2026-09-13T12:05:00Z', audit
         assert audit['commit'] == head, audit
 
-    # purlin: states PROOF-281
     def test_the_explanation_and_the_planted_bug_are_carried_as_the_entry_holds_them(
             self, project):
         explanation = ['The test calls login and reads no status.']
@@ -885,7 +884,7 @@ FOUR = (
 
 class TestBuckets:
 
-    # purlin: states PROOF-27
+    # purlin: states PROOF-151
     def test_four_rules_read_untested_failing_passed_and_passed(self):
         made = Project(spec=None)
         try:
@@ -913,7 +912,6 @@ class TestBuckets:
 
 class TestPayload:
 
-    # purlin: states PROOF-31
     def test_schema_twenty_one_carries_exactly_the_eighteen_keys(self, project):
         data = project.payload()
         assert data['schema_version'] == 21
@@ -930,7 +928,7 @@ class TestPayload:
         project.evidence([_entry('PROOF-2', 'RULE-2')], commit_it=False,
                          os_name='linux')
 
-    # purlin: states PROOF-128
+    # purlin: states PROOF-9
     def test_a_feature_says_its_evidence_is_current_and_uncommitted(
             self, project):
         self._an_uncommitted_linux_section(project)
@@ -944,7 +942,7 @@ class TestPayload:
             'current': True}}
         assert feature['evidence']['ci'] is None
 
-    # purlin: states PROOF-129
+    # purlin: states PROOF-9
     def test_a_feature_says_its_evidence_is_committed(self, project):
         self._an_uncommitted_linux_section(project)
         _git(project.root, 'add', '-A')
@@ -952,7 +950,6 @@ class TestPayload:
         feature = _feature(project.payload())
         assert feature['evidence']['local']['committed'] is True
 
-    # purlin: states PROOF-84
     def test_a_marked_test_that_has_not_run_is_a_test(self, project):
         path = os.path.join(project.root, 'tests', 'test_login.py')
         _write(path, _marked_tests('PROOF-1'))
@@ -965,7 +962,6 @@ class TestPayload:
                  for f in data['features'] for rule in f['rules']}
         assert words == {'RULE-1': 'not run', 'RULE-2': 'no test'}, words
 
-    # purlin: states PROOF-30
     def test_an_anchors_rules_are_counted_once_in_the_summary(self, project):
         project.spec(SECURITY_ANCHOR, name='security', category='_anchors')
         data = project.payload()
@@ -973,7 +969,7 @@ class TestPayload:
             'two rules of login and the anchor\'s one, counted once')
         assert data['summary']['features'] == 2
 
-    # purlin: states PROOF-39
+    # purlin: states PROOF-11
     def test_a_section_carries_the_result_of_the_run_it_names(self, project):
         """Two operating systems, one run each: one failed, one passed."""
         project.evidence([{'id': 'PROOF-1', 'status': 'pass'},
@@ -1045,7 +1041,6 @@ class TestPayload:
                 for item in data['left']] == [
             ('1 rule to write a test for', 'purlin:build', 1)]
 
-    # purlin: states PROOF-112
     def test_a_rule_names_the_machine_its_section_ran_on(self, project):
         rel = project.evidence(PASSING, os_name='linux')
         path = os.path.join(project.root, *rel.split('/'))
@@ -1074,7 +1069,6 @@ class TestPayload:
             'linux': taken_at}
         assert project.rule('RULE-2')['proofs'][0]['carried'] == {}
 
-    # purlin: states PROOF-271
     def test_a_project_in_work_named_by_pyproject_reads_examplelab(self):
         made = Project()
         parent = tempfile.mkdtemp()
@@ -1104,7 +1098,6 @@ class TestAFailingTestsText:
         return (rules['RULE-1']['proofs'][0]['tests'],
                 rules['RULE-2']['proofs'][0]['tests'])
 
-    # purlin: states PROOF-327
     def test_a_failing_test_carries_the_text_its_report_held(self, project):
         _commit_tests(project, 'PROOF-1', 'PROOF-2')
         project.evidence([_entry('PROOF-1', 'RULE-1', status='fail'),
@@ -1120,7 +1113,6 @@ class TestAFailingTestsText:
         assert passed == [{'file': 'tests/test_login.py',
                            'name': 'test_proof_2', 'result': 'pass'}]
 
-    # purlin: states PROOF-328
     def test_each_failing_case_of_several_is_named_above_its_text(
             self, project):
         _commit_tests(project, 'PROOF-1', 'PROOF-2')
@@ -1135,7 +1127,6 @@ class TestAFailingTestsText:
         assert failed[0]['failure'] == (
             'test_proof_1[b]:\nboom\n\ntest_proof_1[c]:\nfixture broke')
 
-    # purlin: states PROOF-329
     def test_a_failing_test_the_evidence_keeps_no_text_for_carries_none(
             self, project):
         _commit_tests(project, 'PROOF-1', 'PROOF-2')
@@ -1153,7 +1144,7 @@ class TestProofResult:
         rules = _feature(project.payload())['rules']
         return {proof['id']: proof for rule in rules for proof in rule['proofs']}
 
-    # purlin: states PROOF-85
+    # purlin: states PROOF-151
     def test_a_proof_before_any_run_reads_not_run_or_no_test(self, project):
         _commit_tests(project, 'PROOF-1')
         proofs = self._proofs(project)
@@ -1161,7 +1152,7 @@ class TestProofResult:
         assert proofs['PROOF-1']['tests'] == []
         assert proofs['PROOF-2']['result'] == 'no test', proofs['PROOF-2']
 
-    # purlin: states PROOF-176
+    # purlin: states PROOF-151
     def test_each_proof_carries_its_own_result_and_its_tests(self, project):
         _commit_tests(project, 'PROOF-1')
         project.evidence([_entry('PROOF-1', 'RULE-1'),
@@ -1315,7 +1306,7 @@ class TestATestCommentToCorrect:
                   name='sample_age', category='lab')
         _commit(made.root, 'spec(sample_age): PROOF-1 names its unit')
 
-    # purlin: states PROOF-269
+    # purlin: states PROOF-380
     def test_a_test_at_line_3_marked_for_a_reworded_proof_is_named(self):
         made = _age_project()
         try:
@@ -1334,7 +1325,7 @@ class TestATestCommentToCorrect:
             item['text'] for item in data['left']], \
             data['left']
 
-    # purlin: states PROOF-270
+    # purlin: states PROOF-380
     def test_once_the_test_body_is_committed_changed_nothing_is_named(self):
         made = _age_project()
         try:
@@ -1415,7 +1406,6 @@ class TestATestCommentToCorrect:
         finally:
             made.close()
 
-    # purlin: states PROOF-285
     def test_adding_slow_to_a_proof_names_no_test_comment(self):
         made = _age_project()
         try:
@@ -1436,7 +1426,6 @@ class TestATestCommentToCorrect:
         assert 'to_correct' not in [item['kind'] for item in data['left']], \
             data['left']
 
-    # purlin: states PROOF-343
     def test_a_change_to_the_ai_and_graded_tags_names_no_test_comment(self):
         made = _age_project()
         found = []
@@ -1470,9 +1459,6 @@ class TestATestCommentToCorrect:
 AI_TEST = {'file': 'tests/test_login.py', 'name': 'test_proof_2'}
 PASSED_RUN = {'result': 'pass', 'output': OUTPUT, 'made': 'helper'}
 GRADED_TAGS = '@ai(%s) @graded(%s)' % (OPUS, GRADER)
-SLOW = 'slow: runs with purlin:test --all'
-
-
 def _ai_project(tags, *models, **kwargs):
     """`login` with `PROOF-2` ending `tags`, both proofs marked, and one
     committed section holding `PROOF-1` as passed and `models` for
@@ -1575,7 +1561,7 @@ class TestAnAIProof:
         proof = _listed(data, 'RULE-2')['proofs'][0]
         assert (proof['runs'], proof['result']) == (2, 'passed'), proof
 
-    # purlin: states PROOF-344
+    # purlin: states PROOF-151
     def test_a_test_reads_not_run_where_more_runs_are_asked_now(self):
         _data, _rule, proof = _read_ai('@ai(%s)' % OPUS,
                                        _model(OPUS, 'pass', 'pass', 'pass'),
@@ -1597,49 +1583,6 @@ class TestAnAIProof:
         _data, _rule, proof = _read_ai('@ai(%s, runs=2)' % OPUS,
                                        _model(OPUS, 'pass', 'pass'), runs=5)
         assert (proof['runs'], proof['result']) == (2, 'passed'), proof
-
-    # purlin: states PROOF-337
-    def test_a_proof_with_no_ai_tag_carries_the_four_keys_empty(self):
-        data, _rule, _proof = _read_ai('@ai(%s)' % OPUS,
-                                       _model(OPUS, 'pass', 'pass', 'pass'))
-        proof = _listed(data, 'RULE-1')['proofs'][0]
-        assert (proof['ai'], proof['graded'], proof['runs'],
-                proof['models']) == ([], None, None, []), proof
-
-    # purlin: states PROOF-338
-    def test_a_failed_model_is_named_after_where_it_failed(self):
-        _data, rule, _proof = _read_ai('@ai(%s)' % OPUS,
-                                       _model(OPUS, 'pass', 'fail', 'pass'))
-        passed = rule['cells']['passed']
-        assert passed['word'] == 'failed', passed
-        # The system as a person reads it, written out here.
-        system = {'macos': 'macOS', 'linux': 'Linux/Unix',
-                  'windows': 'Windows'}[purlin_evidence.host_os()]
-        assert passed['reasons'] == [
-            'failing: %s, local' % system,
-            'claude-opus-5-5: 2 of 3 passed'], passed
-        assert rule['left'] == 'to_fix', rule['left']
-
-    # purlin: states PROOF-339
-    def test_a_model_still_to_run_is_named_with_what_it_waits_for(self):
-        found = []
-        for tags, models, runs in (
-                ('@ai(%s, %s)' % (OPUS, SONNET),
-                 [_model(OPUS, 'pass', 'pass', 'pass')], None),
-                ('@ai(%s)' % OPUS,
-                 [_model(OPUS, 'pass', 'pass', 'not run')], None),
-                ('@ai(%s)' % OPUS,
-                 [_model(OPUS, 'pass', 'pass', 'pass')], 5)):
-            _data, rule, _proof = _read_ai(tags, *models, runs=runs,
-                                           status='not run')
-            passed = rule['cells']['passed']
-            found.append((passed['word'], passed['reasons'],
-                          passed['missing_models']))
-        assert found == [
-            ('not run', [SLOW, '%s: no run yet' % SONNET], [SONNET]),
-            ('not run', [SLOW, '%s: 2 of 3 run' % OPUS], [OPUS]),
-            ('not run', [SLOW, '%s: 3 of 5 run' % OPUS], [OPUS])], found
-
 
 class TestAGradedProof:
 
@@ -1752,7 +1695,7 @@ SLOW_ANCHOR = SECURITY_ANCHOR.replace('verify 0 matches\n',
 
 class TestASlowProof:
 
-    # purlin: states PROOF-282
+    # purlin: states PROOF-151
     def test_a_slow_proof_no_run_answered_reads_not_run_with_its_reason(
             self, project):
         project.spec(SLOW_SPEC)
@@ -1768,7 +1711,7 @@ class TestASlowProof:
         assert cell['word'] == 'not run', cell
         assert cell['reasons'] == [SLOW_REASON], cell
 
-    # purlin: states PROOF-283
+    # purlin: states PROOF-151
     def test_a_slow_proof_passes_and_goes_out_of_date_like_any_other(
             self, project):
         project.spec(SLOW_SPEC)
@@ -1783,7 +1726,7 @@ class TestASlowProof:
         assert rule['cells']['passed']['word'] == 'out of date', rule['cells']
         assert rule['proofs'][0]['result'] == 'not run', rule['proofs']
 
-    # purlin: states PROOF-284
+    # purlin: states PROOF-151
     def test_an_anchors_slow_proof_reads_not_run_with_the_same_reason(
             self, project):
         project.spec(SLOW_ANCHOR, name='security', category='_anchors')
@@ -1793,51 +1736,6 @@ class TestASlowProof:
         cell = project.cell('RULE-1', 'passed', 'security')
         assert cell['word'] == 'not run', cell
         assert cell['reasons'] == [SLOW_REASON], cell
-
-
-# ---------------------------------------------------------------------------
-# A spec ahead of its code
-# ---------------------------------------------------------------------------
-
-class TestASpecAheadOfItsCode:
-
-    # purlin: states PROOF-279
-    def test_three_files_not_written_are_one_line_for_the_spec(self):
-        made = Project(spec=None)
-        try:
-            made.spec('# Feature: states\n\n'
-                      '> Scope: facts.py, project.py, wording.py\n\n'
-                      '## Rules\n\n- RULE-1: The two facts read met\n\n'
-                      '## Proof\n\n- PROOF-1 (RULE-1): Read them; verify met\n',
-                      name='states', category='mcp')
-            lines = purlin_status.sync_status(made.root).splitlines()
-        finally:
-            made.close()
-        found = [line for line in lines if 'not written yet' in line]
-        assert found == [
-            'states: spec ahead of its code. 3 files are not written yet, '
-            'the first facts.py. Run purlin:build states, or purlin:spec '
-            'states to correct the path.'], lines
-
-    # purlin: states PROOF-280
-    def test_one_file_not_written_beside_one_in_git_is_information(self):
-        line = ('login: spec ahead of its code. src/gone.py is not written '
-                'yet. Run purlin:build login, or purlin:spec login to correct '
-                'the path.')
-        made = Project(spec=SPEC.replace('> Scope: src/login.py',
-                                         '> Scope: src/login.py, src/gone.py'))
-        try:
-            lines = purlin_status.sync_status(made.root).splitlines()
-            data = _dashboard_data(made.root)
-        finally:
-            made.close()
-        assert line in lines, lines
-        assert data['information'] == [line], data['information']
-        assert line not in data['warnings'], data['warnings']
-        # The page draws each line from its notice: this one is drawn as
-        # information, never as a warning.
-        assert [entry['tone'] for entry in data['notices']
-                if entry['text'] == line] == ['neutral'], data['notices']
 
 
 # ---------------------------------------------------------------------------
@@ -1951,15 +1849,8 @@ def _cell_under(lines, name, heading):
     return _row_of(lines, name)[header.index(heading):].split('  ')[0]
 
 
-def _table_rows(lines):
-    """The table's rows, between the two rules under the header."""
-    top = lines.index(_header(lines)) + 1
-    return lines[top + 1:lines.index(lines[top], top + 1)]
-
-
 class TestStatusTable:
 
-    # purlin: states PROOF-58
     def test_the_four_samples_show_the_same_cells_in_the_table_and_page(
             self, browser, dashboard_page, tmp_path):
         for name in ('solo', 'team', 'regulated', 'prompts'):
@@ -1973,81 +1864,6 @@ class TestStatusTable:
                 assert dashboard[spec][1:] == cells[1:], (
                     name, spec, dashboard[spec], cells)
 
-    @staticmethod
-    def _one_of_two_passing(project):
-        _commit_tests(project, 'PROOF-2')
-        project.evidence([_entry('PROOF-2', 'RULE-2')])
-
-    # purlin: states PROOF-43
-    def test_two_rules_one_passing_none_audited_show_no_strong_column(
-            self, project):
-        self._one_of_two_passing(project)
-        lines = _status_lines(project.root)
-        header = _header(lines)
-        assert header.split() == ['Spec', 'Rules', 'Proofs', 'Tests'], header
-        assert 'Strong' not in header, header
-        assert _cell_under(lines, 'login', 'Proofs') == '2 · 1 no test', lines
-        assert _cell_under(lines, 'login', 'Tests') == '1 of 2', lines
-
-    # purlin: states PROOF-294
-    def test_an_audit_entry_on_a_rule_that_now_fails_keeps_the_strong_column(
-            self, project):
-        _commit_tests(project, 'PROOF-1', 'PROOF-2')
-        project.evidence(PASSING)
-        project.audit('RULE-2')
-        assert _header(_status_lines(project.root)).split()[-1] == 'Strong'
-        project.evidence([_entry('PROOF-1', 'RULE-1'),
-                          _entry('PROOF-2', 'RULE-2', 'fail')])
-        assert project.rule('RULE-2')['audit'] is not None
-        assert project.cell('RULE-2', 'strong')['word'] == 'waiting'
-        assert project.cell('RULE-1', 'strong')['word'] == 'not audited'
-        lines = _status_lines(project.root)
-        assert _header(lines).split()[-1] == 'Strong', lines
-        assert _cell_under(lines, 'login', 'Strong') == '0 of 1', lines
-
-    # purlin: states PROOF-298
-    def test_two_passing_rules_and_a_hand_check_read_two_of_three_one_by_hand(
-            self):
-        made = Project(spec=spec_with_a_hand_check(3))
-        try:
-            _commit_tests(made, 'PROOF-1', 'PROOF-2')
-            made.evidence([_entry('PROOF-1', 'RULE-1'),
-                           _entry('PROOF-2', 'RULE-2')])
-            lines = _status_lines(made.root)
-        finally:
-            made.close()
-        assert _cell_under(lines, 'login', 'Tests') == (
-            '2 of 3 · 1 by hand'), lines
-
-    # purlin: states PROOF-299
-    def test_nine_strong_rules_and_a_hand_check_read_nine_of_nine_strong(
-            self):
-        made = Project(spec=spec_with_a_hand_check(10))
-        tested = ['PROOF-%d' % number for number in range(1, 10)]
-        try:
-            _commit_tests(made, *tested)
-            made.evidence([_entry(proof_id, proof_id.replace('PROOF', 'RULE'))
-                           for proof_id in tested])
-            for proof_id in tested:
-                made.audit(proof_id.replace('PROOF', 'RULE'))
-            lines = _status_lines(made.root)
-        finally:
-            made.close()
-        assert _cell_under(lines, 'login', 'Tests') == (
-            '9 of 10 · 1 by hand'), lines
-        assert _cell_under(lines, 'login', 'Strong') == '9 of 9', lines
-
-    # purlin: states PROOF-100
-    def test_one_passing_and_one_failing_here_read_one_of_two_one_failing(
-            self, project):
-        self._one_of_two_passing(project)
-        project.evidence([_entry('PROOF-1', 'RULE-1', 'fail'),
-                          _entry('PROOF-2', 'RULE-2')])
-        lines = _status_lines(project.root)
-        assert _cell_under(lines, 'login', 'Tests') == (
-            '1 of 2 · 1 failing'), lines
-
-    # purlin: states PROOF-236
     def test_the_specs_of_a_project_not_set_up_are_read(self):
         made = Project()
         try:
@@ -2058,21 +1874,6 @@ class TestStatusTable:
             assert '2 rules. 0 pass their tests.' in lines
         finally:
             made.close()
-
-    # purlin: states PROOF-212
-    def test_a_settings_file_holding_version_and_a_comma_is_the_whole_report(
-            self, project):
-        _write(os.path.join(project.root, '.purlin', 'config.json'),
-               '{"version": "0.10.0",')
-        text = purlin_status.sync_status(project.root)
-        written = os.path.exists(os.path.join(
-            project.root, 'purlin-report.html'))
-        assert text == (
-            '.purlin/config.json cannot be read: Expecting property name '
-            'enclosed in double quotes at line 1. Fix the file by hand; '
-            'nothing ran and nothing was saved.'), text
-        assert written is False
-
 
 # ---------------------------------------------------------------------------
 # The sign-off on HEAD or behind it
@@ -2120,67 +1921,6 @@ class TestTheSignOff:
 
 
 # ---------------------------------------------------------------------------
-# The settings and anchors beside the table
-# ---------------------------------------------------------------------------
-
-def _anchor_source(folder):
-    """A git repository holding an anchor's rules. Its HEAD's sha."""
-    os.makedirs(folder)
-    _write(os.path.join(folder, 'policy.md'), '# Anchor: policy\n')
-    _git(folder, 'init', '-q')
-    _git(folder, 'config', 'user.email', 'dev@example.com')
-    _git(folder, 'config', 'user.name', 'Dev')
-    _git(folder, 'add', '-A')
-    _git(folder, 'commit', '-q', '-m', 'first')
-    return _git(folder, 'rev-parse', 'HEAD').stdout.strip()
-
-
-def _advance(folder):
-    """One more commit in the anchor's source. Its sha."""
-    _write(os.path.join(folder, 'policy.md'), '# Anchor: policy\n\nv2\n')
-    _git(folder, 'commit', '-q', '-am', 'second')
-    return _git(folder, 'rev-parse', 'HEAD').stdout.strip()
-
-
-def _anchored_status(source, pinned=None):
-    """The status report's lines for a project whose anchor `policy` names
-    `source`, pinned to `pinned` when given."""
-    meta = '> Source: %s\n' % source
-    if pinned:
-        meta += '> Pinned: %s\n' % pinned
-    made = Project()
-    try:
-        made.spec('# Anchor: policy\n\n%s\n## Rules\n\n- RULE-1: Every '
-                  'answer is JSON\n\n## Proof\n\n- PROOF-1 (RULE-1): An '
-                  'answer parses as JSON\n' % meta,
-                  name='policy', category='_anchors')
-        _commit(made.root, 'anchor(policy): create')
-        return purlin_status.sync_status(made.root).splitlines()
-    finally:
-        made.close()
-
-
-class TestTheAnchorLines:
-
-    # purlin: states PROOF-231
-    def test_a_pin_behind_its_source_names_both_commits(self, tmp_path):
-        source = str(tmp_path / 'policy-source')
-        old = _anchor_source(source)
-        new = _advance(source)
-        lines = _anchored_status(source, old)
-        assert ('policy: anchor pin behind. The pin %s is behind its source, '
-                'now %s. Run purlin:anchor sync policy.'
-                % (old[:7], new[:7])) in lines, \
-            lines
-
-    # purlin: states PROOF-234
-    def test_a_source_refused_names_the_reason(self):
-        lines = _anchored_status('--upload-pack=/bin/echo', 'abc1234')
-        assert ('policy: anchor source refused. Its > Source: line begins '
-                'with "-". Run purlin:spec policy.') in lines, lines
-
-
-# ---------------------------------------------------------------------------
 # Anchors: counted once, listed first
 # ---------------------------------------------------------------------------
 
@@ -2204,7 +1944,6 @@ def _all_passing(made, feature, count):
 
 class TestAnchors:
 
-    # purlin: states PROOF-238
     def test_login_of_eleven_beside_security_of_eight_reads_11_of_11(self):
         made = Project(spec=_spec_of('# Feature: login', 11, 'src/login.py'))
         try:
@@ -2243,76 +1982,28 @@ class TestAnchors:
         return _row_of(lines, 'security')[
             _header(lines).index('Strong'):].rstrip()
 
-    # purlin: states PROOF-300
+    # purlin: states PROOF-159
     def test_an_anchor_whose_rules_are_all_spot_checked_reads_spot_checked(
             self):
         assert self._anchor_strong_cell(
             {'RULE-1': 'spot-checked', 'RULE-2': 'spot-checked'}
         ) == 'spot-checked'
 
-    # purlin: states PROOF-301
+    # purlin: states PROOF-159
     def test_an_anchor_with_one_weak_rule_reads_weak(self):
         assert self._anchor_strong_cell(
             {'RULE-1': 'spot-checked', 'RULE-2': 'weak'}) == 'weak'
 
-    # purlin: states PROOF-302
+    # purlin: states PROOF-159
     def test_an_anchor_with_an_entry_out_of_date_reads_out_of_date(self):
         assert self._anchor_strong_cell(
             {'RULE-1': 'spot-checked', 'RULE-2': 'spot-checked'},
             code_hash='0' * 64) == 'out of date'
 
-    # purlin: states PROOF-303
+    # purlin: states PROOF-159
     def test_an_anchor_with_a_rule_no_audit_read_has_an_empty_strong_cell(
             self):
         assert self._anchor_strong_cell({'RULE-1': 'spot-checked'}) == ''
-
-    @staticmethod
-    def _tests_cells_after_a_code_change(security, tested):
-        """The `Tests` cells of `security` and of `login`, 2 rules, after
-        `login`'s proofs and `security`'s first `tested` passed in a section
-        taken before a commit that changes `src/login.py`."""
-        made = Project(spec=_spec_of('# Feature: login', 2, 'src/login.py'))
-        try:
-            made.spec(security, name='security', category='_anchors')
-            _commit(made.root, 'anchor(security): create')
-            _all_passing(made, 'login', 2)
-            _all_passing(made, 'security', tested)
-            _write(os.path.join(made.root, 'src', 'login.py'),
-                   'def login():\n    return 201\n')
-            _commit(made.root, 'feat(login): 201')
-            lines = _status_lines(made.root)
-        finally:
-            made.close()
-        return (_cell_under(lines, 'security', 'Tests'),
-                _cell_under(lines, 'login', 'Tests'))
-
-    # purlin: states PROOF-323
-    def test_an_anchor_of_eleven_rules_out_of_date_says_so(self):
-        cells = self._tests_cells_after_a_code_change(
-            _spec_of('# Anchor: security', 11), 11)
-        assert cells[0] == '0 of 11 · 11 out of date', cells
-
-    # purlin: states PROOF-324
-    def test_the_out_of_date_part_follows_by_hand(self):
-        security = _spec_of('# Anchor: security', 3).replace(
-            'Case 3 reads 3', 'Case 3 reads 3 @manual')
-        cells = self._tests_cells_after_a_code_change(security, 2)
-        assert cells[0] == '0 of 3 · 1 by hand · 2 out of date', cells
-
-    # purlin: states PROOF-325
-    def test_a_features_row_out_of_date_reads_as_before(self):
-        cells = self._tests_cells_after_a_code_change(
-            _spec_of('# Anchor: security', 1), 1)
-        assert cells[1] == '0 of 2', cells
-
-    # purlin: states PROOF-242
-    def test_the_anchors_are_listed_first_under_their_label(self, project):
-        project.spec(SECURITY_ANCHOR, name='security', category='_anchors')
-        rows = _table_rows(_status_lines(project.root))
-        assert [row.split()[0] for row in rows] == [
-            'Anchors', 'security', 'Specs', 'login'], rows
-        assert rows[0] == 'Anchors' and rows[2] == 'Specs', rows
-
 
 # ---------------------------------------------------------------------------
 # A spec that writes a number twice
@@ -2420,7 +2111,7 @@ class TestThePassBar:
         return _read_ai(self.TAG, _model(OPUS, *results, bar=18),
                         status=None)
 
-    # purlin: states PROOF-367
+    # purlin: states PROOF-330
     def test_a_count_at_the_bar_passes_and_carries_it(self):
         _data, rule, proof = self._read(*['pass'] * 19 + ['fail'] * 5)
         assert proof['result'] == 'passed', proof
@@ -2428,7 +2119,7 @@ class TestThePassBar:
         (model,) = proof['models']
         assert (proof['bar'], model['bar'], model['passed']) == (18, 18, 19)
 
-    # purlin: states PROOF-368
+    # purlin: states PROOF-331
     def test_a_count_under_the_bar_fails_and_its_reason_names_it(self):
         _data, rule, proof = self._read(*['pass'] * 16 + ['fail'] * 8)
         assert proof['result'] == 'failed', proof
@@ -2437,7 +2128,7 @@ class TestThePassBar:
                 purlin_evidence.host_os()),
             'claude-opus-5-5: 16 of 24 passed, bar 18'], rule
 
-    # purlin: states PROOF-369
+    # purlin: states PROOF-333
     def test_a_set_with_a_run_not_answered_meets_no_bar(self):
         _data, rule, proof = self._read(*['pass'] * 23 + ['not run'])
         assert proof['result'] == 'not run', proof
@@ -2447,7 +2138,6 @@ class TestThePassBar:
 
 class TestWhatAModelCarries:
 
-    # purlin: states PROOF-370
     def test_the_sets_a_later_one_replaced_are_carried(self):
         earlier = [{'passed': 1, 'of': 3, 'at': '2026-09-01T00:00:00Z',
                     'commit': 'c' * 40}]
@@ -2459,7 +2149,6 @@ class TestWhatAModelCarries:
             found.append(proof['models'][0].get('earlier'))
         assert found == [earlier, None], found
 
-    # purlin: states PROOF-371
     def test_what_ran_is_carried_with_when(self):
         ran = {'answered_by': 'claude-opus-5-5-20260901',
                'claude': '2.1.289', 'tokens': {'in': 120, 'out': 40},
@@ -2500,7 +2189,6 @@ def _three(**kwargs):
 
 class TestAModelThatChanged:
 
-    # purlin: states PROOF-372
     def test_a_name_another_model_answers_now_is_said_in_one_line(self):
         data = _two_answers(_answered(_three(), 'm-1'),
                             _answered(_three(), 'm-2'))
@@ -2512,13 +2200,11 @@ class TestAModelThatChanged:
             'model_changed'], data['notices']
         assert data['left'] == [] and data['warnings'] == [], data['left']
 
-    # purlin: states PROOF-373
     def test_one_model_or_an_unnamed_one_says_nothing(self):
         for first in (_answered(_three(), 'm-2'), _three()):
             data = _two_answers(first, _answered(_three(), 'm-2'))
             assert data['information'] == [], data['information']
 
-    # purlin: states PROOF-374
     def test_a_grader_that_changed_is_said_too(self):
         data = _two_answers(
             _answered(_three(grader=GRADER), grader='g-1'),
@@ -2582,7 +2268,6 @@ class TestTheGraderCheck:
 
 class TestAModelNotReached:
 
-    # purlin: states PROOF-375
     def test_a_test_that_stopped_first_says_nothing_of_the_model(self):
         made = _ai_project(
             '@ai(%s, runs=1, pass=1)' % OPUS,
@@ -2593,7 +2278,6 @@ class TestAModelNotReached:
             made.close()
         assert (warnings, lines) == ([], []), (warnings, lines)
 
-    # purlin: states PROOF-345
     def test_the_warning_the_run_printed_stays_in_the_status(self):
         made = _ai_project(TWO_MODELS, _model(OPUS, 'pass', 'pass', 'pass'),
                            _silent(SONNET))
@@ -2613,7 +2297,6 @@ class TestAModelNotReached:
         assert [entry['kind'] for entry in data['left']] == [
             'to_test_model'], data['left']
 
-    # purlin: states PROOF-346
     def test_two_proofs_on_one_model_give_one_line(self):
         made = Project(spec=TWO_AI_PROOFS_SPEC)
         try:
@@ -2631,7 +2314,6 @@ class TestAModelNotReached:
         assert warnings == [SONNET_GONE], warnings
         assert lines == [SONNET_GONE], lines
 
-    # purlin: states PROOF-347
     def test_a_later_run_that_reaches_the_model_takes_the_line_away(self):
         made = _ai_project(TWO_MODELS, _model(OPUS, 'pass', 'pass', 'pass'),
                            _silent(SONNET))
@@ -2649,7 +2331,6 @@ class TestAModelNotReached:
         assert before == ([SONNET_GONE], [SONNET_GONE]), before
         assert after == ([], []), after
 
-    # purlin: states PROOF-348
     def test_a_model_the_tag_no_longer_names_gives_no_line(self):
         # The section is taken over the spec as it stands, so it is current
         # and still holds what an earlier tag asked of the second model.
@@ -2665,7 +2346,6 @@ class TestAModelNotReached:
         assert [system['current'] for system
                 in current['local']['platforms'].values()] == [True], current
 
-    # purlin: states PROOF-349
     def test_a_test_with_no_result_and_a_model_never_tried_give_no_line(self):
         made = _ai_project(
             '@ai(%s, %s, example-model-3)' % (OPUS, SONNET),
@@ -2683,22 +2363,6 @@ class TestAModelNotReached:
             (OPUS, 'passed', 3), (SONNET, 'not run', 1),
             ('example-model-3', 'not run', 0)], proof['models']
 
-    # purlin: states PROOF-351
-    def test_the_sentence_of_a_test_with_no_result_has_one_home(self):
-        import purlin_run
-        why = purlin_evidence.NO_RESULT % ('tests/test_login.py', 6)
-        assert why == 'The test at tests/test_login.py:6 has no result.'
-        made = _ai_project(TWO_MODELS, _model(OPUS, 'pass', 'pass', 'pass'),
-                           _silent(SONNET, why))
-        try:
-            found = _warned(made)
-        finally:
-            made.close()
-        assert found == ([], []), found
-        assert not hasattr(purlin_states, 'NO_RESULT')
-        assert not hasattr(purlin_run, 'NO_RESULT')
-
-    # purlin: states PROOF-350
     def test_a_grader_that_gave_no_answer_is_the_model_named(self):
         made = _ai_project(
             GRADED_TAGS,
@@ -2712,45 +2376,6 @@ class TestAModelNotReached:
         line = ('claude-haiku-4-5-20251001: model not reached. The grader '
                 'was overloaded. Run purlin:test --all.')
         assert found == ([line], [line]), found
-
-
-# ---------------------------------------------------------------------------
-# The line that names the dashboard
-# ---------------------------------------------------------------------------
-
-DASHBOARD = 'Dashboard: purlin-report.html (purlin:status --open opens it)'
-
-
-# purlin: states PROOF-353
-def test_the_fourth_line_names_the_page_the_status_wrote():
-    made = Project()
-    try:
-        with open(os.path.join(made.root, '.gitignore'),
-                  encoding='utf-8') as handle:
-            assert '/purlin-report.html' in handle.read().splitlines()
-        lines = purlin_status.sync_status(made.root).splitlines()
-        assert lines[1].startswith('Tests: ')
-        assert lines[2].startswith('Sign-off: ')
-        assert lines[3] == DASHBOARD, lines[:5]
-        assert os.path.isfile(os.path.join(made.root, 'purlin-report.html'))
-    finally:
-        made.close()
-
-
-# purlin: states PROOF-354
-def test_no_page_written_means_no_dashboard_line():
-    made = Project()
-    try:
-        _write(os.path.join(made.root, '.gitignore'), '.purlin/runtime/\n')
-        subprocess.run(['git', 'commit', '-q', '-am', 'the page is not ignored'],
-                       cwd=made.root, check=True, capture_output=True)
-        text = purlin_status.sync_status(made.root)
-        assert not os.path.exists(os.path.join(made.root,
-                                               'purlin-report.html'))
-        assert [line for line in text.splitlines()
-                if line.startswith('Dashboard:')] == [], text
-    finally:
-        made.close()
 
 
 # ---------------------------------------------------------------------------

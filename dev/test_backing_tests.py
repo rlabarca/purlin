@@ -45,7 +45,7 @@ def _rewrite_the_code(project):
 
 class TestTheEvidenceNamesTheTests:
 
-    # purlin: states PROOF-41
+    # purlin: states PROOF-265
     def test_a_code_change_does_not_move_the_hash(self, project):
         project.evidence()
         first = project.rule('RULE-1')['test_hash']
@@ -79,7 +79,7 @@ class TestTheEvidenceNamesTheTests:
         assert project.rule('RULE-1')['test_hash'] == plain, \
             'the line endings of the checkout moved the hash'
 
-    # purlin: states PROOF-164
+    # purlin: states PROOF-265
     def test_both_sources_make_up_the_hash(self, project):
         local = [TEST_NAMES['PROOF-1'], LINUX_LOCK]
         ci = [TEST_NAMES['PROOF-1'], WINDOWS_LOCK]

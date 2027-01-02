@@ -525,13 +525,28 @@ WORK = (
     ('The reply blames nobody', ' @ai(%s) @graded(%s)' % (OPUS, GRADER)))
 
 
+def _policies(folder):
+    """A git repository of two commits holding an anchor's rules: the sha
+    before the last and the last."""
+    os.makedirs(folder)
+    _git(folder, 'init', '-q')
+    _git(folder, 'config', 'user.email', 'dev@example.com')
+    _git(folder, 'config', 'user.name', 'Dev')
+    shas = []
+    for text in ('# Anchor: policy\n', '# Anchor: policy\n\nv2\n'):
+        _write(os.path.join(folder, 'policy.md'), text)
+        _git(folder, 'add', '-A')
+        _git(folder, 'commit', '-q', '-m', 'the policy')
+        shas.append(_git(folder, 'rev-parse', 'HEAD').stdout.strip())
+    return shas
+
+
 def status_work_left(folder):
     """Work of every kind, an anchor out of date with a rule checked by hand,
     an anchor behind its source, a model that gave no answer, and two numbers
     the branch this one joins took too."""
     source = str(folder / 'policy-source')
-    old = states._anchor_source(source)
-    new = states._advance(source)
+    old, new = _policies(source)
     login = _spec('login', WORK, meta='> Scope: src/login.py, src/gone.py\n')
     made = Project(spec=login)
     try:
