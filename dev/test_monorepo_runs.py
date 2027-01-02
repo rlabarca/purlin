@@ -7,7 +7,10 @@ part. Each test builds the repository of `dev/monorepo_project.py`: the
 root, `components/a`, `components/b` and `components/b/sub`. The proofs
 are in `specs/run/run_script.md`, `specs/run/evidence_writer.md`,
 `specs/mcp/evidence.md`, `specs/init/update.md` and
-`specs/mcp/config_engine.md`.
+`specs/mcp/config_engine.md`. A test with no `purlin:` comment above it is a
+plain test, tied to no rule: `bash dev/run_tests.sh` and the workflow
+`tests.yml` run it. What a run over several projects prints is held by the
+saved copies of `dev/test_saved_output_run.py`.
 """
 
 import hashlib
@@ -211,7 +214,6 @@ def test_the_project_placeholder_at_the_top_is_a_dot(repo):
     assert found[0].run == 'run --filter ./components/b/sub {files}'
 
 
-# purlin: run_script PROOF-375
 def test_a_cwd_that_is_no_folder_leaves_its_suite_out(repo):
     entry = suites.pytest_suite()
     entry['cwd'] = 'nowhere'
@@ -229,7 +231,6 @@ def test_a_cwd_that_is_no_folder_leaves_its_suite_out(repo):
         assert problems == [markers.BAD_CWD % ('pytest', value)]
 
 
-# purlin: run_script PROOF-376
 def test_the_first_run_suggests_a_cwd_under_a_workspace(repo):
     child = repo.path('components/a')
     assert [entry.get('cwd') for entry in frameworks.suggest(child)] == [None]
@@ -279,14 +280,15 @@ def test_project_runs_the_one_named(repo):
 
 # purlin: run_script PROOF-378
 def test_project_naming_nothing_is_refused(repo):
-    done = repo.run('', '--test', '--project', 'nope')
-    assert done.returncode == 2
-    assert ('nope: no project below this one has that name or path. Run '
-            'purlin:status to see the projects.') in done.stderr
-    assert _evidence_files(repo) == []
+    for named in (('--project', 'nope'), ('--feature', 'nope:alpha')):
+        done = repo.run('', '--test', *named)
+        assert done.returncode == 2, named
+        assert ('nope: no project below this one has that name or path. Run '
+                'purlin:status to see the projects.') in done.stderr, named
+        assert _evidence_files(repo) == [], named
 
 
-# purlin: run_script PROOF-391
+# purlin: run_script PROOF-377
 def test_a_feature_of_a_project_below_runs_there(repo):
     for feature in ('alpha', 'a:alpha'):
         done = repo.run('', '--test', '--feature', feature)
@@ -297,7 +299,7 @@ def test_a_feature_of_a_project_below_runs_there(repo):
         shutil.rmtree(repo.path('components/a', '.purlin/evidence'))
 
 
-# purlin: run_script PROOF-392
+# purlin: run_script PROOF-378
 def test_a_feature_two_projects_below_hold_is_refused(repo):
     repo.write('components/b/sub', 'specs/core/alpha.md',
                monorepo_project.spec('alpha', 'src/**'))
@@ -309,22 +311,13 @@ def test_a_feature_two_projects_below_hold_is_refused(repo):
     assert _evidence_files(repo) == []
 
 
-# purlin: run_script PROOF-393
+# purlin: run_script PROOF-378
 def test_features_of_two_projects_are_refused(repo):
     done = repo.run('', '--test', '--feature', 'alpha', '--feature', 'beta')
     assert done.returncode == 2, done.stdout + done.stderr
     assert ('purlin: the features named are in the projects components/a '
             'and components/b. Run the features of each project on their '
             'own.') in done.stderr.splitlines()
-    assert _evidence_files(repo) == []
-
-
-# purlin: run_script PROOF-394
-def test_a_feature_of_no_project_below_is_refused(repo):
-    done = repo.run('', '--test', '--feature', 'nope:alpha')
-    assert done.returncode == 2
-    assert ('nope: no project below this one has that name or path. Run '
-            'purlin:status to see the projects.') in done.stderr
     assert _evidence_files(repo) == []
 
 
@@ -348,136 +341,6 @@ def test_all_projects_exits_on_the_worst_run(failing):
     assert _evidence_files(repo) == [
         ':integration.json', ':security.json', 'components/a:alpha.json',
         'components/b:beta.json', 'components/b/sub:gamma.json']
-
-
-# purlin: run_script PROOF-381
-def test_all_projects_prints_one_line_per_project(fanned):
-    repo, done = fanned
-    lines = done.stdout.splitlines()
-    assert lines[:3] == ['sub: met, 1 feature run, 0 reused',
-                         'a: met, 1 feature run, 0 reused',
-                         'b: met, 1 feature run, 0 reused']
-    assert 'Purlin status: a,' not in done.stdout
-    assert done.stdout.rstrip().splitlines()[-1].startswith('Every rule')
-    with open(repo.path('components/a', '.purlin/runtime/run.log'),
-              encoding='utf-8') as handle:
-        assert 'Purlin status: a,' in handle.read()
-
-
-# purlin: run_script PROOF-382
-def test_all_projects_shows_a_project_not_met_whole(failing):
-    _repo, done = failing
-    text = done.stdout
-    assert 'b: not met, 1 feature run, 0 reused' in text.splitlines()
-    assert 'Purlin status: b,' in text
-    lines = text.splitlines()
-    assert '--- pytest output (last 60 lines) ---' in lines, text
-    assert '--- end of pytest output ---' in lines, text
-    opened = lines.index('--- pytest output (last 60 lines) ---')
-    closed = lines.index('--- end of pytest output ---')
-    block = lines[opened:closed + 1]
-    assert 'FAILED tests/test_beta.py::test_two - AssertionError: assert 3 == 2' \
-        in block, text
-    assert '1 failed, 1 passed' in '\n'.join(block), text
-    # b's output opens on the line naming it, then its own first line, the
-    # suite it ran.
-    after = lines[lines.index('b: not met, 1 feature run, 0 reused') + 1:]
-    opening = [line for line in after if line.strip()]
-    assert opening[0] == 'b:', text
-    first = opening[1]
-    assert first.startswith('Running pytest:'), text
-    assert 'tests/test_beta.py' in first, text
-    # Line for line, b's output is the one its run.log ends on, from that
-    # first line to its last, each command carrying `--project b`.
-    with open(_repo.path('components/b', '.purlin/runtime/run.log'),
-              encoding='utf-8') as handle:
-        logged = handle.read().rstrip('\n').split('\n')
-    logged = logged[len(logged) - logged[::-1].index(first.replace(
-        ' --project b', '')) - 1:]
-    assert logged[-1].strip(), logged
-    at = lines.index(first)
-    printed = lines[at:at + len(logged)]
-    assert [line.replace(' --project b', '') for line in printed] == logged, text
-    assert 'Tests: not met' in printed, text
-    assert text.index('b: not met, 1 feature run, 0 reused') \
-        < text.index('--- pytest output (last 60 lines) ---') \
-        < text.index('FAILED tests/test_beta.py::test_two') \
-        < text.index('--- end of pytest output ---') \
-        < text.index('beta RULE-2: rule to fix.') \
-        < text.index('Purlin status: b,') \
-        < text.rindex('Purlin status: ')
-    assert 'Purlin status: a,' not in text
-
-
-# purlin: run_script PROOF-389
-def test_all_projects_names_a_childs_commands_with_its_project(failing):
-    repo, done = failing
-    lines = done.stdout.splitlines()
-    assert ('beta RULE-2: rule to fix. tests/test_beta.py::test_two fails. '
-            'Run purlin:build beta --project b.') in lines, done.stdout
-    assert '  1 rule to fix: purlin:build --project b' in lines, done.stdout
-    assert not [line for line in lines
-                if line.endswith(('Run purlin:build beta.',
-                                  ': purlin:build'))], done.stdout
-    with open(repo.path('components/b', '.purlin/runtime/run.log'),
-              encoding='utf-8') as handle:
-        assert 'Run purlin:build beta.' in handle.read()
-
-
-# purlin: run_script PROOF-395
-def test_all_projects_names_the_project_a_test_command_is_for(repo):
-    _set_tests(repo, 'components/b', [])
-    repo.commit('chore: b sets no test command')
-    done = repo.run('', '--all', '--test', '--commit', '--all-projects')
-    lines = done.stdout.splitlines()
-    at = lines.index('b: met, 1 feature run, 0 reused')
-    assert lines[at + 1].startswith('b: Test command for pytest: '), lines
-    assert done.stdout.count('Test command for ') == 1, done.stdout
-
-
-def _failing_beta(repo):
-    repo.write('components/b', 'src/beta.py', FAILING)
-    repo.commit('feat: beta answers 3')
-
-
-def _named_with(lines, name):
-    """The lines naming a command, and those among them with a command
-    that names no project: `(lines, those)`. One at least ends
-    ` --project <name>`."""
-    named = [line for line in lines if 'purlin:' in line]
-    assert any(' --project %s' % name in line for line in named), named
-    return named, [line for line in named if line.count('purlin:')
-                   != line.count(' --project ')]
-
-
-# purlin: run_script PROOF-396
-def test_project_names_each_command_with_the_project(repo):
-    _failing_beta(repo)
-    done = repo.run('', '--test', '--all', '--project', 'components/b')
-    assert done.returncode == 1, done.stdout + done.stderr
-    lines = done.stdout.splitlines()
-    assert '  1 rule to fix: purlin:build --project b' in lines, done.stdout
-    assert ('beta RULE-2: rule to fix. tests/test_beta.py::test_two fails. '
-            'Run purlin:build beta --project b.') in lines, done.stdout
-    named, bare = _named_with(lines, 'b')
-    assert named and bare == [], done.stdout
-    # The lines pytest printed are its own.
-    opened = lines.index('--- pytest output (last 60 lines) ---')
-    closed = lines.index('--- end of pytest output ---')
-    assert not [line for line in lines[opened:closed]
-                if '--project b' in line]
-
-
-# purlin: run_script PROOF-397
-def test_a_feature_run_below_names_each_command_with_its_project(repo):
-    _failing_beta(repo)
-    done = repo.run('', '--test', '--feature', 'beta')
-    assert done.returncode == 1, done.stdout + done.stderr
-    lines = done.stdout.splitlines()
-    assert lines[0] == 'beta is in the project components/b.', done.stdout
-    assert '  1 rule to fix: purlin:build --project b' in lines, done.stdout
-    named, bare = _named_with(lines, 'b')
-    assert named and bare == [], done.stdout
 
 
 # ---------------------------------------------------------------------------
@@ -524,7 +387,7 @@ def test_the_root_suite_is_given_the_part(ran):
         assert handle.read() == 'components/a'
 
 
-# purlin: run_script PROOF-385
+# purlin: run_script PROOF-383
 def test_a_failing_inherited_anchor_is_named_and_left(ran):
     path = ran.path('', '.purlin/evidence/local/security.json')
     with open(path, encoding='utf-8') as handle:
@@ -597,7 +460,6 @@ def test_a_childs_run_keeps_the_roots_own_result(ran):
     assert change('go.sh', 'push now\n') == ('passed', [('pass', None)])
 
 
-# purlin: run_script PROOF-386
 def test_all_projects_leaves_the_parts_to_the_root(ran):
     ran.write('components/a', 'src/alpha.py', CHANGED % 'a')
     ran.commit('feat: a')
@@ -625,7 +487,7 @@ def test_a_sibling_change_is_not_a_childs(ran):
     assert _section(ran, '', 'integration')['dirty'] is True
 
 
-# purlin: run_script PROOF-388
+# purlin: run_script PROOF-383
 def test_a_commit_in_one_child_stales_that_part_alone(ran):
     stored = _section(ran, '', 'security')['fingerprint']['parts']
     ran.write('components/b', 'src/beta.py', CHANGED % 'b')

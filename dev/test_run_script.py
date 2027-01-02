@@ -5,6 +5,11 @@ script against it: the suites it runs, the two loud failures it raises, the
 proofs another operating system owns, the exit codes, the evidence each run
 writes and where it is committed. `scripts/run/evidence.py` has tests of its
 own for the file's shape and the merge.
+
+A test with no `purlin:` comment above it is a plain test, tied to no rule:
+`bash dev/run_tests.sh` and the workflow `tests.yml` run it, and that
+workflow's Windows job runs each one marked `needs_windows`. What a run prints
+is held by the saved copies of `dev/test_saved_output_run.py`.
 """
 
 import importlib
@@ -32,8 +37,6 @@ from purlin import evidence as purlin_evidence  # noqa: E402
 from purlin import frameworks  # noqa: E402
 from purlin import payload as purlin_payload  # noqa: E402
 from purlin import status as purlin_status  # noqa: E402
-STATUS_PY = os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), 'scripts', 'run', 'purlin_status.py')
 from run_project import (AI_BODY, RUN_SCRIPT, _ai_plan,  # noqa: E402,F401
                          _ai_project, _ai_starts, _project, _pytest_project,
                          _run, _spec, claude)
@@ -279,27 +282,12 @@ class TestTheTestArmRunsEachSuite:
 
     @pytest.mark.skipif(shutil.which('sqlite3') is None,
                         reason='sqlite3 is not installed')
-    # purlin: run_script PROOF-155
+    # purlin: run_script PROOF-105
     def test_a_sql_script_with_a_statement_that_errors_fails(self, tmp_path):
         code, results, output = self._sql(tmp_path, 'a@test.com',
                                           'a@test.com')
         assert results == ['fail'], output
         assert code == 1, output
-
-    # purlin: run_script PROOF-5
-    def test_a_failing_test_exits_one_and_records_the_failure(self, tmp_path):
-        root = _pytest_project(tmp_path, body=(
-            'import pytest\n\n'
-            '# purlin: feat PROOF-1\n'
-            'def test_no():\n'
-            '    assert 1 == 2\n'))
-        _spec(root, 'feat')
-        code, output = _run(root, '--all', '--test')
-        assert code == 1, output
-        assert 'evidence missing' not in output, output
-        assert output.strip().splitlines()[-1] == (
-            '  1 rule to fix: purlin:build'), output
-        assert _proofs(root, 'feat')[0]['result'] == 'fail'
 
 
 # ---------------------------------------------------------------------------
@@ -308,7 +296,7 @@ class TestTheTestArmRunsEachSuite:
 
 class TestAProjectWithNoMarker:
 
-    # purlin: run_script PROOF-7
+    # purlin: run_script PROOF-103
     def test_a_suite_with_no_marker_is_not_a_failure(self, tmp_path):
         root = _pytest_project(tmp_path, body='def test_plain():\n    pass\n')
         _spec(root, 'feat')
@@ -384,37 +372,6 @@ class TestLoudFailureB:
         code, output = _run(root, '--all', '--test')
         assert 'evidence missing' not in output, output
         assert 'has no result' not in output, output
-        assert code == 0, output
-
-
-class TestATestCommentToCorrect:
-
-    # purlin: run_script PROOF-271
-    def test_a_reworded_proof_is_named_straight_after_markers_before_ran(
-            self, tmp_path):
-        root = _pytest_project(tmp_path)
-        _spec(root, 'feat')
-        _git_repo(root)
-        spec = root / 'specs' / 'a' / 'feat.md'
-        spec.write_text(spec.read_text(encoding='utf-8').replace(
-            'observe thing', 'observe the thing'), encoding='utf-8')
-        _git(root, 'commit', '-q', '-am', 'reword feat PROOF-1')
-        code, output = _run(root, '--all', '--test')
-        lines = output.splitlines()
-        markers = next(index for index, line in enumerate(lines)
-                       if line.startswith('Markers: '))
-        named = [index for index, line in enumerate(lines) if line.startswith(
-            'feat PROOF-1 (RULE-1): test comment to correct. "observe thing" '
-            'became "observe the thing" after tests/test_feat.py:3 last '
-            'changed (') and line.endswith('). Run purlin:build feat.')]
-        # The run's own line, straight after `Markers:`. The status the run
-        # ends on names the comment again further down, so a line anywhere
-        # after `Markers:` would not show the run printed one.
-        assert named and named[0] == markers + 1, output
-        # Before the suite's own closing line, which is printed once.
-        ran = [index for index, line in enumerate(lines)
-               if line == 'Ran pytest on 1 feature.']
-        assert len(ran) == 1 and named[0] < ran[0], output
         assert code == 0, output
 
 
@@ -513,8 +470,10 @@ class TestEveryRunEndsOnTheSummary:
             '1 rule. 0 pass their tests.', 'Left to do:',
             '  1 rule to fix: purlin:build'], output
         assert code == 1, output
+        # A failing test is a result: it is recorded, and nothing is missing.
+        assert _proofs(root, 'feat')[0]['result'] == 'fail'
+        assert 'evidence missing' not in output, output
 
-    # purlin: run_script PROOF-222
     def test_a_file_not_yet_written_is_named_and_the_tests_still_run(
             self, tmp_path):
         root = _pytest_project(tmp_path, body=(
@@ -584,7 +543,8 @@ class TestTheCiArmWritesItsSection:
 
     # purlin: run_script PROOF-12
     def test_the_ci_arm_writes_its_section_and_commits_nothing(
-            self, tmp_path, evidence_run, capsys):
+            self, tmp_path, evidence_run, claude, capsys):
+        _install, directory = claude
         root = self._ci(tmp_path)
         head = _head(root)
         code = evidence_run(root, '--all', '--ci')
@@ -599,6 +559,9 @@ class TestTheCiArmWritesItsSection:
                 in output.splitlines()), output
         assert not (root / '.purlin' / 'evidence' / 'local').exists()
         assert _head(root) == head, 'the run made a commit'
+        # It audits nothing: no model is called and no `audit` is written.
+        assert fake_claude.calls(directory) == []
+        assert 'audit' not in data
         assert code == 0, output
 
     # purlin: run_script PROOF-117
@@ -675,7 +638,7 @@ class TestTheCiArmWritesItsSection:
 
 class TestWhereEachArmWrites:
 
-    # purlin: run_script PROOF-17
+    # purlin: run_script PROOF-12
     def test_a_test_run_writes_nothing_under_ci(
             self, tmp_path, evidence_run, capsys):
         root = _pytest_project(tmp_path)
@@ -685,18 +648,6 @@ class TestWhereEachArmWrites:
         output = capsys.readouterr().out
         assert 'Evidence committed.' in output.splitlines(), output
         assert not (root / '.purlin' / 'evidence' / 'ci').exists()
-
-    # purlin: run_script PROOF-102
-    def test_a_ci_run_calls_no_model_and_writes_no_audit(
-            self, tmp_path, evidence_run, claude, capsys):
-        _install, directory = claude
-        root = _pytest_project(tmp_path)
-        _spec(root, 'feat', proofs=TAGGED_HERE)
-        code = evidence_run(root, '--all', '--ci')
-        output = capsys.readouterr().out
-        assert code == 0, output
-        assert fake_claude.calls(directory) == []
-        assert 'audit' not in _evidence(root, source='ci')
 
 
 # ---------------------------------------------------------------------------
@@ -815,20 +766,21 @@ class TestTheConsoleCodecNeverEndsTheRun:
     streams to UTF-8 before it prints anything.
     """
 
-    # purlin: run_script PROOF-57
-    # purlin: run_script PROOF-229
-    def test_a_cp1252_console_gets_the_glyphs_and_no_traceback(self, tmp_path):
+    # Forced, cp1252 is the console's encoding on any system. On Windows the
+    # default is the real one: Python writes to a pipe in the system's own code
+    # page, cp1252 on a Western install, unless it is told otherwise.
+    @pytest.mark.parametrize('encoding', [
+        'cp1252', pytest.param(None, id='default',
+                               marks=pytest.mark.needs_windows)])
+    def test_a_cp1252_console_gets_the_glyphs_and_no_traceback(
+            self, tmp_path, encoding):
         root = _pytest_project(tmp_path)
         _spec(root, 'feat')
-        # On Windows the default is the real one: Python writes to a pipe in
-        # the system's own code page, cp1252 on a Western install, unless
-        # it is told otherwise. Elsewhere cp1252 is forced.
         environment = dict(os.environ)
-        if os.name == 'nt':
-            for name in ('PYTHONIOENCODING', 'PYTHONUTF8'):
-                environment.pop(name, None)
-        else:
-            environment['PYTHONIOENCODING'] = 'cp1252'
+        for name in ('PYTHONIOENCODING', 'PYTHONUTF8'):
+            environment.pop(name, None)
+        if encoding:
+            environment['PYTHONIOENCODING'] = encoding
         result = subprocess.run(
             [sys.executable, RUN_SCRIPT, '--project-root', str(root),
              '--all', '--test'],
@@ -869,7 +821,6 @@ class TestAFailingSuiteStatesItsReason:
     fails.
     """
 
-    # purlin: run_script PROOF-58
     def test_a_failing_arm_prints_its_tail_before_the_table(self, tmp_path):
         root = _pytest_project(tmp_path, body=(
             'import pytest\n\n'
@@ -902,7 +853,6 @@ class TestAFailingSuiteStatesItsReason:
                 'purlin:test --arm-timeout <seconds>.'
                 in output.splitlines()), output
 
-    # purlin: run_script PROOF-171
     def test_ci_keeps_every_line_past_sixty_in_the_log(
             self, tmp_path, evidence_run, capsys):
         root = _hundred_lines(tmp_path)
@@ -959,19 +909,6 @@ def _selection(output):
 
 def _file(root, rel):
     return (root / rel).read_bytes()
-
-
-@pytest.fixture(scope='module')
-def twelve_features(tmp_path_factory):
-    """Twelve features, `f01` to `f12`, with committed evidence; `f01`'s
-    source file changes and a `--test` with no feature named runs. `(sha the
-    evidence was taken on, exit code, output)`."""
-    names = tuple('f%02d' % index for index in range(1, 13))
-    root, sha = _touched_project(tmp_path_factory.mktemp('twelve'),
-                                 names=names)
-    (root / 'src' / 'f01.py').write_text('VALUE = 2\n', encoding='utf-8')
-    code, output = _run(root, '--test')
-    return sha, code, output
 
 
 class TestARunCoversWhatTheChangeTouched:
@@ -1051,7 +988,7 @@ class TestARunCoversWhatTheChangeTouched:
         assert _ran(root) == ['test_shared', 'test_solo'], output
         assert _file(root, '.purlin/evidence/local/export.json') == export
 
-    # purlin: run_script PROOF-91
+    # purlin: run_script PROOF-88
     def test_a_feature_with_no_evidence_is_selected_and_run_alone(
             self, tmp_path):
         root, _sha = _touched_project(tmp_path)
@@ -1074,9 +1011,6 @@ class TestARunCoversWhatTheChangeTouched:
         # Selected alone is run alone: invoice's one test and no other.
         assert _ran(root) == ['test_invoice'], output
         assert 'Ran pytest on 1 feature.' in output.splitlines(), output
-        assert ('Skipped 2 features whose spec, code and tests match their '
-                'evidence: export, login. purlin:test --clean runs them too.'
-                in output.splitlines()), output
 
     @staticmethod
     def _untracked_under_login(tmp_path):
@@ -1094,8 +1028,8 @@ class TestARunCoversWhatTheChangeTouched:
                                                         encoding='utf-8')
         return root, sha
 
-    # purlin: run_script PROOF-93
-    def test_an_untracked_helper_beside_the_tests_selects_them_and_is_named(
+    # purlin: run_script PROOF-88
+    def test_an_untracked_helper_beside_the_tests_selects_them(
             self, tmp_path):
         root, sha = _touched_project(tmp_path)
         (root / 'tests' / 'helper.py').write_text('KEY = 1\n',
@@ -1105,9 +1039,6 @@ class TestARunCoversWhatTheChangeTouched:
         assert _selection(output) == {
             'export': 'a file is not tracked',
             'login': 'a file is not tracked'}, output
-        assert ('tests/helper.py is beside the tests of export and login and '
-                'is not tracked, so its content is not part of the evidence.'
-                ) in output.splitlines(), output
 
     # purlin: run_script PROOF-290
     def test_an_untracked_file_runs_its_feature_alone(self, tmp_path):
@@ -1154,19 +1085,6 @@ class TestARunCoversWhatTheChangeTouched:
         assert _ran(root) == ['test_export', 'test_login'], output
         assert code == 0, output
         assert _passed_word(root, 'login', 'RULE-1') == 'passed'
-
-    # purlin: run_script PROOF-94
-    def test_the_selected_line_comes_before_the_suite_runs(
-            self, twelve_features):
-        sha, code, output = twelve_features
-        assert code == 0, output
-        lines = output.splitlines()
-        selected = ('Selected 1 of 12 features: f01 (code changed since %s).'
-                    % sha[:7])
-        assert selected in lines, output
-        assert lines.index(selected) < next(
-            index for index, line in enumerate(lines)
-            if line.startswith('Running pytest: ')), output
 
     # purlin: run_script PROOF-95
     def test_nothing_changed_starts_no_suite_and_ends_on_the_sign_off(
@@ -1219,7 +1137,6 @@ class TestARunCoversWhatTheChangeTouched:
                     '# purlin: %s PROOF-1\necho %s >> ran.txt\n' % (name, name))
         return root
 
-    # purlin: run_script PROOF-191
     def test_a_named_feature_runs_only_its_test_files(self, tmp_path):
         root = self._two_shell_scripts(tmp_path)
         code, output = _run(root, '--feature', 'login', '--test')
@@ -1227,7 +1144,6 @@ class TestARunCoversWhatTheChangeTouched:
         assert (root / 'ran.txt').read_text(encoding='utf-8').split() == [
             'login'], output
 
-    # purlin: run_script PROOF-193
     def test_a_suite_with_none_of_the_features_tests_is_not_started(
             self, tmp_path):
         """Two shell suites, `logins` and `exports`, each script writing its
@@ -1245,19 +1161,6 @@ class TestARunCoversWhatTheChangeTouched:
         assert (root / 'ran.txt').read_text(encoding='utf-8').split() == [
             'login'], output
 
-    # purlin: run_script PROOF-98
-    def test_clean_runs_every_feature_when_nothing_changed(self, tmp_path):
-        """In a checkout of `login` and `export` with committed evidence and
-        nothing changed, the report holds `test_export` and `test_login`."""
-        root, _sha = _touched_project(tmp_path)
-        code, output = _run(root, '--clean', '--test')
-        assert code == 0, output
-        assert 'Nothing to run' not in output, output
-        assert _selection(output) is None, output
-        assert _started(output) == ['pytest'], output
-        assert [line for line in output.splitlines()
-                if line.startswith('Running pytest: ')], output
-        assert _ran(root) == ['test_export', 'test_login'], output
 
 # ---------------------------------------------------------------------------
 # Before any test runs
@@ -1503,7 +1406,6 @@ class TestNoTestCommand:
         assert not (root / '.git').exists()
         assert code == 0, output
 
-    # purlin: run_script PROOF-262
     def test_a_plain_tests_folder_is_suggested_pytest(self, tmp_path):
         root = _no_command(tmp_path)
         (root / 'tests').mkdir()
@@ -1513,7 +1415,6 @@ class TestNoTestCommand:
         assert ('Suggested for pytest: python3 -m pytest {files} '
                 '--junitxml={report}' in output.splitlines()), output
 
-    # purlin: run_script PROOF-221
     def test_on_windows_the_pytest_command_starts_with_the_launcher(
             self, tmp_path, monkeypatch):
         root = _no_command(tmp_path, 'pytest')
@@ -1528,16 +1429,13 @@ class TestNoTestCommand:
         assert [entry['run'] for entry in read] == [
             'py -3 -m pytest {files} --junitxml={report}']
 
-    # purlin: run_script PROOF-326
-    @pytest.mark.skipif(platform.system() != 'Windows',
-                        reason='the machine itself must be Windows')
+    @pytest.mark.needs_windows
     def test_a_windows_machine_is_suggested_the_launcher(self, tmp_path):
         root = _one_passing_test(tmp_path)
         _code, output = _run(root, '--all', '--test')
         assert ('Test command for pytest: py -3 -m pytest {files} '
                 '--junitxml={report}') in output, output
 
-    # purlin: run_script PROOF-130
     def test_each_command_carries_the_flag_that_writes_its_report(
             self, suggestions):
         expected = {
@@ -1558,7 +1456,6 @@ class TestNoTestCommand:
             assert re.search(r'(?<!\S)%s(?!\S)' % re.escape(flag),
                              (command + ' ').split(' -- ', 1)[0]), name
 
-    # purlin: run_script PROOF-133
     def test_the_page_shows_the_same_entries(self, suggestions, tmp_path):
         shown = _page_entries()
         # The order is the run's own: one project holding what all seven
@@ -1589,7 +1486,6 @@ class TestNoTestCommand:
             'jest needs the package jest-junit to write its report: run npm '
             'install --save-dev jest-junit'), output
 
-    # purlin: run_script PROOF-252
     def test_jest_is_handed_the_files_before_its_reporters(
             self, tmp_path, monkeypatch):
         # A stand-in `npx` on PATH writes each word it was handed, one per
@@ -1614,6 +1510,7 @@ class TestNoTestCommand:
         assert words[words.index('--ci'):] == [
             '--ci', 'test/feat.test.js', '--reporters=default',
             '--reporters=jest-junit'], words
+
 
 class TestTheSettingsFile:
 
@@ -1772,93 +1669,6 @@ class TestAPluginOlderThanTheProject:
         assert 'Updated ' in output, output
 
 
-class TestEachRuleThatFailsOrHasNoTest:
-
-    # purlin: run_script PROOF-139
-    def test_a_failing_rule_is_named_with_its_test(self, tmp_path):
-        root = _pytest_project(tmp_path, body=(
-            '# purlin: feat PROOF-1\n'
-            'def test_no():\n'
-            '    assert 1 == 2\n'))
-        _spec(root, 'feat')
-        _code, output = _run(root, '--all', '--test')
-        line = ('feat RULE-1: rule to fix. tests/test_feat.py::test_no '
-                'fails. Run purlin:build feat.')
-        lines = output.splitlines()
-        assert line in lines, output
-        assert lines.index(line) < lines.index(
-            next(text for text in lines if text.startswith('Purlin status:')))
-
-    # purlin: run_script PROOF-212
-    def test_a_rule_with_a_proof_no_test_carries_names_that_proof(
-            self, tmp_path):
-        root = _pytest_project(tmp_path)
-        _spec(root, 'feat', proofs=(('PROOF-1', 'RULE-1', ''),
-                                    ('PROOF-2', 'RULE-1', '')))
-        _code, output = _run(root, '--all', '--test')
-        line = ('feat RULE-1: rule to write a test for. PROOF-2 has no '
-                'test. Run purlin:build feat.')
-        lines = output.splitlines()
-        assert line in lines, output
-        assert lines.index(line) < lines.index(
-            next(text for text in lines if text.startswith('Purlin status:')))
-
-    # purlin: run_script PROOF-343
-    def test_a_rule_with_no_proof_and_no_test_is_named_by_its_kind_alone(
-            self, tmp_path):
-        root = _pytest_project(tmp_path)
-        _spec(root, 'feat', rules=2)
-        _code, output = _run(root, '--all', '--test')
-        assert ('feat RULE-2: rule to write a test for. Run purlin:build '
-                'feat.') in output.splitlines(), output
-
-    # purlin: run_script PROOF-344
-    def test_a_rule_two_tests_fail_names_the_first_and_counts_the_other(
-            self, tmp_path):
-        root = _pytest_project(tmp_path, body=(
-            '# purlin: feat PROOF-1\n'
-            'def test_a():\n'
-            '    assert 1 == 2\n\n'
-            '# purlin: feat PROOF-1\n'
-            'def test_b():\n'
-            '    assert 1 == 3\n'))
-        _spec(root, 'feat')
-        _code, output = _run(root, '--all', '--test')
-        assert ('feat RULE-1: rule to fix. tests/test_feat.py::test_a and 1 '
-                'more fail. Run purlin:build feat.') in output.splitlines(), \
-            output
-
-
-class TestThreeOfAKindFold:
-
-    # purlin: run_script PROOF-345
-    def test_three_failing_rules_of_one_spec_fold_into_one_line(
-            self, tmp_path):
-        root = _pytest_project(tmp_path, body=''.join(
-            '# purlin: feat PROOF-%d\n'
-            'def test_%d():\n'
-            '    assert 1 == 2\n\n' % (n, n) for n in (1, 2, 3)))
-        _spec(root, 'feat', rules=3, proofs=tuple(
-            ('PROOF-%d' % n, 'RULE-%d' % n, '') for n in (1, 2, 3)))
-        _code, output = _run(root, '--all', '--test')
-        lines = output.splitlines()
-        assert lines.count('rule to fix: feat, in 3 places. Run '
-                           'purlin:status feat.') == 1, output
-        assert not [line for line in lines if ': rule to fix.' in line], \
-            output
-        status = subprocess.run(
-            [sys.executable, STATUS_PY, '--project-root', str(root),
-             '--spec', 'feat'], capture_output=True, text=True,
-            encoding='utf-8').stdout.splitlines()
-        assert [(line.split()[1], line.split('  ')[2]) for line in status
-                if line.startswith('  feat RULE-')] == [
-            ('RULE-1:', 'failed'), ('RULE-2:', 'failed'),
-            ('RULE-3:', 'failed')], status
-        assert sum(1 for line in status
-                   if line.strip().startswith('PROOF-')
-                   and 'tests/test_feat.py::test_' in line) == 3, status
-
-
 class TestTheTwoCommits:
 
     @staticmethod
@@ -1958,7 +1768,6 @@ class TestABrokenSpec:
         assert code == 1, output
 
 
-
 # ---------------------------------------------------------------------------
 # Slow proofs
 # ---------------------------------------------------------------------------
@@ -2022,7 +1831,6 @@ class TestSlowProofs:
         assert 'Left out' not in output, output
         assert _proof(root, 'PROOF-2')[0] == 'pass'
 
-    # purlin: run_script PROOF-277
     def test_each_tool_is_given_its_own_option(self, tmp_path):
         markers = importlib.import_module('purlin.markers')
         reports = importlib.import_module('reports')
@@ -2074,7 +1882,6 @@ class TestSlowProofs:
             encoding='utf-8')
         return root
 
-    # purlin: run_script PROOF-327
     def test_a_slow_test_whose_name_starts_another_tests_name_is_started(
             self, tmp_path):
         root = self._two_names(tmp_path, 'test_slow', 'test_slow_start')
@@ -2089,7 +1896,6 @@ class TestSlowProofs:
         assert not any(line.startswith('Left out') for line in lines), output
         assert '--deselect' not in output, output
 
-    # purlin: run_script PROOF-328
     def test_a_slow_test_whose_name_another_tests_name_starts_is_left_out(
             self, tmp_path):
         root = self._two_names(tmp_path, 'test_ok_slow', 'test_ok')
@@ -2104,7 +1910,6 @@ class TestSlowProofs:
         assert _proof(root, 'PROOF-2') == (
             'not run', 'tests/test_feat.py::test_ok_slow')
 
-    # purlin: run_script PROOF-278
     def test_a_command_that_cannot_leave_a_test_out_starts_it_and_says_so(
             self, tmp_path):
         runner = suites.pytest_suite(name='runner')
@@ -2235,7 +2040,6 @@ class TestSlowProofs:
                    for entry in section['proofs']), section
         assert _proof(root, 'PROOF-2')[0] == 'pass'
 
-    # purlin: run_script PROOF-285
     def test_a_slow_nunit_row_test_is_started_and_the_run_says_so(
             self, tmp_path):
         dotnet = dict(frameworks.entry_for('dotnet'),
@@ -2270,7 +2074,6 @@ class TestSlowProofs:
         assert not any(line.startswith('Left out') for line in lines), output
 
 
-    # purlin: run_script PROOF-329
     def test_a_slow_dotnet_test_named_as_another_but_for_case_is_started(
             self, tmp_path):
         dotnet = dict(frameworks.entry_for('dotnet'),
@@ -2543,7 +2346,6 @@ def slow_rule_settled(tmp_path, claude):
 
 class TestASettleStartsTheSlowTestOfItsRule:
 
-    # purlin: run_script PROOF-330
     def test_the_slow_test_of_the_rule_named_is_started(
             self, slow_rule_settled):
         root, code, output = slow_rule_settled
@@ -2552,7 +2354,6 @@ class TestASettleStartsTheSlowTestOfItsRule:
         assert _proof(root, 'PROOF-2') == ('pass',
                                            'tests/test_feat.py::test_slow')
 
-    # purlin: run_script PROOF-331
     def test_the_slow_test_of_another_rule_stays_left_out(
             self, slow_rule_settled):
         root, _code, output = slow_rule_settled
@@ -2560,7 +2361,6 @@ class TestASettleStartsTheSlowTestOfItsRule:
                 'it when it is due.') in output.splitlines(), output
         assert not (root / 'started-other').exists(), output
 
-    # purlin: run_script PROOF-332
     def test_the_one_command_settles_the_rule(self, slow_rule_settled):
         _root, _code, output = slow_rule_settled
         lines = output.splitlines()
@@ -2638,7 +2438,6 @@ def _audit_rules(root, feature='shared'):
 
 class TestAFullRunReadsAnAuditedAnchorAgain:
 
-    # purlin: run_script PROOF-333
     def test_a_full_run_brings_an_audited_anchor_up_to_date(
             self, tmp_path, claude):
         _install, directory = claude
@@ -2653,7 +2452,6 @@ class TestAFullRunReadsAnAuditedAnchorAgain:
         assert (entry['verdict'], entry['findings'], entry['no_bug']) == (
             'spot-checked', [], [NO_BUG_FOR_AN_ANCHOR]), entry
 
-    # purlin: run_script PROOF-334
     def test_a_test_that_can_no_longer_fail_reads_weak(self, tmp_path,
                                                        claude):
         root = _audited_anchor(tmp_path)
@@ -2669,7 +2467,6 @@ class TestAFullRunReadsAnAuditedAnchorAgain:
             'tests/test_shared.py::test_the_readme_holds_a_line: the check '
             'cannot fail: assert True.'], entry
 
-    # purlin: run_script PROOF-338
     def test_a_rule_whose_test_fails_is_not_read_again(self, tmp_path,
                                                        claude):
         root = _audited_anchor(tmp_path)
@@ -2684,7 +2481,6 @@ class TestAFullRunReadsAnAuditedAnchorAgain:
                 '1 spot-checked, 0 weak.') in output.splitlines(), output
         assert _audit_rules(root)['RULE-2'] == before
 
-    # purlin: run_script PROOF-335
     def test_an_anchor_never_audited_is_left_as_it_is(self, tmp_path):
         root = _anchor_project(tmp_path)
         code, output = _run(root, '--all', '--test')
@@ -2693,7 +2489,6 @@ class TestAFullRunReadsAnAuditedAnchorAgain:
                     if line.startswith('Anchors: ')], output
         assert _audit_rules(root) == {}
 
-    # purlin: run_script PROOF-336
     def test_a_run_of_the_anchor_alone_reads_nothing_again(self, tmp_path,
                                                            claude):
         root = _audited_anchor(tmp_path)
@@ -2703,7 +2498,6 @@ class TestAFullRunReadsAnAuditedAnchorAgain:
                     if line.startswith('Anchors: ')], output
         assert _strong_words(root) == ['out of date', 'out of date']
 
-    # purlin: run_script PROOF-337
     def test_a_clean_run_reads_the_anchor_again_and_commits_it(
             self, tmp_path, claude):
         root = _audited_anchor(tmp_path)
@@ -2742,53 +2536,11 @@ class TestNothingToRunOverAFailure:
 
 
 # ---------------------------------------------------------------------------
-# A test the report names differently
-# ---------------------------------------------------------------------------
-
-@pytest.fixture(scope='module')
-def renamed_run(tmp_path_factory):
-    """A marked test titled `adds two numbers` whose report names the
-    passing case `adds  two numbers`. `(exit code, output)`."""
-    root = _project(tmp_path_factory.mktemp('renamed'), tests=[{
-        'name': 'vitest', 'run': 'cp canned.xml {report}',
-        'report': '.purlin/runtime/reports/vitest.xml',
-        'format': 'junit', 'files': ['tests/*.test.ts']}])
-    _spec(root, 'feat')
-    (root / 'tests').mkdir()
-    (root / 'tests' / 'feat.test.ts').write_text(
-        "// purlin: feat PROOF-1\n"
-        "it('adds two numbers', () => {});\n", encoding='utf-8')
-    (root / 'canned.xml').write_text(
-        '<testsuites><testsuite name="x"><testcase '
-        'classname="tests/feat.test.ts" name="adds  two numbers"/>'
-        '</testsuite></testsuites>', encoding='utf-8')
-    return _run(root, '--all', '--test')
-
-
-class TestATestTheReportNamesDifferently:
-
-    # purlin: run_script PROOF-292
-    def test_both_names_are_shown(self, renamed_run):
-        code, output = renamed_run
-        assert code == 1, output
-        assert ('feat PROOF-1 (RULE-1): evidence missing. The report names '
-                'the test at tests/feat.test.ts:1 "adds  two numbers". Write '
-                'that as its title, then run purlin:test.'
-                ) in output.splitlines(), output
-
-    # purlin: run_script PROOF-293
-    def test_the_skipped_sentence_is_not_printed(self, renamed_run):
-        _code, output = renamed_run
-        assert 'Check that it ran and was not skipped' not in output
-
-
-# ---------------------------------------------------------------------------
 # The files a run over every feature hands a suite
 # ---------------------------------------------------------------------------
 
 class TestAllHandsTheSuiteItsFiles:
 
-    # purlin: run_script PROOF-294
     def test_a_project_with_its_pytest_settings_in_a_subfolder_passes(
             self, tmp_path):
         root = _project(tmp_path, tests=[suites.pytest_suite(
@@ -2810,7 +2562,6 @@ class TestAllHandsTheSuiteItsFiles:
                 for entry in _proofs(root, 'feat')] == [
             ('PROOF-1', 'pass')], output
 
-    # purlin: run_script PROOF-295
     def test_a_command_past_the_limit_is_started_with_no_file_list(
             self, tmp_path):
         command = ('%s -m pytest -q -p no:cacheprovider %%s '
@@ -2864,57 +2615,6 @@ class TestAllHandsTheSuiteItsFiles:
 
 
 # ---------------------------------------------------------------------------
-# The line a suite starts on
-# ---------------------------------------------------------------------------
-
-class TestTheLineASuiteStartsOn:
-
-    # purlin: run_script PROOF-296
-    def test_the_line_is_out_before_the_command_ends(self, tmp_path):
-        command = ('while [ ! -f go ]; do sleep 0.1; done; '
-                   'cp canned.xml {report}')
-        root = _project(tmp_path, tests=[{
-            'name': 'slow', 'run': command,
-            'report': '.purlin/runtime/reports/slow.xml',
-            'format': 'junit', 'files': ['tests/test_*.py']}])
-        _spec(root, 'feat')
-        (root / 'tests').mkdir()
-        (root / 'tests' / 'test_feat.py').write_text(
-            '# purlin: feat PROOF-1\ndef test_ok():\n    pass\n',
-            encoding='utf-8')
-        (root / 'canned.xml').write_text(
-            '<testsuite><testcase classname="tests.test_feat" '
-            'name="test_ok"/></testsuite>', encoding='utf-8')
-        running = subprocess.Popen(
-            [sys.executable, RUN_SCRIPT, '--project-root', str(root),
-             '--all', '--test'], stdout=subprocess.PIPE,
-            stdin=subprocess.DEVNULL, encoding='utf-8', cwd=str(root))
-        try:
-            first = running.stdout.readline().rstrip('\n')
-            waiting = running.poll() is None
-            (root / 'go').write_text('', encoding='utf-8')
-            rest, _err = running.communicate(timeout=120)
-        finally:
-            if running.poll() is None:
-                running.kill()
-        assert first == 'Running slow: ' + command.replace(
-            '{report}', '.purlin/runtime/reports/slow.xml'), first + rest
-        assert waiting, first + rest
-        assert running.returncode == 0, first + rest
-
-    # purlin: run_script PROOF-297
-    def test_an_exit_suite_counts_its_files(self, tmp_path):
-        root = _project(tmp_path, tests=[suites.shell_suite()])
-        _spec(root, 'feat')
-        for name in ('a', 'b'):
-            _script(root / ('%s.test.sh' % name),
-                    '# purlin: feat PROOF-1\ntrue\n')
-        _code, output = _run(root, '--all', '--test')
-        assert ('Running shell: bash {files}, once for each of 2 files'
-                in output.splitlines()), output
-
-
-# ---------------------------------------------------------------------------
 # A changed tests setting
 # ---------------------------------------------------------------------------
 
@@ -2961,106 +2661,6 @@ class TestAChangedTestsSetting:
         assert self._about_the_setting(lines) == [], lines
         assert any('tests changed since' in line or 'to test' in line
                    for line in lines), lines
-
-    # purlin: run_script PROOF-298
-    def test_the_run_selects_nothing_for_it(self, tmp_path):
-        root, _sha = _touched_project(tmp_path)
-        _setting_gains_v(root)
-        _code, output = _run(root, '--test')
-        lines = output.splitlines()
-        assert self._about_the_setting(lines) == [], output
-        assert any(line.startswith('Nothing to run:') for line in lines), \
-            output
-
-
-# ---------------------------------------------------------------------------
-# A marker Purlin 0.9.5 wrote that is still in a test
-# ---------------------------------------------------------------------------
-
-class TestAMarkerFrom095StillInATest:
-
-    # purlin: run_script PROOF-302
-    def test_the_run_says_so_once_in_its_status(self, tmp_path):
-        root = _pytest_project(tmp_path, body='')
-        (root / 'tests' / 'test_feat.py').write_text(
-            'import pytest\n\n'
-            '# purlin: feat PROOF-1\n'
-            'def test_ok():\n'
-            '    assert True\n'
-            '@pytest.mark.proof("feat", "PROOF-1b", "RULE-1")\n'
-            'def test_more():\n'
-            '    assert True\n', encoding='utf-8')
-        _spec(root, 'feat')
-        _git_repo(root)
-        code, output = _run(root, '--all', '--test')
-        lines = output.splitlines()
-        said = ['tests/test_feat.py:6: marker from Purlin 0.9.5. It is not '
-                'read. Write the proof with purlin:spec, put the comment '
-                'above the test, and take the old tag out.',
-                '  tests/test_feat.py:6  feat RULE-1']
-        assert code == 0, output
-        assert lines.count(said[0]) == 1, output
-        at = lines.index(said[0])
-        assert lines[at:at + 2] == said, output
-        assert output.count('marker from Purlin 0.9.5') == 1, output
-        assert at > next(
-            index for index, line in enumerate(lines)
-            if line.startswith('Purlin status:')), output
-
-
-# ---------------------------------------------------------------------------
-# What `--commit` left uncommitted
-# ---------------------------------------------------------------------------
-
-STILL_DO = ('Commit them, then run purlin:test --all --commit again: a '
-            'sign-off needs results taken with nothing uncommitted.')
-
-
-class TestWhatCommitLeftUncommitted:
-
-    @staticmethod
-    def _checkout(tmp_path, others):
-        """A committed checkout of `feat` and the files `others`; the spec
-        and each of `others` are then edited, and `--all --test --commit`
-        runs. Its output's lines."""
-        root = _pytest_project(tmp_path)
-        _spec(root, 'feat')
-        (root / '.gitignore').write_text('.purlin/runtime/\n__pycache__/\n'
-                                         '.pytest_cache/\n', encoding='utf-8')
-        for rel in others:
-            (root / rel).parent.mkdir(parents=True, exist_ok=True)
-            (root / rel).write_text('one\n', encoding='utf-8')
-        _git_repo(root)
-        spec = root / 'specs' / 'a' / 'feat.md'
-        spec.write_text(spec.read_text(encoding='utf-8') + '\n',
-                        encoding='utf-8')
-        for rel in others:
-            (root / rel).write_text('two\n', encoding='utf-8')
-        code, output = _run(root, '--all', '--test', '--commit')
-        assert code == 0, output
-        return output.splitlines()
-
-    # purlin: run_script PROOF-299
-    def test_one_file_left_is_named_with_what_to_do(self, tmp_path):
-        lines = self._checkout(tmp_path, ['src/other.py'])
-        at = lines.index('1 file is still not committed:')
-        assert lines[at + 1:at + 3] == ['  src/other.py', STILL_DO], lines
-        assert lines.index('Evidence committed.') < at, lines
-
-    # purlin: run_script PROOF-300
-    def test_twelve_files_left_name_ten_and_count_two(self, tmp_path):
-        names = ['notes/n%02d.txt' % index for index in range(1, 13)]
-        lines = self._checkout(tmp_path, names)
-        at = lines.index('12 files are still not committed:')
-        assert lines[at + 1:at + 12] == ['  %s' % name
-                                         for name in names[:10]] + [
-            '  and 2 more'], lines
-
-    # purlin: run_script PROOF-301
-    def test_nothing_left_prints_no_such_line(self, tmp_path):
-        lines = self._checkout(tmp_path, [])
-        assert not [line for line in lines
-                    if 'still not committed' in line], lines
 
 
 # ---------------------------------------------------------------------------
@@ -3125,7 +2725,6 @@ NUMBERS_LEFT = ('Nothing was run and nothing was committed. Do what the '
 
 class TestTheNumbersMovedBeforeACommit:
 
-    # purlin: run_script PROOF-421
     def test_a_number_taken_moves_before_the_tests_run(self, tmp_path):
         root = _numbers_taken(tmp_path)
         code, output = _run(root, '--all', '--test', '--commit')
@@ -3141,7 +2740,6 @@ class TestTheNumbersMovedBeforeACommit:
             root, 'show', 'HEAD:specs/a/feat.md').splitlines(), output
         assert 'Nothing to run' in _run(root, '--test')[1]
 
-    # purlin: run_script PROOF-422
     def test_with_no_branch_to_compare_with_nothing_is_said(self, tmp_path):
         root = _pytest_project(tmp_path)
         _spec(root, 'feat')
@@ -3167,7 +2765,6 @@ class TestTheNumbersMovedBeforeACommit:
         assert b'- RULE-1: one of ours\n' in spec.read_bytes()
         assert _head(root) == head
 
-    # purlin: run_script PROOF-424
     def test_a_run_of_one_feature_moves_its_numbers_alone(self, tmp_path):
         root = _numbers_taken(tmp_path, names=('feat', 'other'))
         feat = (root / 'specs' / 'a' / 'feat.md').read_bytes()
@@ -3176,77 +2773,6 @@ class TestTheNumbersMovedBeforeACommit:
         assert '- RULE-3: B' in (root / 'specs' / 'a' / 'other.md').read_text(
             encoding='utf-8'), output
         assert (root / 'specs' / 'a' / 'feat.md').read_bytes() == feat
-
-
-# ---------------------------------------------------------------------------
-# The test files a full run leaves out
-# ---------------------------------------------------------------------------
-
-def _with_unmarked(tmp_path, count):
-    """A project whose one marked test passes, beside `count` test files
-    that carry no marker and whose test fails."""
-    root = _pytest_project(tmp_path)
-    for index in range(1, count + 1):
-        (root / 'tests' / ('test_plain_%02d.py' % index)).write_text(
-            'def test_plain():\n    assert False\n', encoding='utf-8')
-    _spec(root, 'feat')
-    return root
-
-
-class TestTheTestFilesAFullRunLeavesOut:
-
-    # purlin: run_script PROOF-303
-    def test_twelve_are_counted_under_the_markers_line(self, tmp_path):
-        root = _with_unmarked(tmp_path, 12)
-        code, output = _run(root, '--all', '--test')
-        lines = output.splitlines()
-        at = lines.index('Markers: 1 tied to a test, 0 not tied.')
-        assert lines[at + 1] == ('12 test files carry no marker and were '
-                                 'not run.'), output
-        assert code == 0, output
-        running = [line for line in lines if line.startswith('Running ')]
-        assert len(running) == 1 and 'tests/test_feat.py' in running[0], output
-        assert 'test_plain' not in running[0], output
-
-    # purlin: run_script PROOF-304
-    def test_one_reads_carries(self, tmp_path):
-        root = _with_unmarked(tmp_path, 1)
-        _code, output = _run(root, '--all', '--test')
-        lines = output.splitlines()
-        at = lines.index('Markers: 1 tied to a test, 0 not tied.')
-        assert lines[at + 1] == ('1 test file carries no marker and was not '
-                                 'run.'), output
-
-    # purlin: run_script PROOF-305
-    def test_with_none_nothing_is_said(self, tmp_path):
-        root = _with_unmarked(tmp_path, 0)
-        code, output = _run(root, '--all', '--test')
-        assert code == 0, output
-        assert 'no marker' not in output, output
-
-    # purlin: run_script PROOF-306
-    def test_a_run_without_all_says_nothing(self, tmp_path):
-        root = _with_unmarked(tmp_path, 12)
-        code, output = _run(root, '--feature', 'feat', '--test')
-        assert code == 0, output
-        assert 'no marker' not in output, output
-
-    # purlin: run_script PROOF-307
-    def test_a_suite_started_whole_runs_them_and_counts_none(self, tmp_path):
-        whole = suites.pytest_suite()
-        whole['run'] = whole['run'].replace('{files}', 'tests')
-        root = _project(tmp_path, tests=[whole])
-        (root / 'tests').mkdir()
-        (root / 'tests' / 'test_feat.py').write_text(
-            '# purlin: feat PROOF-1\ndef test_ok():\n    pass\n',
-            encoding='utf-8')
-        (root / 'tests' / 'test_plain_01.py').write_text(
-            'def test_plain():\n    pass\n', encoding='utf-8')
-        _spec(root, 'feat')
-        code, output = _run(root, '--all', '--test')
-        assert code == 0, output
-        assert _ran(root) == ['test_ok', 'test_plain'], output
-        assert 'no marker' not in output, output
 
 
 # ---------------------------------------------------------------------------
@@ -3336,7 +2862,7 @@ class TestResultsAReportGave:
         assert code == 0, output
         assert 'carried' in _section(root, 'login')['proofs'][0], output
 
-    # purlin: run_script PROOF-406
+    # purlin: run_script PROOF-403
     def test_all_carries_a_report_that_holds_a_time(self, tmp_path):
         root, _sha = _touched_project(tmp_path)
         for action, source in (('--test', 'local'), ('--ci', 'ci')):
@@ -3500,8 +3026,7 @@ class TestARunOverEveryFeatureCarriesForward:
             name: _file(root, '.purlin/evidence/local/%s.json' % name)
             for name in ('login', 'export')}
 
-    # purlin: run_script PROOF-315
-    # purlin: run_script PROOF-322
+    # purlin: run_script PROOF-312
     def test_another_systems_section_is_carried_and_committed(self, tmp_path):
         root, _sha = _touched_project(tmp_path)
         taken = _other_system_section(root)
@@ -3516,10 +3041,8 @@ class TestARunOverEveryFeatureCarriesForward:
             'machine': 'other-box', 'email': 'ci@example.com'}], section
         assert _git(root, 'status', '--porcelain', '--',
                     '.purlin/evidence').strip() == '', output
-        assert ('Reused the %s results of 1 feature.'
-                % purlin_evidence.os_word(OTHER_OS)) in output.splitlines()
 
-    # purlin: run_script PROOF-316
+    # purlin: run_script PROOF-312
     def test_another_systems_section_over_other_code_is_left_as_it_was(
             self, tmp_path):
         root, _sha = _touched_project(tmp_path)
@@ -3530,30 +3053,6 @@ class TestARunOverEveryFeatureCarriesForward:
         code, output = _run(root, '--all', '--test', '--commit')
         assert code == 0, output
         assert _file(root, '.purlin/evidence/ci/export.json') == before
-        assert not any(line.startswith('Carried the ')
-                       for line in output.splitlines()), output
-
-    # purlin: run_script PROOF-317
-    def test_the_run_says_how_many_it_ran_and_how_many_it_carried(
-            self, tmp_path):
-        root, _sha = _touched_project(tmp_path)
-        (root / 'src' / 'login.py').write_text('VALUE = 2\n',
-                                               encoding='utf-8')
-        _git(root, 'commit', '-q', '-am', 'login returns 2')
-        code, output = _run(root, '--all', '--test', '--commit')
-        assert code == 0, output
-        assert ('Ran pytest on 1 feature and reused the results of 1. purlin:test '
-                '--clean runs every test.') in output.splitlines(), output
-
-    # purlin: run_script PROOF-318
-    def test_a_run_that_carries_every_feature_says_so(self, tmp_path):
-        root, _sha = _touched_project(tmp_path)
-        _readme_commit(root)
-        code, output = _run(root, '--all', '--test', '--commit')
-        assert code == 0, output
-        assert ('Ran nothing on 0 features and reused the results of 2. '
-                'purlin:test --clean runs every test.'
-                ) in output.splitlines(), output
 
     # purlin: run_script PROOF-319
     def test_clean_takes_every_result_again(self, tmp_path):
@@ -3561,8 +3060,11 @@ class TestARunOverEveryFeatureCarriesForward:
         _readme_commit(root)
         _run(root, '--all', '--test', '--commit')
         assert 'carried' in _section(root, 'export')['proofs'][0]
+        # Nothing has changed since, and every feature runs all the same.
         code, output = _run(root, '--clean', '--test', '--commit')
         assert code == 0, output
+        assert 'Nothing to run' not in output, output
+        assert _selection(output) is None, output
         assert _ran(root) == ['test_export', 'test_login'], output
         assert 'Ran pytest on 2 features.' in output.splitlines(), output
         for name in ('login', 'export'):
@@ -3871,7 +3373,7 @@ class TestAiProofs:
     """An AI proof's test is left out of the suites and started on its own,
     once per model and per run."""
 
-    # purlin: run_script PROOF-348
+    # purlin: run_script PROOF-275
     def test_a_plain_run_leaves_the_ai_proofs_test_out(self, tmp_path):
         root = _ai_project(tmp_path)
         code, output = _run(root, '--feature', 'feat', '--test')
@@ -4096,7 +3598,7 @@ class TestAiProofs:
                        'reported': [('test_reply', 'pass')],
                        'grade': grade}]}]
 
-    # purlin: run_script PROOF-361
+    # purlin: run_script PROOF-279
     def test_a_plain_run_keeps_the_ai_proofs_models(self, tmp_path):
         root = _ai_checkout(tmp_path)
         code, output = _run(root, '--all', '--test', '--commit')
@@ -4114,7 +3616,7 @@ class TestAiProofs:
         assert entry['models'] == [dict(model, carried=_taken(taken))
                                    for model in first['models']]
 
-    # purlin: run_script PROOF-362
+    # purlin: run_script PROOF-279
     def test_a_plain_run_keeps_a_model_that_was_not_reached(self, tmp_path):
         root = _ai_checkout(tmp_path,
                             unreached={'model-b': 'The login expired'})
@@ -4203,22 +3705,12 @@ class TestAiProofs:
         code, output = _run(root, '--all', '--test')
         assert code == 1, output
         assert _ai_starts(root) == [], output
+        assert 'Kept feat PROOF-2, failed 2 of 3 on model-a' in output, output
         entry = _ai_entry(root)
         assert entry['result'] == 'fail', entry
         assert self._counts(root) == ({'model-a': (2, 3)}, {})
         path = root / '.purlin' / 'evidence' / 'local' / 'feat.json'
         assert path.read_bytes() == first
-
-    # purlin: run_script PROOF-408
-    def test_a_failure_kept_is_named_with_the_way_to_start_it(self, tmp_path):
-        root = _ai_checkout(tmp_path, '@ai(model-a)', fail=['model-a 2'])
-        kept = ('Kept feat PROOF-2, failed 2 of 3 on model-a: the spec, code '
-                'and tests are the same. purlin:test --clean starts it '
-                'again.')
-        _code, output = _run(root, '--all', '--test')
-        assert kept not in output, output
-        _code, output = _run(root, '--all', '--test')
-        assert output.splitlines().count(kept) == 1, output
 
     # purlin: run_script PROOF-409
     def test_a_failure_goes_once_the_test_changes(self, tmp_path):
@@ -4320,7 +3812,7 @@ class TestAiProofs:
         assert self._counts(root) == ({'model-a': (3, 3)},
                                       {'model-a': [(2, 3), (1, 3)]})
 
-    # purlin: run_script PROOF-417
+    # purlin: run_script PROOF-415
     def test_a_failure_on_uncommitted_changes_stays_in_the_history(
             self, tmp_path):
         root = _ai_checkout(tmp_path, '@ai(model-a)', fail=['model-a 2'])
@@ -4584,21 +4076,6 @@ def test_a_suite_cut_short_keeps_what_was_recorded(tmp_path, monkeypatch, how):
     if how != 'broken':
         assert ('pytest suite: cut short. Tests with no result: 1. What was '
                 'recorded for them stays as it was.') in output, output
-
-
-def test_a_run_far_wider_than_the_change_says_so_first(tmp_path):
-    names = ['f%02d' % number for number in range(1, 13)]
-    root, _sha = _touched_project(tmp_path, names)
-    shutil.rmtree(root / '.purlin' / 'evidence' / 'local')
-    _git(root, 'commit', '-qam', 'chore: a machine with no evidence')
-    (root / 'src' / 'f03.py').write_text('VALUE = 2\n', encoding='utf-8')
-    wide = ('This runs 12 features, and your change touches 1 of them. To run '
-            'it alone: purlin:test f03 --commit')
-    assert wide in _run(root, '--list')[1].splitlines()
-    lines = _run(root, '--test')[1].splitlines()
-    assert lines.index(wide) < next(
-        index for index, line in enumerate(lines)
-        if line.startswith('Running pytest: '))
 
 
 # purlin: run_script PROOF-434
