@@ -6,7 +6,7 @@
 >   cells of every rule; the table, the dashboard, the sign-off walk and the
 >   drift report all render that one payload rather than parsing each other's
 >   output.
-> Scope: scripts/mcp/purlin/states.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/status.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/project.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/nested.py, scripts/mcp/purlin/report_data.py
+> Scope: scripts/mcp/purlin/states.py, scripts/mcp/purlin/payload.py, scripts/mcp/purlin/status.py, scripts/mcp/purlin/facts.py, scripts/mcp/purlin/project.py, scripts/mcp/purlin/wording.py, scripts/mcp/purlin/notices.py, scripts/mcp/purlin/nested.py, scripts/mcp/purlin/report_data.py
 > Stack: python/stdlib, json, hashlib, subprocess (list-only)
 > Highest-Rule: 171
 > Highest-Proof: 402
