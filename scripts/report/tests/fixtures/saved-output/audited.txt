@@ -1,0 +1,327 @@
+Purlin ledger
+main at a1b2c3d, written 10:42 UTC {2026-10-01 10:42 UTC (10:42 UTC)}
+TESTS | not met (warn)
+SIGN-OFF | signed 0.1.0, 4 commits since (warn)
+◐ {Light theme}
+0 (pass) | NO PROOF
+7 (warn) | PASSING | 11 RULES TOTAL {Windows · ci · 19 days old · 3 passed · 1 failed / Linux/Unix · ci · 19 days old · 8 passed / macOS · ci · 19 days old · 2 passed}
+3 (warn) | STRONG {3 strong / 3 weak / 1 not audited / Last audit: 2026-09-12}
+(dot) (warn) `working tree`: [changes not committed] (warn). This board is not what a commit would carry. Commit them, then run purlin:status.
+(dot) (warn) `invoice`: [rule line with no number] (warn). 2 lines under ## Rules are not numbered. Run purlin:spec invoice.
+ANCHORS
+SPEC | RULES | PROOFS | TESTS | STRONG
+▼ checkout_design {specs/_anchors/checkout_design.md} | 1 | 1 {every proof has a test} | 1 of 1 (pass) {Linux/Unix · ci · 19 days old · 1 passed} | weak (warn) {No bug is planted for an anchor's rule. / audit · ci · 19 days old}
+RULE-1 | The cart page shows the order total above the pay button. | [PASSED] (pass)
+▼ security_baseline {specs/_anchors/security_baseline.md} | 1 | 1 · 1 no test (warn) {no test · PROOF-1} | 0 of 1 (idle) {No counting run has covered a platform yet.} |
+The security rules every project of the company keeps.
+RULE-1 | A card number is never written to a file. |
+SPECS
+SPEC | RULES | PROOFS | TESTS | STRONG
+▼ AUTH 1 spec | 3 of 4 rules pass
+▼ login {specs/auth/login.md} | 4 | 5 {every proof has a test} | 3 of 4 (warn) · 1 partial (warn) {Windows · ci · 19 days old · 3 passed · 1 failed / Linux/Unix · ci · 19 days old · 4 passed} | 2 of 3 (warn) {audit · ci · 19 days old}
+Signing in with an email address and a password, and locking an account after repeated failures.
+RULE-1 | A person signs in with an email address and a password. | [PASSED] (pass) [STRONG] (pass)
+RULE-2 | Five failed attempts lock the account for fifteen minutes. | [PASSED] (pass) [STRONG] (pass)
+RULE-3 | A locked account sends one notification email. | [PASSED] (pass)
+RULE-4 | The session cookie is refused over an unencrypted connection. | [FAILED] (fail)
+▼ BILLING 2 specs | 3 of 5 rules pass
+▼ invoice {specs/billing/invoice.md} | 3 | 3 {every proof has a test} | 2 of 3 (pass) · 1 by hand (neutral) {Linux/Unix · ci · 19 days old · 2 passed / macOS · ci · 19 days old · 2 passed} | 1 of 2 (warn) {audit · ci · 19 days old}
+Invoices and credit notes: their lines, their totals and what they print.
+RULE-1 | An invoice totals its lines to the cent. | [PASSED] (pass) [STRONG] (pass)
+RULE-2 | An invoice with no lines totals zero. | [PASSED] (pass)
+RULE-3 | A credit note prints the original invoice number and the reason the credit was raised |
+▼ export {specs/billing/export.md} | 2 | 2 {every proof has a test} | 1 of 2 (warn) {Linux/Unix · ci · 21 days old · 1 passed} | 0 of 1 (idle) {No audit has read a rule here.}
+RULE-1 | A statement export lists every invoice of the month in date order. |
+RULE-2 | A statement export opens with a header row naming every column. | [PASSED] (pass)
+
+=== checkout_design RULE-1 ===
+Back to the board
+CHECKOUT_DESIGN
+RULE-1
+The cart page shows the order total above the pay button.
+TESTS
+[PASSED] (pass) [Lin] {Linux/Unix · passed · ci · 19 days old}
+STRONG
+[WEAK] (warn) The test reads the text "Total" and the button "Pay" on the page; the proof names their order, and no assertion compares their positions.
+SPEC
+specs/_anchors/checkout_design.md
+LAST RUN
+ci · 19 days old
+Audit
+Weak.
+The test reads the text "Total" and the button "Pay" on the page; the proof names their order, and no assertion compares their positions.
+The test finds both elements on the page and compares neither position.
+Read by example-model-1 on 2026-09-12 09:14 UTC
+.purlin/evidence/ci/checkout_design.json
+PROOFS
+PROOF-1
+Open /cart with 2 items and read the text "Total" above the button labelled "Pay".
+RESULT
+[PASSED] (pass)
+TESTS
+(dot) (pass) {passed} tests/test_cart.py :: test_total_above
+
+=== security_baseline RULE-1 ===
+Back to the board
+SECURITY_BASELINE
+RULE-1
+A card number is never written to a file.
+TESTS
+[NO TEST] (warn) no test for PROOF-1
+STRONG
+[WAITING] (neutral) waiting for its tests to pass
+SPEC
+specs/_anchors/security_baseline.md
+LAST RUN
+—
+Audit
+No audit has read this rule yet.
+PROOFS
+PROOF-1
+Pay with the card number 4111 1111 1111 1111, then read every file the app wrote; the number is in none of them.
+RESULT
+[NO TEST] (warn)
+TESTS
+No test yet. Type purlin:build security_baseline in Claude Code.
+
+=== login RULE-1 ===
+Back to the board
+LOGIN
+RULE-1
+A person signs in with an email address and a password.
+TESTS
+[PASSED] (pass) [Lin] {Linux/Unix · passed · ci · 19 days old} [Win] {Windows · passed · ci · 19 days old}
+STRONG
+[STRONG] (pass)
+SPEC
+specs/auth/login.md
+LAST RUN
+ci · 19 days old
+Audit
+Strong. It found nothing.
+The test signs in with the password the proof names and reads the status and the cookie.
+Read by example-model-1 on 2026-09-12 09:15 UTC
+.purlin/evidence/ci/login.json
+PROOFS
+PROOF-1
+POST /session with a known email and the password "correct-horse" returns 200 and a session cookie.
+RESULT
+[PASSED] (pass)
+TESTS
+(dot) (pass) {passed} tests/test_login.py :: test_sign_in
+
+=== login RULE-2 ===
+Back to the board
+LOGIN
+RULE-2
+Five failed attempts lock the account for fifteen minutes.
+TESTS
+[PASSED] (pass) [Lin] {Linux/Unix · passed · ci · 19 days old} [Win] {Windows · passed · ci · 19 days old}
+STRONG
+[STRONG] (pass)
+SPEC
+specs/auth/login.md
+LAST RUN
+ci · 19 days old
+Audit
+Strong. It found nothing.
+The test sends five wrong passwords, then the right one, and reads 423.
+Read by example-model-1 on 2026-09-12 09:15 UTC
+.purlin/evidence/ci/login.json
+PROOFS
+PROOF-2
+POST /session five times with a wrong password, then once more with the right one, and read 423.
+RESULT
+[PASSED] (pass)
+TESTS
+(dot) (pass) {passed} tests/test_login.py :: test_lockout
+
+=== login RULE-3 ===
+Back to the board
+LOGIN
+RULE-3
+A locked account sends one notification email.
+TESTS
+[PASSED] (pass) [Lin] {Linux/Unix · passed · ci · 19 days old} [Win] {Windows · passed · ci · 19 days old}
+STRONG
+[WEAK] (warn) PROOF-3 reads the status code alone; no test reads when the lock expires.; PROOF-3: the test still passes when src/auth/lockout.py:27 reads "return opened + timedelta(minutes=50)"
+SPEC
+specs/auth/login.md
+LAST RUN
+ci · 19 days old
+Audit
+Weak.
+PROOF-3 reads the status code alone; no test reads when the lock expires.
+PROOF-3: the test still passes when src/auth/lockout.py:27 reads "return opened + timedelta(minutes=50)"
+The test reads the status code of the locked sign-in.
+It reads nothing about when the lock ends.
+PROOF-3: its tests missed a bug planted at src/auth/lockout.py:27.
+BEFORE
+    return opened + timedelta(minutes=15)
+AFTER
+    return opened + timedelta(minutes=50)
+Read by example-model-1 on 2026-09-12 09:15 UTC
+.purlin/evidence/ci/login.json
+PROOFS
+PROOF-3
+Lock an account and read 1 message in the outbox.
+RESULT
+[PASSED] (pass)
+TESTS
+(dot) (pass) {passed} tests/test_login.py :: test_notice
+
+=== login RULE-4 ===
+Back to the board
+LOGIN
+RULE-4
+The session cookie is refused over an unencrypted connection.
+TESTS
+[PARTIAL] (warn) [Lin] {Linux/Unix · passed · ci · 19 days old} [Win] {Windows · failed · ci · 19 days old} passed on Linux/Unix; Windows: failed
+STRONG
+[WAITING] (neutral) waiting for its tests to pass
+SPEC
+specs/auth/login.md
+LAST RUN
+ci · 19 days old
+Audit
+No audit has read this rule yet.
+PROOFS
+PROOF-4
+On Windows, open http://localhost/session and read that no cookie is set.
+RESULT
+[FAILED] (fail)
+TAGS
+[@env(windows)]
+TESTS
+(dot) (fail) {failed} tests/test_login.py :: test_no_cookie
+PROOF-5
+Read the Set-Cookie header of a 200 response and verify it carries Secure.
+RESULT
+[PASSED] (pass)
+TESTS
+(dot) (pass) {passed} tests/test_login.py :: test_secure_flag
+
+=== invoice RULE-1 ===
+Back to the board
+INVOICE
+RULE-1
+An invoice totals its lines to the cent.
+TESTS
+[PASSED] (pass) [Lin] {Linux/Unix · passed · ci · 19 days old} [Mac] {macOS · passed · ci · 19 days old}
+STRONG
+[STRONG] (pass)
+SPEC
+specs/billing/invoice.md
+LAST RUN
+ci · 19 days old
+Audit
+Strong. It found nothing.
+The test adds three lines and compares the total with the sum the proof names.
+Read by example-model-1 on 2026-09-12 09:14 UTC
+.purlin/evidence/ci/invoice.json
+PROOFS
+PROOF-1
+Build an invoice of 3 lines at 19.99 and read the total 59.97.
+RESULT
+[PASSED] (pass)
+TESTS
+(dot) (pass) {passed} tests/test_invoice.py :: test_total
+
+=== invoice RULE-2 ===
+Back to the board
+INVOICE
+RULE-2
+An invoice with no lines totals zero.
+TESTS
+[PASSED] (pass) [Lin] {Linux/Unix · passed · ci · 19 days old} [Mac] {macOS · passed · ci · 19 days old}
+STRONG
+[WEAK] (warn) No proof of this rule names a rejection, an error or a boundary, so the test reads only the total it expects.
+SPEC
+specs/billing/invoice.md
+LAST RUN
+ci · 19 days old
+Audit
+Weak.
+No proof of this rule names a rejection, an error or a boundary, so the test reads only the total it expects.
+The test builds an empty invoice and reads its total.
+It sends no invoice the code should reject.
+Read by example-model-1 on 2026-09-12 09:14 UTC
+.purlin/evidence/ci/invoice.json
+PROOFS
+PROOF-2
+Build an invoice with zero lines and read the total 0.00.
+RESULT
+[PASSED] (pass)
+TESTS
+(dot) (pass) {passed} tests/test_invoice.py :: test_empty
+
+=== invoice RULE-3 ===
+Back to the board
+INVOICE
+RULE-3
+A credit note prints the original invoice number and the reason the credit was raised
+TESTS
+[CHECKED AT SIGN-OFF] (neutral) no sign-off has checked it yet
+STRONG
+[CHECKED AT SIGN-OFF] (neutral)
+SPEC
+specs/billing/invoice.md
+LAST RUN
+ci · 19 days old
+Audit
+No audit has read this rule yet.
+PROOFS
+PROOF-4
+Raise a credit note against a paid invoice and read the printed note: it names the original invoice number and the reason
+RESULT
+[CHECKED AT SIGN-OFF] (neutral)
+TAGS
+[@manual]
+TESTS
+checked at sign-off
+
+=== export RULE-1 ===
+Back to the board
+EXPORT
+RULE-1
+A statement export lists every invoice of the month in date order.
+TESTS
+[OUT OF DATE] (warn) code changed since 9f8e7d6
+STRONG
+[WAITING] (neutral) waiting for its tests to pass
+SPEC
+specs/billing/export.md
+LAST RUN
+ci · 21 days old
+Audit
+No audit has read this rule yet.
+PROOFS
+PROOF-1
+Export September with 3 invoices dated the 3rd, the 1st and the 9th and read them in the order 1st, 3rd, 9th.
+RESULT
+[NOT RUN] (warn)
+TESTS
+(dot) (warn) {not run} tests/test_export.py :: test_month_order
+
+=== export RULE-2 ===
+Back to the board
+EXPORT
+RULE-2
+A statement export opens with a header row naming every column.
+TESTS
+[PASSED] (pass) [Lin] {Linux/Unix · passed · ci · 21 days old}
+STRONG
+[NOT AUDITED] (idle) no audit has read this rule
+SPEC
+specs/billing/export.md
+LAST RUN
+ci · 21 days old
+Audit
+No audit has read this rule yet.
+PROOFS
+PROOF-2
+Export one invoice and read the header row `date,number,total` before the first line.
+RESULT
+[PASSED] (pass)
+TESTS
+(dot) (pass) {passed} tests/test_export.py :: test_csv_header

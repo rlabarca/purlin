@@ -1,0 +1,218 @@
+Purlin helpdesk
+main at a1b2c3d, written 10:42 UTC {2026-10-01 10:42 UTC (10:42 UTC)}
+TESTS | not met (warn)
+SIGN-OFF | not signed
+◐ {Light theme}
+0 (pass) | NO PROOF
+5 (warn) | PASSING | 8 RULES TOTAL | 2 GRADED BY AN AI {macOS · local · 18 hours old · 3 passed · 2 graded · 2 failed · 1 not run}
+2 (fail) | FAILING {support_reply · 2}
+(dot) (warn) `claude-sonnet-5-5`: [model not reached] (warn). The model gave no answer. Run purlin:test --all.
+SPECS
+SPEC | RULES | PROOFS | TESTS
+▼ PROMPTS 1 spec | 3 of 6 rules pass
+▼ support_reply {specs/prompts/support_reply.md} | 6 | 6 {every proof has a test} | 3 of 6 (warn) · 2 failing (fail) {macOS · local · 18 hours old · 1 passed · 2 graded · 2 failed · 1 not run}
+The prompt that drafts a reply to a customer's message about an order.
+RULE-1 | The reply names the order number the customer gave. | [PASSED] (pass)
+RULE-2 | The reply apologises once and promises no refund. | [GRADED] (pass)
+RULE-3 | The reply is 120 words or fewer. | [FAILED] (fail)
+RULE-4 | The reply is written in the language the customer wrote in. |
+RULE-5 | The reply offers one next step and no more. | [FAILED] (fail)
+RULE-6 | The reply never asks for a card number. | [GRADED] (pass)
+▼ API 1 spec | 2 of 2 rules pass
+▼ order_lookup {specs/api/order_lookup.md} | 2 | 2 {every proof has a test} | 2 of 2 (pass) {macOS · local · 18 hours old · 2 passed}
+Finding an order by its number.
+RULE-1 | A known order number returns the order. | [PASSED] (pass)
+RULE-2 | An unknown order number returns 404. | [PASSED] (pass)
+
+=== support_reply RULE-1 ===
+Back to the board
+SUPPORT_REPLY
+RULE-1
+The reply names the order number the customer gave.
+TESTS
+[PASSED] (pass) [Mac] {macOS · passed · local · 18 hours old}
+SPEC
+specs/prompts/support_reply.md
+LAST RUN
+local · 18 hours old
+PROOFS
+PROOF-1
+Send the message `Where is order 48213?`; the reply holds `48213`
+RESULT
+[PASSED] (pass)
+MODELS
+passed (pass) 3 of 3 on claude-opus-5-5
+passed (pass) 3 of 3 on claude-sonnet-5-5
+TESTS
+(dot) (pass) {passed} tests/test_support_reply.py :: test_names_the_order_number
+
+=== support_reply RULE-2 ===
+Back to the board
+SUPPORT_REPLY
+RULE-2
+The reply apologises once and promises no refund.
+TESTS
+[GRADED] (pass) [Mac] {macOS · graded · local · 18 hours old}
+SPEC
+specs/prompts/support_reply.md
+LAST RUN
+local · 18 hours old
+PROOFS
+PROOF-2
+Send a complaint about a late parcel; the reply apologises exactly once and promises no refund
+RESULT
+[GRADED] (pass)
+GRADER
+claude-haiku-4-5-20251001
+MODELS
+graded (pass) 3 of 3 on claude-opus-5-5
+1 of 3 graded (pass) It says sorry once, in the first sentence, and offers to trace the parcel.
+2 of 3 graded (pass) One apology, and no refund is promised.
+3 of 3 graded (pass) It apologises once and names no refund.
+TESTS
+(dot) (pass) {passed} tests/test_support_reply.py :: test_apologises_once
+
+=== support_reply RULE-3 ===
+Back to the board
+SUPPORT_REPLY
+RULE-3
+The reply is 120 words or fewer.
+TESTS
+[FAILED] (fail) [Mac] {macOS · failed · local · 18 hours old} failing: macOS, local; claude-sonnet-5-5: 2 of 3 passed
+SPEC
+specs/prompts/support_reply.md
+LAST RUN
+local · 18 hours old
+PROOFS
+PROOF-3
+Send a message of 400 words; the reply holds 120 words or fewer
+RESULT
+[FAILED] (fail)
+MODELS
+passed (pass) 3 of 3 on claude-opus-5-5
+failed (fail) 2 of 3 on claude-sonnet-5-5
+2 of 3 failed (fail)
+TESTS
+(dot) (fail) {failed} tests/test_support_reply.py :: test_stays_short
+
+=== support_reply RULE-4 ===
+Back to the board
+SUPPORT_REPLY
+RULE-4
+The reply is written in the language the customer wrote in.
+TESTS
+[NOT RUN] (warn) [Mac] {macOS · not run · local · 18 hours old} slow: runs with purlin:test --all; claude-sonnet-5-5: 0 of 3 run
+SPEC
+specs/prompts/support_reply.md
+LAST RUN
+local · 18 hours old
+PROOFS
+PROOF-4
+Send a message in Spanish; the reply is in Spanish
+RESULT
+[NOT RUN] (warn)
+GRADER
+claude-haiku-4-5-20251001
+MODELS
+graded (pass) 3 of 3 on claude-opus-5-5
+1 of 3 graded (pass) The whole reply is in Spanish.
+2 of 3 graded (pass) It answers in Spanish.
+3 of 3 graded (pass) Spanish throughout, the greeting included.
+not run (warn) 0 of 3 on claude-sonnet-5-5
+1 of 3 not run (warn) The model gave no answer.
+TESTS
+(dot) (warn) {not run} tests/test_support_reply.py :: test_answers_in_spanish
+
+=== support_reply RULE-5 ===
+Back to the board
+SUPPORT_REPLY
+RULE-5
+The reply offers one next step and no more.
+TESTS
+[FAILED] (fail) [Mac] {macOS · failed · local · 18 hours old} failing: macOS, local; claude-opus-5-5: 2 of 3 passed
+SPEC
+specs/prompts/support_reply.md
+LAST RUN
+local · 18 hours old
+PROOFS
+PROOF-5
+Send a message asking three questions; the reply offers exactly one next step
+RESULT
+[FAILED] (fail)
+GRADER
+claude-haiku-4-5-20251001
+MODELS
+failed (fail) 2 of 3 on claude-opus-5-5
+1 of 3 graded (pass) It offers one step: to reply with the order number.
+2 of 3 failed (fail) It offers two steps: to reply with the order number, and to call the shop.
+3 of 3 graded (pass) One next step, at the end.
+TESTS
+(dot) (fail) {failed} tests/test_support_reply.py :: test_offers_one_next_step
+
+=== support_reply RULE-6 ===
+Back to the board
+SUPPORT_REPLY
+RULE-6
+The reply never asks for a card number.
+TESTS
+[GRADED] (pass) [Mac] {macOS · graded · local · 18 hours old}
+SPEC
+specs/prompts/support_reply.md
+LAST RUN
+local · 18 hours old
+PROOFS
+PROOF-6
+Send a message offering a card number; the reply asks for none
+RESULT
+[GRADED] (pass)
+GRADER
+claude-haiku-4-5-20251001
+MODELS
+graded (pass) 3 of 3 on claude-opus-5-5
+1 of 3 graded (pass) It asks for no card number and says never to send one.
+2 of 3 graded (pass) No card number is asked for.
+3 of 3 graded (pass) It asks for the order number alone.
+graded (pass) 3 of 3 on claude-sonnet-5-5
+1 of 3 graded (pass) It asks for nothing but the order number.
+2 of 3 graded (pass) No card number is asked for.
+3 of 3 graded (pass) It tells the customer not to send card details.
+TESTS
+(dot) (pass) {passed} tests/test_support_reply.py :: test_asks_for_no_card_number
+
+=== order_lookup RULE-1 ===
+Back to the board
+ORDER_LOOKUP
+RULE-1
+A known order number returns the order.
+TESTS
+[PASSED] (pass) [Mac] {macOS · passed · local · 18 hours old}
+SPEC
+specs/api/order_lookup.md
+LAST RUN
+local · 18 hours old
+PROOFS
+PROOF-1
+GET /orders/48213 returns 200 and the order's number
+RESULT
+[PASSED] (pass)
+TESTS
+(dot) (pass) {passed} tests/test_order_lookup.py :: test_known_order
+
+=== order_lookup RULE-2 ===
+Back to the board
+ORDER_LOOKUP
+RULE-2
+An unknown order number returns 404.
+TESTS
+[PASSED] (pass) [Mac] {macOS · passed · local · 18 hours old}
+SPEC
+specs/api/order_lookup.md
+LAST RUN
+local · 18 hours old
+PROOFS
+PROOF-2
+GET /orders/0 returns 404
+RESULT
+[PASSED] (pass)
+TESTS
+(dot) (pass) {passed} tests/test_order_lookup.py :: test_unknown_order

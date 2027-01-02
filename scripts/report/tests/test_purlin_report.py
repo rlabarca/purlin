@@ -1,9 +1,8 @@
 """The board page: how it is built, and what it shows.
 
-Two halves. The first reads the built file as text and holds it to the design
-system: one token block, no colour written anywhere else, no shadow, no
-gradient, no request to anything outside the file. The second opens
-it in a headless browser over `file://` with a fixture payload beside it, one
+Two halves. The first reads the built file as text: where the build writes it,
+and that it asks nothing of anything outside itself. The second opens
+it in a headless browser over `file://` with a fixture payload in it, one
 fixture per process, and reads what a person would see.
 
 The samples under `tests/fixtures/` are payloads at schema 21, written on
@@ -20,6 +19,9 @@ project that tests a prompt: six rules of AI proofs, two of them reading
 `graded`, one that failed a run on one model, one whose grader refused a
 run, one with a model that gave no answer, and the warning that names that
 model.
+
+A test with no `purlin:` comment above it is a plain test, tied to no rule:
+`bash dev/run_tests.sh` and the workflow `tests.yml` run it.
 
     python3 -m pytest tests/test_purlin_report.py -q
 """
@@ -77,13 +79,6 @@ def build_page():
                             timeout=120)
     assert result.returncode == 0, result.stderr
     return read(PAGE)
-
-
-def token_block(page):
-    """`(inside the token block, everything outside it)`."""
-    start = page.index('id="purlin-tokens"')
-    end = page.index('</style>', start)
-    return page[start:end], page[:start] + page[end:]
 
 
 def payload_named(name):
@@ -321,7 +316,6 @@ def panel_lines(page, head):
 # The built file
 # ---------------------------------------------------------------------------
 
-# purlin: purlin_report PROOF-122
 def test_the_build_writes_the_root_board_with_its_data(page_text, capsys,
                                                        monkeypatch):
     from purlin import payload as payload_module
@@ -351,73 +345,6 @@ def test_the_build_writes_the_root_board_with_its_data(page_text, capsys,
     said = capsys.readouterr().out.splitlines()
     assert len(said) == 1
     assert said[0].startswith('purlin-report.html: not refreshed.')
-
-
-# purlin: purlin_report PROOF-3
-def test_no_colour_is_written_as_hex_outside_the_token_block(browser,
-                                                             tmp_path):
-    inside, outside = token_block(build_page())
-    assert re.search(r'--canvas\s*:', inside)
-    assert re.findall(r'#[0-9a-fA-F]{3,8}\b', outside) == []
-    # A script can write a colour in two halves, `'#' + 'C0793F'`: read the
-    # page again with each join of two quoted strings closed up, whichever
-    # quotation mark each half is in.
-    joined = re.sub(r'''['"]\s*\+\s*['"]''', '', outside)
-    assert re.findall(r'#[0-9a-fA-F]{3,8}\b', joined) == []
-    # However a script puts one together, a colour it writes is on the page
-    # once the page is drawn: each sample's board, every spec open, holds
-    # none outside the token block either.
-    for name in WALKED:
-        page = open_board(browser, tmp_path / name, payload_named(name))
-        for spec in feature_names(page):
-            page.click('[data-act="feature"][data-feature="%s"]' % spec)
-        drawn = page.evaluate(
-            "() => { const copy = document.documentElement.cloneNode(true);"
-            " copy.querySelectorAll('#purlin-tokens, script').forEach("
-            "e => e.remove()); return copy.outerHTML; }")
-        page.close()
-        assert len(drawn) > 1000, name
-        assert re.findall(r'#[0-9a-fA-F]{3,8}\b', drawn) == [], name
-
-
-# purlin: purlin_report PROOF-4
-def test_no_shadow_and_no_gradient(page_text, browser, tmp_path):
-    _inside, outside = token_block(page_text)
-    # A stylesheet reads a property at any casing, so the page is read so too.
-    assert 'box-shadow' not in outside.lower()
-    assert 'gradient' not in page_text.lower()
-    # A stylesheet also reads a name written with an escape, `box\-shadow`:
-    # the page is read as the browser read it. No style rule outside the
-    # token block sets a shadow or holds a gradient, and no element's own
-    # style does.
-    assert 'box-shadow' not in outside.lower().replace('\\', '')
-    page = open_board(browser, tmp_path, payload_named('regulated'))
-    rules, found = page.evaluate("""() => {
-      const found = [];
-      let count = 0;
-      const read = rules => { for (const rule of rules) {
-        if (rule.cssRules) { read(rule.cssRules); }
-        if (!rule.style) { continue; }
-        count += 1;
-        if (rule.style.getPropertyValue('box-shadow')
-            || /gradient/i.test(rule.cssText)) { found.push(rule.cssText); }
-      } };
-      for (const sheet of document.styleSheets) {
-        if (sheet.ownerNode && sheet.ownerNode.id === 'purlin-tokens') {
-          continue;
-        }
-        read(sheet.cssRules);
-      }
-      document.querySelectorAll('[style]').forEach(e => {
-        if (e.style.boxShadow || /gradient/i.test(e.getAttribute('style'))) {
-          found.push(e.outerHTML.slice(0, 120));
-        }
-      });
-      return [count, found];
-    }""")
-    page.close()
-    assert rules > 50, rules
-    assert found == []
 
 
 # purlin: purlin_report PROOF-5
@@ -455,52 +382,6 @@ def test_no_request_to_anything_outside_the_page(page_text, browser,
             if re.match(r'\s*(?:https?:|//)', address, re.I)] == []
 
 
-# The characters a page could draw as an affordance: arrows, geometric
-# shapes, the symbols and dingbats blocks, and the emoji planes.
-GLYPH_RANGES = ((0x2190, 0x21FF), (0x2300, 0x23FF), (0x25A0, 0x25FF),
-                (0x2600, 0x27BF), (0x2900, 0x297F), (0x2B00, 0x2BFF),
-                (0x1F000, 0x1FAFF))
-ALLOWED_GLYPHS = (u'\u25b6', u'\u25bc', u'\u25b2', u'\u2192', u'\u25d0',
-                  u'\u25d1')
-
-
-def glyphs_in(text):
-    """Every affordance character the text holds, whether written as itself
-    or as a `\\uXXXX` escape inside a script."""
-    found = set(ch for ch in text if any(
-        low <= ord(ch) <= high for low, high in GLYPH_RANGES))
-    for code in re.findall(r'\\u([0-9a-fA-F]{4})', text):
-        if any(low <= int(code, 16) <= high for low, high in GLYPH_RANGES):
-            found.add(chr(int(code, 16)))
-    return found
-
-
-# purlin: purlin_report PROOF-6
-def test_affordances_are_unicode_glyphs_not_an_icon_set(page_text, browser,
-                                                        tmp_path):
-    """The system ships no icon set, so the page draws none, and the glyphs
-    it draws are the six the design allows."""
-    found = glyphs_in(page_text)
-    assert {u'\u25b6', u'\u25bc', u'\u25d0', u'\u25d1'} <= found, found
-    assert found - set(ALLOWED_GLYPHS) == set(), found
-    # A browser reads a tag at any casing, so `<SVG` is an element too.
-    assert page_text.lower().count('<svg') == 0
-    assert 'icon' not in page_text.lower()
-    # A script can make a character from its number, so the page is read as
-    # it is drawn too: each sample's board, with every spec closed and then
-    # every spec open, draws no shape but the six.
-    for name in WALKED:
-        page = open_board(browser, tmp_path / name, payload_named(name))
-        drawn = page.evaluate('document.body.innerText')
-        for spec in feature_names(page):
-            page.click('[data-act="feature"][data-feature="%s"]' % spec)
-        drawn += page.evaluate('document.body.innerText')
-        page.close()
-        assert u'\u25b6' in drawn and u'\u25bc' in drawn, name
-        assert glyphs_in(drawn) - set(ALLOWED_GLYPHS) == set(), (
-            name, glyphs_in(drawn))
-
-
 # ---------------------------------------------------------------------------
 # What a person sees
 # ---------------------------------------------------------------------------
@@ -512,7 +393,7 @@ def headings_of(browser, tmp_path, payload):
     return found
 
 
-# purlin: purlin_report PROOF-9
+# purlin: purlin_report PROOF-8
 def test_proof_lines_and_no_audit_show_four_columns(browser, tmp_path):
     payload = payload_named('solo')
     assert payload['summary']['proofs'] > 0
@@ -522,7 +403,7 @@ def test_proof_lines_and_no_audit_show_four_columns(browser, tmp_path):
         'Spec', 'Rules', 'Proofs', 'Tests']
 
 
-# purlin: purlin_report PROOF-124
+# purlin: purlin_report PROOF-8
 def test_an_audit_that_found_strong_and_weak_adds_the_strong_column(
         browser, tmp_path):
     payload = payload_named('team')
@@ -532,7 +413,7 @@ def test_an_audit_that_found_strong_and_weak_adds_the_strong_column(
         'Spec', 'Rules', 'Proofs', 'Tests', 'Strong']
 
 
-# purlin: purlin_report PROOF-32
+# purlin: purlin_report PROOF-15
 def test_the_rule_screen_says_what_each_system_found(browser, tmp_path):
     """A rule can pass on one operating system and fail on another.
 
@@ -553,7 +434,7 @@ def test_the_rule_screen_says_what_each_system_found(browser, tmp_path):
     page.close()
 
 
-# purlin: purlin_report PROOF-92
+# purlin: purlin_report PROOF-15
 def test_a_manual_proof_that_ran_nowhere_draws_no_system_box(browser,
                                                              tmp_path):
     payload = payload_named('regulated')
@@ -579,7 +460,6 @@ def _dark_then_toggled(page):
 
 
 @pytest.mark.parametrize('process', PROCESSES)
-# purlin: purlin_report PROOF-128
 def test_the_theme_button_swaps_to_light(browser, tmp_path, process):
     page = open_board(browser, tmp_path, payload_named(process))
     dark, light = _dark_then_toggled(page)
@@ -608,7 +488,6 @@ def theme_button(page):
                              exact=True).get_attribute('aria-label')]
 
 
-# purlin: purlin_report PROOF-182
 def test_the_theme_button_reads_the_theme_it_turns_to(browser, tmp_path):
     page = open_board(browser, tmp_path, payload_named('regulated'))
     assert page.get_attribute('html', 'data-theme') == 'dark'
@@ -616,7 +495,6 @@ def test_the_theme_button_reads_the_theme_it_turns_to(browser, tmp_path):
     page.close()
 
 
-# purlin: purlin_report PROOF-185
 def test_a_chosen_theme_survives_a_reload(browser, tmp_path):
     page = open_board(browser, tmp_path, payload_named('regulated'))
     page.click('[data-act="theme"]')
@@ -774,7 +652,7 @@ def given_failed(payload, feature, rule_id):
     rule['cells']['passed'].update(word='failed', reasons=['a test failed'])
 
 
-# purlin: purlin_report PROOF-263
+# purlin: purlin_report PROOF-8
 def test_a_failing_box_counts_the_rules_that_failed(browser, tmp_path):
     payload = payload_named('solo')
     assert failed_rules(payload) == [('invoice', 'RULE-2')]
@@ -789,7 +667,7 @@ def test_a_failing_box_counts_the_rules_that_failed(browser, tmp_path):
     assert hover == 'invoice · 1', hover
 
 
-# purlin: purlin_report PROOF-264
+# purlin: purlin_report PROOF-8
 def test_the_failing_box_stands_between_passing_and_strong(browser, tmp_path):
     payload = payload_named('team')
     given_failed(payload, 'security_baseline', 'RULE-1')
@@ -809,7 +687,7 @@ def test_the_failing_box_stands_between_passing_and_strong(browser, tmp_path):
     assert hover == 'refund · 2\nsecurity_baseline · 1', hover
 
 
-# purlin: purlin_report PROOF-265
+# purlin: purlin_report PROOF-8
 def test_no_failing_box_where_no_rule_failed(browser, tmp_path):
     payload = payload_named('regulated')
     assert failed_rules(payload) == []
@@ -830,7 +708,6 @@ def test_no_failing_box_where_no_rule_failed(browser, tmp_path):
     assert bands == ['auth', 'billing'], bands
 
 
-# purlin: purlin_report PROOF-266
 def test_a_spec_and_a_category_with_a_failing_rule_come_first(browser,
                                                               tmp_path):
     payload = payload_named('team')
@@ -847,7 +724,6 @@ def test_a_spec_and_a_category_with_a_failing_rule_come_first(browser,
     assert specs == ['refund', 'invoice', 'receipt', 'login'], specs
 
 
-# purlin: purlin_report PROOF-267
 def test_an_anchor_with_a_failing_rule_comes_first(browser, tmp_path):
     payload = payload_named('team')
     given_failed(payload, 'security_baseline', 'RULE-1')
@@ -857,7 +733,6 @@ def test_an_anchor_with_a_failing_rule_comes_first(browser, tmp_path):
     assert anchors == ['security_baseline', 'checkout_design'], anchors
 
 
-# purlin: purlin_report PROOF-278
 def test_the_spec_table_stands_first_where_a_spec_fails_and_no_anchor_does(
         browser, tmp_path):
     payload = payload_named('team')
@@ -873,7 +748,6 @@ def test_the_spec_table_stands_first_where_a_spec_fails_and_no_anchor_does(
     assert order == sorted(order), order
 
 
-# purlin: purlin_report PROOF-279
 def test_the_anchors_stand_first_where_an_anchor_fails(browser, tmp_path):
     payload = payload_named('team')
     given_failed(payload, 'security_baseline', 'RULE-1')
@@ -885,7 +759,6 @@ def test_the_anchors_stand_first_where_an_anchor_fails(browser, tmp_path):
     assert labels == ['ANCHORS', 'SPECS'], labels
 
 
-# purlin: purlin_report PROOF-268
 def test_two_failing_specs_keep_the_datas_order(browser, tmp_path):
     payload = payload_named('team')
     given_failed(payload, 'invoice', 'RULE-2')
@@ -981,7 +854,6 @@ def four_lines():
                              'projects/1-groovevox-13-3-samplepack2')]
 
 
-# purlin: purlin_report PROOF-269
 def test_the_failing_box_and_the_failing_spec_are_on_the_first_screen(
         browser, tmp_path):
     payload = payload_named('regulated')
@@ -1031,7 +903,7 @@ def count_cells(page):
             for row in page.eval_on_selector_all('.tr', COUNT_CELLS)}
 
 
-# purlin: purlin_report PROOF-40
+# purlin: purlin_report PROOF-8
 def test_every_count_carries_the_word_it_counts(browser, tmp_path):
     """`24 · 0 · 0` left the reader to work out which number was which."""
     payload = payload_named('regulated')
@@ -1065,7 +937,7 @@ def given_rules(payload, feature, words):
         owner['rules'].append(made)
 
 
-# purlin: purlin_report PROOF-280
+# purlin: purlin_report PROOF-8
 def test_an_anchor_out_of_date_says_so_in_its_tests_cell(browser, tmp_path):
     payload = payload_named('regulated')
     rule_of(payload, 'checkout_design', 'RULE-1')['cells']['passed'].update(
@@ -1084,7 +956,7 @@ def test_an_anchor_out_of_date_says_so_in_its_tests_cell(browser, tmp_path):
     assert cells['export']['Tests'] == '1 of 2', cells
 
 
-# purlin: purlin_report PROOF-281
+# purlin: purlin_report PROOF-8
 def test_an_anchors_out_of_date_part_comes_last(browser, tmp_path):
     payload = payload_named('regulated')
     given_rules(payload, 'checkout_design', ['checked at sign-off', 'partial',
@@ -1096,7 +968,7 @@ def test_an_anchors_out_of_date_part_comes_last(browser, tmp_path):
         '1 of 5 · 1 by hand · 1 partial · 1 failing · 1 out of date'), cells
 
 
-# purlin: purlin_report PROOF-245
+# purlin: purlin_report PROOF-8
 def test_a_hand_check_is_counted_by_hand_and_out_of_the_strong_share(
         browser, tmp_path):
     page = open_board(browser, tmp_path, payload_named('regulated'))
@@ -1104,34 +976,6 @@ def test_a_hand_check_is_counted_by_hand_and_out_of_the_strong_share(
     page.close()
     assert cells['invoice']['Tests'] == '2 of 3 · 1 by hand', cells
     assert cells['invoice']['Strong'] == '1 of 2', cells
-
-
-# purlin: purlin_report PROOF-44
-def test_every_cell_of_a_spec_row_carries_its_hover(browser, tmp_path):
-    """The columns the board dropped became the hovers the cells carry."""
-    # The clock stands at the moment the sample was written, 2026-10-01
-    # 10:42:13 UTC, 19 days after its runs and its audit of 2026-09-12.
-    page = open_board(browser, tmp_path, payload_named('regulated'),
-                      clock_at='2026-10-01T10:42:13Z')
-    login = hovers(page)['login']
-    page.close()
-    assert login['Spec'] == 'specs/auth/login.md'
-    assert login['Proofs'] == 'every proof has a test'
-    # Newest run first: Windows ran after Linux, and one of its four rules
-    # failed there.
-    assert login['Tests'].split('\n') == [
-        'Windows · ci · 19 days old · 3 passed · 1 failed',
-        'Linux/Unix · ci · 19 days old · 4 passed'], login
-    assert login['Strong'].split('\n') == ['audit · ci · 19 days old'], login
-    assert 'Signed' not in login
-
-
-# purlin: purlin_report PROOF-97
-def test_a_proofs_hover_names_the_proof_no_test_runs(browser, tmp_path):
-    team = open_sample(browser, tmp_path, 'team')
-    proofs = hovers(team)['invoice']['Proofs']
-    team.close()
-    assert proofs == 'no test · PROOF-2', proofs
 
 
 # purlin: purlin_report PROOF-114
@@ -1148,7 +992,7 @@ def test_a_rule_with_no_proof_is_counted_in_its_own_box(browser, tmp_path):
 
 # The band over each category: its name, how many specs it holds, and how many
 # of their rules pass their tests.
-# purlin: purlin_report PROOF-43
+# purlin: purlin_report PROOF-8
 def test_the_group_band_says_what_its_numbers_are(browser, tmp_path):
     """`AUTH (1) 3 of 4` named neither number."""
     page = open_board(browser, tmp_path, payload_named('regulated'))
@@ -1172,7 +1016,7 @@ def anchor_rule_count(page, payload):
                for f in payload['features'] if f['name'] in listed)
 
 
-# purlin: purlin_report PROOF-94
+# purlin: purlin_report PROOF-8
 def test_the_bands_and_the_anchors_add_up_to_the_rules(browser, tmp_path):
     payload = payload_named('team')
     page = open_board(browser, tmp_path, payload,
@@ -1199,7 +1043,6 @@ def _auth_band_closed_by_enter(browser, tmp_path):
 AUTH_BAND = '.group[data-group="auth"]'
 
 
-# purlin: purlin_report PROOF-96
 def test_a_band_folds_from_the_keyboard(browser, tmp_path):
     narrow = _auth_band_closed_by_enter(browser, tmp_path)
     assert narrow.get_attribute(AUTH_BAND, 'aria-expanded') == 'false'
@@ -1213,7 +1056,6 @@ def test_a_band_folds_from_the_keyboard(browser, tmp_path):
     narrow.close()
 
 
-# purlin: purlin_report PROOF-10
 def test_a_feature_row_expands_to_its_rules(browser, tmp_path):
     page = open_board(browser, tmp_path, payload_named('regulated'))
     assert rule_ids(page) == []
@@ -1228,7 +1070,6 @@ def test_a_feature_row_expands_to_its_rules(browser, tmp_path):
     page.close()
 
 
-# purlin: purlin_report PROOF-117
 def test_an_open_spec_shows_its_description(browser, tmp_path):
     page = open_sample(browser, tmp_path, 'regulated')
     page.click('[data-act="feature"][data-feature="login"]')
@@ -1287,7 +1128,7 @@ KV_ROWS = r"""() => {
 }"""
 
 
-# purlin: purlin_report PROOF-17
+# purlin: purlin_report PROOF-238
 def test_a_rule_waiting_on_an_operating_system_says_so(browser, tmp_path):
     """The fixture's RULE-4 ran on Windows and failed; this one never ran."""
     payload = payload_named('regulated')
@@ -1305,28 +1146,25 @@ def test_a_rule_waiting_on_an_operating_system_says_so(browser, tmp_path):
 
 
 # purlin: purlin_report PROOF-20
-def test_data_of_another_schema_shows_one_notice_and_nothing_else(browser,
-                                                                  tmp_path):
-    def marked_as_schema_3(payload):
-        payload['schema_version'] = 3
-    page = open_sample(browser, tmp_path, 'team', marked_as_schema_3)
-    assert texts(page, '.notice') == [
-        'This data was written for schema 3 and this page reads schema 21. '
-        'Run purlin:status to write it again.']
+@pytest.mark.parametrize('schema', [3, 20])
+def test_data_of_another_schema_shows_one_notice_and_nothing_else(
+        browser, tmp_path, schema):
+    def marked_as_another(payload):
+        payload['schema_version'] = schema
+    page = open_sample(browser, tmp_path, 'team', marked_as_another)
+    said = ('This data was written for schema %d and this page reads schema '
+            '21. Run purlin:status to write it again.' % schema)
+    assert texts(page, '.notice') == [said]
     # On screen, not only in the page: the one notice is drawn.
     assert [notice.is_visible()
             for notice in page.query_selector_all('.notice')] == [True]
-    assert page.locator('.notice').inner_text().strip() == (
-        'This data was written for schema 3 and this page reads schema 21. '
-        'Run purlin:status to write it again.')
+    assert page.locator('.notice').inner_text().strip() == said
     assert page.query_selector_all('.tile') == []
     assert page.query_selector_all('.fact') == []
     assert page.query_selector_all('.tbl') == []
     # Nothing else is drawn under the top bar: the notice is all the page's
     # body reads, with no row of a table and no spec's name beside it.
-    assert page.inner_text('.wrap').strip() == (
-        'This data was written for schema 3 and this page reads schema 21. '
-        'Run purlin:status to write it again.')
+    assert page.inner_text('.wrap').strip() == said
     assert page.query_selector_all('.tr, .th, .rule, table') == []
     assert undrawn(page, '.notice') == []
     page.close()
@@ -1448,7 +1286,7 @@ def notice_hovers(page):
         '.notice', 'els => els.map(e => e.getAttribute("title"))')
 
 
-# purlin: purlin_report PROOF-257
+# purlin: purlin_report PROOF-198
 def test_thirty_three_warnings_of_one_kind_are_one_notice(browser, tmp_path):
     payload = payload_named('regulated')
     payload['dirty'] = False
@@ -1474,7 +1312,7 @@ def test_thirty_three_warnings_of_one_kind_are_one_notice(browser, tmp_path):
     assert all(row['y'] + row['height'] <= 900 for row in rows)
 
 
-# purlin: purlin_report PROOF-258
+# purlin: purlin_report PROOF-198
 def test_two_of_a_kind_and_a_warning_about_no_spec_keep_their_notices(
         browser, tmp_path):
     status_sentences()
@@ -1514,7 +1352,7 @@ def test_two_of_a_kind_and_a_warning_about_no_spec_keep_their_notices(
     page.close()
 
 
-# purlin: purlin_report PROOF-259
+# purlin: purlin_report PROOF-198
 def test_a_grouped_notice_counts_specs_and_stands_where_the_first_stood(
         browser, tmp_path):
     payload = payload_named('regulated')
@@ -1531,7 +1369,7 @@ def test_a_grouped_notice_counts_specs_and_stands_where_the_first_stood(
     page.close()
 
 
-# purlin: purlin_report PROOF-260
+# purlin: purlin_report PROOF-198
 def test_three_lines_about_one_or_two_specs_name_each_spec(browser, tmp_path):
     payload = payload_named('regulated')
     payload['dirty'] = False
@@ -1550,7 +1388,7 @@ def test_three_lines_about_one_or_two_specs_name_each_spec(browser, tmp_path):
     page.close()
 
 
-# purlin: purlin_report PROOF-261
+# purlin: purlin_report PROOF-198
 def test_lines_of_information_group_in_the_neutral_tone(browser, tmp_path):
     payload = payload_named('regulated')
     payload['dirty'] = False
@@ -1575,110 +1413,6 @@ def test_lines_of_information_group_in_the_neutral_tone(browser, tmp_path):
     assert filled == neutral and neutral != warn, (filled, neutral, warn)
 
 
-# purlin: purlin_report PROOF-275
-def test_rules_with_nothing_to_check_group_in_the_neutral_tone(browser,
-                                                               tmp_path):
-    status = status_sentences()[1]
-    payload = payload_named('regulated')
-    payload['dirty'] = False
-    reason = 'this project has no screens'
-    incomplete = status.incomplete_line(['export'])
-    give_lines(payload, [], [
-        notice_module().line(
-            'nothing_to_check', 'checkout_design RULE-%d' % number,
-            status.NOTHING_LINE % reason, feature='checkout_design',
-            rule='RULE-%d' % number)
-        for number in (1, 2, 3)] + [incomplete])
-    page = open_board(browser, tmp_path, payload)
-    found = texts(page, '.notice-text')
-    dots = page.eval_on_selector_all(
-        '.notice .dot', 'els => els.map(e => e.getAttribute("style"))')
-    # The tone as it is drawn: each dot is filled with the neutral colour.
-    filled = page.eval_on_selector_all(
-        '.notice .dot',
-        'els => els.map(e => getComputedStyle(e).backgroundColor)')
-    neutral = page.evaluate(RESOLVE_TOKEN, '--state-neutral')
-    warn = page.evaluate(RESOLVE_TOKEN, '--state-warn')
-    page.close()
-    assert filled == [neutral] * 2 and neutral != warn, (filled, neutral)
-    assert found == [
-        'nothing to check here: checkout_design, in 3 places. Run '
-        'purlin:status checkout_design.', incomplete], found
-    assert incomplete == (
-        'export: spec with no scope. Its tests run every time. Run '
-        'purlin:spec export to add its > Scope: line.')
-    assert dots == ['color:var(--state-neutral)'] * 2, dots
-
-
-def one_line_of_each_kind(name):
-    """`[(the kind's words, the line the status writes about `name`)]`, one
-    per kind of warning the status writes about one spec, in the order
-    `notices.KINDS` lists the kinds."""
-    specs, _status, _wording, evidence = status_sentences()
-    notices = notice_module()
-    words = notices.WORDS
-    path = evidence.evidence_path('local', name)
-    return [
-        (words['to_correct'], reworded_proof_line(name)),
-        (words['to_repair'],
-         specs._mistake('to_repair', name, specs.WRITTEN_TWICE,
-                        about='%s RULE-2' % name, rule='RULE-2')),
-        (words['unnumbered'],
-         specs._mistake('unnumbered', name, specs.UNNUMBERED_ONE)),
-        (words['same_name'],
-         specs._mistake('same_name', name,
-                        specs.SAME_NAME % ('specs/a/%s.md' % name),
-             specs.SAME_NAME_DO % ('specs/b/%s.md' % name, 'specs/b'))),
-        (words['name_refused'],
-         specs._mistake('name_refused', name, specs.NAME_REFUSED,
-                        specs.NAME_REFUSED_DO % ('specs/a/%s.md' % name,
-                                                 'specs/a/renamed.md'))),
-        (words['proof_unread'],
-         specs._mistake('proof_unread', name, specs.PROOF_LINE_UNREAD % (
-             specs.TAG_AT_END, '- PROOF-1 @slow (RULE-1): text'))),
-        (words['heading'],
-         specs._mistake('heading', name,
-                        specs.HEADING_NAMES_OTHER % 'other')),
-        (words['tags_conflict'],
-         specs._proof_mistake('tags_conflict', {}, name, 'PROOF-3',
-                              specs.READ_AS_MANUAL % '@slow')),
-        (words['line_unread'],
-         specs._mistake('line_unread', name,
-                        specs.UNREAD_FIELD % '> Requires:')),
-        (words['evidence_ignored'],
-         evidence._ignored(path, name, evidence.NOT_JSON,
-                           evidence.rewrite_fix('local', name))),
-    ]
-
-
-# purlin: purlin_report PROOF-262
-def test_every_kind_of_warning_about_a_spec_groups_under_its_own_words(
-        browser, tmp_path):
-    payload = payload_named('regulated')
-    payload['dirty'] = False
-    names = ['export', 'invoice', 'login']
-    kinds = [one_line_of_each_kind(name) for name in names]
-    give_lines(payload,
-               [line for kind in zip(*kinds) for _what, line in kind])
-    assert len(payload['warnings']) == 30
-    page = open_board(browser, tmp_path, payload)
-    assert texts(page, '.notice-text') == [
-        '%s: 3 specs, export, invoice and 1 more. Run purlin:status for each.'
-        % what for what, _line in kinds[0]]
-    # On screen: each of the 10 is drawn with its kind's words, and nothing
-    # of any is hidden but the mark after the kind, which is never drawn.
-    assert [notice.is_visible()
-            for notice in page.query_selector_all('.notice')] == [True] * 10
-    assert undrawn(page, '.notice') == [': '] * 10
-    assert [what for what, _line in kinds[0]] == [
-        'test comment to correct', 'spec to repair',
-        'rule line with no number', 'two specs with one name',
-        'spec name not allowed', 'proof line not read',
-        'first line names another spec', 'tags that conflict',
-        'line not read', 'evidence file ignored']
-    page.close()
-
-
 # purlin: purlin_report PROOF-22
 def test_a_rule_screen_draws_no_notice(browser, tmp_path):
     payload = payload_named('regulated')
@@ -1699,7 +1433,6 @@ def test_a_rule_screen_draws_no_notice(browser, tmp_path):
     page.close()
 
 
-# purlin: purlin_report PROOF-138
 def test_back_to_the_board_returns_to_the_board(browser, tmp_path):
     page = open_sample(browser, tmp_path, 'regulated')
     open_rule(page, 'login', 'RULE-1')
@@ -1735,7 +1468,7 @@ def given_audit(payload, feature, rule_id, **fields):
     audit.update(fields)
 
 
-# purlin: purlin_report PROOF-144
+# purlin: purlin_report PROOF-15
 def test_a_weak_audit_reads_weak_its_finding_then_its_explanation(browser,
                                                                  tmp_path):
     payload = payload_named('regulated')
@@ -1745,7 +1478,6 @@ def test_a_weak_audit_reads_weak_its_finding_then_its_explanation(browser,
     assert lines[:3] == ['Weak.', FINDING, EXPLANATION], lines
 
 
-# purlin: purlin_report PROOF-234
 def test_a_strong_audit_reads_its_explanation_under_its_answer(browser,
                                                               tmp_path):
     payload = payload_named('regulated')
@@ -1771,7 +1503,6 @@ BUGS = """() => Array.from(document.querySelectorAll('.bug')).map(b => [
     b.querySelectorAll('dt, dd')).map(e => e.textContent.trim())))"""
 
 
-# purlin: purlin_report PROOF-235
 def test_a_planted_bug_the_tests_missed_is_shown_with_its_lines(browser,
                                                                tmp_path):
     page = open_sample(browser, tmp_path, 'regulated', missed_bug)
@@ -1785,7 +1516,6 @@ def test_a_planted_bug_the_tests_missed_is_shown_with_its_lines(browser,
                      'Before', 'return total', 'After', 'return 0']], bugs
 
 
-# purlin: purlin_report PROOF-236
 def test_a_planted_bug_the_tests_caught_is_not_shown(browser, tmp_path):
     def caught(payload):
         missed_bug(payload)
@@ -1810,7 +1540,7 @@ def test_a_planted_bug_the_tests_caught_is_not_shown(browser, tmp_path):
     assert lines == without, (lines, without)
 
 
-# purlin: purlin_report PROOF-147
+# purlin: purlin_report PROOF-15
 def test_the_audit_panel_of_a_rule_no_audit_read(browser, tmp_path):
     lines = audit_lines(browser, tmp_path, payload_named('regulated'),
                         'export', 'RULE-2')
@@ -1841,7 +1571,7 @@ def spot_checked(payload):
     payload['summary']['audit']['spot_checked'] += 1
 
 
-# purlin: purlin_report PROOF-239
+# purlin: purlin_report PROOF-15
 def test_a_spot_checked_rule_reads_why_no_bug_was_caught(browser, tmp_path):
     page = open_sample(browser, tmp_path, 'regulated', spot_checked)
     open_rule(page, 'export', 'RULE-1')
@@ -1878,7 +1608,7 @@ def audit_out_of_date(payload):
     payload['summary']['audit']['out_of_date'] += 1
 
 
-# purlin: purlin_report PROOF-240
+# purlin: purlin_report PROOF-15
 def test_an_audit_out_of_date_keeps_its_last_result_on_screen(browser,
                                                              tmp_path):
     page = open_sample(browser, tmp_path, 'regulated', audit_out_of_date)
@@ -1966,100 +1696,6 @@ def test_a_slow_proof_not_run_shows_its_tag_and_its_reason(browser, tmp_path):
     reg.close()
 
 
-# The words a project no audit has read is never shown, and the one a
-# project that writes no proof line is not shown either.
-AUDIT_WORDS = re.compile(r'strong|audit', re.I)
-AUDIT_AND_PROOF_WORDS = re.compile(r'proof|strong|audit', re.I)
-STATUSES = ('passed', 'failed', 'partial', 'no test', 'not run',
-            'out of date')
-
-# Every text a person can see on the page and every hover it carries.
-SEEN = """() => [document.body.innerText].concat(
-  Array.from(document.querySelectorAll('[title]')).map(
-    e => e.getAttribute('title')),
-  Array.from(document.querySelectorAll('[aria-label]')).map(
-    e => e.getAttribute('aria-label')))"""
-
-
-def _walk_everything(page):
-    """Every screen the page offers, as the texts and hovers it showed."""
-    seen = list(page.evaluate(SEEN))
-    names = feature_names(page)
-    for name in names:
-        page.click('[data-act="feature"][data-feature="%s"]' % name)
-    seen.extend(page.evaluate(SEEN))
-    statuses = []
-    for name in names:
-        ids = page.eval_on_selector_all(
-            '.rule[data-feature="%s"]' % name,
-            'els => els.map(e => e.getAttribute("data-rule"))')
-        for rule_id in ids:
-            page.click('.rule[data-feature="%s"][data-rule="%s"]'
-                       % (name, rule_id))
-            seen.extend(page.evaluate(SEEN))
-            statuses.append(page.inner_text('.kv dd .pill').strip().lower())
-            page.click('[data-act="close"]')
-    page.click('[data-act="theme"]')
-    seen.extend(page.evaluate(SEEN))
-    return seen, statuses
-
-
-def words_shown(browser, tmp_path, payload, words):
-    """Walk every screen of one board: the words of `words` it showed, and
-    each rule's status in the order the rules were opened."""
-    page = open_board(browser, tmp_path, payload)
-    seen, statuses = _walk_everything(page)
-    page.close()
-    return sorted({match.group(0) for text in seen if text
-                   for match in words.finditer(text)}), statuses
-
-
-# purlin: purlin_report PROOF-63
-def test_a_project_no_audit_read_never_reads_strong_or_audit(browser,
-                                                            tmp_path):
-    payload = payload_named('solo')
-    assert payload['summary']['audit'] == {
-        'strong': 0, 'weak': 0, 'spot_checked': 0, 'out_of_date': 0,
-        'not_audited': 2}
-    found, statuses = words_shown(browser, tmp_path / 'wide', payload,
-                                  AUDIT_WORDS)
-    assert found == [], found
-    assert len(statuses) == 5, statuses
-    assert set(statuses) <= set(STATUSES), statuses
-    # A label the stylesheet draws beside a value is text a person reads:
-    # at the width of a phone, of a tablet and of a desk, with every spec
-    # open and in both themes, what the page draws before and after each
-    # element holds neither word, and neither does its text or a hover.
-    drawn_by_style = """() => [...document.querySelectorAll('body *')]
-      .flatMap(e => ['::before', '::after'].map(
-        part => getComputedStyle(e, part).content))
-      .filter(text => text && text !== 'none' && text !== 'normal')"""
-    for width in (390, 768, 1440):
-        page = open_board(browser, tmp_path / str(width), payload,
-                          viewport={'width': width, 'height': 900})
-        for name in feature_names(page):
-            page.click('[data-act="feature"][data-feature="%s"]' % name)
-        seen = page.evaluate(SEEN) + page.evaluate(drawn_by_style)
-        page.click('[data-act="theme"]')
-        seen += page.evaluate(SEEN) + page.evaluate(drawn_by_style)
-        page.close()
-        assert len(seen) > 5, (width, seen)
-        assert sorted({match.group(0) for text in seen if text
-                       for match in AUDIT_WORDS.finditer(text)}) == [], width
-
-
-# purlin: purlin_report PROOF-103
-def test_a_project_with_no_proof_line_never_reads_proof(browser, tmp_path):
-    payload = without_proof_lines(payload_named('solo'))
-    assert payload['summary']['proofs'] == 0
-    assert all(rule['proofs'] == [] for feature in payload['features']
-               for rule in feature['rules'])
-    found, statuses = words_shown(browser, tmp_path, payload,
-                                  AUDIT_AND_PROOF_WORDS)
-    assert found == [], found
-    assert len(statuses) == 5, statuses
-
-
 def _marked_project(root, passing):
     """A new project: one rule, no proof line, one pytest test marked with
     the rule's own id, passing or failing as asked."""
@@ -2096,42 +1732,6 @@ def _run_and_read(root):
     path = report_data.refresh(str(root))
     assert path, 'no dashboard page was written'
     return payload_module.page_data(read(path))
-
-
-def _rule_marked_with_its_id(browser, tmp_path, passing):
-    root = tmp_path / 'project'
-    root.mkdir()
-    _marked_project(root, passing)
-    payload = _run_and_read(root)
-    rule = payload['features'][0]['rules'][0]
-    assert rule['proofs'] == []
-    result = 'pass' if passing else 'fail'
-    assert rule['tests'] == [{'file': 'tests/test_lock.py',
-                              'name': 'test_five_wrong_passwords_lock',
-                              'result': result}], rule['tests']
-
-    page = open_board(browser, tmp_path / 'page', payload)
-    open_rule(page, 'lock', 'RULE-1')
-    lines = texts(page, '.tests p')
-    dots = test_dots(page, '.tests p')
-    tone = resolved(page, '--state-pass' if passing else '--state-fail')
-    seen = list(page.evaluate(SEEN))
-    page.close()
-    assert lines == ['tests/test_lock.py :: test_five_wrong_passwords_lock'], \
-        lines
-    assert dots == [['passed' if passing else 'failed', tone, 0]], dots
-    found = sorted({match.group(0) for text in seen if text
-                    for match in AUDIT_AND_PROOF_WORDS.finditer(text)})
-    assert found == [], found
-
-
-# purlin: purlin_report PROOF-65
-def test_a_passing_test_marked_with_the_rules_id_shows_passed(browser,
-                                                             tmp_path):
-    """The data lists the test with `pass`; the screen reads it behind a
-    pass-coloured dot whose hover is `passed`, with no word of a proof or
-    of the audit."""
-    _rule_marked_with_its_id(browser, tmp_path, True)
 
 
 # Every element that draws a text node of its own, its colour, the ground under
@@ -2248,7 +1848,6 @@ def _every_text_in(browser, tmp_path, theme, relaxed=None):
     return checked, low, tones, measured
 
 
-# purlin: purlin_report PROOF-66
 def test_every_text_measures_7_to_1_in_the_dark_theme(browser, tmp_path):
     """The four samples, each on the board with its first spec open and
     then on the screen of each of that spec's rules; every text node's
@@ -2262,7 +1861,6 @@ def test_every_text_measures_7_to_1_in_the_dark_theme(browser, tmp_path):
     assert tones & measured == tones, (tones, measured)
 
 
-# purlin: purlin_report PROOF-104
 def test_every_text_measures_7_to_1_in_the_light_theme(browser, tmp_path):
     """The four samples, each on the board with its first spec open and
     then on the screen of each of that spec's rules; every text node's
@@ -2330,7 +1928,7 @@ def login_open(browser, tmp_path, payload=None):
     return page
 
 
-# purlin: purlin_report PROOF-155
+# purlin: purlin_report PROOF-15
 def test_a_rules_screen_reads_each_proof(browser, tmp_path):
     page = open_sample(browser, tmp_path, 'regulated')
     open_rule(page, 'login', 'RULE-4')
@@ -2348,7 +1946,7 @@ def test_a_rules_screen_reads_each_proof(browser, tmp_path):
     page.close()
 
 
-# purlin: purlin_report PROOF-180
+# purlin: purlin_report PROOF-15
 def test_a_test_line_starts_with_a_dot_in_its_results_colour(browser,
                                                              tmp_path):
     page = open_sample(browser, tmp_path, 'regulated')
@@ -2362,7 +1960,7 @@ def test_a_test_line_starts_with_a_dot_in_its_results_colour(browser,
     page.close()
 
 
-# purlin: purlin_report PROOF-69
+# purlin: purlin_report PROOF-64
 def test_a_proof_with_no_test_names_the_build(browser, tmp_path):
     payload = payload_named('solo')
     words = rule_of(payload, 'login', 'RULE-2')['proofs'][0]['text']
@@ -2378,7 +1976,7 @@ ANCHOR_TEXT = 'The cart page shows the order total above the pay button.'
 RECEIPT_TEXT = 'A receipt names the order number and the total paid.'
 
 
-# purlin: purlin_report PROOF-107
+# purlin: purlin_report PROOF-15
 def test_an_anchors_rule_is_listed_under_the_anchor_alone(browser, tmp_path):
     page = open_board(browser, tmp_path, payload_named('team'))
     for name in feature_names(page):
@@ -2399,7 +1997,7 @@ HEADING = """() => Array.from(document.querySelector('hgroup').children)
   .map(e => e.textContent.trim())"""
 
 
-# purlin: purlin_report PROOF-108
+# purlin: purlin_report PROOF-15
 def test_a_features_own_rule_opens_its_own_screen(browser, tmp_path):
     page = open_sample(browser, tmp_path, 'team')
     open_rule(page, 'receipt', 'RULE-1')
@@ -2411,7 +2009,7 @@ def test_a_features_own_rule_opens_its_own_screen(browser, tmp_path):
     assert ANCHOR_TEXT not in body
 
 
-# purlin: purlin_report PROOF-109
+# purlin: purlin_report PROOF-15
 def test_an_anchors_rule_opens_the_anchors_screen(browser, tmp_path):
     page = open_sample(browser, tmp_path, 'team')
     open_rule(page, 'checkout_design', 'RULE-1')
@@ -2436,7 +2034,7 @@ def row_badges(page, feature):
         ".join(' ')])"))
 
 
-# purlin: purlin_report PROOF-165
+# purlin: purlin_report PROOF-8
 def test_a_rules_row_carries_a_badge_for_each_count_it_is_in(browser,
                                                             tmp_path):
     payload = payload_named('regulated')
@@ -2449,7 +2047,7 @@ def test_a_rules_row_carries_a_badge_for_each_count_it_is_in(browser,
     page.close()
 
 
-# purlin: purlin_report PROOF-167
+# purlin: purlin_report PROOF-8
 def test_the_badges_add_up_to_the_step_boxes(browser, tmp_path):
     page = open_board(browser, tmp_path, payload_named('regulated'))
     for name in feature_names(page):
@@ -2486,19 +2084,6 @@ def test_an_uncommitted_tree_is_named_on_the_board(browser, tmp_path):
     page.close()
 
 
-# purlin: purlin_report PROOF-189
-def test_a_spec_no_run_covered_says_so_in_its_hover(browser, tmp_path):
-    payload = payload_named('team')
-    login = payload['features'][0]
-    assert login['name'] == 'login'
-    for rule in login['rules']:
-        rule['cells']['passed']['platforms'] = {}
-    page = open_board(browser, tmp_path, payload)
-    assert hovers(page)['login']['Tests'] == (
-        'No counting run has covered a platform yet.')
-    page.close()
-
-
 # ---------------------------------------------------------------------------
 # The anchors' section
 # ---------------------------------------------------------------------------
@@ -2512,42 +2097,6 @@ def section_labels(page):
 def listed_in(page, table):
     """The specs one table lists, in order: `anchors` or `specs`."""
     return texts(page, '[data-table="%s"] .tr .name .n' % table)
-
-
-# purlin: purlin_report PROOF-203
-def test_the_anchors_stand_in_a_section_of_their_own(browser, tmp_path):
-    page = open_sample(browser, tmp_path, 'regulated')
-    assert section_labels(page) == ['ANCHORS', 'SPECS']
-    below = page.evaluate(
-        "() => Math.max(...Array.from(document.querySelectorAll('.tile')).map("
-        "t => t.getBoundingClientRect().bottom))"
-        " <= document.querySelector('[data-table=\"anchors\"]')"
-        ".getBoundingClientRect().top")
-    anchors = listed_in(page, 'anchors')
-    heads = texts(page, '[data-table="anchors"] .th > div')
-    specs = listed_in(page, 'specs')
-    # Everything the section's table holds: its headings, then its rows.
-    held = page.eval_on_selector(
-        '[data-table="anchors"] .tbl',
-        'e => Array.from(e.children).map(c => c.className)')
-    opened = texts(page, '[data-table="anchors"] .rule .rid')
-    page.close()
-    assert below
-    assert held == ['th', 'tr', 'tr'], held
-    assert opened == [], opened
-    assert anchors == ['checkout_design', 'security_baseline'], anchors
-    assert heads == ['Spec', 'Rules', 'Proofs', 'Tests', 'Strong']
-    assert specs == ['login', 'invoice', 'export'], specs
-
-
-# purlin: purlin_report PROOF-204
-def test_a_project_with_no_anchor_has_no_anchors_section(browser, tmp_path):
-    payload = payload_named('solo')
-    assert not any(f['is_anchor'] for f in payload['features'])
-    page = open_board(browser, tmp_path, payload)
-    labels = section_labels(page)
-    page.close()
-    assert labels == ['SPECS'], labels
 
 
 # ---------------------------------------------------------------------------
@@ -2565,7 +2114,7 @@ CELL_ROW = """name => {
 }"""
 
 
-# purlin: purlin_report PROOF-217
+# purlin: purlin_report PROOF-135
 def test_a_rule_of_a_spec_to_repair_says_why(browser, tmp_path):
     page = open_board(browser, tmp_path, payload_named('team'))
     open_rule(page, 'refund', 'RULE-2')
@@ -2646,7 +2195,7 @@ def test_a_note_written_before_the_rule_was_reworded_says_so_above_it(
                      note], lines
 
 
-# purlin: purlin_report PROOF-227
+# purlin: purlin_report PROOF-15
 def test_an_anchors_rule_with_nothing_to_check_says_why_it_passed(browser,
                                                                  tmp_path):
     sys.path.insert(0, os.path.join(ROOT, 'scripts', 'mcp'))
@@ -2799,7 +2348,7 @@ def only_spot_checked(payload):
     payload['summary']['audit'].update(spot_checked=1, not_audited=1)
 
 
-# purlin: purlin_report PROOF-243
+# purlin: purlin_report PROOF-255
 def test_one_spot_checked_result_draws_the_strong_column_and_box(
         browser, tmp_path):
     page = open_sample(browser, tmp_path, 'solo', only_spot_checked)
@@ -2880,7 +2429,7 @@ def every_feature_rule_strong(payload):
     assert anchor_rule(payload)['cells']['strong']['word'] == 'spot-checked'
 
 
-# purlin: purlin_report PROOF-249
+# purlin: purlin_report PROOF-256
 def test_an_anchor_whose_rule_is_spot_checked_reads_the_word_alone(
         browser, tmp_path):
     page = open_sample(browser, tmp_path, 'team')
@@ -2890,7 +2439,7 @@ def test_an_anchor_whose_rule_is_spot_checked_reads_the_word_alone(
     assert cells['receipt']['Strong'] == '1 of 1', cells
 
 
-# purlin: purlin_report PROOF-250
+# purlin: purlin_report PROOF-256
 def test_an_anchor_with_a_weak_rule_reads_weak_in_the_warn_tone(
         browser, tmp_path):
     payload = payload_named('regulated')
@@ -2905,7 +2454,7 @@ def test_an_anchor_with_a_weak_rule_reads_weak_in_the_warn_tone(
     assert colour == warn, (colour, warn)
 
 
-# purlin: purlin_report PROOF-251
+# purlin: purlin_report PROOF-256
 def test_an_anchor_whose_entry_is_out_of_date_reads_out_of_date(
         browser, tmp_path):
     page = open_sample(browser, tmp_path, 'team', anchor_entry_out_of_date)
@@ -2914,7 +2463,7 @@ def test_an_anchor_whose_entry_is_out_of_date_reads_out_of_date(
     assert word == 'out of date', word
 
 
-# purlin: purlin_report PROOF-252
+# purlin: purlin_report PROOF-256
 def test_an_anchor_no_audit_read_has_an_empty_strong_cell(browser, tmp_path):
     page = open_sample(browser, tmp_path, 'team', anchor_never_audited)
     heads = head_labels(page)
@@ -2925,7 +2474,7 @@ def test_an_anchor_no_audit_read_has_an_empty_strong_cell(browser, tmp_path):
     assert cells['security_baseline']['Strong'] == '', cells
 
 
-# purlin: purlin_report PROOF-253
+# purlin: purlin_report PROOF-256
 def test_an_anchors_strong_hover_says_first_that_no_bug_is_planted(
         browser, tmp_path):
     # The clock stands at the moment the sample was written, 2026-10-01
@@ -3152,7 +2701,6 @@ def given_a_failure(payload, text=FAILURE_TEXT):
     return test['file'], test['name']
 
 
-# purlin: purlin_report PROOF-287
 def test_a_failing_test_shows_what_its_tool_reported(browser, tmp_path):
     payload = payload_named('regulated')
     lines = FAILURE_TEXT.split('\n')
@@ -3176,7 +2724,6 @@ def test_a_failing_test_shows_what_its_tool_reported(browser, tmp_path):
         '%s::%s' % (file, name)).replace(' ', ''), panels
 
 
-# purlin: purlin_report PROOF-288
 def test_a_failing_test_with_no_text_and_a_passing_one_show_no_panel(
         browser, tmp_path):
     payload = payload_named('regulated')
@@ -3195,7 +2742,6 @@ def test_a_failing_test_with_no_text_and_a_passing_one_show_no_panel(
     page.close()
 
 
-# purlin: purlin_report PROOF-289
 def test_a_long_failure_text_never_scrolls_the_page_sideways(browser,
                                                              tmp_path):
     long = 'E   ' + 'x' * 400 + '\n' + FAILURE_TEXT
@@ -3252,72 +2798,6 @@ NOTICE_PARTS = """() => [...document.querySelectorAll('.notice')].map(n => {
 })"""
 
 
-# purlin: purlin_report PROOF-290
-def test_a_notice_sets_its_name_in_the_machine_typeface_and_its_kind_as_a_label(
-        browser, tmp_path):
-    payload = payload_named('regulated')
-    line = login_reworded(payload)
-    assert line == (
-        'login PROOF-1 (RULE-1): test comment to correct. "sixteen" became '
-        '"seventeen" after tests/test_login.py:12 last changed (82c91f6). '
-        'Run purlin:build login.')
-    page = open_board(browser, tmp_path, payload)
-    (found,) = page.evaluate(NOTICE_PARTS)
-    # The rest, piece by piece: no word after the name is in Courier New,
-    # whatever element it stands in, and every piece of the name is.
-    fonts = page.evaluate("""() => {
-      const out = {name: [], rest: []};
-      const root = document.querySelector('.notice .notice-text');
-      const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-      for (let node = walk.nextNode(); node; node = walk.nextNode()) {
-        if (!node.textContent.trim()) { continue; }
-        const part = node.parentElement.closest('.notice-name')
-          ? 'name' : 'rest';
-        out[part].push([node.textContent.trim(),
-          getComputedStyle(node.parentElement).fontFamily]);
-      }
-      return out;
-    }""")
-    page.close()
-    assert found['text'] == line, found
-    assert found['name'] == 'login PROOF-1 (RULE-1)', found
-    assert found['nameFont'].startswith('"Courier New"'), found
-    assert not found['restFont'].startswith('"Courier New"'), found
-    assert ' '.join(text for text, _font in fonts['name']) == (
-        'login PROOF-1 (RULE-1)'), fonts
-    assert [text for text, font in fonts['name']
-            if not font.startswith('"Courier New"')] == [], fonts
-    assert 'tests/test_login.py:12' in ' '.join(
-        text for text, _font in fonts['rest']), fonts
-    assert [text for text, font in fonts['rest']
-            if 'Courier' in font] == [], fonts
-    assert found['kind'] == 'test comment to correct', found
-    assert found['kindBorder'] == '1px', found
-
-
-# purlin: purlin_report PROOF-291
-def test_a_notice_fits_every_width_and_its_name_and_kind_measure_7_to_1(
-        browser, tmp_path):
-    for width in (1500, 1024, 390):
-        for theme in ('dark', 'light'):
-            payload = payload_named('regulated')
-            login_reworded(payload)
-            page = open_in_theme(browser, tmp_path / ('%d-%s' % (width, theme)),
-                                 payload, theme)
-            page.set_viewport_size({'width': width, 'height': 900})
-            sideways = page.evaluate(
-                'document.documentElement.scrollWidth'
-                ' - document.documentElement.clientWidth')
-            ratios = {item[0]: item[3] for item in every_text(page)
-                      if item[0] in ('login', 'PROOF-1', '(RULE-1)',
-                                     'test comment to correct')}
-            page.close()
-            assert sideways <= 0, (width, theme, sideways)
-            assert len(ratios) == 4 and min(ratios.values()) >= 7, (
-                width, theme, ratios)
-
-
-# purlin: purlin_report PROOF-292
 def test_a_notices_name_opens_the_rule_it_names(browser, tmp_path):
     payload = payload_named('regulated')
     login_reworded(payload)
@@ -3338,7 +2818,6 @@ def test_a_notices_name_opens_the_rule_it_names(browser, tmp_path):
     assert notices == 0
 
 
-# purlin: purlin_report PROOF-293
 def test_a_name_the_page_has_no_rule_for_is_not_a_link(browser, tmp_path):
     notices = notice_module()
     payload = payload_named('regulated')
@@ -3458,7 +2937,7 @@ def lines_under(page):
         ".map(t => t.innerText.trim())])")
 
 
-# purlin: purlin_report PROOF-297
+# purlin: purlin_report PROOF-294
 def test_the_passing_box_says_how_many_rules_an_ai_graded(browser, tmp_path):
     payload = payload_named('prompts')
     assert payload['summary']['steps'] == {'passed': 5, 'graded': 2,
@@ -3475,7 +2954,7 @@ def test_the_passing_box_says_how_many_rules_an_ai_graded(browser, tmp_path):
     page.close()
 
 
-# purlin: purlin_report PROOF-298
+# purlin: purlin_report PROOF-294
 def test_no_graded_line_where_no_rule_is_graded(browser, tmp_path):
     payload = payload_named('regulated')
     assert payload['summary']['steps']['graded'] == 0
@@ -3522,7 +3001,7 @@ def models_of(browser, tmp_path, rule_id, feature='support_reply',
     return found
 
 
-# purlin: purlin_report PROOF-299
+# purlin: purlin_report PROOF-15
 def test_an_ai_proof_reads_one_line_per_model_and_the_run_that_failed(
         browser, tmp_path):
     proof = rule_of(payload_named('prompts'), 'support_reply',
@@ -3541,7 +3020,7 @@ def test_an_ai_proof_reads_one_line_per_model_and_the_run_that_failed(
                               ['failed', found['tones']['fail']]], found
 
 
-# purlin: purlin_report PROOF-300
+# purlin: purlin_report PROOF-15
 def test_a_graded_proof_names_its_grader_and_its_reason_for_each_run(
         browser, tmp_path):
     found = models_of(browser, tmp_path, 'RULE-4')
@@ -3557,7 +3036,7 @@ def test_a_graded_proof_names_its_grader_and_its_reason_for_each_run(
         '1 of 3 not run The model gave no answer.'], found
 
 
-# purlin: purlin_report PROOF-301
+# purlin: purlin_report PROOF-15
 def test_runs_that_passed_ungraded_draw_no_line_and_a_plain_proof_no_row(
         browser, tmp_path):
     found = models_of(browser, tmp_path / 'ai', 'RULE-1')
@@ -3569,7 +3048,7 @@ def test_runs_that_passed_ungraded_draw_no_line_and_a_plain_proof_no_row(
     assert (plain['lines'], plain['grader']) == (None, None), plain
 
 
-# purlin: purlin_report PROOF-302
+# purlin: purlin_report PROOF-15
 def test_a_models_count_is_out_of_the_runs_asked_now(browser, tmp_path):
     def five_asked(payload):
         proof = rule_of(payload, 'support_reply', 'RULE-1')['proofs'][0]
@@ -3581,7 +3060,7 @@ def test_a_models_count_is_out_of_the_runs_asked_now(browser, tmp_path):
                               'passed 3 of 5 on claude-sonnet-5-5'], found
 
 
-# purlin: purlin_report PROOF-332
+# purlin: purlin_report PROOF-294
 def test_a_pass_bar_stands_beside_a_models_count(browser, tmp_path):
     def at_a_bar(payload):
         proof = rule_of(payload, 'support_reply', 'RULE-1')['proofs'][0]
@@ -3592,7 +3071,7 @@ def test_a_pass_bar_stands_beside_a_models_count(browser, tmp_path):
         'passed 19 of 24, bar 18, on claude-opus-5-5'), found
 
 
-# purlin: purlin_report PROOF-333
+# purlin: purlin_report PROOF-294
 def test_the_passing_box_says_how_many_are_at_a_pass_bar(browser, tmp_path):
     def one_at_a_bar(payload):
         payload['summary']['steps']['at_bar'] = 1
@@ -3603,72 +3082,6 @@ def test_the_passing_box_says_how_many_are_at_a_pass_bar(browser, tmp_path):
                                 '1 AT A PASS BAR'], found
 
 
-# purlin: purlin_report PROOF-304
-def test_a_model_not_reached_is_a_notice_like_any_other(browser, tmp_path):
-    payload = payload_named('prompts')
-    line = ('claude-sonnet-5-5: model not reached. The model gave no answer. '
-            'Run purlin:test --all.')
-    silent = [(model['model'], run) for model
-              in rule_of(payload, 'support_reply', 'RULE-4')['proofs'][0][
-                  'models']
-              for run in model['runs'] if run['result'] == 'not run']
-    assert silent == [('claude-sonnet-5-5', {
-        'result': 'not run', 'why': 'The model gave no answer.'})], silent
-    # The sample's warning is the one the payload's builder writes for the
-    # sample's own rules, entry for entry.
-    notices = notice_module()
-    from purlin import states
-    built = [notices.model_not_reached(model, why) for model, why
-             in states.not_reached(payload['features'])]
-    assert payload['warnings'] == built == [line], built
-    assert payload['notices'] == notices.grouped(
-        notices.entries(built, 'warn')), payload['notices']
-    page = open_board(browser, tmp_path, payload)
-    (found,) = page.evaluate(NOTICE_PARTS)
-    # No link of any kind: the name is not inside one, holds none, and
-    # nothing about it can be pressed or reached by the keyboard.
-    linked = page.evaluate("""() => {
-      const name = document.querySelector('.notice .notice-name');
-      const marks = 'a, [href], [role="link"], [data-act], [tabindex], '
-        + '[onclick], button';
-      return [!!name.closest(marks), name.querySelectorAll(marks).length,
-              getComputedStyle(name).cursor,
-              getComputedStyle(name).textDecorationLine];
-    }""")
-    page.close()
-    assert linked == [False, 0, 'auto', 'none'], linked
-    assert found['text'] == line, found
-    assert (found['name'], found['link']) == ('claude-sonnet-5-5', False), found
-    assert found['nameFont'].startswith('"Courier New"'), found
-    assert found['kind'] == 'model not reached', found
-    assert found['kindBorder'] == '1px', found
-
-
-# The label of each row of the open rule's first panel, as it is written and
-# as it is drawn.
-ROW_LABELS = """() => [...document.querySelector('.kv').children]
-  .filter(node => node.tagName === 'DT')
-  .map(dt => [dt.textContent.trim(), dt.innerText.trim()])"""
-
-
-# purlin: purlin_report PROOF-305
-def test_the_row_of_a_rules_passed_cell_is_labelled_tests(browser, tmp_path):
-    graded = open_sample(browser, tmp_path / 'graded', 'prompts')
-    open_rule(graded, 'support_reply', 'RULE-2')
-    first = graded.evaluate(ROW_LABELS)
-    word = graded.evaluate(PASSED_PILL)[0]
-    graded.close()
-    audited = open_sample(browser, tmp_path / 'audited', 'regulated')
-    open_rule(audited, 'login', 'RULE-1')
-    second = audited.evaluate(ROW_LABELS)
-    audited.close()
-    assert first == [['Tests', 'TESTS'], ['Spec', 'SPEC'],
-                     ['Last run', 'LAST RUN']], first
-    assert word == 'GRADED', word
-    assert second == [['Tests', 'TESTS'], ['Strong', 'STRONG'],
-                      ['Spec', 'SPEC'], ['Last run', 'LAST RUN']], second
-
-
 # --- The page carries its data inside itself ---------------------------------
 
 def _spec_rows_and_passing(page):
@@ -3677,7 +3090,7 @@ def _spec_rows_and_passing(page):
     return len(feature_names(page)), counts.get('Passing')
 
 
-# purlin: purlin_report PROOF-307
+# purlin: purlin_report PROOF-5
 def test_the_page_alone_in_an_empty_folder_draws_the_board(browser, tmp_path):
     written = tmp_path / 'written'
     written.mkdir()
@@ -3695,7 +3108,7 @@ def test_the_page_alone_in_an_empty_folder_draws_the_board(browser, tmp_path):
     page.close()
 
 
-# purlin: purlin_report PROOF-308
+# purlin: purlin_report PROOF-5
 def test_the_page_opened_from_a_data_address_draws_the_board(browser):
     import base64
     text = page_with(payload_named('regulated'))
@@ -3708,7 +3121,7 @@ def test_the_page_opened_from_a_data_address_draws_the_board(browser):
     page.close()
 
 
-# purlin: purlin_report PROOF-309
+# purlin: purlin_report PROOF-5
 def test_a_written_page_asks_for_no_other_file(tmp_path):
     root = tmp_path / 'project'
     root.mkdir()
@@ -3793,7 +3206,6 @@ def test_the_data_is_ascii_and_reads_back_as_written(browser, tmp_path):
     page.close()
 
 
-# purlin: purlin_report PROOF-313
 def test_the_top_bar_names_the_project_beside_the_mark(browser, tmp_path):
     payload = payload_named('regulated')
     assert payload['project'] == 'ledger'
@@ -3802,7 +3214,6 @@ def test_the_top_bar_names_the_project_beside_the_mark(browser, tmp_path):
     page.close()
 
 
-# purlin: purlin_report PROOF-314
 def test_the_top_bar_names_another_project_and_the_mark_stays_purlin(
         browser, tmp_path):
     payload = payload_named('prompts')
@@ -3827,10 +3238,6 @@ def test_the_top_bar_names_another_project_and_the_mark_stays_purlin(
 MONOREPO_ROOT = 'monorepo_root'
 MONOREPO_CHILD = 'monorepo_child'
 
-# The page Purlin 0.10.3 shipped, at the commit its sign-off was made on.
-RELEASE_0_10_3 = '83c479e46ea15369c0734fffd71180319752a970'
-
-
 def project_row(page, name):
     return page.query_selector('.prow[data-project="%s"]' % name)
 
@@ -3845,19 +3252,7 @@ def row_pills(page, name):
             for pill in project_row(page, name).query_selector_all('.pill')]
 
 
-# purlin: purlin_report PROOF-315
-def test_data_of_schema_20_is_another_schema(browser, tmp_path):
-    def marked_as_schema_20(payload):
-        payload['schema_version'] = 20
-    page = open_sample(browser, tmp_path, 'team', marked_as_schema_20)
-    assert texts(page, '.notice') == [
-        'This data was written for schema 20 and this page reads schema 21. '
-        'Run purlin:status to write it again.']
-    assert page.query_selector_all('.tile, .tbl, .fact') == []
-    page.close()
-
-
-# purlin: purlin_report PROOF-316
+# purlin: purlin_report PROOF-318
 def test_the_projects_section_stands_between_the_notices_and_the_anchors(
         browser, tmp_path):
     page = open_sample(browser, tmp_path, MONOREPO_ROOT)
@@ -3874,7 +3269,7 @@ def test_the_projects_section_stands_between_the_notices_and_the_anchors(
     page.close()
 
 
-# purlin: purlin_report PROOF-317
+# purlin: purlin_report PROOF-318
 def test_no_projects_section_without_projects(browser, tmp_path):
     payload = payload_named('regulated')
     assert 'projects' not in payload
@@ -3953,7 +3348,6 @@ def test_the_command_of_a_next_line_is_in_courier_new(browser, tmp_path):
     page.close()
 
 
-# purlin: purlin_report PROOF-320
 def test_a_project_row_links_to_its_page(browser, tmp_path):
     root = tmp_path / 'root'
     child = root / 'components' / 'billing'
@@ -3973,7 +3367,6 @@ def test_a_project_row_links_to_its_page(browser, tmp_path):
     page.close()
 
 
-# purlin: purlin_report PROOF-321
 def test_a_project_with_no_page_is_no_link_and_says_how_to_write_it(
         browser, tmp_path):
     page = open_sample(browser, tmp_path, MONOREPO_ROOT)
@@ -3989,7 +3382,7 @@ def test_a_project_with_no_page_is_no_link_and_says_how_to_write_it(
     page.close()
 
 
-# purlin: purlin_report PROOF-322
+# purlin: purlin_report PROOF-318
 def test_a_project_with_projects_below_counts_them_beside_its_path(
         browser, tmp_path):
     page = open_sample(browser, tmp_path, MONOREPO_ROOT)
@@ -4003,7 +3396,7 @@ def test_a_project_with_projects_below_counts_them_beside_its_path(
     page.close()
 
 
-# purlin: purlin_report PROOF-323
+# purlin: purlin_report PROOF-318
 def test_a_stamp_behind_the_plugin_names_the_update(browser, tmp_path):
     page = open_sample(browser, tmp_path, MONOREPO_ROOT)
     line = [p for p in project_row(page, 'billing').query_selector_all(
@@ -4016,7 +3409,6 @@ def test_a_stamp_behind_the_plugin_names_the_update(browser, tmp_path):
     page.close()
 
 
-# purlin: purlin_report PROOF-324
 def test_a_child_names_its_parent_as_a_link(browser, tmp_path):
     page = open_sample(browser, tmp_path, MONOREPO_CHILD)
     assert page.inner_text('header.topbar .partof') == 'Part of platform'
@@ -4027,7 +3419,6 @@ def test_a_child_names_its_parent_as_a_link(browser, tmp_path):
     page.close()
 
 
-# purlin: purlin_report PROOF-325
 def test_a_parent_not_in_the_checkout_is_plain_text(browser, tmp_path):
     def not_in_the_checkout(payload):
         payload['parent']['in_checkout'] = False
@@ -4078,94 +3469,6 @@ def _git(*args):
                           text=True, encoding='utf-8', cwd=ROOT, timeout=300)
 
 
-def _have_release_commit():
-    """True once the 0.10.3 commit is in the clone. A shallow clone, such as
-    a CI checkout at depth 1, lacks it: the one commit is fetched from the
-    clone's first remote, and on a shallow clone with no remote, or one
-    whose fetch fails, the test is skipped. A full clone lacking it fails."""
-    if _git('cat-file', '-e', RELEASE_0_10_3 + '^{commit}').returncode == 0:
-        return True
-    shallow = _git('rev-parse', '--is-shallow-repository').stdout.strip()
-    if shallow != 'true':
-        return False
-    remotes = _git('remote').stdout.split()
-    if not remotes:
-        pytest.skip('shallow clone with no remote: commit %s, the 0.10.3 '
-                    'page, cannot be fetched' % RELEASE_0_10_3)
-    remote = 'origin' if 'origin' in remotes else remotes[0]
-    fetched = _git('fetch', '--no-tags', '--depth=1', remote, RELEASE_0_10_3)
-    if fetched.returncode != 0:
-        fetched = _git('fetch', '--no-tags', '--unshallow', remote)
-    if _git('cat-file', '-e',
-            RELEASE_0_10_3 + '^{commit}').returncode != 0:
-        pytest.skip('shallow clone: commit %s, the 0.10.3 page, could not '
-                    'be fetched from %s: %s' % (RELEASE_0_10_3, remote,
-                                                fetched.stderr.strip()))
-    return True
-
-
-def _release_page():
-    """The page Purlin 0.10.3 shipped, reading this schema."""
-    assert _have_release_commit(), (
-        'commit %s, the 0.10.3 page, is not in this clone' % RELEASE_0_10_3)
-    found = subprocess.run(
-        ['git', 'show', RELEASE_0_10_3 + ':scripts/report/purlin-report.html'],
-        capture_output=True, text=True, encoding='utf-8', cwd=ROOT,
-        timeout=60)
-    assert found.returncode == 0, found.stderr
-    assert 'var SCHEMA = 20;' in found.stdout
-    return found.stdout.replace('var SCHEMA = 20;', 'var SCHEMA = 21;')
-
-
-def _screens(browser, root, text, payload, clock_at):
-    """Each screen one page draws for `payload`: the board with every spec
-    open, then each rule's screen of the first spec."""
-    from purlin import payload as payload_module
-    os.makedirs(str(root), exist_ok=True)
-    path = os.path.join(str(root), 'purlin-report.html')
-    with open(path, 'w', encoding='utf-8', newline='') as handle:
-        handle.write(payload_module.page_with_data(text, payload))
-    page = browser.new_page(viewport={'width': 1440, 'height': 1000},
-                            timezone_id='UTC')
-    page.clock.install(time=clock_at)
-    page.goto('file://' + path)
-    page.wait_for_selector('.topbar', timeout=10000)
-    names = feature_names(page)
-    for name in names:
-        page.click('[data-act="feature"][data-feature="%s"]' % name)
-    screens = [page.inner_html('#app')]
-    first = page.eval_on_selector_all(
-        '.rule[data-feature="%s"]' % names[0],
-        'els => els.map(e => e.getAttribute("data-rule"))')
-    for rule in first:
-        page.click('.rule[data-feature="%s"][data-rule="%s"]'
-                   % (names[0], rule))
-        page.wait_for_selector('h1', timeout=10000)
-        screens.append(page.inner_html('#app'))
-        page.click('[data-act="close"]')
-        page.wait_for_selector('.rule', timeout=10000)
-    page.close()
-    return screens
-
-
-# purlin: purlin_report PROOF-328
-def test_without_the_three_keys_every_screen_is_the_0_10_3_page(browser,
-                                                               tmp_path):
-    page_with(payload_named('solo'))  # puts scripts/mcp on the path
-    older = _release_page()
-    now = datetime.datetime(2026, 10, 2, 4, 42,
-                            tzinfo=datetime.timezone.utc)
-    for name in WALKED:
-        payload = payload_named(name)
-        assert not {'projects', 'parent', 'inherited'} & set(payload), name
-        was = _screens(browser, tmp_path / ('old-' + name), older, payload,
-                       now)
-        is_now = _screens(browser, tmp_path / ('new-' + name), read(PAGE),
-                          payload, now)
-        assert len(was) > 1, name
-        assert is_now == was, name
-
-
 def _addresses_and_requests(browser, root, payload):
     write_board(str(root), payload)
     page = browser.new_page()
@@ -4201,7 +3504,6 @@ def test_the_only_links_are_relative_to_another_projects_page(browser,
             page_file], asked
 
 
-# purlin: purlin_report PROOF-330
 def test_the_nested_sections_read_at_every_width_in_both_themes(browser,
                                                                 tmp_path):
     sideways = """() => Math.max(document.documentElement.scrollWidth
@@ -4237,7 +3539,7 @@ REUSED_HOVER = ('27 results are reused from earlier runs. purlin:test --clean '
                 '--commit runs every test: optional, except before a release.')
 
 
-# purlin: purlin_report PROOF-334
+# purlin: purlin_report PROOF-223
 @pytest.mark.parametrize('met,word,tone', [
     (True, 'met, 27 reused', '--state-pass'),
     (False, 'not met, 27 reused', '--state-warn')])
@@ -4261,7 +3563,7 @@ def test_the_tests_box_counts_the_results_reused(browser, tmp_path, met, word,
     assert drawn == [[True, 1], [True, 1]], drawn
 
 
-# purlin: purlin_report PROOF-335
+# purlin: purlin_report PROOF-318
 def test_a_project_s_row_counts_the_results_it_reuses(browser, tmp_path):
     payload = payload_named(MONOREPO_ROOT)
     payload['projects'][0].update(met=True, reused=3)

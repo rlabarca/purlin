@@ -4,6 +4,9 @@ default browser, or prints its path where no browser can be reached.
 Each test hands the opener a browser of its own, which records the address
 it is given and says whether it opened it, so no real browser starts.
 
+A test with no `purlin:` comment above it is a plain test, tied to no rule:
+`bash dev/run_tests.sh` and the workflow `tests.yml` run it.
+
     python3 -m pytest tests/test_open_page.py -q
 """
 
@@ -58,7 +61,6 @@ def test_a_browser_that_opens_the_page_is_named(tmp_path, monkeypatch):
     assert code == 0
 
 
-# purlin: open_page PROOF-2
 def test_a_browser_that_opens_nothing_leaves_the_path(tmp_path, monkeypatch):
     monkeypatch.delenv('CI', raising=False)
     folder = _project(str(tmp_path / 'project'))
@@ -70,7 +72,6 @@ def test_a_browser_that_opens_nothing_leaves_the_path(tmp_path, monkeypatch):
     assert code == 0
 
 
-# purlin: open_page PROOF-3
 def test_on_ci_no_browser_is_started(tmp_path, monkeypatch):
     monkeypatch.setenv('CI', 'true')
     folder = _project(str(tmp_path / 'project'))
@@ -82,7 +83,6 @@ def test_on_ci_no_browser_is_started(tmp_path, monkeypatch):
     assert code == 0
 
 
-# purlin: open_page PROOF-4
 def test_a_project_with_no_page_names_the_command(tmp_path, monkeypatch):
     monkeypatch.delenv('CI', raising=False)
     folder = str(tmp_path / 'project')
@@ -105,7 +105,6 @@ def test_a_project_with_no_page_names_the_command(tmp_path, monkeypatch):
     assert done.returncode == 1, done.returncode
 
 
-# purlin: open_page PROOF-5
 def test_a_folder_with_a_space_and_an_accent_is_percent_encoded(tmp_path,
                                                                 monkeypatch):
     monkeypatch.delenv('CI', raising=False)
