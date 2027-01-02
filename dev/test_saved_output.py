@@ -385,17 +385,20 @@ def _drifted(root):
                   _settled('\n'.join(lines) + '\n', root))
 
 
+PROOFS = {'PROOF-1': 'An age of 150 minutes', 'PROOF-2': 'Two',
+          'PROOF-3': 'Three', 'PROOF-4': 'Four'}
+
+
 def drift_after_a_pull(folder):
     """A pull that adds two proofs, rewords one in part and one whole and
     moves a third; then a merge that left one number twice, of a branch last
     fetched three days ago."""
     _up, pulled, _before = drifts._pulled(
-        folder, {'specs/auth/login.md': drifts._login_with(drifts.FOUR)},
+        folder, {'specs/auth/login.md': drifts._login_with(PROOFS)},
         [{'specs/auth/login.md': drifts._login_with(dict(
-            drifts.FOUR, **{'PROOF-1': 'An age of 90 minutes',
-                            'PROOF-2': 'Deux', 'PROOF-4': 'Another four',
-                            'PROOF-5': 'Five', 'PROOF-6': 'Four',
-                            'PROOF-7': 'Seven'}))}])
+            PROOFS, **{'PROOF-1': 'An age of 90 minutes', 'PROOF-2': 'Deux',
+                       'PROOF-4': 'Another four', 'PROOF-5': 'Five',
+                       'PROOF-6': 'Four', 'PROOF-7': 'Seven'}))}])
     shown = _drifted(pulled)
     (folder / 'merged').mkdir()
     merged = drifts._merged_twice(folder / 'merged')

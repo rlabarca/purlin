@@ -130,7 +130,6 @@ def _reword_anchor(repo, proof_only=False):
     repo.commit('feat: reword the security anchor')
 
 
-# purlin: drift PROOF-96
 def test_a_root_anchor_change_shows_in_each_child(repo):
     _merged(repo, lambda: _reword_anchor(repo))
     line = INHERITED % ('security', '1 rule changed in the root.')
@@ -149,7 +148,6 @@ def _add_style(repo):
     repo.commit('feat: the style anchor')
 
 
-# purlin: drift PROOF-97
 def test_each_project_above_is_read(repo):
     _merged(repo, lambda: _add_style(repo),
             lambda: _reword_anchor(repo, proof_only=True))
@@ -160,7 +158,6 @@ def test_each_project_above_is_read(repo):
                 if 'style' in line]
 
 
-# purlin: drift PROOF-98
 def test_the_root_names_each_child_that_changed(repo):
     _three_projects(repo)
     lines = _lines(repo)
@@ -171,7 +168,6 @@ def test_the_root_names_each_child_that_changed(repo):
     assert not [line for line in lines if 'sub' in line or 'gamma' in line]
 
 
-# purlin: drift PROOF-99
 def test_project_names_a_project_below(repo):
     _three_projects(repo)
     for given in ('sub', 'components/b/sub'):
@@ -182,7 +178,6 @@ def test_project_names_a_project_below(repo):
     assert (done.returncode, done.stdout) == (2, NO_SUCH + '\n')
 
 
-# purlin: drift PROOF-100
 def test_the_keys_of_projects_above_and_below(repo, tmp_path):
     _three_projects(repo)
     keys = {rel: set(_report(repo, rel)['view'])
@@ -211,7 +206,6 @@ def _with_base(repo, rel, ref):
     repo.write(rel, '.purlin/config.json', json.dumps(config))
 
 
-# purlin: drift PROOF-102
 def test_a_project_with_no_base_takes_the_one_above_it(repo):
     git(repo.top, 'update-ref', 'refs/remotes/origin/main', 'HEAD')
     _with_base(repo, '', 'origin/integration')

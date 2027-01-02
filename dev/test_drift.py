@@ -3,6 +3,10 @@
 Every test builds real git repositories in a temporary directory and produces
 each action git logs for real: a pull from a second repository, a merge, a
 checkout and a clone. An anchor's source is a bare repository on disk.
+
+A test with no marker comment is a plain test. The lines that name the proofs
+a pull added, changed and moved, and the age of the default branch, are held
+by the saved copy `drift-after-a-pull` of `dev/test_saved_output.py`.
 """
 
 import json
@@ -12,7 +16,6 @@ import shutil
 import stat
 import subprocess
 import sys
-import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'scripts', 'mcp'))
 sys.path.insert(0, os.path.dirname(__file__))
@@ -270,7 +273,6 @@ class TestWhereDriftStarts:
         assert since['to'] == _sha(root), since
         assert since['commits'] == 3, since
 
-    # purlin: drift PROOF-89
     def test_a_merge_stopped_on_a_conflict_is_named_on_the_second_line(
             self, tmp_path):
         one = _spec('login', {'RULE-1': 'Signs a person in'})
@@ -309,7 +311,7 @@ class TestWhereDriftStarts:
 
 
 # ---------------------------------------------------------------------------
-# RULE-3: the clone
+# The clone
 # ---------------------------------------------------------------------------
 
 def _twenty_five_commits(tmp_path):
@@ -324,7 +326,6 @@ def _twenty_five_commits(tmp_path):
 
 class TestTheLastTwentyCommits:
 
-    # purlin: drift PROOF-8
     def test_a_clone_measures_its_last_twenty_commits(self, tmp_path):
         made = _twenty_five_commits(tmp_path)
         cloned = _clone(made, str(tmp_path / 'cloned'))
@@ -344,12 +345,11 @@ class TestTheLastTwentyCommits:
 
 
 # ---------------------------------------------------------------------------
-# RULE-4: `since` overrides the log
+# `since` overrides the log
 # ---------------------------------------------------------------------------
 
 class TestSinceOverrides:
 
-    # purlin: drift PROOF-9
     def test_since_3_after_a_pull_of_1_runs_the_last_3_commits(self, tmp_path):
         upstream = _repo(str(tmp_path / 'upstream'), {'a.txt': '0\n'})
         for index in range(3):
@@ -370,7 +370,6 @@ class TestSinceOverrides:
         assert _view(report)['lines'][0].startswith(
             'The last 3 commits ('), _view(report)['lines']
 
-    # purlin: drift PROOF-10
     def test_since_a_date_runs_the_last_2_of_3_dated_commits(self, tmp_path):
         root = str(tmp_path / 'proj')
         os.makedirs(root)
@@ -669,7 +668,7 @@ class TestUnsafeSources:
 
 
 # ---------------------------------------------------------------------------
-# RULE-31 and RULE-32: a number written twice, and the default branch's age
+# A number written twice
 # ---------------------------------------------------------------------------
 
 def _login_with(proofs):
@@ -711,14 +710,12 @@ def _merged_twice(tmp_path):
 
 class TestNumbersWrittenTwice:
 
-    # purlin: drift PROOF-70
     def test_the_line_on_the_default_branch_keeps_the_number(self, tmp_path):
         report = _report(_merged_twice(tmp_path))
         assert ('login PROOF-4: number written twice. The line on origin/main '
                 'keeps it. Renumber the other to PROOF-5 and move its test '
                 'comments with it. It reads "B".') in _lines(report), _lines(report)
 
-    # purlin: drift PROOF-71
     def test_proof_7_twice_with_neither_line_on_origin_main_renumbers_to_8(
             self, tmp_path):
         upstream = _repo(str(tmp_path / 'upstream'),
@@ -734,7 +731,6 @@ class TestNumbersWrittenTwice:
                 'other to PROOF-8 and move its test comments with it.'
                 ) in _lines(report), _lines(report)
 
-    # purlin: drift PROOF-85
     def test_a_number_written_twice_by_a_merge_is_never_a_proof_changed(
             self, tmp_path):
         report = _report(_merged_twice(tmp_path))
@@ -749,7 +745,6 @@ class TestNumbersWrittenTwice:
                     and ': changed.' in line], _lines(report)
         assert _view(report)['proofs_changed'] == []
 
-    # purlin: drift PROOF-90
     def test_a_proof_that_follows_a_moved_rule_is_named_after_it(
             self, tmp_path):
         one = _spec('login', {'RULE-1': 'Signs a person in'},
@@ -780,43 +775,8 @@ class TestNumbersWrittenTwice:
         assert not [line for line in lines if 'PROOF-2 will name' in line], \
             lines
 
-    # purlin: drift PROOF-73
-    def test_origin_main_fetched_three_days_ago_says_so(self, tmp_path,
-                                                        monkeypatch):
-        checkout = _merged_twice(tmp_path)
-        # Three days to the second: one second less would read 2 days.
-        now = int(time.time())
-        when = now - 3 * 86400
-        fetched = _sha(checkout, 'refs/remotes/origin/main')
-        # Git logs a ref's update only when its value moves, so the ref steps
-        # back one commit and forward again, both at that time.
-        for sha in (_sha(checkout, fetched + '^'), fetched):
-            _git(['update-ref', '-m', 'fetch: long ago',
-                  'refs/remotes/origin/main', sha],
-                 checkout, env={'GIT_COMMITTER_DATE': '@%d +0000' % when})
-        with monkeypatch.context() as clock:
-            clock.setattr(purlin_drift.time, 'time', lambda: float(now))
-            report = _report(checkout)
-            # One second short of the fourth day is three days ago still.
-            clock.setattr(purlin_drift.time, 'time',
-                          lambda: float(now + 86399))
-            later = _report(checkout)
-        assert _lines(later).count(
-            'origin/main: last fetch. It was 3 days ago, and drift does not '
-            'fetch. Run git fetch, then purlin:drift.') == 1, \
-            _lines(later)
-        assert _lines(report).count(
-            'origin/main: last fetch. It was 3 days ago, and drift does not '
-            'fetch. Run git fetch, then purlin:drift.') == 1, \
-            _lines(report)
-        assert not [line for line in _lines(report)
-                    if ': last fetch. ' in line
-                    and '3 days ago' not in line], _lines(report)
-        assert _view(report)['default_branch']['ref'] == 'origin/main'
-
-
 # ---------------------------------------------------------------------------
-# RULE-51 and RULE-52: the branch compared with, `base` or else the default
+# The branch compared with, `base` or else the default
 # ---------------------------------------------------------------------------
 
 def _set_base(root, ref):
@@ -826,7 +786,6 @@ def _set_base(root, ref):
 
 class TestBaseSetting:
 
-    # purlin: drift PROOF-101
     def test_the_line_on_the_base_keeps_the_number(self, tmp_path):
         upstream = _repo(str(tmp_path / 'upstream'),
                          {'specs/auth/login.md': LOGIN_TWICE})
@@ -844,7 +803,6 @@ class TestBaseSetting:
                 'and move its test comments with it. It reads "B".') \
             in _lines(report), _lines(report)
 
-    # purlin: drift PROOF-103
     def test_a_base_this_clone_lacks_is_named_and_keeps_nothing(
             self, tmp_path):
         upstream = _repo(str(tmp_path / 'upstream'),
@@ -860,7 +818,6 @@ class TestBaseSetting:
             'and move its test comments with it.',
             'origin/nope: not found. Run git fetch.'], _lines(report)
 
-    # purlin: drift PROOF-104
     def test_the_one_remote_of_another_name_is_compared_with(self, tmp_path):
         upstream = _repo(str(tmp_path / 'upstream'),
                          {'specs/auth/login.md': LOGIN_TWICE})
@@ -870,7 +827,6 @@ class TestBaseSetting:
         _git(['remote', 'add', 'fork', upstream], checkout)
         assert purlin_drift.default_branch(checkout) is None
 
-    # purlin: drift PROOF-105
     def test_trunk_is_compared_with_where_git_recorded_it(self, tmp_path):
         upstream = _repo(str(tmp_path / 'upstream'),
                          {'specs/auth/login.md': LOGIN_TWICE})
@@ -880,7 +836,6 @@ class TestBaseSetting:
         _git(['remote', 'set-head', 'origin', '-d'], checkout)
         assert purlin_drift.default_branch(checkout) is None
 
-    # purlin: drift PROOF-106
     def test_a_repository_with_no_remote_joins_its_own_main(self, tmp_path):
         root = _repo(str(tmp_path / 'repo'),
                      {'specs/auth/login.md': LOGIN_TWICE})
@@ -895,7 +850,6 @@ class TestBaseSetting:
         _git(['checkout', '-q', 'master'], root)
         assert purlin_drift.base_branch(root) is None
 
-    # purlin: drift PROOF-107
     def test_the_line_on_the_local_main_keeps_the_number(self, tmp_path):
         root = _repo(str(tmp_path / 'repo'),
                      {'specs/auth/login.md': LOGIN_TWICE})
@@ -919,7 +873,7 @@ class TestBaseSetting:
 
 
 # ---------------------------------------------------------------------------
-# RULE-33 and RULE-35: a test comment whose proof's wording changed
+# RULE-33: a test comment whose proof's wording changed
 # ---------------------------------------------------------------------------
 
 TEST_FOUR = '# purlin: login PROOF-4\ndef test_four():\n    assert 4\n'
@@ -965,7 +919,6 @@ class TestCommentsChanged:
             ' last changed (%s). Move the comment to PROOF-6, which holds '
             'the old wording.' % _sha7), lines
 
-    # purlin: drift PROOF-82
     def test_a_test_changed_in_a_commit_after_the_pull_is_not_named(
             self, tmp_path):
         checkout, _sha7 = _comment_pulled(tmp_path, {'PROOF-1': 'One',
@@ -974,7 +927,6 @@ class TestCommentsChanged:
             'assert 4', 'assert 4 == 4')}, 'test(login): PROOF-4 shows B')
         assert _names_line_1(_report(checkout)) == []
 
-    # purlin: drift PROOF-83
     def test_a_test_changed_and_not_committed_is_not_named(self, tmp_path):
         checkout, _sha7 = _comment_pulled(tmp_path, {'PROOF-1': 'One',
                                                      'PROOF-4': 'B'})
@@ -984,7 +936,6 @@ class TestCommentsChanged:
             'M tests/test_login.py'
         assert _names_line_1(_report(checkout)) == []
 
-    # purlin: drift PROOF-84
     def test_a_commit_that_rewrites_only_the_comment_line_leaves_it_named(
             self, tmp_path):
         checkout, _sha7 = _comment_pulled(tmp_path, {'PROOF-1': 'One',
@@ -999,12 +950,11 @@ class TestCommentsChanged:
 
 
 # ---------------------------------------------------------------------------
-# RULE-40: drift cannot read the project
+# Drift cannot read the project
 # ---------------------------------------------------------------------------
 
 class TestCannotRead:
 
-    # purlin: drift PROOF-58
     def test_a_trailing_comma_answers_the_sentence_alone(self, tmp_path,
                                                          monkeypatch):
         root = _repo(str(tmp_path / 'proj'), LOGIN_FILES)
@@ -1033,7 +983,6 @@ class TestCannotRead:
         assert 'comma' in answer.lower() or 'property name' in answer, answer
         assert calls == [], calls
 
-    # purlin: drift PROOF-61
     def test_a_repository_with_no_commit_is_refused(self, tmp_path):
         root = str(tmp_path / 'proj')
         _write(os.path.join(root, '.purlin', 'config.json'), _config())
@@ -1090,7 +1039,7 @@ class TestChangesNothing:
 
 
 # ---------------------------------------------------------------------------
-# RULE-42: the shape of the answer
+# The shape of the answer
 # ---------------------------------------------------------------------------
 
 def _pulled_source_change(tmp_path):
@@ -1103,7 +1052,6 @@ def _pulled_source_change(tmp_path):
 
 class TestReportShape:
 
-    # purlin: drift PROOF-27
     def test_the_report_carries_since_and_view_and_since_its_six_keys(
             self, tmp_path):
         report = _report(_pulled_source_change(tmp_path))
@@ -1112,7 +1060,6 @@ class TestReportShape:
         assert sorted(report['since']) == [
             'action', 'commits', 'from', 'line', 'to', 'when'], report['since']
 
-    # purlin: drift PROOF-49
     def test_the_view_carries_its_twelve_keys(self, tmp_path):
         report = _report(_pulled_source_change(tmp_path))
 
@@ -1123,69 +1070,7 @@ class TestReportShape:
             'rules_removed']
 
 
-# ---------------------------------------------------------------------------
-# RULE-43: proofs added, changed and moved
-# ---------------------------------------------------------------------------
-
-FOUR = {'PROOF-1': 'An age of 150 minutes', 'PROOF-2': 'Two',
-        'PROOF-3': 'Three', 'PROOF-4': 'Four'}
-
-
-def _pulled_proofs(tmp_path, proofs):
-    """The report of a checkout that pulled `login`'s proofs from FOUR to `proofs`."""
-    _up, checkout, _before = _pulled(
-        tmp_path, {'specs/auth/login.md': _login_with(FOUR)},
-        [{'specs/auth/login.md': _login_with(proofs)}])
-    return _report(checkout)
-
-
-class TestProofsChanged:
-
-    # purlin: drift PROOF-67
-    def test_a_pull_adding_proof_5_and_6_names_both_in_one_line(self, tmp_path):
-        report = _pulled_proofs(tmp_path, dict(FOUR, **{'PROOF-5': 'Five',
-                                                        'PROOF-6': 'Six'}))
-        assert '2 proofs added: login PROOF-5, PROOF-6.' in _lines(report), \
-            _lines(report)
-        assert _view(report)['proofs_added'] == {
-            'login': ['PROOF-5', 'PROOF-6']}
-
-    # purlin: drift PROOF-68
-    def test_a_pull_rewording_proof_1_shows_the_words_that_changed(
-            self, tmp_path):
-        report = _pulled_proofs(
-            tmp_path, dict(FOUR, **{'PROOF-1': 'An age of 90 minutes'}))
-        assert ('login PROOF-1 (RULE-1): changed. "150" became "90".'
-                in _lines(report)), _lines(report)
-        assert not any('An age of' in line for line in _lines(report)), \
-            _lines(report)
-        assert _view(report)['proofs_changed'] == [{
-            'feature': 'login', 'id': 'PROOF-1',
-            'old': 'An age of 150 minutes', 'new': 'An age of 90 minutes'}]
-        assert _view(report)['proofs_changed'] == [{
-            'feature': 'login', 'id': 'PROOF-1',
-            'old': 'An age of 150 minutes', 'new': 'An age of 90 minutes'}]
-
-    # purlin: drift PROOF-69
-    def test_a_pull_moving_proof_4s_text_to_proof_6_names_the_move(
-            self, tmp_path):
-        report = _pulled_proofs(
-            tmp_path, dict(FOUR, **{'PROOF-4': 'Another four',
-                                    'PROOF-5': 'Five', 'PROOF-6': 'Four'}))
-        assert 'login PROOF-4 moved to PROOF-6.' in _lines(report), \
-            _lines(report)
-        assert _view(report)['proofs_moved'] == [
-            {'feature': 'login', 'from': 'PROOF-4', 'to': 'PROOF-6'}]
-
-    # purlin: drift PROOF-91
-    def test_a_pull_rewording_proof_2_whole_says_it_was_reworded(
-            self, tmp_path):
-        report = _pulled_proofs(tmp_path, dict(FOUR, **{'PROOF-2': 'Deux'}))
-        assert ('login PROOF-2 (RULE-1): changed. It was reworded.'
-                in _lines(report)), _lines(report)
-
-
-# --- RULE-46: git's output read as UTF-8 -------------------------------------
+# --- Git's output read as UTF-8 ---------------------------------------------
 
 def _as_on_windows(monkeypatch):
     """Take the system's own encoding as Windows' `cp1252`, as Python does
@@ -1198,7 +1083,6 @@ def _as_on_windows(monkeypatch):
     monkeypatch.setattr(_locale, 'getencoding', lambda: 'cp1252')
 
 
-# purlin: drift PROOF-92
 def test_a_commit_message_outside_cp1252_never_stops_drift(tmp_path,
                                                            monkeypatch):
     subject = u'Fix “quotes” ← arrows'
