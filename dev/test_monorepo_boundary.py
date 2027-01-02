@@ -80,7 +80,7 @@ def test_the_root_reads_its_own_files_alone(repo):
     assert repo.fingerprint('', 'integration') == before
 
 
-# purlin: projects PROOF-22
+# purlin: projects PROOF-4
 def test_a_new_project_is_found_with_nothing_wired(repo):
     repo.add_project('services/c', 'c', 'delta')
     assert _rel(repo, projects.children(repo.top)) == CHILDREN + [
@@ -97,7 +97,7 @@ def test_a_new_project_is_found_with_nothing_wired(repo):
         repo.top, by_git=True)
 
 
-# purlin: projects PROOF-23
+# purlin: projects PROOF-4
 def test_a_child_without_its_settings_folds_back(repo):
     _wide_root(repo)
     before = repo.fingerprint('', 'security')
@@ -110,7 +110,7 @@ def test_a_child_without_its_settings_folds_back(repo):
     assert repo.fingerprint('', 'security') != before
 
 
-# purlin: projects PROOF-24
+# purlin: projects PROOF-4
 def test_settings_in_the_records_mark_no_project(repo):
     repo.write('', '.purlin/evidence/package/1.0.outputs/x/input/project/'
                '.purlin/config.json', '{}\n')

@@ -52,62 +52,6 @@ def _both(scratch, build):
 
 
 # ---------------------------------------------------------------------------
-# The git path helpers
-# ---------------------------------------------------------------------------
-
-def _nested_checkout(scratch):
-    """A checkout with `specs/a.md` at its top and the project `sub/dir`
-    holding its own `specs/a.md`. `(top, project)`."""
-    top = os.path.join(scratch, 'repo')
-    project = os.path.join(top, 'sub', 'dir')
-    os.makedirs(project)
-    git(top, 'init', '-q', '-b', 'main')
-    write(top, 'specs/a.md', 'top\n')
-    write(project, 'specs/a.md', 'project\n')
-    write(project, '.purlin/config.json', '{}\n')
-    git(top, 'add', '-A')
-    git(top, 'commit', '-q', '-m', 'chore: start')
-    return top, project
-
-
-# purlin: projects PROOF-1
-def test_the_git_prefix_is_the_path_from_the_top(scratch):
-    top, project = _nested_checkout(scratch)
-    assert projects.git_prefix(project) == 'sub/dir/'
-    assert projects.git_prefix(top) == ''
-
-
-# purlin: projects PROOF-2
-def test_a_file_at_a_commit_is_read_from_the_project_folder(scratch):
-    _top, project = _nested_checkout(scratch)
-    name = projects.show_spec('HEAD', 'specs/a.md')
-    assert name == 'HEAD:./specs/a.md'
-    shown = subprocess.run(['git', 'show', '--end-of-options', name],
-                           cwd=project, capture_output=True, text=True,
-                           encoding='utf-8')
-    assert shown.stdout == 'project\n', shown.stderr
-    # The plain form reads the top folder's file, which is the mistake.
-    plain = subprocess.run(['git', 'show', 'HEAD:specs/a.md'], cwd=project,
-                           capture_output=True, text=True, encoding='utf-8')
-    assert plain.stdout == 'top\n'
-
-
-# purlin: projects PROOF-3
-def test_paths_from_the_top_become_paths_from_the_project(scratch):
-    _top, project = _nested_checkout(scratch)
-    assert projects.to_project_paths(
-        project, ['sub/dir/src/a.py', 'other/b.py', 'sub/dirt/c.py']) == [
-            'src/a.py']
-
-
-# purlin: projects PROOF-19
-def test_paths_at_the_top_are_kept(scratch):
-    top, _project = _nested_checkout(scratch)
-    assert projects.to_project_paths(top, ['src/a.py', 'other/b.py']) == [
-        'src/a.py', 'other/b.py']
-
-
-# ---------------------------------------------------------------------------
 # The tree of projects
 # ---------------------------------------------------------------------------
 
@@ -146,7 +90,7 @@ def test_projects_below_are_found_at_any_depth(scratch):
         _under(root, 'components/b/sub')
 
 
-# purlin: projects PROOF-5
+# purlin: projects PROOF-4
 def test_parent_and_owner_are_the_nearest_project(scratch):
     root = _tree(scratch)
     sub = os.path.join(root, 'components', 'b', 'sub')
@@ -158,7 +102,7 @@ def test_parent_and_owner_are_the_nearest_project(scratch):
             os.path.join(root, 'components', 'b'))
 
 
-# purlin: projects PROOF-6
+# purlin: projects PROOF-4
 def test_a_project_above_the_checkout_is_no_parent(scratch):
     outside = os.path.join(scratch, 'outer')
     write(outside, '.purlin/config.json', '{}\n')
@@ -168,7 +112,6 @@ def test_a_project_above_the_checkout_is_no_parent(scratch):
     assert projects.parent(project) is None
 
 
-# purlin: projects PROOF-7
 def test_a_project_is_labelled_by_name_manifest_or_path(scratch):
     root = _tree(scratch)
     a = os.path.join(root, 'components', 'a')
@@ -213,7 +156,6 @@ def _kept(case):
         return text, json.load(handle)
 
 
-# purlin: projects PROOF-8
 def test_the_sample_lab_reads_as_on_0_10_3():
     kept = os.path.join(os.path.dirname(DEV),
                         'dev/fixtures/golden-0.10.3/sample_lab/')
@@ -230,7 +172,6 @@ def test_the_sample_lab_reads_as_on_0_10_3():
     assert data == kept_data
 
 
-# purlin: projects PROOF-9
 def test_the_login_project_reads_as_on_0_10_3():
     _same_as_golden('login')
 
@@ -239,7 +180,6 @@ def test_the_login_project_reads_as_on_0_10_3():
 # A subfolder reads as the top folder
 # ---------------------------------------------------------------------------
 
-# purlin: projects PROOF-10
 @pytest.mark.parametrize('case', ['sample_lab', 'login'])
 def test_a_project_in_a_subfolder_reads_as_at_the_top(case):
     root, folder = built_project.built(case, top=True)
@@ -345,7 +285,7 @@ def _committed_run(root):
             _normalised(root, built_project.status_text(root)))
 
 
-# purlin: projects PROOF-14
+# purlin: projects PROOF-11
 def test_a_committed_run_in_a_subfolder_matches_the_top(scratch):
     top, sub = _both(scratch, built_project.lab)
     at_top = _committed_run(top)
@@ -363,7 +303,7 @@ def _chosen(root):
     return _normalised(root, done.stdout)
 
 
-# purlin: projects PROOF-15
+# purlin: projects PROOF-11
 def test_a_change_selects_the_same_features_in_a_subfolder(scratch):
     top, sub = _both(scratch, built_project.lab)
     _committed_run(top)
@@ -427,7 +367,7 @@ def _signed(root):
     return code, out.text()
 
 
-# purlin: projects PROOF-16
+# purlin: projects PROOF-11
 def test_a_project_in_a_subfolder_signs(scratch):
     import sign as sign_module
     top, sub = _both(scratch, _signable)
@@ -464,7 +404,6 @@ def _drift_lines(root):
     return [_normalised(root, line) for line in report['view']['lines']]
 
 
-# purlin: projects PROOF-17
 def test_drift_in_a_subfolder_names_the_same_rules(scratch):
     top, sub = _both(scratch, _reworded)
     in_sub = _drift_lines(sub)

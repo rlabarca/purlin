@@ -1,5 +1,5 @@
 """Tests for the command line of `scripts/mcp/purlin/projects.py`
-(specs/mcp/projects.md, RULE-21 and RULE-22).
+(specs/mcp/projects.md).
 
 An agent runs it to apply the boundary between projects: `--owner <path>`
 names the project a path belongs to, and `--tree` lists the projects from

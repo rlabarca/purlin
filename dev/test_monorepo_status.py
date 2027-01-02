@@ -571,7 +571,7 @@ def _head_tree(repo, rel):
     return git(repo.top, 'rev-parse', 'HEAD:' + rel).strip()
 
 
-# purlin: projects PROOF-43
+# purlin: projects PROOF-44
 def test_the_root_reuses_each_unchanged_childs_summary(monkeypatch, repo):
     _settle(repo)
     with open(repo.path('components/a', '.purlin/runtime/summary.json'),
@@ -743,7 +743,7 @@ def _sharing(repo):
     _settle(repo)
 
 
-# purlin: projects PROOF-49
+# purlin: projects PROOF-44
 def test_a_child_reading_shared_files_is_reused_until_one_changes(
         monkeypatch, repo):
     _sharing(repo)
@@ -758,7 +758,7 @@ def test_a_child_reading_shared_files_is_reused_until_one_changes(
     assert _children_built(repo, monkeypatch) == ['components/a']
 
 
-# purlin: projects PROOF-55
+# purlin: projects PROOF-44
 def test_an_uncommitted_edit_to_a_shared_file_rebuilds_the_child(
         monkeypatch, repo):
     _sharing(repo)
