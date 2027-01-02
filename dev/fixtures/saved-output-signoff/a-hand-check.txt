@@ -1,0 +1,49 @@
+== walked
+Tests run by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on <sha7>: 2 rules on Linux/Unix.
+Signing 2.1.0 at <sha7>.
+  2 rules on Linux/Unix: 1 passes its tests, 1 has a hand check.
+  The audit: 0 strong, 1 weak.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+To read before you sign: 1 weak. list / go on: go on
+
+login RULE-2   hand check
+Rule
+  Invalid credentials return 401 and the body "denied"
+Proof
+  PROOF-2 (@manual): POST /login with a bad password; verify 401 and the body "denied"
+Results
+  No test runs for this rule: you check it here.
+login RULE-2   result: pass, fail or not done, or stop: pass
+login RULE-2   what did you see, in one line, or Enter for no note, or stop: the tube is red
+
+Sign the evidence package for 2.1.0 as jane@acme.com? [y/N] y
+Signed 2.1.0 as jane@acme.com with the key ending ...<key>.
+Tagged signed/2.1.0 at <sha7>.
+Push the branch and the tag: git push origin main signed/2.1.0
+
+exit 0
+
+== shown to the next signer
+Tests run by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on <sha7>: 2 rules on Linux/Unix.
+Signing 2.1.0 at <sha7>.
+  2 rules on Linux/Unix: 1 passes its tests, 1 has a hand check.
+  The audit: 0 strong, 1 weak.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+To read before you sign: 1 weak.
+  login RULE-1   PROOF-1 reads the status alone.
+
+login RULE-2   hand check
+Rule
+  Invalid credentials return 401 and the body "denied"
+Proof
+  PROOF-2 (@manual): POST /login with a bad password; verify 401 and the body "denied"
+Results
+  No test runs for this rule: you check it here.
+Last note
+  pass at the sign-off of 2.1.0 by jane@acme.com, at this commit: the tube is red
+
+Answer each stop, then run purlin:sign --answers <file>.
+
+exit 0

@@ -1,0 +1,61 @@
+== one weak rule
+Tests run by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on <sha7>: 2 rules on Linux/Unix.
+Signing 2.1.0 at <sha7>.
+  2 rules on Linux/Unix: 2 pass their tests, no hand check.
+  The audit: 0 strong, 1 weak, 1 not audited.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+To read before you sign: 1 weak. list / go on: list
+  login RULE-1   PROOF-1 reads the status alone.
+go on: go on
+
+Sign the evidence package for 2.1.0 as jane@acme.com? [y/N] n
+Nothing was signed.
+
+exit 0
+
+== one settled proof
+Tests run by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on <sha7>: 2 rules on Linux/Unix.
+Signing 2.1.0 at <sha7>.
+  2 rules on Linux/Unix: 2 pass their tests, no hand check.
+  The audit: 1 strong, 1 not audited.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+To read before you sign: 1 proof settled with its test unchanged. list / go on: list
+  login RULE-1: PROOF-1 was settled with its test unchanged: it was judged to assert what the proof names.
+go on: go on
+
+Sign the evidence package for 2.1.0 as jane@acme.com? [y/N] n
+Nothing was signed.
+
+exit 0
+
+== two settled proofs
+Tests run by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on <sha7>: 2 rules on Linux/Unix.
+Signing 2.1.0 at <sha7>.
+  2 rules on Linux/Unix: 2 pass their tests, no hand check.
+  The audit: 2 strong.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+To read before you sign: 2 proofs settled with their tests unchanged. list / go on: list
+  login RULE-1: PROOF-1 was settled with its test unchanged: it was judged to assert what the proof names.
+  login RULE-2: PROOF-2 was settled with its test unchanged: it was judged to assert what the proof names.
+go on: go on
+
+Sign the evidence package for 2.1.0 as jane@acme.com? [y/N] n
+Nothing was signed.
+
+exit 0
+
+== one AI proof run once
+Tests run by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on <sha7>: 2 rules on Linux/Unix.
+AI proofs run on claude-opus-5-5: 1 proof, 1 run each.
+Signing 2.1.0 at <sha7>.
+  2 rules on Linux/Unix: 2 pass their tests, no hand check.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+  AI outputs kept with the package: 1 of 1.
+
+Answer each stop, then run purlin:sign --answers <file>.
+
+exit 0

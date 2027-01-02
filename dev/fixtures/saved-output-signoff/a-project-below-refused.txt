@@ -1,0 +1,51 @@
+== shown
+Sign sub (components/a/sub) first? yes / no
+Tests run by runner@example.com on build-7 at 2026-09-13 12:00 UTC on <sha7>: 2 rules on <system>.
+Signing 1.0.0 at <sha7>.
+  2 rules on <system>: 2 pass their tests, no hand check.
+  The audit: 2 strong.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+
+Sign alpha (components/a) first? yes / no
+No sign-off: these results are not recorded on this version of the code, <sha7>: login on <system>. Run purlin:test --project alpha on <system>, then purlin:sign --project alpha.
+
+Sign beta (components/b) first? yes / no
+Tests run by runner@example.com on build-7 at 2026-09-13 12:00 UTC on <sha7>: 2 rules on <system>.
+Signing 1.0.0 at <sha7>.
+  2 rules on <system>: 2 pass their tests, no hand check.
+  The audit: 2 strong.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+
+No sign-off: these results are not recorded on this version of the code, <sha7>: login on <system>. Run purlin:test on <system>, then purlin:sign.
+
+exit 1
+
+== walked
+Sign sub (components/a/sub) first? yes / no yes
+Tests run by runner@example.com on build-7 at 2026-09-13 12:00 UTC on <sha7>: 2 rules on <system>.
+Signing 1.0.0 at <sha7>.
+  2 rules on <system>: 2 pass their tests, no hand check.
+  The audit: 2 strong.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+
+Sign the evidence package for 1.0.0 as jane@acme.com? [y/N] y
+Signed 1.0.0 as jane@acme.com with the key ending ...<key>.
+Tagged signed/sub/1.0.0 at <sha7>.
+Push the branch and the tag: git push origin main signed/sub/1.0.0
+Sign alpha (components/a) first? yes / no yes
+No sign-off: these results are not recorded on this version of the code, <sha7>: login on <system>. Run purlin:test --project alpha on <system>, then purlin:sign --project alpha.
+
+exit 1
+
+== with the answers
+No sign-off: these results are not recorded on this version of the code, <sha7>: login on <system>. Run purlin:test --project alpha on <system>, then purlin:sign --project alpha.
+
+exit 1
+
+== with --project alpha
+No sign-off: these results are not recorded on this version of the code, <sha7>: login on <system>. Run purlin:test --project alpha on <system>, then purlin:sign --project alpha.
+
+exit 1

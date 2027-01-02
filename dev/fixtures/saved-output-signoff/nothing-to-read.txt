@@ -1,0 +1,28 @@
+== on a branch
+Tests run by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on <sha7>: 2 rules on Linux/Unix.
+Signing 2.1.0 at <sha7>.
+  2 rules on Linux/Unix: 2 pass their tests, no hand check.
+  The audit: 2 strong.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+
+Sign the evidence package for 2.1.0 as jane@acme.com? [y/N] y
+Signed 2.1.0 as jane@acme.com with the key ending ...<key>.
+Tagged signed/2.1.0 at <sha7>.
+Push the branch and the tag: git push origin main signed/2.1.0
+
+exit 0
+
+== on a detached HEAD
+Tests run by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on <sha7>: 2 rules on Linux/Unix.
+Signing 2.1.0 at <sha7>.
+  2 rules on Linux/Unix: 2 pass their tests, no hand check.
+  The audit: 2 strong.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+
+Sign the evidence package for 2.1.0 as pat@acme.com? [y/N] y
+Signed 2.1.0 as pat@acme.com with the key ending ...<key>.
+signed/2.1.0 stays at <sha7>; this sign-off is added after it. Push it: git push origin
+
+exit 0

@@ -1,0 +1,47 @@
+== the first signer
+Tests run by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on <sha7>: 4 rules on Linux/Unix.
+AI proofs run on claude-opus-5-5: 2 proofs, 2 to 3 runs each.
+AI proofs run on claude-sonnet-5-5: 1 proof, 2 runs each.
+Signing 2.1.0 at <sha7>.
+  4 rules on Linux/Unix: 4 pass their tests, no hand check.
+  Graded by an AI: 1 proof, by claude-haiku-4-5-20251001.
+  login RULE-4: PROOF-4, grader not checked against a person.
+  The audit: 1 strong, 1 weak, 2 not audited.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+  AI outputs kept with the package: 6 of 7. 1 is not on this machine, so it is not kept.
+To read before you sign: 1 weak, 1 proof settled with its test unchanged, 1 proof graded by an AI. list / go on: list
+  login RULE-1   PROOF-1 reads the status alone.
+  login RULE-2: PROOF-2 was settled with its test unchanged: it was judged to assert what the proof names.
+  login RULE-4: PROOF-4 on claude-opus-5-5, run 1 of 2, accepted by claude-haiku-4-5-20251001: The reply blames no one.
+  login RULE-4: PROOF-4 on claude-opus-5-5, run 2 of 2, accepted by claude-haiku-4-5-20251001: The reply blames no one.
+  login RULE-4: PROOF-4 on claude-sonnet-5-5, run 1 of 2, accepted by claude-haiku-4-5-20251001: The reply blames no one.
+  login RULE-4: PROOF-4 on claude-sonnet-5-5, run 2 of 2, accepted by claude-haiku-4-5-20251001: The reply blames no one.
+go on: go on
+
+Sign the evidence package for 2.1.0 as jane@acme.com? [y/N] y
+Signed 2.1.0 as jane@acme.com with the key ending ...<key>.
+Tagged signed/2.1.0 at <sha7>.
+Push the branch and the tag: git push origin main signed/2.1.0
+
+exit 0
+
+== the second signer
+Tests run by dana.dev@example.com on dana-laptop at 2026-10-01 12:17 UTC on <sha7>: 4 rules on Linux/Unix.
+AI proofs run on claude-opus-5-5: 2 proofs, 2 to 3 runs each.
+AI proofs run on claude-sonnet-5-5: 1 proof, 2 runs each.
+Signing 2.1.0 at <sha7>.
+  4 rules on Linux/Unix: 4 pass their tests, no hand check.
+  Graded by an AI: 1 proof, by claude-haiku-4-5-20251001.
+  login RULE-4: PROOF-4, grader not checked against a person.
+  The audit: 1 strong, 1 weak, 2 not audited.
+  A co-author is named on the last change of 0 rules, 0 proofs and 0 tests.
+  No test report is kept: no result names one.
+  AI outputs kept with the package: 6 of 7.
+To read before you sign: 1 weak, 1 proof settled with its test unchanged, 1 proof graded by an AI. list / go on: go on
+
+Sign the evidence package for 2.1.0 as pat@acme.com? [y/N] y
+Signed 2.1.0 as pat@acme.com with the key ending ...<key>.
+signed/2.1.0 stays at <sha7>; this sign-off is added after it. Push it: git push origin main
+
+exit 0
