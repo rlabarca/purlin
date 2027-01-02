@@ -466,7 +466,7 @@ def test_an_untracked_file_in_a_child_selects_nothing_above(repo):
 # A marker naming an ancestor's anchor
 # ---------------------------------------------------------------------------
 
-# purlin: reports PROOF-140
+# purlin: reports PROOF-19
 def test_a_marker_naming_the_roots_anchor_is_sent_there(repo):
     child = repo.path('components/b/sub')
     repo.write('components/b/sub', 'tests/test_sec.py',

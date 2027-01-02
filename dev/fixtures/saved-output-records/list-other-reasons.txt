@@ -1,0 +1,15 @@
+== a report with no time
+login: its results are from a report with no time of its own. PROOF-1, PROOF-2 in tests/test_login.py.
+Listed 1 of 2 features: 2 proofs in 1 test file. Nothing was run. Run purlin:test --all to run them.
+
+exit 0
+
+== the run that follows
+Ran pytest on 1 feature and reused the results of 1. purlin:test --clean runs every test.
+
+== another test command
+export: test command changed since <sha7>. PROOF-1, PROOF-2 in tests/test_export.py.
+login: test command changed since <sha7>. PROOF-1, PROOF-2 in tests/test_login.py.
+Listed 2 of 2 features: 4 proofs in 2 test files. Nothing was run. Run purlin:test --all to run them.
+
+exit 0

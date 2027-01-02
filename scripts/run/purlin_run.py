@@ -451,7 +451,7 @@ AND_REUSED = ' and reused the results of %d. purlin:test --clean runs every test
 REUSED_SYSTEM = 'Reused the %s results of %s.'
 
 # The start of the reason an anchor's test skips with where the project has
-# nothing it checks (`reports RULE-32`).
+# nothing it checks.
 NOTHING_TO_CHECK = 'nothing to check:'
 
 # What the run says about the markers it read, once per run.

@@ -1,0 +1,13 @@
+== its default settings
+out/jest.xml: nothing recorded, 0 of 6 cases tie to a marked test. It names no test file. Check its test tool's report settings in references/supported_frameworks.md.
+
+Updated 0 proofs of 0 features from 1 report.
+
+exit 1
+
+== the settings of supported_frameworks.md
+Evidence written to .purlin/evidence/local/login.json.
+
+Updated 4 proofs of 1 feature from 1 report.
+
+exit 0

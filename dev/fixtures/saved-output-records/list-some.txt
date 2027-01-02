@@ -1,0 +1,16 @@
+== list
+big: no run on <System> yet. PROOF-1, PROOF-2, PROOF-3, PROOF-4, PROOF-5, PROOF-6, PROOF-7, PROOF-8, PROOF-9, PROOF-10 and 2 more in tests/test_big.py.
+cart: no run on <System> yet. PROOF-1, PROOF-3 @env(<system>) in tests/test_cart.py.
+login: code changed since <sha7>. PROOF-1, PROOF-2 in tests/test_login.py.
+Left out 1 slow proof: cart PROOF-2. purlin:test --all runs it when it is due.
+Listed 3 of 4 features: 16 proofs in 3 test files. Nothing was run. Run purlin:test to run them.
+
+exit 0
+
+== list, all
+big: no run on <System> yet. PROOF-1, PROOF-2, PROOF-3, PROOF-4, PROOF-5, PROOF-6, PROOF-7, PROOF-8, PROOF-9, PROOF-10 and 2 more in tests/test_big.py.
+cart: no run on <System> yet. PROOF-1, PROOF-2 @slow, PROOF-3 @env(<system>) in tests/test_cart.py.
+login: code changed since <sha7>. PROOF-1, PROOF-2 in tests/test_login.py.
+Listed 3 of 4 features: 17 proofs in 3 test files. Nothing was run. Run purlin:test --all to run them.
+
+exit 0

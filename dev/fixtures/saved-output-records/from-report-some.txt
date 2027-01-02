@@ -1,0 +1,7 @@
+== two of three
+login: 2 proofs updated, 1 reused from <sha7>.
+Evidence written to .purlin/evidence/local/login.json.
+
+Updated 2 proofs of 1 feature from 1 report.
+
+exit 1

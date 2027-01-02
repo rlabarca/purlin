@@ -11,6 +11,8 @@ that module through the command init writes is in `dev/test_init_scaffold.py`.
 
 Each marked test shows one case. Where several cases come from one run, the
 run is made once, in a fixture of this module, and each case reads its part.
+
+A test with no marker comment is a plain test.
 """
 
 import hashlib
@@ -343,7 +345,6 @@ class TestTheReports:
         cases = reports.read_gotest(_go_stream())
         assert [(c.package, c.name, c.outcome) for c in cases] == GO_CASES
 
-    # purlin: reports PROOF-115
     def test_a_junit_skip_carries_its_message_as_the_reason(self):
         (case,) = reports.read_junit(
             '<testsuite><testcase classname="tests.test_screens" '
@@ -353,7 +354,6 @@ class TestTheReports:
             'test_screens', 'skip',
             'nothing to check: this project has no screens')
 
-    # purlin: reports PROOF-117
     def test_a_go_skip_carries_its_last_output_as_the_reason(self):
         events = [
             {'Action': 'run', 'Test': 'TestScreens'},
@@ -436,14 +436,14 @@ class TestTheTie:
                '@pytest.mark.parametrize("x", [1, %s])\n'
                'def test_values(x):\n    assert x > 0\n')
 
-    # purlin: reports PROOF-68
+    # purlin: reports PROOF-77
     def test_a_parametrised_test_fails_when_one_value_fails(self, tmp_path):
         root, cases = _pytest_run(tmp_path, self._VALUES % '-2')
         (outcomes, _p), marked = _tie(root, PYTEST_SUITE, cases)
         assert _marker_results(marked, outcomes) == {
             ('login', 'PROOF-1'): 'fail'}
 
-    # purlin: reports PROOF-70
+    # purlin: reports PROOF-77
     def test_a_go_test_with_a_failing_subtest_fails(self, tmp_path):
         root, suite, cases = _go(tmp_path)
         (outcomes, _p), marked = _tie(root, suite, cases)
@@ -458,11 +458,11 @@ class TestTheTie:
         assert problems == []
         return _marker_results(marked, outcomes)[('login', 'PROOF-2')]
 
-    # purlin: reports PROOF-12
+    # purlin: reports PROOF-62
     def test_a_vitest_title_is_narrowed_by_its_outer_parts(self, tmp_path):
         assert self._narrowed(tmp_path, 'vitest', 'vitest.xml') == 'pass'
 
-    # purlin: reports PROOF-73
+    # purlin: reports PROOF-10
     def test_a_python_test_is_narrowed_by_its_class(self, tmp_path):
         root, cases = _pytest_run(tmp_path, _ONE_CLASS + (
             '\nclass TestOther:\n'
@@ -636,7 +636,7 @@ class TestThroughARun:
         assert [entry['result'] for entry in section['proofs']
                 if entry['rule'] == 'RULE-1'] == ['missing'], section
 
-    # purlin: reports PROOF-119
+    # purlin: reports PROOF-27
     def test_a_marker_inside_a_string_is_not_a_marker(self, tmp_path):
         body = ('NOTE = """\n'
                 '# purlin: login PROOF-1\n'
@@ -651,7 +651,7 @@ class TestThroughARun:
         assert results == {('PROOF-1', ''): 'missing',
                            ('PROOF-2', 'tests/test_login.py::test_ok'): 'pass'}
 
-    # purlin: reports PROOF-123
+    # purlin: reports PROOF-27
     def test_a_marker_inside_a_here_document_is_not_a_marker(self, tmp_path):
         root = _project(tmp_path, [suites.shell_suite(('tests/*.sh',))],
                         spec=_spec('login', 2))
@@ -818,7 +818,6 @@ class TestThroughARun:
                             if line.startswith('purlin: the ')],
                 [line for line in lines if line.startswith('Running')])
 
-    # purlin: reports PROOF-20
     def test_a_suite_with_no_run_is_left_out(self, tmp_path):
         code, out, said, started = self._beside_a_complete_suite(
             tmp_path, {'name': 'a', 'format': 'junit', 'files': ['x']})
@@ -829,7 +828,6 @@ class TestThroughARun:
             'Running pytest: '), out
         assert code == 0, out
 
-    # purlin: reports PROOF-88
     def test_a_suite_of_an_unknown_format_is_left_out(self, tmp_path):
         code, out, said, started = self._beside_a_complete_suite(
             tmp_path, {'name': 'b', 'run': 'x', 'format': 'tap',
@@ -850,7 +848,6 @@ class TestThroughARun:
         read, problems = markers.read_suites(str(root))
         return [suite.name for suite in read], problems
 
-    # purlin: reports PROOF-108
     def test_a_tests_setting_that_is_not_a_list_is_no_suite(self, tmp_path):
         assert self._suites_read(tmp_path, {}) == (
             [], ['"tests" in .purlin/config.json is not a list'])
@@ -1082,7 +1079,7 @@ def _canned(tmp_path, source, cases, spec=LOGIN_SPEC, feature='login',
 
 class TestAJavaScriptTitle:
 
-    # purlin: reports PROOF-126
+    # purlin: reports PROOF-53
     def test_an_escaped_apostrophe_is_read_as_the_apostrophe(self, tmp_path):
         root, _code, out = _canned(tmp_path, (
             "describe('bus', () => {\n"
@@ -1092,7 +1089,7 @@ class TestAJavaScriptTitle:
             spec=_BUS_SPEC, feature='bus', path='tests/bus.test.ts')
         assert _by_id(_evidence(root, 'bus'))['PROOF-1'] == 'pass', out
 
-    # purlin: reports PROOF-127
+    # purlin: reports PROOF-53
     def test_pieces_joined_with_a_plus_are_one_title(self, tmp_path):
         root, _code, out = _canned(tmp_path, (
             "describe('bus', () => {\n"
@@ -1105,7 +1102,7 @@ class TestAJavaScriptTitle:
             spec=_BUS_SPEC, feature='bus', path='tests/bus.test.ts')
         assert _by_id(_evidence(root, 'bus'))['PROOF-1'] == 'pass', out
 
-    # purlin: reports PROOF-128
+    # purlin: reports PROOF-5
     def test_a_filled_template_title_is_named_and_not_tied(self, tmp_path):
         _root, code, out = _canned(tmp_path, (
             "const name = 'x';\n"
@@ -1119,7 +1116,7 @@ class TestAJavaScriptTitle:
         assert 'Markers: 0 tied to a test, 1 not tied.' in lines, out
         assert code == 1, out
 
-    # purlin: reports PROOF-129
+    # purlin: reports PROOF-5
     def test_a_variable_title_takes_no_marker_of_a_later_test(self, tmp_path):
         root, _code, out = _canned(tmp_path, (
             "const title = 'first';\n"
@@ -1153,7 +1150,7 @@ def _outcome(name, outcome, classname='tests.test_x', text=None, reason=None,
 
 class TestTheDuration:
 
-    # purlin: reports PROOF-130
+    # purlin: reports PROOF-136
     def test_a_junit_case_carries_its_time_in_seconds(self):
         timed, untimed = reports.read_junit(
             '<testsuite><testcase classname="tests.test_x" name="test_a" '
@@ -1161,7 +1158,7 @@ class TestTheDuration:
             '</testsuite>')
         assert (timed.duration, untimed.duration) == (0.25, None)
 
-    # purlin: reports PROOF-131
+    # purlin: reports PROOF-136
     def test_a_trx_result_carries_its_duration_in_seconds(self):
         document = _trx([('A.T', 'Slow', 'Passed'), ('A.T', 'Bare', 'Passed')])
         document = document.replace(
@@ -1170,7 +1167,7 @@ class TestTheDuration:
         slow, bare = reports.read_trx(document)
         assert (slow.duration, bare.duration) == (62.5, None)
 
-    # purlin: reports PROOF-132
+    # purlin: reports PROOF-136
     def test_a_go_event_carries_its_elapsed_seconds(self):
         timed, untimed = reports.read_gotest(_go_events([
             {'Action': 'pass', 'Test': 'TestTotal', 'Elapsed': 1.5},
@@ -1180,7 +1177,7 @@ class TestTheDuration:
 
 class TestTheFailureText:
 
-    # purlin: reports PROOF-133
+    # purlin: reports PROOF-136
     def test_a_junit_failure_carries_its_message_and_its_text(self):
         failed, passed, repeated = reports.read_junit(
             '<testsuite>'
@@ -1197,7 +1194,7 @@ class TestTheFailureText:
         # A message the text already holds is not written twice.
         assert repeated.text == 'Traceback line\nValueError: detail'
 
-    # purlin: reports PROOF-134
+    # purlin: reports PROOF-136
     def test_a_trx_failure_carries_its_message_and_its_stack_trace(self):
         document = _trx([('A.T', 'Fails', 'Failed'), ('A.T', 'Ok', 'Passed')])
         document = document.replace(
@@ -1212,7 +1209,7 @@ class TestTheFailureText:
                                'Tests.cs:line 9')
         assert passed.text is None
 
-    # purlin: reports PROOF-135
+    # purlin: reports PROOF-136
     def test_a_go_failure_carries_what_the_test_printed(self):
         failed, passed = reports.read_gotest(_go_events([
             {'Action': 'output', 'Test': 'TestTotal',

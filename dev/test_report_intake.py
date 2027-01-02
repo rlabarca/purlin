@@ -4,6 +4,10 @@ Every report here is real. pytest runs in the temporary projects and writes
 the JUnit XML each test hands to `--from-report`; the TRX, the Vitest JUnit
 and the `go test -json` stream are the ones captured under
 `dev/fixtures/reports/`, each beside the test source it was written for.
+
+A test with no marker comment is a plain test. The words of the lines a
+recorded report prints are held by the copies `from-report-*` of
+`dev/test_saved_output_records.py`.
 """
 
 import calendar
@@ -319,7 +323,6 @@ class TestTheReports:
         assert not os.path.exists(os.path.join(str(root), '.purlin',
                                                'evidence'))
 
-    # purlin: report_intake PROOF-5
     def test_a_suite_cwd_names_its_files_from_another_folder(self, tmp_path):
         top = tmp_path / 'top'
         child = top / 'child'
@@ -426,13 +429,11 @@ class TestWhatIsRecorded:
         assert cells['RULE-1']['word'] == 'passed', (cells, out)
         assert cells['RULE-2']['word'] not in ('passed', 'out of date'), cells
 
-    # purlin: report_intake PROOF-8
-    def test_the_kept_line_and_a_feature_left_alone(self, tmp_path):
-        root, commit = _recorded(tmp_path, (('login', 3), ('signup', 2)))
+    # purlin: report_intake PROOF-6
+    def test_a_feature_not_in_the_report_is_left_alone(self, tmp_path):
+        root, _commit = _recorded(tmp_path, (('login', 3), ('signup', 2)))
         before = _bytes(_file(root, 'signup'))
-        _code, out = self._two_of_three(root)
-        assert 'login: 2 proofs updated, 1 reused from %s.' % commit[:7] \
-            in out.splitlines(), out
+        self._two_of_three(root)
         assert _bytes(_file(root, 'signup')) == before
 
     # purlin: report_intake PROOF-9
@@ -590,41 +591,7 @@ class TestWhatIsRecorded:
 # Reports that do not tie
 # ---------------------------------------------------------------------------
 
-def _jest_project(tmp_path, report):
-    """The captured jest project with a `login` spec of 4 proofs, and the
-    report `out/jest.xml`: the captured one, or with `file` taken out and
-    each name given its outer titles, as jest-junit writes by default."""
-    root = tmp_path / 'project'
-    shutil.copytree(os.path.join(FIXTURES, 'jest', 'tests'),
-                    str(root / 'tests'))
-    _write(root, 'specs/a/login.md', _spec('login', 4, 'src/'))
-    _config(root, [{'name': 'jest', 'run': 'true', 'report': 'out.xml',
-                    'format': 'junit', 'files': ['tests/*.test.*']}])
-    _write(root, '.gitignore', '.purlin/runtime/\n')
-    _checkout(root, BEFORE_THE_CAPTURES)
-    text = _bytes(os.path.join(FIXTURES, 'jest', 'jest.xml')).decode()
-    if report == 'default':
-        text = re.sub(r' file="[^"]*"', '', text)
-        text = re.sub(r'classname="([^"]*)" name="([^"]*)"',
-                      r'classname="\1 \2" name="\1 \2"', text)
-    _write(root, 'out/jest.xml', text)
-    return root
-
-
 class TestReportsThatDoNotTie:
-
-    # purlin: report_intake PROOF-16
-    def test_a_report_none_of_whose_cases_ties_is_named(self, tmp_path):
-        root = _jest_project(tmp_path, 'default')
-        cases = _bytes(str(root / 'out' / 'jest.xml')).count(b'<testcase ')
-        assert cases == 6
-        code, out = _intake(root, 'out/jest.xml')
-        assert ('out/jest.xml: nothing recorded, 0 of 6 cases tie to a marked '
-                "test. It names no test file. Check its test tool's report "
-                'settings in references/supported_frameworks.md.'
-                ) in out.splitlines(), out
-        assert not os.path.exists(_file(root, 'login'))
-        assert code == 1, out
 
     # purlin: report_intake PROOF-63
     @pytest.mark.parametrize('named, why', [
@@ -643,14 +610,6 @@ class TestReportsThatDoNotTie:
         assert 'out/core.xml: nothing recorded, 0 of 1 cases tie' in out, out
         assert why in out, out
         assert not os.path.exists(_file(root, 'login')), out
-
-    # purlin: report_intake PROOF-17
-    def test_the_same_tests_reported_with_purlins_settings_tie(self,
-                                                              tmp_path):
-        root = _jest_project(tmp_path, 'purlin')
-        code, out = _intake(root, 'out/jest.xml')
-        assert 'cases tie to a marked test' not in out, out
-        assert _results(root, 'login')['PROOF-1'] == 'pass', out
 
 
 # ---------------------------------------------------------------------------
@@ -978,7 +937,7 @@ class TestAReportOlderThanTheCode:
     @pytest.mark.skipif(not hasattr(time, 'tzset'),
                         reason='TZ sets the zone on POSIX alone')
     @pytest.mark.parametrize('zone', ['America/New_York', 'Asia/Tokyo', 'UTC'])
-    # purlin: report_intake PROOF-28
+    # purlin: report_intake PROOF-30
     def test_each_format_says_when_it_was_taken(self, tmp_path, monkeypatch,
                                                 zone):
         monkeypatch.setenv('TZ', zone)
@@ -1000,7 +959,7 @@ class TestAReportOlderThanTheCode:
 
     @pytest.mark.skipif(not hasattr(time, 'tzset'),
                         reason='TZ sets the zone on POSIX alone')
-    # purlin: report_intake PROOF-45
+    # purlin: report_intake PROOF-30
     def test_a_time_with_no_zone_is_never_read_as_newer(self, tmp_path,
                                                         monkeypatch):
         monkeypatch.setenv('TZ', 'America/New_York')
@@ -1018,7 +977,7 @@ class TestAReportOlderThanTheCode:
         assert code == 1 and _evidence_bytes(root) == {}, out
 
     @pytest.mark.parametrize('timestamp', [None, '0001-01-01T00:00:00Z'])
-    # purlin: report_intake PROOF-29
+    # purlin: report_intake PROOF-30
     def test_a_report_with_no_time_is_taken_at_an_unknown_one(
             self, tmp_path, timestamp):
         root = _project(tmp_path)
@@ -1183,6 +1142,9 @@ class TestAReportOlderThanTheCode:
         assert _section(root, 'login')['dirty'] is False
         assert _results(root, 'login') == {
             'PROOF-1': 'pass', 'PROOF-2': 'not run', 'PROOF-3': 'not run'}
+        assert {rule: cell['word'] for rule, cell in _cells(root).items()} == {
+            'RULE-1': 'passed', 'RULE-2': 'out of date',
+            'RULE-3': 'out of date'}, out
         assert '  2 rules to test: purlin:test' in out.splitlines(), out
 
 
@@ -1442,7 +1404,6 @@ class TestFilesThatCannotBeRead:
         assert 'report not read' not in out, out
         assert _results(root, 'cart') == plain
 
-    # purlin: report_intake PROOF-39
     def test_a_marker_no_spec_has_is_passed_over(self, tmp_path):
         root, text = _go_project(tmp_path)
         os.remove(str(root / 'specs' / 'a' / 'tax.md'))
