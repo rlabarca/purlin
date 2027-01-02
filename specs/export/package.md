@@ -11,14 +11,14 @@
 >   system of record; Purlin makes no claim of compliance.
 > Scope: scripts/export/package.py, scripts/mcp/purlin/outputs.py
 > Stack: python/stdlib (json, hashlib, subprocess), git worktree
-> Highest-Rule: 76
-> Highest-Proof: 157
+> Highest-Rule: 77
+> Highest-Proof: 158
 
 ## Rules
 
 - RULE-1: The package for a version is written to `.purlin/evidence/package/<version>.json`, and building it leaves no second checkout behind
 - RULE-2: `purlin:sign --version <name>` names the version, the file and the tag the package names, in place of the version the project states or where it states none
-- RULE-3: The package's top-level keys are, in this order, `schema` (`purlin-package/5`), `met`, `rules`, `steps`, `audit`, `left`, `purlin_version`, `project`, `version`, `tag`, `commit`, `runs`, `features`, `hand_checks`, `outputs`, `projects`, `warnings` and `fingerprint`, and `commit` is the commit the evidence was taken at: `HEAD`, stepping back over any commit that changed nothing but files under `.purlin/evidence/package/`
+- RULE-3: The package's top-level keys are, in this order, `schema` (`purlin-package/5`), `met`, `rules`, `steps`, `audit`, `left`, `purlin_version`, `project`, `version`, `tag`, `commit`, `runs`, `features`, `hand_checks`, `outputs`, `projects`, `warnings` and `fingerprint`, and `commit` is the commit the evidence was taken at: `HEAD`, stepping back over any commit that changed nothing of the project but files under `.purlin/evidence/package/`
 - RULE-4: `rules`, `steps` and `left` say what `purlin:status` says of that commit: the total of rules, the count whose tests pass, and each line of `Left to do` with its kind, count, words and command
 - RULE-5: `met` is true when no line of `left` is of a kind that stops the tests being met, so a rule left only to strengthen, because the audit found it weak, leaves it true; `left` is empty when nothing is left to do
 - RULE-6: Each rule carries its words exactly as the spec has them, the one kind of work it waits for or null, its proofs and its tests
@@ -41,7 +41,7 @@
 - RULE-39: Beside each commit `authors` names, the package carries the values of that commit's `Co-Authored-By` trailers as git gives them, whatever the case of the key's letters, in the order the commit holds them, and `[]` where it holds none: `co_authors` for a rule, `written_co_authors` and `changed_co_authors` for a proof, `changed_co_authors` for a test
 - RULE-40: Each result carries `tests`, one entry per test its section lists for the rule, in the section's order, naming the `proof`, the `test`, its `result` and `reported`, what the suite's report holds for the test exactly as the evidence keeps it, and null where the evidence keeps none
 - RULE-41: The package carries `outputs`, one entry per report file its results name, by `file`: `kind` `report`, `file` `.purlin/evidence/package/<version>.outputs/reports/<sha256><extension>`, the `sha256` the evidence records, `from`, the path the run read the report from, and `tests`, how many test results name it; `[]` where no result names one; and it lists the same outputs whether or not the machine that builds it keeps the files
-- RULE-42: `purlin:sign --check` on a package that matches its fingerprint and lists outputs prints `Reports beside the package that match their sha256: <k> of <n>.`, looking under the folder the package file is in; a report that is not there fails nothing, and one whose bytes give another sha256 prints `A report beside the package does not match it: <file> gives the sha256 <computed>, and the package records <recorded>.` and exits 1
+- RULE-42: `purlin:sign --check` on a package that matches its fingerprint counts the reports, and the AI outputs, beside it that match their sha256, as `Reports beside the package that match their sha256: <k> of <n>.` and `AI outputs beside the package that match their sha256: <k> of <n>.`; one that is not there fails nothing, and one that gives another sha256 is named with both and exits 1
 - RULE-44: An output folder is named by one sha256, taken over one line per file under it, `<sha256 of the file's bytes>  <path>` and a line feed, the paths sorted and `/` separated; the record `purlin.json` is in none of the lines, and a folder holding no other file has no sha256
 - RULE-47: A run removes each run folder under `.purlin/runtime/ai/` whose sha256 no evidence file on disk names, and each folder above it left empty, and leaves every folder an evidence file names
 - RULE-49: Each proof carries `ai`, the models its `@ai` tag names, `graded`, the model its `@graded` tag names, `runs`, how many runs it asks of each model, and `models`, one entry per model with its `word`, `passed`, `of` and each run's `result`, `output`, `made`, `why` and `grade`, as `purlin:status` reads them at that commit; a proof with no `@ai` tag reads `[]`, null, null and `[]`
@@ -55,6 +55,7 @@
 - RULE-61: A proof with a pass bar carries it in the package as `bar`, beside `runs`, on each of its `models` and on each model a result's test holds, and `steps` counts the rules at one as `at_bar`; a package with no such proof holds neither key
 - RULE-62: A graded proof whose grader was checked against a person carries the check in the package as `grader_check`, as the evidence holds it; one whose grader was not carries none
 - RULE-76: Beside the newest commit that changed a test's own lines, the package names the newest commit that changed any file the `tests` setting lists for the test's suite, and says in words what each covers; where no suite lists the test's file it names the first alone and says the record covers the test only
+- RULE-77: No field of the evidence package says that the software complies with a regulation
 
 ## Proof
 
@@ -144,3 +145,4 @@
 - PROOF-154 (RULE-76): The `tests` setting lists no suite; the test in the package holds no `suite_change` and reads `covers` as `the test's own lines only: no suite lists its file`
 - PROOF-155 (RULE-76): The suite lists `tests/**`, and after the test is written one commit changes `src/login.py` alone; the test's `suite_change` names the commit that wrote the test
 - PROOF-156 (RULE-76): The suites `unit` and `browser` both list `shared/words.txt`, the test of `login` is one `browser` alone lists, and a later commit changes `shared/words.txt` alone; the test's `suite_change` names the suite `browser` and that commit
+- PROOF-158 (RULE-77): Both rules pass and the version is signed; no key and no value in the package the sign-off commits holds the word `compliant` or `compliance`, in any case

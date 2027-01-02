@@ -473,7 +473,7 @@ class TestMet:
         finally:
             made.close()
 
-    # purlin: package PROOF-8
+    # purlin: package PROOF-158
     def test_it_states_met_and_claims_no_compliance(self, signed):
         assert list(signed.package) == TOP_LEVEL
         assert signed.package['met'] is True
