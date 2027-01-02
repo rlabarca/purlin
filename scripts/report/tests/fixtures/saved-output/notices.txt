@@ -1,0 +1,37 @@
+One of each kind
+
+(dot) (warn) `working tree`: [changes not committed] (warn). This board is not what a commit would carry. Commit them, then run purlin:status.
+(dot) (warn) `login PROOF-7 (RULE-3)`: [test comment to correct] (warn). "the reference lead" became "a synthesised stem" after pipeline/tests/test_login.py:175 last changed (ebfe120). Run purlin:build login.
+(dot) (warn) `login RULE-2`: [spec to repair] (warn). It is written twice, and the second is read. Run purlin:spec login.
+(dot) (warn) `login`: [rule line with no number] (warn). 1 line under ## Rules is not numbered. Run purlin:spec login.
+(dot) (warn) `login`: [two specs with one name] (warn). Only specs/a/login.md is read. Run git mv specs/b/login.md specs/b/<new name>.md.
+(dot) (warn) `login`: [spec name not allowed] (warn). A name holds letters, digits, _ and -. Run git mv specs/a/login.md specs/a/renamed.md.
+(dot) (warn) `login`: [proof line not read] (warn). A tag goes last: "- PROOF-1 @slow (RULE-1): text". Run purlin:spec login.
+(dot) (warn) `login`: [first line names another spec] (warn). It names other. Run purlin:spec login.
+(dot) (warn) `login PROOF-3`: [tags that conflict] (warn). It is read as @manual, not @slow. Run purlin:spec login.
+(dot) (warn) `login`: [line not read] (warn). Every anchor covers the whole project, so > Requires: is not read. Run purlin:spec login.
+(dot) (warn) `.purlin/evidence/local/login.json`: [evidence file ignored] (warn). It is not valid JSON. Run purlin:test login.
+(dot) (neutral) `login`: [spec ahead of its code] (neutral). src/a.py is not written yet. Run purlin:build login, or purlin:spec login to correct the path.
+(dot) (neutral) `login RULE-1`: [nothing to check here] (neutral). It passes: this project has no screens.
+(dot) (neutral) `login`: [spec with no scope] (neutral). Its tests run every time. Run purlin:spec login to add its > Scope: line.
+
+Three of each kind
+
+(dot) (warn) `working tree`: [changes not committed] (warn). This board is not what a commit would carry. Commit them, then run purlin:status.
+(dot) (warn) [test comment to correct] (warn): 3 specs, export, invoice and 1 more. Run purlin:status for each. {export / invoice / login}
+(dot) (warn) [spec to repair] (warn): 3 specs, export, invoice and 1 more. Run purlin:status for each. {export / invoice / login}
+(dot) (warn) [rule line with no number] (warn): 3 specs, export, invoice and 1 more. Run purlin:status for each. {export / invoice / login}
+(dot) (warn) [two specs with one name] (warn): 3 specs, export, invoice and 1 more. Run purlin:status for each. {export / invoice / login}
+(dot) (warn) [spec name not allowed] (warn): 3 specs, export, invoice and 1 more. Run purlin:status for each. {export / invoice / login}
+(dot) (warn) [proof line not read] (warn): 3 specs, export, invoice and 1 more. Run purlin:status for each. {export / invoice / login}
+(dot) (warn) [first line names another spec] (warn): 3 specs, export, invoice and 1 more. Run purlin:status for each. {export / invoice / login}
+(dot) (warn) [tags that conflict] (warn): 3 specs, export, invoice and 1 more. Run purlin:status for each. {export / invoice / login}
+(dot) (warn) [line not read] (warn): 3 specs, export, invoice and 1 more. Run purlin:status for each. {export / invoice / login}
+(dot) (warn) [evidence file ignored] (warn): 3 specs, export, invoice and 1 more. Run purlin:status for each. {export / invoice / login}
+(dot) (neutral) [spec ahead of its code] (neutral): 3 specs, export, invoice and 1 more. Run purlin:status for each. {export / invoice / login}
+(dot) (neutral) [nothing to check here] (neutral): 3 specs, export, invoice and 1 more. Run purlin:status for each. {export / invoice / login}
+(dot) (neutral) `3 specs`: [spec with no scope] (neutral). Their tests run every time: export, invoice, login. Run purlin:spec with each name to add its > Scope: line.
+
+A reworded proof
+
+(dot) (warn) `login PROOF-1 (RULE-1)`: [test comment to correct] (warn). "sixteen" became "seventeen" after tests/test_login.py:12 last changed (82c91f6). Run purlin:build login.

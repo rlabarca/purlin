@@ -1,0 +1,36 @@
+Purlin ledger
+main at a1b2c3d, written 10:42 UTC {2026-10-01 10:42 UTC (10:42 UTC)}
+TESTS | not met (warn)
+SIGN-OFF | not signed
+◐ {Light theme}
+0 (pass) | NO PROOF
+6 (warn) | PASSING | 10 RULES TOTAL {Linux/Unix · ci · 19 days old · 5 passed}
+2 (fail) | FAILING {refund · 2}
+4 (warn) | STRONG {4 strong / 1 weak / 1 spot-checked / Last audit: 2026-09-12}
+(dot) (warn) `refund PROOF-2`: [spec to repair] (warn). It is written twice, and the second is read. Run purlin:spec refund.
+(dot) (neutral) `receipt`: [spec ahead of its code] (neutral). src/billing/receipt_pdf.py is not written yet. Run purlin:build receipt, or purlin:spec receipt to correct the path.
+SPECS
+SPEC | RULES | PROOFS | TESTS | STRONG
+▼ BILLING 3 specs | 2 of 5 rules pass
+▼ refund {specs/billing/refund.md} | 2 | 2 {every proof has a test} | 0 of 2 (idle) · 2 failing (fail) {Linux/Unix · ci · 19 days old · 2 passed} |
+RULE-1 | A refund returns the amount paid to the card it came from. | [FAILED] (fail)
+RULE-2 | A refund of an order already refunded is refused. | [FAILED] (fail)
+▼ invoice {specs/billing/invoice.md} | 2 | 2 · 1 no test (warn) {no test · PROOF-2} | 1 of 2 (warn) {Linux/Unix · ci · 19 days old · 1 passed} | 1 of 1 (pass) {audit · ci · 19 days old}
+Invoices and credit notes: their lines, their totals and what they print.
+RULE-1 | An invoice totals its lines to the cent. | [PASSED] (pass) [STRONG] (pass)
+RULE-2 | An invoice with no lines totals zero. |
+▼ receipt {specs/billing/receipt.md} | 1 | 1 {every proof has a test} | 1 of 1 (pass) {Linux/Unix · ci · 19 days old · 1 passed} | 1 of 1 (pass) {audit · ci · 19 days old}
+RULE-1 | A receipt names the order number and the total paid. | [PASSED] (pass) [STRONG] (pass)
+▼ AUTH 1 spec | 3 of 3 rules pass
+▼ login {specs/auth/login.md} | 3 | 3 {every proof has a test} | 3 of 3 (pass) {No counting run has covered a platform yet.} | 2 of 3 (warn) {audit · ci · 19 days old}
+Signing in with an email address and a password, and locking an account after repeated failures.
+RULE-1 | A person signs in with an email address and a password. | [PASSED] (pass)
+RULE-2 | Five failed attempts lock the account for fifteen minutes. | [PASSED] (pass) [STRONG] (pass)
+RULE-3 | A locked account sends one notification email. | [PASSED] (pass) [STRONG] (pass)
+ANCHORS
+SPEC | RULES | PROOFS | TESTS | STRONG
+▼ checkout_design {specs/_anchors/checkout_design.md} | 1 | 1 {every proof has a test} | 1 of 1 (pass) {Linux/Unix · local · 19 days old · 1 passed} | spot-checked {No bug is planted for an anchor's rule. / audit · local · 19 days old}
+RULE-1 | The cart page shows the order total above the pay button. | [PASSED] (pass)
+▼ security_baseline {specs/_anchors/security_baseline.md} | 1 | 1 · 1 no test (warn) {no test · PROOF-1} | 0 of 1 (idle) {No counting run has covered a platform yet.} |
+The security rules every project of the company keeps.
+RULE-1 | A card number is never written to a file. |

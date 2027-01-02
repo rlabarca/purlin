@@ -1,0 +1,3 @@
+1500 wide: the button is on the mark's line: True, 32 pixels from the right, touching no box: True; 0 of 2 boxes below the mark
+1024 wide: the button is on the mark's line: True, 32 pixels from the right, touching no box: True; 2 of 2 boxes below the mark
+390 wide: the button is on the mark's line: True, 20 pixels from the right, touching no box: True; 2 of 2 boxes below the mark

@@ -1,0 +1,20 @@
+Purlin ledger
+main at a1b2c3d, written 10:42 UTC {2026-10-01 10:42 UTC (10:42 UTC)}
+TESTS | not met (warn)
+SIGN-OFF | not signed
+◐ {Light theme}
+0 (pass) | NO PROOF
+2 (warn) | PASSING | 5 RULES TOTAL {macOS · local · 19 days old · 2 passed · 1 failed}
+1 (fail) | FAILING {invoice · 1}
+SPECS
+▼ BILLING 1 spec | 1 of 2 rules pass
+▼ invoice {specs/billing/invoice.md} | Rules 2 | Proofs 2 {every proof has a test} | Tests 1 of 2 (warn) · 1 failing (fail) {macOS · local · 19 days old · 1 passed · 1 failed}
+Invoices and credit notes: their lines, their totals and what they print.
+RULE-1 | An invoice totals its lines to the cent. | [PASSED] (pass)
+RULE-2 | An invoice with no lines totals zero. | [FAILED] (fail)
+▼ AUTH 1 spec | 1 of 3 rules pass
+▼ login {specs/auth/login.md} | Rules 3 | Proofs 2 · 1 no test (warn) {no test · PROOF-2} | Tests 1 of 3 (warn) {macOS · local · 19 days old · 1 passed}
+Signing in with an email address and a password, and locking an account after repeated failures.
+RULE-1 | A person signs in with an email address and a password. | [PASSED] (pass)
+RULE-2 | Five failed attempts lock the account for fifteen minutes. |
+RULE-3 | A locked account sends one notification email. |
