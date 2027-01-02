@@ -48,7 +48,7 @@ def _ran(root, name, *args):
                                      done.returncode)
 
 
-# --- `--list` -------------------------------------------------------------------
+# --- `--list` ----------------------------------------------------------------
 
 def list_some(folder):
     """A feature whose code changed, one never run with a proof of each tag,
@@ -117,7 +117,7 @@ def list_commands(folder):
         mono.close()
 
 
-# --- `--from-report` --------------------------------------------------------------
+# --- `--from-report` ---------------------------------------------------------
 
 def from_report_some(folder):
     """A report of two of `login`'s three tests, one failing, and a feature

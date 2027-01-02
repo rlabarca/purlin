@@ -1,8 +1,12 @@
-"""Proofs of `listing`: `purlin:test --list`, what a run would start."""
+"""Proofs of `listing`: `purlin:test --list`, what a run would start.
+
+A test with no marker comment is a plain test. The words of a listed line and
+of the last line are held by the copies `list-*` of
+`dev/test_saved_output_records.py`.
+"""
 
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -132,14 +136,6 @@ def data_of(root, *args):
     return json.loads(done.stdout)
 
 
-def section(root, feature):
-    """The feature's results of this system on this machine."""
-    path = os.path.join(root, '.purlin', 'evidence', 'local',
-                        '%s.json' % feature)
-    with open(path, encoding='utf-8') as handle:
-        return json.load(handle)['platforms'][purlin_evidence.host_os()]
-
-
 @pytest.fixture
 def two(tmp_path):
     """`export` and `login`, never run."""
@@ -213,37 +209,6 @@ def command(root, rename=None, more=None, add=''):
     write(root, '.purlin/config.json', json.dumps(config))
 
 
-# purlin: listing PROOF-34
-def test_all_names_a_command_that_changed(current):
-    sha = section(current, 'login')['commit'][:7]
-    command(current, add=' -v')
-    found = lines_of(current, '--all')
-    assert ('login: test command changed since %s. PROOF-1, PROOF-2 in '
-            'tests/test_login.py.' % sha) in found, found
-    assert not [line for line in found if 'not all passes' in line], found
-
-
-# purlin: listing PROOF-35
-def test_all_names_results_a_report_gave(current):
-    write(current, '.gitignore', suites.ignored() + 'out/\n')
-    commit(current)
-    subprocess.run([sys.executable, '-m', 'pytest', '-q', '-p',
-                    'no:cacheprovider', 'tests/test_login.py',
-                    '--junitxml=out/login.xml'], cwd=current,
-                   capture_output=True, check=True)
-    report = os.path.join(current, 'out', 'login.xml')
-    with open(report, encoding='utf-8') as handle:
-        text = re.sub(r' timestamp="[^"]*"', '', handle.read())
-    write(current, 'out/login.xml', text)
-    ran(current, '--from-report', 'out/login.xml', '--commit')
-    found = lines_of(current, '--all')
-    assert [line.split('. ')[0] for line in found[:-1]] == [
-        'login: its results are from a report with no time of its own'], found
-    printed = ran(current, '--all')
-    assert 'Ran pytest on 1 feature and reused the results of 1.' in printed, printed
-    assert 'reports' not in section(current, 'login')
-
-
 # purlin: listing PROOF-3
 def test_a_feature_named_is_listed_though_it_is_current(current):
     found = lines_of(current, '--feature', 'export')
@@ -277,56 +242,15 @@ def test_a_child_lists_the_anchor_above_whose_part_it_would_prove(mono):
     assert 'Ran the tests of security, an anchor of the root' in printed
 
 
-# purlin: listing PROOF-6
-def test_a_line_gives_the_reason_the_proofs_and_their_file(current):
-    write(current, 'src/login.py', 'VALUE = 2\n')
-    with open(os.path.join(current, '.purlin', 'evidence', 'local',
-                           'login.json'), encoding='utf-8') as handle:
-        (section,) = json.load(handle)['platforms'].values()
-    assert lines_of(current)[0] == (
-        'login: code changed since %s. PROOF-1, PROOF-2 in '
-        'tests/test_login.py.' % section['commit'][:7])
-
-
-# purlin: listing PROOF-7
-def test_a_slow_proof_that_starts_is_named_with_its_tag(cart):
-    write(cart, 'tests/test_cart.py',
-          '# purlin: cart PROOF-2\ndef test_cart_2():\n    pass\n')
-    assert lines_of(cart, '--all')[0] == (
-        'cart: no run on %s yet. PROOF-2 @slow in tests/test_cart.py.' % HERE)
-
-
-# purlin: listing PROOF-33
-def test_the_first_ten_proofs_of_a_file_are_named_and_the_rest_counted(
-        tmp_path):
+# purlin: listing PROOF-14
+def test_the_object_names_every_proof_where_a_line_stops_at_ten(tmp_path):
     root = project(tmp_path / 'project', names=())
     add(root, 'big', proofs=12)
     commit(root)
-    assert lines_of(root)[0].endswith(
-        '. %s and 2 more in tests/test_big.py.'
-        % ', '.join('PROOF-%d' % n for n in range(1, 11)))
     assert len(data_of(root)['features'][0]['proofs']) == 12
 
 
-# purlin: listing PROOF-8
-def test_the_last_line_counts_and_says_nothing_was_run(current):
-    write(current, 'src/login.py', 'VALUE = 2\n')
-    assert lines_of(current)[-1] == (
-        'Listed 1 of 2 features: 2 proofs in 1 test file. Nothing was run. '
-        'Run purlin:test to run them.')
-
-
-# purlin: listing PROOF-9
-def test_with_nothing_out_of_date_the_run_says_so_and_so_does_the_list(
-        current):
-    found = lines_of(current)
-    assert len(found) == 2, found
-    assert found[0].startswith('Nothing to run:')
-    assert found[0] in ran(current).splitlines()
-    assert found[1] == 'Listed 0 of 2 features. Nothing was run.'
-
-
-# purlin: listing PROOF-10
+# purlin: listing PROOF-11
 def test_no_suite_no_ai_proof_and_no_model_is_started(tmp_path, claude):
     _install, directory = claude
     before = sorted(os.listdir(str(directory)))
@@ -370,7 +294,7 @@ def test_nothing_is_written_here_or_in_a_project_below(mono):
         assert every_file(mono.top) == files, args
 
 
-# purlin: listing PROOF-12
+# purlin: listing PROOF-1
 def test_a_slow_proof_a_plain_run_leaves_out_is_named_apart(cart):
     found = lines_of(cart)
     assert found[0].endswith(' PROOF-1 in tests/test_cart.py.'), found
@@ -507,7 +431,6 @@ def test_an_anchor_is_listed_for_any_file_but_a_record(tmp_path):
     assert listed(root, '--against', 'main') == ['house']
 
 
-# purlin: listing PROOF-22
 @pytest.mark.skipif(os.name == 'nt', reason='the logging git is a sh script')
 def test_no_history_hashing_or_network_is_asked_of_git(branch, tmp_path):
     folder = tmp_path / 'bin'
@@ -526,7 +449,6 @@ def test_no_history_hashing_or_network_is_asked_of_git(branch, tmp_path):
     assert not asked & {'blame', 'log', 'fetch', 'ls-remote', 'hash-object'}
 
 
-# purlin: listing PROOF-23
 def test_no_evidence_is_read(branch):
     write(branch, 'src/login.py', 'VALUE = 2\n')
     before = run(branch, '--list', '--against', 'main')
@@ -575,7 +497,7 @@ def test_a_command_the_branch_changed_lists_what_it_runs(branch):
         for name in ('export', 'login')], found
 
 
-# purlin: listing PROOF-37
+# purlin: listing PROOF-18
 def test_a_test_file_the_branch_removed_lists_its_feature(branch):
     base = git(branch, 'rev-parse', '--short=7', 'main')
     git(branch, 'mv', 'tests/test_login.py', 'tests/test_signin.py')
@@ -592,7 +514,7 @@ def test_a_test_file_the_branch_removed_lists_its_feature(branch):
     assert found[1].startswith('Listed 1 of 2 features: ')
 
 
-# purlin: listing PROOF-38
+# purlin: listing PROOF-18
 def test_a_comment_the_branch_took_out_lists_its_feature(two):
     shared = marked('export', 1) + '# purlin: login PROOF-2\n'
     write(two, 'tests/test_shared.py', shared + 'def test_both():\n    pass\n')
@@ -615,26 +537,6 @@ def test_a_helper_no_scope_names_is_not_seen(branch):
     assert lines_of(branch, '--against', 'main')[0] == NONE_CHANGED
 
 
-# purlin: listing PROOF-40
-def test_the_last_line_s_command_can_be_pasted(tmp_path, mono):
-    names = ['a%d' % number for number in range(5)]
-    root = project(tmp_path / 'project', names=names)
-    git(root, 'checkout', '-q', '-b', 'feature')
-    for name in names:
-        write(root, 'src/%s.py' % name, 'VALUE = 2\n')
-    last = lines_of(root, '--against', 'main')[-1]
-    assert last.endswith(' Run purlin:test a0 a1 a2 a3 a4 to run them.'), last
-    given = [word for name in names for word in ('--feature', name)]
-    assert 'Ran pytest on 5 features.' in ran(root, *given)
-    git(mono.top, 'checkout', '-q', '-b', 'feature')
-    for folder, name in (('a', 'alpha'), ('b', 'beta')):
-        mono.write('components/%s' % folder, 'src/%s.py' % name,
-                   'def one():\n    return 1\n')
-    mono.commit()
-    last = lines_of(mono.top, '--all-projects', '--against', 'main')[-1]
-    assert ' purlin:test a:alpha and purlin:test b:beta and ' in last, last
-
-
 # purlin: listing PROOF-26
 def test_a_ref_this_clone_lacks_is_named_and_exits_1(two):
     assert lines_of(two, '--against', 'origin/nope', code=1) == [
@@ -645,7 +547,7 @@ def test_a_ref_this_clone_lacks_is_named_and_exits_1(two):
 # Every project
 # ---------------------------------------------------------------------------
 
-# purlin: listing PROOF-27
+# purlin: listing PROOF-16
 def test_one_call_compares_every_project_with_one_merge_base(mono):
     git(mono.top, 'checkout', '-q', '-b', 'feature')
     # The root's anchor covers the files of `b` too.
@@ -659,7 +561,7 @@ def test_one_call_compares_every_project_with_one_merge_base(mono):
                                 'files. Nothing was run. ')
 
 
-# purlin: listing PROOF-28
+# purlin: listing PROOF-1
 def test_every_project_is_listed_deepest_first_then_here(mono):
     found = lines_of(mono.top, '--all-projects')
     assert [line.split(': ')[0] for line in found[:-1]] == [
@@ -747,7 +649,6 @@ def _listing_here(root, *args):
                                   for path in built)
 
 
-# purlin: listing PROOF-41
 def test_a_project_the_last_status_found_met_is_not_built(mono, monkeypatch):
     done = mono.run('', '--test', '--all', '--commit', '--all-projects')
     assert done.returncode == 0, done.stdout + done.stderr
@@ -766,7 +667,6 @@ def test_a_project_the_last_status_found_met_is_not_built(mono, monkeypatch):
         == [said for said, _built in kept]
 
 
-# purlin: listing PROOF-42
 def test_the_questions_asked_of_git_do_not_grow_with_the_features(tmp_path):
     started = []
     for count in (3, 12):
@@ -781,7 +681,6 @@ def test_the_questions_asked_of_git_do_not_grow_with_the_features(tmp_path):
     assert started[0] == started[1], started
 
 
-# purlin: listing PROOF-43
 def test_a_scope_entry_reaches_what_git_lists(mono):
     from purlin import fingerprint, projects
     entries = ('src', 'src/', 'src/login.py', 'src/lo', './src', 'src/*.py',
