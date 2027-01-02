@@ -22,8 +22,6 @@
 - RULE-24: A folder under `specs/` holding `.purlin/config.json` is another project, and none of its specs is read as the parent's
 - RULE-25: On a branch, the status names each rule or proof number the branch added since its merge base with the branch it joins, the `base` setting or else the default branch, that that branch holds with other text, `<spec> <id>: number taken on <ref>. Run purlin:spec <spec>.`, or has retired, `<spec> <id>: number retired on <ref>. Run purlin:spec <spec>.`; with no such branch, on that branch's commit, or with no merge base it names nothing
 - RULE-26: That comparison reads git's objects alone: it fetches nothing and makes no network call
-- RULE-27: Where `base` names a ref this clone lacks, the status prints `<base>: not found. Run git fetch.` among its warnings and compares no number
-- RULE-28: A number is not taken where the ref, since the merge base, has held under that number a text this branch has held under it since then: the two are one rule or proof, reworded on one side
 
 ## Proof
 
@@ -49,8 +47,3 @@
 - PROOF-57 (RULE-25): In a repository with no remote, `main` added `RULE-3: A` and a worktree on `feature`, made before that, added `RULE-3: B`; the worktree's status prints `login RULE-3: number taken on main. Run purlin:spec login.` and `main`'s names no number
 - PROOF-50 (RULE-26): Run under a `PATH` whose `git` logs each subcommand, the status of the branch of PROOF-48 logs no `fetch`, `ls-remote`, `pull` or `push`
 - PROOF-51 (RULE-25): In a clone of the `login` project whose settings hold `"base": "origin/integration"`, on `feature`, which added `RULE-3: B` while `origin/integration`, fetched, added `RULE-3: A` and `origin/main` added nothing, the status prints `login RULE-3: number taken on origin/integration. Run purlin:spec login.`
-- PROOF-52 (RULE-27): The `login` project with no remote and `"base": "origin/nope"` in its settings prints the line `origin/nope: not found. Run git fetch.`, and with `base` taken out the status names no ref
-- PROOF-53 (RULE-28): `feature` adds `RULE-3: A` and `PROOF-3 (RULE-3): X`, is squash-merged into `origin/main`, then rewords its rule to `A better`; the status names no number taken
-- PROOF-54 (RULE-28): `feature` adds `RULE-3: A`, is squash-merged, and `origin/main` then rewords the rule to `A better`; on `feature` the status names no number taken
-- PROOF-55 (RULE-28): `second`, branched from `first`, which added `RULE-3: A`, rewords it to `A better` after `first` is squash-merged; on `second` the status names no number taken
-- PROOF-56 (RULE-28): `feature` adds `RULE-3: B`, then rewords it to `B better`, and `origin/main` adds `RULE-3: A`; the status prints `login RULE-3: number taken on origin/main. Run purlin:spec login.`

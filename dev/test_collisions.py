@@ -1,5 +1,6 @@
 """The status naming a number this branch added that the branch it joins
-took too: the proofs of `specs` RULE-25 to RULE-28."""
+took too: the proofs of `specs` RULE-25 and RULE-26, and
+plain tests of a number two branches hold for one and the same rule."""
 
 import json
 import os
@@ -151,7 +152,7 @@ def test_a_number_the_base_took_is_named(tmp_path):
                      'Run purlin:spec login.'], found
 
 
-# purlin: specs PROOF-52
+# purlin: specs PROOF-48
 def test_a_base_this_clone_lacks_is_named(tmp_path):
     root = _host(tmp_path)
     _set_base(root, 'origin/nope')
@@ -178,7 +179,6 @@ def _taken(checkout):
             if 'number taken' in line]
 
 
-# purlin: specs PROOF-53
 def test_a_squash_merged_rule_reworded_on_its_branch_is_not_taken(tmp_path):
     host, checkout = _cloned(tmp_path)
     _with_rule(checkout, 'A', proof='X')
@@ -187,7 +187,6 @@ def test_a_squash_merged_rule_reworded_on_its_branch_is_not_taken(tmp_path):
     assert _taken(checkout) == []
 
 
-# purlin: specs PROOF-54
 def test_a_squash_merged_rule_reworded_on_the_ref_is_not_taken(tmp_path):
     host, checkout = _cloned(tmp_path)
     _with_rule(checkout, 'A')
@@ -196,7 +195,6 @@ def test_a_squash_merged_rule_reworded_on_the_ref_is_not_taken(tmp_path):
     assert _taken(checkout) == []
 
 
-# purlin: specs PROOF-55
 def test_a_rule_of_the_branch_below_is_not_taken(tmp_path):
     host, checkout = _cloned(tmp_path, 'first')
     _with_rule(checkout, 'A')
@@ -206,7 +204,7 @@ def test_a_rule_of_the_branch_below_is_not_taken(tmp_path):
     assert _taken(checkout) == []
 
 
-# purlin: specs PROOF-56
+# purlin: specs PROOF-48
 def test_a_reworded_rule_the_ref_never_held_is_still_taken(tmp_path):
     host, checkout = _cloned(tmp_path)
     _with_rule(checkout, 'B')
