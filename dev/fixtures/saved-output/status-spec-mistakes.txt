@@ -1,0 +1,10 @@
+login: proof line not read. A tag goes last: "- PROOF-7 @manual (RULE-1): ...". Run purlin:spec login.
+login: proof line not read. It is not `- PROOF-N (RULE-N): <text>`: "- PROOF-8: no rule ...". Run purlin:spec login.
+login: spec with no scope. Its tests run every time. Run purlin:spec login to add its > Scope: line.
+
+specs/auth/login.md: 1 rule
+  login RULE-1: A wrong password signs nobody in  no test  waiting
+    no test: no test for PROOF-1
+    PROOF-1  no test
+
+exit 1

@@ -1,0 +1,12 @@
+Since your last pull, <n> seconds ago (<sha7>..<sha7>, 1 commit).
+No rule was added, changed or removed since your last pull.
+2 proofs added: login PROOF-5, PROOF-7.
+login PROOF-1 (RULE-1): changed. "150" became "90".
+login PROOF-2 (RULE-1): changed. It was reworded.
+login PROOF-4 (RULE-1): changed. It was reworded.
+login PROOF-4 moved to PROOF-6.
+
+Since your last merge, <n> seconds ago (<sha7>..<sha7>, 2 commits).
+No rule was added, changed or removed since your last merge.
+login PROOF-4: number written twice. The line on origin/main keeps it. Renumber the other to PROOF-5 and move its test comments with it. It reads "B".
+origin/main: last fetch. It was 3 days ago, and drift does not fetch. Run git fetch, then purlin:drift.

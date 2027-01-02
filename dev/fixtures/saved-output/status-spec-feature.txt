@@ -1,4 +1,4 @@
-specs/auth/login.md: 9 rules
+specs/auth/login.md: 11 rules
   login RULE-1: A known user with the right password is signed in  passed  strong
     PROOF-1  passed  tests/test_login.py::test_proof_1
                      tests/test_login.py::test_proof_1_again
@@ -32,3 +32,12 @@ specs/auth/login.md: 9 rules
   login RULE-9: A locked account opens again after 15 minutes  failed  waiting
     failed: failing: <System>, local
     PROOF-9  failed  tests/test_login.py::test_proof_9
+  login RULE-10: The reply offers a new password  not run  waiting
+    not run: slow: runs with purlin:test --all
+    not run: claude-opus-5-5: 3 of 5 run
+    PROOF-10  not run  3 of 5 on claude-opus-5-5  tests/test_login.py::test_proof_10
+      reused from a1b2c3d on <System>, 1 day
+  login RULE-11: The reply is one sentence  failed  waiting
+    failed: failing: <System>, local
+    failed: claude-opus-5-5: 2 of 3 passed
+    PROOF-11  failed  2 of 3 on claude-opus-5-5  tests/test_login.py::test_proof_11

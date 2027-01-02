@@ -19,14 +19,17 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 import pytest
 
 import monorepo_project
 import test_ai_helper as helper
 import test_covering as covering
+import test_drift as drifts
 import test_init_scaffold as setup
 import test_init_update as upgrade
+import test_links as links
 import test_renumber as renumber
 import test_upstream as anchors
 from mcp_project import (GRADER, OPUS, PROJECT_ROOT, SONNET, Project,
@@ -39,12 +42,16 @@ SAVED = os.path.join(PROJECT_ROOT, 'dev', 'fixtures', 'saved-output')
 STATUS_PY = os.path.join(PROJECT_ROOT, 'scripts', 'run', 'purlin_status.py')
 
 
-def printed(made, *args):
-    """What the status script prints for the project `made`."""
-    done = subprocess.run(
+def made_status(made, *args):
+    return subprocess.run(
         [sys.executable, STATUS_PY, '--project-root', made.root] + list(args),
         capture_output=True, encoding='utf-8', cwd=made.root,
         stdin=subprocess.DEVNULL, timeout=180)
+
+
+def printed(made, *args):
+    """What the status script prints for the project `made`."""
+    done = made_status(made, *args)
     assert done.returncode == 0, done.stdout + done.stderr
     system = purlin_evidence.os_word(purlin_evidence.host_os())
     return done.stdout.replace(system, '<System>')
@@ -64,7 +71,9 @@ RULES = (
      ' @ai(%s, runs=24, pass=18) @graded(%s)' % (OPUS, GRADER)),
     ('The reply gives no other address', ' @ai(%s, runs=24, pass=18)' % OPUS),
     ('An account locks after 5 wrong passwords', ''),
-    ('A locked account opens again after 15 minutes', ''))
+    ('A locked account opens again after 15 minutes', ''),
+    ('The reply offers a new password', ' @ai(%s, runs=5)' % OPUS),
+    ('The reply is one sentence', ' @ai(%s)' % OPUS))
 
 
 def a_feature():
@@ -79,10 +88,14 @@ def a_feature():
                   if tag is not None)))
     _write(os.path.join(made.root, 'tests', 'test_login.py'),
            _marked_tests('PROOF-1', 'PROOF-2', 'RULE-3', 'PROOF-5', 'PROOF-6',
-                         'PROOF-7', 'PROOF-9')
+                         'PROOF-7', 'PROOF-9', 'PROOF-10', 'PROOF-11')
            + '# purlin: login PROOF-1\ndef test_proof_1_again():\n    pass\n')
     _git(made.root, 'add', '-A')
     _git(made.root, 'commit', '-q', '-m', 'test(login): marked tests')
+    # No model answered in the second run of `RULE-11`'s proof.
+    unanswered = _model(OPUS, 'pass', 'fail', 'pass')
+    for key in ('output', 'made'):
+        del unanswered['runs'][1][key]
     made.evidence([
         _entry('PROOF-1', 'RULE-1'),
         dict(_entry('PROOF-1', 'RULE-1'), test_name='test_proof_1_again'),
@@ -95,7 +108,11 @@ def a_feature():
                          grader=GRADER)),
         _ai_entry('PROOF-7', 'RULE-7',
                   _model(OPUS, *['pass'] * 16 + ['fail'] * 8, bar=18)),
-        _entry('PROOF-9', 'RULE-9', status='fail')])
+        _entry('PROOF-9', 'RULE-9', status='fail'),
+        # Three runs held where five are asked.
+        _ai_entry('PROOF-10', 'RULE-10', _model(OPUS, 'pass', 'pass', 'pass'),
+                  status='not run'),
+        _ai_entry('PROOF-11', 'RULE-11', unanswered)])
     # The tool's words are kept for PROOF-2's test and not for PROOF-9's.
     _hold(made, 'PROOF-2', reported={
         'cases': [{'name': 'test_proof_2', 'class': 'tests.test_login',
@@ -105,7 +122,7 @@ def a_feature():
         'report': {'file': '.purlin/runtime/reports/pytest.xml',
                    'sha256': 'a' * 64}})
     made.audit('RULE-1')
-    for entry_id, days in (('PROOF-1', 3), ('RULE-3', 0)):
+    for entry_id, days in (('PROOF-1', 3), ('RULE-3', 0), ('PROOF-10', 1)):
         taken = (datetime.datetime.now(datetime.timezone.utc)
                  - datetime.timedelta(days=days))
         _hold(made, entry_id, carried={
@@ -162,6 +179,21 @@ def _page(build, name='login'):
     made = build()
     try:
         return printed(made, '--spec', name)
+    finally:
+        made.close()
+
+
+def status_spec_mistakes(folder):
+    """Two lines under `## Proof` that cannot be read: one tag before the
+    rule ids, and one line of another form."""
+    made = Project(spec=(
+        '# Feature: login\n\n## Rules\n\n- RULE-1: A wrong password signs '
+        'nobody in\n\n## Proof\n\n- PROOF-1 (RULE-1): Sign in; it is refused\n'
+        '- PROOF-7 @manual (RULE-1): A rejection message for an aged sample '
+        'is clear to a technician\n- PROOF-8: no rule named\n'))
+    try:
+        done = made_status(made, '--spec', 'login')
+        return '%s\nexit %d\n' % (done.stdout, done.returncode)
     finally:
         made.close()
 
@@ -300,6 +332,82 @@ def status_covering(folder):
     return '\n'.join('\n'.join(lines) + '\n' for lines in shown)
 
 
+# --- `purlin:status --links` ---------------------------------------------------
+
+def _linked(root, *more):
+    lines, code = links.links(root, *more)
+    return '%s\nexit %d\n' % ('\n'.join(lines), code)
+
+
+def status_links(folder):
+    """Every project of a repository with nothing wrong, then with a test of
+    the root naming a spec of the project below."""
+    made = monorepo_project.Monorepo(str(folder / 'lab'), projects=[''])
+    try:
+        made.add_project('billing', 'billing', 'invoice')
+        made.commit('chore: billing')
+        shown = _linked(made.top, '--all-projects')
+        made.write('', 'tests/test_x.py',
+                   '# purlin: invoice PROOF-1\ndef test_x():\n    pass\n')
+        return shown + '\n' + _linked(made.top, '--all-projects')
+    finally:
+        made.close()
+
+
+def status_links_against(folder):
+    """A branch compared with one last fetched three days ago, holding a
+    problem that one already held."""
+    above = links.projects_project.login(str(folder / 'above' / 'login'))
+    links._bad_marker(above, 'PROOF-99')
+    links.commit(above, 'test(login): bad')
+    clone = str(folder / 'clone')
+    links.git(str(folder), 'clone', '-q', above, clone)
+    when = int(time.time()) - 3 * 86400 - 60
+    _update_ref(clone, when, '--create-reflog', '-m', 'fetch',
+                'refs/remotes/origin/main',
+                links.git(clone, 'rev-parse', 'origin/main').strip())
+    fetched = os.path.join(clone, '.git', 'FETCH_HEAD')
+    _write(fetched, '')
+    os.utime(fetched, (when, when))
+    return _linked(clone, '--against', 'origin/main')
+
+
+def _update_ref(root, when, *args):
+    subprocess.run(['git', 'update-ref'] + list(args), cwd=root, check=True,
+                   env=dict(os.environ, GIT_COMMITTER_DATE='@%d +0000' % when))
+
+
+# --- `purlin:drift` -------------------------------------------------------------
+
+def _drifted(root):
+    lines = drifts._view(drifts._report(root))['lines']
+    return re.sub(r'\d+ (second|minute)s? ago', '<n> seconds ago',
+                  _settled('\n'.join(lines) + '\n', root))
+
+
+def drift_after_a_pull(folder):
+    """A pull that adds two proofs, rewords one in part and one whole and
+    moves a third; then a merge that left one number twice, of a branch last
+    fetched three days ago."""
+    _up, pulled, _before = drifts._pulled(
+        folder, {'specs/auth/login.md': drifts._login_with(drifts.FOUR)},
+        [{'specs/auth/login.md': drifts._login_with(dict(
+            drifts.FOUR, **{'PROOF-1': 'An age of 90 minutes',
+                            'PROOF-2': 'Deux', 'PROOF-4': 'Another four',
+                            'PROOF-5': 'Five', 'PROOF-6': 'Four',
+                            'PROOF-7': 'Seven'}))}])
+    shown = _drifted(pulled)
+    (folder / 'merged').mkdir()
+    merged = drifts._merged_twice(folder / 'merged')
+    ref = 'refs/remotes/origin/main'
+    fetched = drifts._sha(merged, ref)
+    when = int(time.time()) - 3 * 86400 - 60
+    # Git logs a ref's update only when its value moves.
+    for sha in (drifts._sha(merged, fetched + '^'), fetched):
+        _update_ref(merged, when, '-m', 'fetch: long ago', ref, sha)
+    return shown + '\n' + _drifted(merged)
+
+
 # --- `purlin:anchor sync --check` ----------------------------------------------
 
 def anchor_check(folder):
@@ -364,7 +472,11 @@ def ai_helper_no_answer(folder):
 
 CASES = {'status-spec-feature': lambda folder: _page(a_feature),
          'status-spec-anchor': lambda folder: _page(an_anchor, 'security'),
+         'status-spec-mistakes': status_spec_mistakes,
          'status-covering': status_covering,
+         'status-links': status_links,
+         'status-links-against': status_links_against,
+         'drift-after-a-pull': drift_after_a_pull,
          'anchor-check': anchor_check,
          'renumber-plan': renumber_plan,
          'ai-helper-no-answer': ai_helper_no_answer,

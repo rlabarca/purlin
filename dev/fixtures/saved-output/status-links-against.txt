@@ -1,0 +1,4 @@
+origin/main was fetched 3 days ago.
+1 problem was already on origin/main. Run purlin:status --links to see it.
+Links: no problems in 1 spec and 3 markers.
+exit 0
