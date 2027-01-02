@@ -14,6 +14,7 @@ The other commands are held the same way by `dev/test_saved_output.py`.
 
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -128,6 +129,28 @@ def from_report_some(folder):
                 'out/core.xml')
 
 
+def _jest_project(folder, report):
+    """The captured jest project with a `login` spec of 4 proofs, and the
+    report `out/jest.xml`: the captured one, or with `file` taken out and
+    each name given its outer titles, as jest-junit writes by default."""
+    root = folder / 'project'
+    shutil.copytree(os.path.join(intake.FIXTURES, 'jest', 'tests'),
+                    str(root / 'tests'))
+    intake._write(root, 'specs/a/login.md', intake._spec('login', 4, 'src/'))
+    intake._config(root, [{'name': 'jest', 'run': 'true', 'report': 'out.xml',
+                           'format': 'junit', 'files': ['tests/*.test.*']}])
+    intake._write(root, '.gitignore', '.purlin/runtime/\n')
+    intake._checkout(root, intake.BEFORE_THE_CAPTURES)
+    text = intake._bytes(os.path.join(intake.FIXTURES, 'jest',
+                                      'jest.xml')).decode()
+    if report == 'default':
+        text = re.sub(r' file="[^"]*"', '', text)
+        text = re.sub(r'classname="([^"]*)" name="([^"]*)"',
+                      r'classname="\1 \2" name="\1 \2"', text)
+    intake._write(root, 'out/jest.xml', text)
+    return root
+
+
 def from_report_no_tie(folder):
     """jest's report with its default settings, which name no test file, and
     the same tests reported with the settings Purlin gives."""
@@ -135,7 +158,7 @@ def from_report_no_tie(folder):
     for name, report in (('its default settings', 'default'),
                          ('the settings of supported_frameworks.md',
                           'purlin')):
-        root = intake._jest_project(folder / report, report)
+        root = _jest_project(folder / report, report)
         shown.append(_ran(root, name, '--test', '--from-report',
                           'out/jest.xml'))
     return '\n'.join(shown)
