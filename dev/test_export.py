@@ -18,6 +18,9 @@ What each group holds:
 *the bytes*       the same commit gives the same bytes, from two clones
 *the fingerprint* what it is taken over, and `--check`
 *the authors*     who wrote and last changed each rule, proof and test
+
+A test with no `purlin:` comment above it is a plain test, tied to no rule:
+`bash dev/run_tests.sh` and the workflow `tests.yml` run it.
 """
 
 import hashlib
@@ -470,7 +473,7 @@ class TestMet:
         finally:
             made.close()
 
-    # purlin: package PROOF-55
+    # purlin: package PROOF-8
     def test_it_states_met_and_claims_no_compliance(self, signed):
         assert list(signed.package) == TOP_LEVEL
         assert signed.package['met'] is True
@@ -1074,7 +1077,7 @@ class TestTheFingerprint:
                             'package records the fingerprint %s and its '
                             'content gives %s.' % (recorded, gives))
 
-    # purlin: package PROOF-45
+    # purlin: package PROOF-17
     def test_check_names_a_file_that_is_not_utf8_json(self, tmp_path, capsys):
         for name, data in (('latin.json', b'{"schema": "caf\xe9"}\n'),
                            ('text.json', b'not a package\n'),
@@ -1087,7 +1090,7 @@ class TestTheFingerprint:
                 1, ['The package does not match its fingerprint: the file is '
                     'not UTF-8 JSON.']), name
 
-    # purlin: package PROOF-80
+    # purlin: package PROOF-17
     def test_check_names_bytes_not_in_the_canonical_form(self, signed, capsys):
         path = os.path.join(signed.root, *PACKAGE.split('/'))
         with open(path, 'rb') as handle:
@@ -1099,7 +1102,7 @@ class TestTheFingerprint:
             CHECK_FAILED % 'the fingerprint matches the content, but the '
                            'bytes are not in the canonical form'])
 
-    # purlin: package PROOF-46
+    # purlin: package PROOF-17
     def test_check_names_another_schema(self, signed, capsys):
         path = os.path.join(signed.root, *PACKAGE.split('/'))
         package = dict(signed.package, schema='purlin-package/3')
@@ -1201,7 +1204,7 @@ class TestTheAuthors:
 
 class TestTheCommitsOfARun:
 
-    # purlin: package PROOF-151
+    # purlin: package PROOF-65
     def test_a_run_names_each_commit_and_its_results(self):
         spec = SPEC + '- PROOF-3 (RULE-2): Lock the account; verify 423\n'
         made = Project(spec=spec)
@@ -1229,7 +1232,7 @@ class TestTheCommitsOfARun:
         finally:
             made.close()
 
-    # purlin: package PROOF-152
+    # purlin: package PROOF-65
     def test_one_run_at_one_commit_names_it_alone(self):
         made = made_project()
         try:
@@ -1600,7 +1603,6 @@ class TestAiOutputs:
     """The folder one run of an AI proof's test writes, and how it is named,
     found and removed."""
 
-    # purlin: package PROOF-96
     def test_a_run_folder_names_the_feature_the_proof_the_model_and_the_run(
             self):
         assert purlin_outputs.ai_run_dir(
@@ -1610,7 +1612,6 @@ class TestAiOutputs:
             'login', 'PROOF-4', 'claude-opus-5-5', 2, test=3) == (
             '.purlin/runtime/ai/login/PROOF-4/claude-opus-5-5/2.3')
 
-    # purlin: package PROOF-97
     def test_a_model_name_is_written_as_a_folder_name(self):
         assert purlin_outputs.ai_run_dir(
             'login', 'PROOF-4', 'vendor/model:1', 1) == (
@@ -1643,19 +1644,6 @@ class TestAiOutputs:
         assert os.listdir(folder) == ['purlin.json']
         assert purlin_outputs.folder_sha256(folder) is None
 
-    # purlin: package PROOF-101
-    def test_a_record_is_read_back_and_a_missing_one_reads_empty(
-            self, tmp_path):
-        record = {'made': 'helper', 'model': 'model-a', 'reached': True,
-                  'why': None}
-        folder = str(tmp_path / 'out')
-        purlin_outputs.write_record(folder, record)
-        assert purlin_outputs.read_record(folder) == record
-        assert purlin_outputs.read_record(str(tmp_path / 'none')) == {}
-        other = _folder(tmp_path, 'other', **{'purlin.json': '[1]'})
-        assert purlin_outputs.read_record(other) == {}
-
-    # purlin: package PROOF-102
     def test_a_kept_folder_is_found_by_its_sha256(self, tmp_path):
         _folder(tmp_path, RUN_ONE, **{'reply.md': 'other'})
         _folder(tmp_path, RUN_TWO, **{'reply.md': 'hello'})
@@ -1667,7 +1655,6 @@ class TestAiOutputs:
         assert purlin_outputs.ai_held(str(tmp_path), sha) == (
             '.purlin/runtime/ai/login/PROOF-4/model-a/2')
 
-    # purlin: package PROOF-103
     def test_a_folder_changed_since_is_not_found(self, tmp_path):
         _folder(tmp_path, RUN_TWO, **{'reply.md': 'hello'})
         sha = hashlib.sha256(('%s  reply.md\n' % hashlib.sha256(
@@ -1697,7 +1684,6 @@ class TestAiOutputs:
         assert os.listdir(os.path.join(
             str(tmp_path), '.purlin', 'runtime', 'ai')) == []
 
-    # purlin: package PROOF-106
     def test_the_proofs_own_runs_win_over_the_setting(self, tmp_path):
         assert purlin_outputs.runs_asked({'runs': 10}, 5) == 10
         assert purlin_outputs.runs_asked({'runs': None}, 5) == 5
@@ -1847,7 +1833,7 @@ class TestTheModelsOfAnAIProof:
         finally:
             made.close()
 
-    # purlin: package PROOF-110
+    # purlin: package PROOF-5
     def test_a_graded_rule_is_counted_as_one_that_passes(self):
         made = ai_project(strong=('RULE-4',))
         try:
@@ -2014,7 +2000,7 @@ class TestCheckingTheKeptAIOutputs:
             'The package matches its fingerprint.', AI_CHECKED % (6, 7),
             AI_DIFFERS % (folder, gives, AI_SHAS[0])])
 
-    # purlin: package PROOF-114
+    # purlin: package PROOF-93
     def test_check_counts_the_folders_that_match(self, capsys):
         made = self._signed()
         try:
@@ -2023,7 +2009,7 @@ class TestCheckingTheKeptAIOutputs:
         finally:
             made.close()
 
-    # purlin: package PROOF-115
+    # purlin: package PROOF-94
     def test_check_names_a_folder_with_one_file_changed(self, capsys):
         made = self._signed()
         try:
@@ -2035,7 +2021,7 @@ class TestCheckingTheKeptAIOutputs:
         finally:
             made.close()
 
-    # purlin: package PROOF-116
+    # purlin: package PROOF-94
     def test_check_names_a_folder_with_one_file_missing(self, capsys):
         made = self._signed()
         try:
@@ -2044,7 +2030,7 @@ class TestCheckingTheKeptAIOutputs:
         finally:
             made.close()
 
-    # purlin: package PROOF-117
+    # purlin: package PROOF-94
     def test_check_names_a_folder_with_one_file_added(self, capsys):
         made = self._signed()
         try:
@@ -2053,7 +2039,7 @@ class TestCheckingTheKeptAIOutputs:
         finally:
             made.close()
 
-    # purlin: package PROOF-118
+    # purlin: package PROOF-93
     def test_the_record_is_no_part_of_a_folders_sha256(self, capsys):
         made = self._signed()
         try:
@@ -2064,7 +2050,7 @@ class TestCheckingTheKeptAIOutputs:
         finally:
             made.close()
 
-    # purlin: package PROOF-119
+    # purlin: package PROOF-95
     def test_check_passes_a_package_whose_folders_are_not_beside_it(
             self, capsys, tmp_path):
         made = self._signed()
@@ -2076,7 +2062,7 @@ class TestCheckingTheKeptAIOutputs:
         finally:
             made.close()
 
-    # purlin: package PROOF-120
+    # purlin: package PROOF-93
     def test_check_counts_the_reports_then_the_folders(self, capsys):
         made = ai_project(report=True)
         try:

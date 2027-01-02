@@ -561,7 +561,7 @@ class TestStaleness:
         code, lines, _asked = walked(tree.root, ['no'])
         assert (code, lines) == (1, [refused])
 
-    # purlin: package PROOF-135
+    # purlin: package PROOF-129
     def test_a_shared_scope_commit_stales_the_child_and_refuses_the_root(
             self, tree):
         beta = tree['beta']
@@ -622,7 +622,7 @@ class TestStaleness:
             made.close()
 
 
-    # purlin: package PROOF-132
+    # purlin: package PROOF-130
     def test_another_projects_commit_is_not_where_the_evidence_was_taken(
             self, tree):
         taken = tree.root_project.head()
