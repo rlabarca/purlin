@@ -12,7 +12,7 @@
 
 - RULE-21: Every flag a skill writes on a line that runs a script is one that script takes
 - RULE-29: The agent definition says, in two sentences, that before it edits a file the agent finds the project that owns it with `scripts/mcp/purlin/projects.py --owner` and, where that is another project, names the owner and stops; and that before building in a project with a project above it the agent reads the `## Rules` section of each anchor it inherits, and its proofs only where a test it writes or changes cites one; both hold only where the status shows `Projects:` or `Part of:`, so an agent in a repository of one project takes neither step
-- RULE-33: A session reading a skill finds every reference it names where the skill says it is
+- RULE-33: Every file a skill or the agent definition names is there, a skill's references where the skill says they are, and no skill, agent definition or reference names a file under `dev/`, which a person's project does not have
 
 ## Proof
 

@@ -14,7 +14,7 @@
 
 ## Rules
 
-- RULE-2: Running the pages' install commands in a fresh project, with the address swapped for this checkout, leaves the `purlin` plugin installed and enabled for that project
+- RULE-2: Running the pages' install commands in a fresh project, with the address swapped for this checkout, leaves the `purlin` plugin installed and enabled for that project with every Purlin skill offered there, and the person's own Claude Code as it was
 
 ## Proof
 

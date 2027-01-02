@@ -12,7 +12,7 @@
 
 ## Rules
 
-- RULE-2: The `purlin` package reads the version out of the `VERSION` file at import time and assigns it to `PURLIN_VERSION`, and the server reports that value rather than a literal of its own
+- RULE-2: The version the server reports, the version the plugin installs as and the version setup writes into a project are each the one the `VERSION` file holds
 
 ## Proof
 

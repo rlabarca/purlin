@@ -20,12 +20,12 @@
 ## Rules
 
 - RULE-2: Of a number written twice, the line not on the default branch's copy moves to the next free number of its kind
-- RULE-4: Without `--against`, a committed test comment naming the moved id moves with it when it was written while the id read the moving line's text, and stays when it was written for the other line's text
-- RULE-9: A rule that moves takes with it each proof line naming it that is not on the default branch's copy, and a run answered yes makes the edits in the working tree and commits nothing
+- RULE-4: Without `--against`, a committed test comment naming the moved id ends on the line whose words it was written for, moving or staying as that line does, and one not committed is named in the plan and left as written
+- RULE-9: A rule that moves takes with it each proof line naming it that is not on the default branch's copy, and where both sides wrote one proof in the same words this branch's takes a number of its own; a run answered yes makes the edits in the working tree and commits nothing
 - RULE-11: A run without `--dry-run` prints the plan, then asks `Do it? [y/N] `: `y`, `yes` or `--yes` makes the edits, and any other answer, an empty one or the end of input changes no file and ends on `Nothing is changed.`
-- RULE-13: A conflict in which a side changes or removes a line of the version both sides started from, or holds any other kind of line, or for which git holds no such version, is left as it is and named with its line and why
+- RULE-13: A conflict git's record shows to only add rule, proof or `> Highest-` lines is resolved with every added rule and proof kept and the higher of two `> Highest-` lines; any other conflict is left as it is and named with its line and why
 - RULE-14: `--all` plans every spec of the project in one plan and one question, and with `--yes` makes every edit, ending `Renumbered in <n> specs: <l> spec lines and <c> test comments. Nothing is committed.`
-- RULE-15: With `--against <ref>`, of a number this branch and `<ref>` both took, the line this branch added since the merge base moves, wherever it stands in the file, and the line `<ref>` holds keeps the number
+- RULE-15: With `--against <ref>`, of a number this branch and `<ref>` both took, the line this branch added since the merge base moves, wherever it stands in the file, and the line `<ref>` holds keeps the number; this branch's test comments move with its line, and `<ref>`'s stay
 - RULE-18: A run exits 0 when nothing is left for a person, and 1 when a conflict is left, a test comment that is not committed is left as written, or the answer was not yes; a dry run that prints its plan exits 0
 - RULE-19: `--against` with a ref this clone does not have prints `<ref>: not found. Run git fetch.`, and with no merge base prints `<ref>: no merge base in this clone. Fetch more history: git fetch --deepen 200.`; each changes nothing and exits 1
 - RULE-21: `renumber.py <spec> --next` prints `<spec>: the next rule is RULE-<n> and the next proof is PROOF-<m>.`, each, less one this worktree was given before and has not written, one more than the highest number of its kind the spec holds or names in its `> Highest-` line in the working tree and on every branch this clone holds, local and fetched, and changes no file of the checkout

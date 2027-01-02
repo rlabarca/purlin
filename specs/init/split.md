@@ -14,10 +14,10 @@
 
 - RULE-1: Without `--apply` the split is a dry run: it prints the plan, every move as `<from> → <to>`, and changes no file, no index entry and no commit
 - RULE-2: With `--apply` the split makes exactly one commit, `chore(init): split <folder> into project <name>`, holding every change it made, and leaves the working tree clean
-- RULE-4: Each spec whose every `> Scope:` entry lies inside the folder moves once to `<folder>/specs/<its category>/<its file>`, each entry rewritten as a path from the child's folder, and every other line of the spec unchanged
+- RULE-4: Each spec whose every `> Scope:` entry lies inside the folder moves once to `<folder>/specs/<its category>/<its file>`, each entry rewritten as a path from the child's folder; one whose scope also reaches outside the folder moves only where `--include` names it, and never where it reaches another project; every other spec, and every other line of a spec that moves, stays as it was
 - RULE-9: Marked test files outside the folder that cite a moved spec are listed with the specs they cite, then `move these into <folder>, or keep them as root integration tests`; with `--move-tests <glob>` the ones it matches move into `<folder>/tests/` with their content unchanged, and the others stay
 - RULE-11: No evidence moves, and the output of an applied split ends on `Run purlin:test --all --project <name>.`
-- RULE-12: The split refuses, exits 1 and changes nothing for a folder outside the project, the project's own folder or one holding it, a folder that is already a project or lies in one, and a working tree with uncommitted changes
+- RULE-12: The split refuses, exits 1 and changes nothing for a folder outside the project, the project's own folder or one holding it, a folder that is already a project or lies in one, a working tree with uncommitted changes, and a split that would overwrite a file
 
 ## Proof
 
