@@ -1,0 +1,19 @@
+== two files
+Running shell: bash {files}, once for each of 2 files
+
+Markers: 2 tied to a test, 0 not tied.
+Ran shell on 1 feature.
+
+Evidence written to .purlin/evidence/local/feat.json.
+
+exit 0
+
+== one file
+Running shell: bash {files}, for 1 file
+
+Markers: 1 tied to a test, 0 not tied.
+Ran shell on 1 feature.
+
+Evidence written to .purlin/evidence/local/feat.json.
+
+exit 0

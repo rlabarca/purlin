@@ -1,0 +1,31 @@
+== listed
+f01: no run on <System> yet. PROOF-1 in tests/test_f01.py.
+f02: no run on <System> yet. PROOF-1 in tests/test_f02.py.
+f03: no run on <System> yet. PROOF-1 in tests/test_f03.py.
+f04: no run on <System> yet. PROOF-1 in tests/test_f04.py.
+f05: no run on <System> yet. PROOF-1 in tests/test_f05.py.
+f06: no run on <System> yet. PROOF-1 in tests/test_f06.py.
+f07: no run on <System> yet. PROOF-1 in tests/test_f07.py.
+f08: no run on <System> yet. PROOF-1 in tests/test_f08.py.
+f09: no run on <System> yet. PROOF-1 in tests/test_f09.py.
+f10: no run on <System> yet. PROOF-1 in tests/test_f10.py.
+f11: no run on <System> yet. PROOF-1 in tests/test_f11.py.
+f12: no run on <System> yet. PROOF-1 in tests/test_f12.py.
+This runs 12 features, and your change touches 1 of them. To run it alone: purlin:test f03 --commit
+Listed 12 of 12 features: 12 proofs in 12 test files. Nothing was run. Run purlin:test to run them.
+
+exit 0
+
+== run
+Selected 12 of 12 features: f01 (no run on <System> yet), f02 (no run on <System> yet), f03 (no run on <System> yet), f04 (no run on <System> yet), f05 (no run on <System> yet), f06 (no run on <System> yet), f07 (no run on <System> yet), f08 (no run on <System> yet), f09 (no run on <System> yet), f10 (no run on <System> yet), f11 (no run on <System> yet), f12 (no run on <System> yet).
+
+This runs 12 features, and your change touches 1 of them. To run it alone: purlin:test f03 --commit
+
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_f01.py tests/test_f02.py tests/test_f03.py tests/test_f04.py tests/test_f05.py tests/test_f06.py tests/test_f07.py tests/test_f08.py tests/test_f09.py tests/test_f10.py tests/test_f11.py tests/test_f12.py --junitxml=.purlin/runtime/reports/pytest.xml
+
+Markers: 12 tied to a test, 0 not tied.
+Ran pytest on 12 features.
+
+Evidence written to .purlin/evidence/local/ for 12 features.
+
+exit 0

@@ -1,0 +1,46 @@
+== the report names the test otherwise
+Running vitest: cp canned.xml .purlin/runtime/reports/vitest.xml
+
+Markers: 1 tied to a test, 0 not tied.
+Ran vitest on 1 feature.
+
+feat PROOF-1 (RULE-1): evidence missing. The report names the test at tests/feat.test.ts:1 "adds  two numbers". Write that as its title, then run purlin:test.
+
+Evidence written to .purlin/evidence/local/feat.json.
+
+exit 1
+
+== a proof reworded, and an old marker
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_feat.py --junitxml=.purlin/runtime/reports/pytest.xml
+
+Markers: 1 tied to a test, 0 not tied.
+feat PROOF-1 (RULE-1): test comment to correct. "observe thing" became "observe the thing" after tests/test_feat.py:1 last changed (<sha7>). Run purlin:build feat.
+Ran pytest on 1 feature.
+
+Evidence written to .purlin/evidence/local/feat.json.
+
+Purlin status: project, plugin <version>
+Tests: not met
+Sign-off: not signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec  Rules  Proofs  Tests
+───────────────────────────
+feat  1      1       1 of 1
+───────────────────────────
+
+feat RULE-1: the software does thing 1  passed
+
+feat: spec ahead of its code. src/ is not written yet. Run purlin:build feat, or purlin:spec feat to correct the path.
+
+.claude/rules/purlin.md: file to restore. It is missing, so an agent here is not told of the rules. Run purlin:init --update.
+feat PROOF-1 (RULE-1): test comment to correct. "observe thing" became "observe the thing" after tests/test_feat.py:1 last changed (<sha7>). Run purlin:build feat.
+tests/test_feat.py:9: marker from Purlin 0.9.5. It is not read. Write the proof with purlin:spec, put the comment above the test, and take the old tag out.
+  tests/test_feat.py:9  feat RULE-1
+
+→ Run: purlin:init --update
+1 rule. 1 passes its tests.
+Left to do:
+  1 test not read against its reworded proof: purlin:build
+
+exit 0

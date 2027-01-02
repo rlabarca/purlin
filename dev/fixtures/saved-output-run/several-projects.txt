@@ -1,0 +1,204 @@
+== every project
+sub: met, 1 feature run, 0 reused
+a: met, 1 feature run, 0 reused
+a: Test command for pytest: python3 -m pytest {files} --junitxml={report}. Change it under tests in .purlin/config.json.
+b: not met, 1 feature run, 0 reused
+
+b:
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_beta.py --junitxml=.purlin/runtime/reports/pytest.xml
+--- pytest output (last 60 lines) ---
+<what the tests printed>
+--- end of pytest output ---
+
+Markers: 2 tied to a test, 0 not tied.
+Ran pytest on 1 feature.
+
+
+beta RULE-2: rule to fix. tests/test_beta.py::test_two fails. Run purlin:build beta --project b.
+
+Evidence written to .purlin/evidence/local/beta.json.
+Evidence committed.
+
+Purlin status: b, plugin <version>
+Tests: not met
+Sign-off: not signed
+Projects: 1 · 1 met · 0 signed
+Part of: the root
+
+Project                Tests  Sign-off    Rules   Next
+───────────────────────────────────────────────────────────────────────────
+sub  components/b/sub  met    not signed  2 of 2  purlin:sign --project sub
+───────────────────────────────────────────────────────────────────────────
+
+Spec      Rules  Proofs  Tests
+───────────────────────────────────────────
+Specs
+beta      2      2       1 of 2 · 1 failing
+Anchors from the root
+security  1      1       0 of 1
+───────────────────────────────────────────
+
+beta RULE-1: beta answers 1                              passed
+beta RULE-2: beta answers 2                              failed
+security RULE-1: No source file holds the word password  not run
+
+→ Run: purlin:init --update --project b
+2 rules. 1 passes its tests.
+Left to do:
+  1 rule to fix: purlin:build --project b
+
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_integration.py tests/test_security.py --junitxml=.purlin/runtime/reports/pytest.xml
+
+Markers: 3 tied to a test, 0 not tied.
+Ran pytest on 2 features.
+
+
+Evidence written to .purlin/evidence/local/ for 2 features.
+Evidence committed.
+
+Purlin status: repo, plugin <version>
+Tests: met
+Sign-off: not signed
+Projects: 2 · 1 met · 0 signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Project          Tests    Sign-off    Rules                          Next
+────────────────────────────────────────────────────────────────────────────────────────────────────────────
+a  components/a  met      not signed  2 of 2                         purlin:sign --project a
+b  components/b  not met  not signed  1 of 2 · 1 project, 0 not met  1 rule to fix: purlin:build --project b
+────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+Spec         Rules  Proofs  Tests
+──────────────────────────────────
+Anchors
+security     1      1       1 of 1
+Specs
+integration  2      2       2 of 2
+──────────────────────────────────
+
+security RULE-1: No source file holds the word password  passed
+integration RULE-1: integration answers 1                passed
+integration RULE-2: integration answers 2                passed
+
+→ Run: purlin:init --update
+3 rules. 3 pass their tests.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
+
+exit 1
+
+== one project
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_beta.py --junitxml=.purlin/runtime/reports/pytest.xml
+--- pytest output (last 60 lines) ---
+<what the tests printed>
+--- end of pytest output ---
+
+Markers: 2 tied to a test, 0 not tied.
+Ran pytest on 1 feature.
+
+beta RULE-2: rule to fix. tests/test_beta.py::test_two fails. Run purlin:build beta --project b.
+
+Evidence written to .purlin/evidence/local/beta.json.
+
+Purlin status: b, plugin <version>
+Tests: not met
+Sign-off: not signed
+Projects: 1 · 1 met · 0 signed
+Part of: the root
+
+Project                Tests  Sign-off    Rules   Next
+───────────────────────────────────────────────────────────────────────────
+sub  components/b/sub  met    not signed  2 of 2  purlin:sign --project sub
+───────────────────────────────────────────────────────────────────────────
+
+Spec  Rules  Proofs  Tests
+───────────────────────────────────────
+beta  2      2       1 of 2 · 1 failing
+───────────────────────────────────────
+Anchors from the root: 1, all pass
+
+beta RULE-1: beta answers 1  passed
+beta RULE-2: beta answers 2  failed
+
+→ Run: purlin:init --update --project b
+2 rules. 1 passes its tests.
+Left to do:
+  1 rule to fix: purlin:build --project b
+
+exit 1
+
+== a feature of one below
+beta is in the project components/b.
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_beta.py --junitxml=.purlin/runtime/reports/pytest.xml
+--- pytest output (last 60 lines) ---
+<what the tests printed>
+--- end of pytest output ---
+
+Markers: 2 tied to a test, 0 not tied.
+Ran pytest on 1 feature.
+
+beta RULE-2: rule to fix. tests/test_beta.py::test_two fails. Run purlin:build beta --project b.
+
+Evidence written to .purlin/evidence/local/beta.json.
+
+Purlin status: b, plugin <version>
+Tests: not met
+Sign-off: not signed
+Projects: 1 · 1 met · 0 signed
+Part of: the root
+
+Project                Tests  Sign-off    Rules   Next
+───────────────────────────────────────────────────────────────────────────
+sub  components/b/sub  met    not signed  2 of 2  purlin:sign --project sub
+───────────────────────────────────────────────────────────────────────────
+
+Spec  Rules  Proofs  Tests
+───────────────────────────────────────
+beta  2      2       1 of 2 · 1 failing
+───────────────────────────────────────
+Anchors from the root: 1, all pass
+
+beta RULE-1: beta answers 1  passed
+beta RULE-2: beta answers 2  failed
+
+→ Run: purlin:init --update --project b
+2 rules. 1 passes its tests.
+Left to do:
+  1 rule to fix: purlin:build --project b
+
+exit 1
+
+== the log of a project met
+Test command for pytest: python3 -m pytest {files} --junitxml={report}. Change it under tests in .purlin/config.json.
+Running pytest: python3 -m pytest tests/test_alpha.py --junitxml=.purlin/runtime/reports/pytest.xml
+
+Markers: 2 tied to a test, 0 not tied.
+Ran pytest on 1 feature.
+
+Committed <sha7>, the work these results describe:
+  .purlin/config.json
+
+Evidence written to .purlin/evidence/local/alpha.json.
+Evidence committed.
+
+Purlin status: a, plugin <version>
+Tests: met
+Sign-off: not signed
+Part of: the root
+
+Spec      Rules  Proofs  Tests
+───────────────────────────────
+Specs
+alpha     2      2       2 of 2
+Anchors from the root
+security  1      1       0 of 1
+───────────────────────────────
+
+alpha RULE-1: alpha answers 1                            passed
+alpha RULE-2: alpha answers 2                            passed
+security RULE-1: No source file holds the word password  not run
+
+→ Run: purlin:init --update
+2 rules. 2 pass their tests.
+Every rule passes its tests on the committed evidence. Optional: sign this version with purlin:sign
+
+exit 0

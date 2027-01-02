@@ -1,0 +1,43 @@
+== one changed
+Selected 1 of 2 features: login (code changed since <sha7>).
+Skipped 1 feature whose spec, code and tests match its evidence: export. purlin:test --clean runs them too.
+
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_login.py --junitxml=.purlin/runtime/reports/pytest.xml
+
+Markers: 2 tied to a test, 0 not tied.
+Ran pytest on 1 feature.
+
+Evidence written to .purlin/evidence/local/login.json.
+
+exit 0
+
+== one never run
+Selected 1 of 3 features: invoice (no run on <System> yet).
+Skipped 2 features whose spec, code and tests match their evidence: export, login. purlin:test --clean runs them too.
+
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_invoice.py --junitxml=.purlin/runtime/reports/pytest.xml
+
+Markers: 3 tied to a test, 0 not tied.
+Ran pytest on 1 feature.
+
+Evidence written to .purlin/evidence/local/invoice.json.
+
+exit 0
+
+== nothing to run
+Nothing to run: every feature's spec, code and tests match its evidence. purlin:test --clean runs them anyway.
+
+exit 0
+
+== a file not tracked
+Selected 3 of 3 features: export (a file is not tracked), invoice (a file is not tracked), login (a file is not tracked).
+tests/helper.py is beside the tests of export, invoice and login and is not tracked, so its content is not part of the evidence.
+
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_export.py tests/test_invoice.py tests/test_login.py --junitxml=.purlin/runtime/reports/pytest.xml
+
+Markers: 3 tied to a test, 0 not tied.
+Ran pytest on 3 features.
+
+Evidence written to .purlin/evidence/local/ for 3 features.
+
+exit 0

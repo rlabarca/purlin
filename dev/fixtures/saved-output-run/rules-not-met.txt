@@ -1,0 +1,57 @@
+== one line for each rule
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_feat.py --junitxml=.purlin/runtime/reports/pytest.xml
+--- pytest output (last 60 lines) ---
+<what the tests printed>
+--- end of pytest output ---
+
+Markers: 4 tied to a test, 0 not tied.
+Ran pytest on 1 feature.
+
+feat RULE-1: rule to fix. tests/test_feat.py::test_one fails. Run purlin:build feat.
+feat RULE-2: rule to fix. tests/test_feat.py::test_two and 1 more fail. Run purlin:build feat.
+feat RULE-3: rule to write a test for. PROOF-4 has no test. Run purlin:build feat.
+feat RULE-4: rule to write a test for. Run purlin:build feat.
+
+Evidence written to .purlin/evidence/local/feat.json.
+
+Purlin status: project, plugin <version>
+Tests: not met
+Sign-off: not signed
+Dashboard: purlin-report.html (purlin:status --open opens it)
+
+Spec  Rules  Proofs         Tests
+──────────────────────────────────────────────
+feat  4      4 · 1 no test  0 of 4 · 2 failing
+──────────────────────────────────────────────
+
+feat RULE-1: the software does thing 1  failed
+feat RULE-2: the software does thing 2  failed
+feat RULE-3: the software does thing 3  no test
+feat RULE-4: the software does thing 4  no test
+
+feat: spec ahead of its code. src/ is not written yet. Run purlin:build feat, or purlin:spec feat to correct the path.
+
+.claude/rules/purlin.md: file to restore. It is missing, so an agent here is not told of the rules. Run purlin:init --update.
+
+→ Run: purlin:init --update
+4 rules. 0 pass their tests.
+Left to do:
+  2 rules to fix: purlin:build
+  2 rules to write a test for: purlin:build
+
+exit 1
+
+== three of a kind
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_feat.py --junitxml=.purlin/runtime/reports/pytest.xml
+--- pytest output (last 60 lines) ---
+<what the tests printed>
+--- end of pytest output ---
+
+Markers: 3 tied to a test, 0 not tied.
+Ran pytest on 1 feature.
+
+rule to fix: feat, in 3 places. Run purlin:status feat.
+
+Evidence written to .purlin/evidence/local/feat.json.
+
+exit 1

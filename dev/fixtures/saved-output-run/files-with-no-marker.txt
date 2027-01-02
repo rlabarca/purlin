@@ -1,0 +1,41 @@
+== twelve
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_feat.py --junitxml=.purlin/runtime/reports/pytest.xml
+
+Markers: 1 tied to a test, 0 not tied.
+12 test files carry no marker and were not run.
+Ran pytest on 1 feature.
+
+Evidence written to .purlin/evidence/local/feat.json.
+
+exit 0
+
+== a feature named
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_feat.py --junitxml=.purlin/runtime/reports/pytest.xml
+
+Markers: 1 tied to a test, 0 not tied.
+Ran pytest on 1 feature.
+
+Evidence written to .purlin/evidence/local/feat.json.
+
+exit 0
+
+== one
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_feat.py --junitxml=.purlin/runtime/reports/pytest.xml
+
+Markers: 1 tied to a test, 0 not tied.
+1 test file carries no marker and was not run.
+Ran pytest on 1 feature.
+
+Evidence written to .purlin/evidence/local/feat.json.
+
+exit 0
+
+== a suite started whole
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests --junitxml=.purlin/runtime/reports/pytest.xml
+
+Markers: 1 tied to a test, 0 not tied.
+Ran pytest on 1 feature.
+
+Evidence written to .purlin/evidence/local/feat.json.
+
+exit 0

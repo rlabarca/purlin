@@ -1,0 +1,22 @@
+== one changed
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_login.py --junitxml=.purlin/runtime/reports/pytest.xml
+
+Markers: 2 tied to a test, 0 not tied.
+Ran pytest on 1 feature and reused the results of 1. purlin:test --clean runs every test.
+
+
+Evidence written to .purlin/evidence/local/ for 2 features.
+Evidence committed.
+
+exit 0
+
+== none changed
+Markers: 2 tied to a test, 0 not tied.
+Ran nothing on 0 features and reused the results of 2. purlin:test --clean runs every test.
+
+
+Reused the <Other system> results of 1 feature.
+Evidence written to .purlin/evidence/local/ for 2 features.
+Evidence committed.
+
+exit 0

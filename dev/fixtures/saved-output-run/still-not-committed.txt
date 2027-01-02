@@ -1,0 +1,36 @@
+== one file
+Markers: 1 tied to a test, 0 not tied.
+Ran nothing on 0 features and reused the results of 1. purlin:test --clean runs every test.
+
+
+Evidence written to .purlin/evidence/local/login.json.
+Evidence committed.
+
+1 file is still not committed:
+  notes/n01.txt
+Commit them, then run purlin:test --all --commit again: a sign-off needs results taken with nothing uncommitted.
+
+exit 0
+
+== twelve files
+Markers: 1 tied to a test, 0 not tied.
+Ran nothing on 0 features and reused the results of 1. purlin:test --clean runs every test.
+
+
+Evidence unchanged.
+
+12 files are still not committed:
+  notes/n01.txt
+  notes/n02.txt
+  notes/n03.txt
+  notes/n04.txt
+  notes/n05.txt
+  notes/n06.txt
+  notes/n07.txt
+  notes/n08.txt
+  notes/n09.txt
+  notes/n10.txt
+  and 2 more
+Commit them, then run purlin:test --all --commit again: a sign-off needs results taken with nothing uncommitted.
+
+exit 0

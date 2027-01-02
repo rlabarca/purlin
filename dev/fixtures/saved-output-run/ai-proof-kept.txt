@@ -1,0 +1,27 @@
+== failed
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_feat.py --deselect tests/test_feat.py::test_reply --junitxml=.purlin/runtime/reports/pytest.xml
+Running feat PROOF-2 on model-a, 1 of 3
+Running feat PROOF-2 on model-a, 2 of 3
+Running feat PROOF-2 on model-a, 3 of 3
+
+Markers: 2 tied to a test, 0 not tied.
+Ran pytest on 1 feature.
+
+feat RULE-2: rule to fix. tests/test_feat.py::test_reply fails. Run purlin:build feat.
+
+Evidence written to .purlin/evidence/local/feat.json.
+
+exit 1
+
+== kept
+Running pytest: <python> -m pytest -q -p no:cacheprovider tests/test_feat.py --deselect tests/test_feat.py::test_reply --junitxml=.purlin/runtime/reports/pytest.xml
+Kept feat PROOF-2, failed 2 of 3 on model-a: the spec, code and tests are the same. purlin:test --clean starts it again.
+
+Markers: 2 tied to a test, 0 not tied.
+Ran pytest on 1 feature.
+
+feat RULE-2: rule to fix. tests/test_feat.py::test_reply fails. Run purlin:build feat.
+
+Evidence written to .purlin/evidence/local/feat.json.
+
+exit 1
