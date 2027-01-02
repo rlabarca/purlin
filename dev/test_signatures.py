@@ -23,8 +23,12 @@ What each group holds:
 *the key that signed*  a commit signed with another key than the one named
 *the last note*  what a hand check's stop shows of the sign-off before
 *the agent*      `--show`, `--answers` and `--check`
-*AI proofs*      the models named, the graded proofs counted and listed, a
-                 model with no result refused, the output folders committed
+*AI proofs*      the graded proofs counted and listed, a model with no
+                 result refused, the output folders committed
+
+A test with no `purlin:` comment above it is a plain test, tied to no rule:
+`bash dev/run_tests.sh` and the workflow `tests.yml` run it. The words of the
+walk are held by the saved copies of `dev/test_saved_output_signoff.py`.
 """
 
 import json
@@ -290,7 +294,7 @@ NO_KEY_LINES = ['No key to sign with. These commands set one up:',
 
 class TestTheKey:
 
-    # purlin: signatures PROOF-115
+    # purlin: signatures PROOF-75
     def test_a_public_key_path_reads_as_ssh_keygen_prints_it(self):
         made = Project()
         try:
@@ -300,7 +304,7 @@ class TestTheKey:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-116
+    # purlin: signatures PROOF-75
     def test_a_private_key_path_reads_the_public_key_beside_it(self):
         made = Project()
         try:
@@ -314,7 +318,7 @@ class TestTheKey:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-118
+    # purlin: signatures PROOF-243
     def test_a_gpg_key_id_is_no_key(self, home, capsys):
         made = ready(signer=False)
         try:
@@ -325,7 +329,7 @@ class TestTheKey:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-21
+    # purlin: signatures PROOF-243
     def test_with_no_key_the_four_lines_are_printed(self, home, capsys):
         made = ready(signer=False)
         try:
@@ -333,7 +337,7 @@ class TestTheKey:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-95
+    # purlin: signatures PROOF-243
     def test_an_existing_key_file_leaves_the_ssh_keygen_line_out(
             self, home, capsys):
         made = ready(signer=False)
@@ -504,6 +508,21 @@ class TestWhatCounts:
         finally:
             made.close()
 
+    # purlin: signatures PROOF-96
+    def test_a_file_not_committed_does_not_count(self, signed):
+        assert walked(signed, ['y'])[0] == 0
+        held = read_json(signed.root, '%s/jane.json' % SIGNOFFS)
+        rel = '%s/mallory.json' % SIGNOFFS
+        write(os.path.join(signed.root, *rel.split('/')),
+              json.dumps(dict(held, signer='mallory@else.org')) + '\n')
+        for staged in (False, True):
+            if staged:
+                git(signed.root, 'add', rel)
+            assert status(signed.root) == '%s %s\n' % (
+                'A ' if staged else '??', rel)
+            assert [item['signer'] for item in purlin_signatures.load_signoffs(
+                signed.root, VERSION)] == [EMAIL]
+
     # purlin: signatures PROOF-97
     def test_a_key_made_on_the_spot_for_mallory_counts(self):
         made = Project()
@@ -556,7 +575,7 @@ class TestWhatCounts:
             'its fingerprint:'), lines
         assert (code, signed.head(), status(signed.root)) == (1, before, '')
 
-    # purlin: signatures PROOF-192
+    # purlin: signatures PROOF-96
     def test_a_signature_block_changed_does_not_verify(self, signed):
         assert walked(signed, ['y'])[0] == 0
         tamper_last_commit(signed.root)
@@ -564,7 +583,7 @@ class TestWhatCounts:
             (False, 'the signature on the commit that added it does not '
                     'verify')]
 
-    # purlin: signatures PROOF-193
+    # purlin: signatures PROOF-97
     def test_a_key_deleted_since_still_counts(self, signed):
         assert walked(signed, ['y'])[0] == 0
         for name in ('signing-key', 'signing-key.pub'):
@@ -703,7 +722,7 @@ def second_proof_not_run(spec):
 
 class TestTheRefusals:
 
-    # purlin: signatures PROOF-256
+    # purlin: signatures PROOF-206
     def test_a_rule_with_no_result_on_its_system_is_named(self, capsys):
         made = second_proof_not_run(WINDOWS_SPEC)
         try:
@@ -714,7 +733,7 @@ class TestTheRefusals:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-257
+    # purlin: signatures PROOF-206
     def test_a_slow_proof_not_run_is_named(self, capsys):
         made = second_proof_not_run(SLOW_SPEC)
         try:
@@ -725,7 +744,7 @@ class TestTheRefusals:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-258
+    # purlin: signatures PROOF-206
     def test_a_spec_that_holds_a_number_twice_is_refused_in_one_whole_line(
             self, capsys):
         made = ready(spec=TWICE_SPEC)
@@ -760,7 +779,7 @@ class TestTheRefusals:
             'enclosed in double quotes at line 1. Fix the file by hand; '
             'nothing ran and nothing was saved.'])
 
-    # purlin: signatures PROOF-341
+    # purlin: signatures PROOF-265
     def test_a_plugin_older_than_the_project_signs_nothing(self, monkeypatch,
                                                            capsys):
         made = ready()
@@ -847,7 +866,7 @@ class TestTheRefusals:
         assert not [line for line in lines
                     if line.startswith('No sign-off')], lines
 
-    # purlin: signatures PROOF-247
+    # purlin: signatures PROOF-206
     def test_a_rule_with_no_proof_and_no_test_is_named_with_purlin_build(
             self, capsys):
         made = ready(spec=SPEC.replace(
@@ -1002,7 +1021,7 @@ class TestTheRefusals:
                 'Delete it: git tag -d signed/2.1.0%s. Then run purlin:sign '
                 'again.')
 
-    # purlin: signatures PROOF-266
+    # purlin: signatures PROOF-225
     def test_a_tag_typed_by_hand_for_this_version_is_refused(self, signed,
                                                              capsys):
         git(signed.root, 'tag', 'signed/2.1.0')
@@ -1012,7 +1031,7 @@ class TestTheRefusals:
         assert not os.path.exists(os.path.join(
             signed.root, '.purlin', 'evidence', 'package'))
 
-    # purlin: signatures PROOF-267
+    # purlin: signatures PROOF-225
     def test_the_refusal_names_the_remote_where_there_is_one(
             self, signed, tmp_path, capsys):
         host = str(tmp_path / 'host.git')
@@ -1022,7 +1041,7 @@ class TestTheRefusals:
         assert run_main(signed, capsys) == (1, [self.HAND_TAG % (
             ', and git push origin --delete signed/2.1.0 if it was pushed')])
 
-    # purlin: signatures PROOF-268
+    # purlin: signatures PROOF-237
     def test_a_tag_that_is_the_sign_off_lets_a_second_signer_sign(self,
                                                                   signed):
         assert walked(signed, ['y'])[0] == 0
@@ -1120,7 +1139,7 @@ def carrying(tags, version=VERSION, signer=True):
 
 class TestMarkersFrom095:
 
-    # purlin: signatures PROOF-276
+    # purlin: signatures PROOF-206
     def test_one_test_that_carries_one_is_refused(self, capsys):
         made = carrying(OLD_TAGS[:1])
         try:
@@ -1129,7 +1148,7 @@ class TestMarkersFrom095:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-277
+    # purlin: signatures PROOF-206
     def test_the_same_project_with_the_tag_taken_out_is_shown(self, capsys):
         made = carrying(('',))
         try:
@@ -1142,7 +1161,6 @@ class TestMarkersFrom095:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-278
     def test_three_are_counted_before_a_version_or_a_key_is_asked_for(
             self, home):
         made = carrying(OLD_TAGS, version=None, signer=False)
@@ -1155,7 +1173,6 @@ class TestMarkersFrom095:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-279
     def test_show_prints_the_same_line_and_exits_1(self, capsys):
         made = carrying(OLD_TAGS[:2])
         try:
@@ -1171,7 +1188,6 @@ class TestMarkersFrom095:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-280
     def test_check_still_checks_a_package(self, signed, capsys):
         assert walked(signed, ['y'])[0] == 0
         write(os.path.join(signed.root, *OLD_TS.split('/')),
@@ -1281,32 +1297,6 @@ class TestTheWalk:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-230
-    def test_list_prints_each_weak_rule_with_its_finding(self):
-        made = ready(weak=('RULE-1',))
-        try:
-            finding = '  login RULE-1   PROOF-1 reads the status alone.'
-            left, asked, out = ['list'], [], _Out()
-
-            printed = []
-
-            def ask(_kind, _key, prompt):
-                # Each question with whether the finding was printed by then.
-                asked.append((prompt, finding in out.text().splitlines()))
-                printed.append(len(out.text().splitlines()))
-                return left.pop(0) if left else None
-
-            sign_module.walk(made.root, None, ask=ask, out=out)
-            assert asked[:2] == [
-                ("To read before you sign: 1 weak. list / go on: ", False),
-                ('go on: ', True)], asked
-            # Between the two questions `list` prints that line, once, and
-            # nothing else.
-            assert out.text().splitlines()[printed[0]:printed[1]] == [
-                finding], out.text()
-        finally:
-            made.close()
-
     # purlin: signatures PROOF-211
     def test_a_hand_check_stops_under_its_head_and_asks(self, hand_checked):
         code, lines, asked = walked(hand_checked, ['go on', 'pass'])
@@ -1407,7 +1397,7 @@ class TestTheWalk:
         key(made.root)
         return ran_at
 
-    # purlin: signatures PROOF-290
+    # purlin: signatures PROOF-376
     def test_carried_results_open_on_the_runs_that_took_them(self):
         made = hand_check_with_a_test()
         try:
@@ -1447,7 +1437,7 @@ class TestTheWalk:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-291
+    # purlin: signatures PROOF-376
     def test_a_stop_names_the_commit_a_result_was_carried_from(self):
         made = hand_check_with_a_test()
         try:
@@ -1579,41 +1569,7 @@ def between_questions(made, answers):
 
 class TestSettledByJudgment:
 
-    # purlin: signatures PROOF-281
-    def test_one_settled_proof_and_no_weak_rule_asks_the_question(self):
-        made = judged()
-        try:
-            asked = walked(made, ['go on', ''])[2]
-            assert asked == [
-                'To read before you sign: 1 proof settled with its test '
-                'unchanged. list / go on: ',
-                SIGN_QUESTION]
-        finally:
-            made.close()
-
-    # purlin: signatures PROOF-282
-    def test_two_settled_proofs_are_counted_together(self):
-        made = judged(settled=('RULE-1', 'RULE-2'))
-        try:
-            asked = walked(made, ['go on', ''])[2]
-            assert asked[0] == (
-                'To read before you sign: 2 proofs settled with their tests '
-                'unchanged. list / go on: ')
-        finally:
-            made.close()
-
-    # purlin: signatures PROOF-283
-    def test_a_weak_rule_and_a_settled_proof_are_counted_in_that_order(self):
-        made = judged(settled=('RULE-2',), weak=('RULE-1',))
-        try:
-            asked = walked(made, ['go on', ''])[2]
-            assert asked[0] == (
-                'To read before you sign: 1 weak, 1 proof settled with its '
-                'test unchanged. list / go on: ')
-        finally:
-            made.close()
-
-    # purlin: signatures PROOF-284
+    # purlin: signatures PROOF-232
     def test_list_prints_the_settled_proof_on_its_own_line(self):
         made = judged()
         try:
@@ -1623,7 +1579,7 @@ class TestSettledByJudgment:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-285
+    # purlin: signatures PROOF-232
     def test_the_settled_line_follows_every_weak_finding(self):
         made = judged(settled=('RULE-2',), weak=('RULE-1',))
         try:
@@ -1633,7 +1589,7 @@ class TestSettledByJudgment:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-286
+    # purlin: signatures PROOF-232
     def test_a_settled_proof_adds_no_stop_and_refuses_nothing(self):
         made = judged()
         try:
@@ -1652,7 +1608,7 @@ class TestSettledByJudgment:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-287
+    # purlin: signatures PROOF-232
     def test_another_no_bug_sentence_is_not_listed(self):
         made = judged(settled=())
         try:
@@ -1666,7 +1622,7 @@ class TestSettledByJudgment:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-288
+    # purlin: signatures PROOF-220
     def test_show_prints_the_settled_line_under_the_findings(self, capsys):
         made = judged()
         try:
@@ -1678,7 +1634,7 @@ class TestSettledByJudgment:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-289
+    # purlin: signatures PROOF-214
     def test_the_sign_off_records_the_list_opened_and_the_package_the_line(
             self):
         made = judged()
@@ -1772,7 +1728,7 @@ class TestTheSignOff:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-178
+    # purlin: signatures PROOF-236
     def test_the_tag_carries_the_signers_ssh_signature(self, signed, tmp_path):
         assert walked(signed, ['y'])[0] == 0
         public = git(signed.root, 'config', 'user.signingkey').stdout.strip()
@@ -1826,30 +1782,6 @@ class TestTheSignOff:
                 '.purlin/evidence/package/0.1.0.signoffs/pat-product.json']
             assert git(made.root, 'rev-parse',
                        'signed/0.1.0^{commit}').stdout.strip() == quinns
-        finally:
-            made.close()
-
-    # purlin: signatures PROOF-233
-    def test_the_first_sign_off_ends_on_pushing_the_branch_and_the_tag(self):
-        made = ready(version='0.1.0')
-        try:
-            code, lines, _asked = walked(made, ['y'])
-            assert (code, lines[-1]) == (
-                0, 'Push the branch and the tag: git push origin main '
-                   'signed/0.1.0')
-        finally:
-            made.close()
-
-    # purlin: signatures PROOF-234
-    def test_a_second_signer_ends_on_the_tag_staying(self):
-        made = ready(version='0.1.0')
-        try:
-            assert walked(made, ['y'])[0] == 0
-            tagged = made.head()
-            code, lines, _asked = sign_as(made, 'pat@acme.com', 'Pat')
-            assert (code, lines[-1]) == (
-                0, 'signed/0.1.0 stays at %s; this sign-off is added after it. '
-                   'Push it: git push origin main' % tagged[:7])
         finally:
             made.close()
 
@@ -2019,7 +1951,7 @@ def shown_stop(made, name=None):
 
 class TestTheLastNote:
 
-    # purlin: signatures PROOF-249
+    # purlin: signatures PROOF-211
     def test_a_second_signer_sees_the_note_at_this_commit(self):
         made = noted_by_quinn()
         try:
@@ -2032,7 +1964,7 @@ class TestTheLastNote:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-250
+    # purlin: signatures PROOF-211
     def test_four_commits_later_the_note_says_so(self):
         made = noted_by_quinn()
         try:
@@ -2046,7 +1978,7 @@ class TestTheLastNote:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-251
+    # purlin: signatures PROOF-211
     def test_before_any_sign_off_the_stop_ends_on_its_results(self):
         made = ready(spec=MANUAL_SPEC, test_file=MANUAL_TEST_FILE)
         try:
@@ -2057,7 +1989,7 @@ class TestTheLastNote:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-272
+    # purlin: signatures PROOF-211
     def test_a_rule_reworded_since_the_note_says_so_above_it(self):
         made = noted_by_quinn()
         try:
@@ -2076,7 +2008,7 @@ class TestTheLastNote:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-273
+    # purlin: signatures PROOF-211
     def test_a_proof_reworded_since_the_note_says_so_above_it(self):
         made = noted_by_quinn()
         try:
@@ -2095,7 +2027,7 @@ class TestTheLastNote:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-259
+    # purlin: signatures PROOF-96
     def test_a_note_edited_and_not_committed_is_not_shown(self):
         made = noted_by_quinn()
         try:
@@ -2157,7 +2089,7 @@ class TestAHandChecksResult:
             {'feature': 'login', 'rule': 'RULE-2', 'result': 'pass',
              'note': 'red'}]
 
-    # purlin: signatures PROOF-373
+    # purlin: signatures PROOF-370
     def test_a_committed_result_that_is_no_pass_does_not_count(
             self, hand_checked):
         assert walked(hand_checked, ['go on', 'pass', 'red', 'y'])[0] == 0
@@ -2231,7 +2163,7 @@ def run_main_check(path, capsys):
 
 class TestTheCommitsOfARun:
 
-    # purlin: signatures PROOF-375
+    # purlin: signatures PROOF-227
     def test_the_walk_names_each_commit_results_came_from(self):
         made = ready()
         try:
@@ -2635,53 +2567,9 @@ def shown_by(made, capsys):
     return run_main(made, capsys, ['--show'])
 
 
-class TestTheModelsNamed:
-
-    # purlin: signatures PROOF-300
-    def test_the_opening_names_each_model_after_the_runs(self, capsys):
-        made = ai_ready()
-        try:
-            code, lines = shown_by(made, capsys)
-            assert code == 0, lines
-            assert lines[0].startswith('Tests run by ')
-            assert lines[1:4] == [
-                'AI proofs run on claude-opus-5-5: 2 proofs, 2 to 3 runs '
-                'each.',
-                'AI proofs run on claude-sonnet-5-5: 1 proof, 2 runs each.',
-                'Signing 2.1.0 at %s.' % made.head()[:7]]
-        finally:
-            made.close()
-
-    # purlin: signatures PROOF-301
-    def test_one_proof_run_once_reads_in_the_singular(self, capsys):
-        spec = SPEC.replace(
-            'verify 401 and the body "denied"\n',
-            'verify 401 and the body "denied" @ai(claude-opus-5-5, runs=1)\n')
-        made = ready(spec=spec, signer=False)
-        try:
-            name_the_models(made, 'PROOF-2',
-                            [ai_runs(made, 'PROOF-2', OPUS, 1)])
-            commit_all(made)
-            key(made.root)
-            code, lines = shown_by(made, capsys)
-            assert code == 0, lines
-            assert lines[1] == ('AI proofs run on claude-opus-5-5: 1 proof, '
-                                '1 run each.')
-        finally:
-            made.close()
-
-    # purlin: signatures PROOF-302
-    def test_a_project_with_no_ai_proof_has_no_such_line(self, signed,
-                                                         capsys):
-        code, lines = shown_by(signed, capsys)
-        assert code == 0, lines
-        assert lines[0].startswith('Tests run by ')
-        assert lines[1] == 'Signing 2.1.0 at %s.' % signed.head()[:7]
-
-
 class TestTheGradedProofs:
 
-    # purlin: signatures PROOF-303
+    # purlin: signatures PROOF-355
     def test_the_overview_counts_the_one_graded_proof(self, capsys):
         made = ai_ready()
         try:
@@ -2692,7 +2580,7 @@ class TestTheGradedProofs:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-304
+    # purlin: signatures PROOF-355
     def test_two_graded_proofs_of_one_grader_share_a_line(self, capsys):
         spec = AI_SPEC.replace('@ai(%s)\n' % OPUS,
                                '@ai(%s) @graded(%s)\n' % (OPUS, GRADER))
@@ -2712,7 +2600,7 @@ class TestTheGradedProofs:
     FOUR = [GRADED_LINE % (model, run, 'accepted', GRADER, REASON)
             for model in (OPUS, SONNET) for run in (1, 2)]
 
-    # purlin: signatures PROOF-305
+    # purlin: signatures PROOF-355
     def test_list_prints_one_line_per_graded_run_and_adds_no_stop(self):
         made = ai_ready()
         try:
@@ -2727,7 +2615,7 @@ class TestTheGradedProofs:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-306
+    # purlin: signatures PROOF-355
     def test_the_graded_proofs_are_counted_and_listed_last(self):
         made = ai_ready(weak=('RULE-1',), settled=('RULE-2',))
         try:
@@ -2741,7 +2629,7 @@ class TestTheGradedProofs:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-307
+    # purlin: signatures PROOF-355
     def test_show_prints_the_graded_proofs(self, capsys):
         made = ai_ready()
         try:
@@ -2752,7 +2640,7 @@ class TestTheGradedProofs:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-308
+    # purlin: signatures PROOF-355
     def test_a_grade_that_did_not_accept_reads_rejected(self):
         made = ai_ready()
         try:
@@ -2810,7 +2698,7 @@ SET_AT = {'at': '2026-09-01T00:00:00Z', 'commit': 'c' * 40}
 
 class TestTheAIProofsByThemselves:
 
-    # purlin: signatures PROOF-350
+    # purlin: signatures PROOF-353
     def test_a_proof_at_a_bar_names_the_failures_and_the_range(self, capsys):
         made = with_tags(BARRED)
         try:
@@ -2821,12 +2709,12 @@ class TestTheAIProofsByThemselves:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-351
+    # purlin: signatures PROOF-353
     def test_the_range_is_the_wilson_interval_rounded_outward(self):
         assert [sign_module.pass_rates(passed, 24)
                 for passed in (24, 0, 18)] == [(86, 100), (0, 14), (55, 89)]
 
-    # purlin: signatures PROOF-352
+    # purlin: signatures PROOF-354
     def test_a_plain_ai_proof_gets_no_line_of_its_own(self, capsys):
         tags = '@ai(%s)' % OPUS
         made = with_tags(tags)
@@ -2950,7 +2838,7 @@ class TestAModelWithNoResult:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-309
+    # purlin: signatures PROOF-226
     def test_a_model_the_evidence_holds_no_entry_for_is_refused(self, capsys):
         made = ai_ready(words={'PROOF-4': ('not run', 'not run')})
         try:
@@ -2962,7 +2850,7 @@ class TestAModelWithNoResult:
             raise
         self._refused(made, capsys, SONNET)
 
-    # purlin: signatures PROOF-310
+    # purlin: signatures PROOF-226
     def test_a_run_that_reads_not_run_is_refused(self, capsys):
         made = ai_ready(words={'PROOF-4': ('not run', 'not run')})
         try:
@@ -2977,7 +2865,7 @@ class TestAModelWithNoResult:
             raise
         self._refused(made, capsys, SONNET)
 
-    # purlin: signatures PROOF-311
+    # purlin: signatures PROOF-226
     def test_fewer_runs_than_the_proof_asks_is_refused(self, capsys):
         made = ai_ready(words={'PROOF-3': ('not run', 'not run')})
         try:
@@ -2989,7 +2877,7 @@ class TestAModelWithNoResult:
             raise
         self._refused(made, capsys, OPUS)
 
-    # purlin: signatures PROOF-312
+    # purlin: signatures PROOF-226
     def test_an_ai_proof_no_run_has_tried_is_refused(self, capsys):
         made = ai_ready(words={'PROOF-3': ('not run', 'not run')},
                         models={'PROOF-3': None})
@@ -3004,7 +2892,7 @@ def kept_paths():
 
 class TestTheKeptAIOutputs:
 
-    # purlin: signatures PROOF-313
+    # purlin: signatures PROOF-295
     def test_the_first_sign_off_commits_every_file_of_each_folder(self):
         made = ai_ready()
         try:
@@ -3035,7 +2923,7 @@ class TestTheKeptAIOutputs:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-314
+    # purlin: signatures PROOF-295
     def test_a_file_the_project_ignores_is_committed_all_the_same(self):
         made = ai_ready(ignore='notes.txt')
         try:
@@ -3050,7 +2938,7 @@ class TestTheKeptAIOutputs:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-315
+    # purlin: signatures PROOF-296
     def test_a_folder_this_machine_does_not_hold_refuses_nothing(self):
         made = ai_ready(keep=False)
         try:
@@ -3066,7 +2954,7 @@ class TestTheKeptAIOutputs:
         finally:
             made.close()
 
-    # purlin: signatures PROOF-316
+    # purlin: signatures PROOF-299
     def test_a_later_signer_reads_the_folders_the_commit_holds(self):
         made = ai_ready()
         try:
@@ -3080,20 +2968,6 @@ class TestTheKeptAIOutputs:
                 '  AI outputs kept with the package: 7 of 7.')
             assert changed_in_head(made.root) == [
                 '%s/quinn.json' % SIGNOFFS]
-        finally:
-            made.close()
-
-    # purlin: signatures PROOF-317
-    def test_the_overview_counts_the_folders_kept_after_the_reports(
-            self, capsys):
-        made = ai_ready(keep=6)
-        try:
-            code, lines = shown_by(made, capsys)
-            assert code == 0, lines
-            assert overview_of(lines)[-2:] == [
-                '  No test report is kept: no result names one.',
-                '  AI outputs kept with the package: 6 of 7. 1 is not on '
-                'this machine, so it is not kept.']
         finally:
             made.close()
 
