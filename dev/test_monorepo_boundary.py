@@ -435,7 +435,7 @@ def test_an_anchor_covers_the_children_less_their_records(repo):
     assert repo.fingerprint('', 'security')['code'] != before
 
 
-# purlin: evidence PROOF-104
+# purlin: evidence PROOF-8
 def test_a_shared_path_counts_in_the_code_part(tmp_path):
     made = Monorepo(str(tmp_path / 'libs'), projects=['', 'components/a'])
     made.write('', 'libs/common/util.py', 'x = 1\n')
@@ -448,7 +448,7 @@ def test_a_shared_path_counts_in_the_code_part(tmp_path):
     assert made.fingerprint('components/a', 'alpha')['code'] != before
 
 
-# purlin: evidence PROOF-105
+# purlin: evidence PROOF-102
 def test_an_untracked_file_in_a_child_selects_nothing_above(repo):
     repo.write('', 'specs/flows/integration.md', monorepo_project.spec(
         'integration', '**/*.py'))

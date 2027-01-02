@@ -4,6 +4,8 @@ Every test builds a real git repository in a temporary directory, writes the
 evidence files by hand in the shape `references/formats/evidence_format.md`
 gives, and reads them back. The fingerprint a section is checked against is
 taken by the real fingerprint module over that repository.
+
+A test with no marker comment is a plain test.
 """
 
 import json
@@ -78,7 +80,7 @@ def _put(root, source, data):
     _write(root, '.purlin/evidence/%s/login.json' % source, text)
 
 
-# purlin: evidence PROOF-17
+# purlin: evidence PROOF-23
 def test_only_a_ci_file_reads_the_ci_file_no_local_file_and_no_warning(root):
     written = _file('ci', {'linux': _section()})
     _put(root, 'ci', written)
@@ -92,7 +94,6 @@ def test_only_a_ci_file_reads_the_ci_file_no_local_file_and_no_warning(root):
     assert loaded['warnings'] == []
 
 
-# purlin: evidence PROOF-112
 def test_a_sections_reports_list_is_read_back(root):
     listed = [{'path': 'out/core.xml', 'sha256': 'e' * 64}]
     section = dict(_section(), reports=listed)

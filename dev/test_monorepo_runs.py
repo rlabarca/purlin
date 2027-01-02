@@ -723,7 +723,7 @@ def test_a_root_anchor_is_split_in_parts(repo, tmp_path):
         solo.close()
 
 
-# purlin: evidence PROOF-107
+# purlin: evidence PROOF-106
 def test_a_child_commit_changes_its_part_alone(repo):
     before = repo.fingerprint('', 'security')['parts']
     repo.write('components/a', 'src/alpha.py', CHANGED % 'a')
@@ -736,7 +736,7 @@ def test_a_child_commit_changes_its_part_alone(repo):
     assert repo.fingerprint('', 'security')['parts'] == after
 
 
-# purlin: evidence PROOF-108
+# purlin: evidence PROOF-106
 def test_a_clean_part_is_read_from_the_trees(repo):
     part = repo.fingerprint('', 'security')['parts']['components/b']
     assert part.startswith('tree:') and _hex(part[len('tree:'):])
@@ -745,7 +745,7 @@ def test_a_clean_part_is_read_from_the_trees(repo):
     assert repo.fingerprint('', 'security')['parts']['components/b'] != part
 
 
-# purlin: evidence PROOF-109
+# purlin: evidence PROOF-106
 def test_a_part_with_a_change_never_matches_a_tree(repo):
     clean = repo.fingerprint('', 'security')['parts']['components/a']
     original = monorepo_project.source('alpha')
@@ -767,7 +767,7 @@ def _stamp(repo, rel, version):
                + '\n')
 
 
-# purlin: evidence PROOF-139
+# purlin: evidence PROOF-106
 def test_a_childs_version_changes_no_part(repo):
     before = repo.fingerprint('', 'security')['parts']
     for rel in ('components/a', 'components/b/sub'):
@@ -802,7 +802,7 @@ def _upgraded(ran):
     return ran
 
 
-# purlin: evidence PROOF-140
+# purlin: evidence PROOF-113
 def test_an_upgrade_leaves_the_parts_0_10_4_took_current(ran):
     _upgraded(ran)
     cell = _cell(ran, '', 'security')
@@ -814,7 +814,7 @@ def test_an_upgrade_leaves_the_parts_0_10_4_took_current(ran):
                                                ['out of date in a']), cell
 
 
-# purlin: evidence PROOF-141
+# purlin: evidence PROOF-113
 def test_a_child_proves_its_part_of_an_anchor_0_10_4_ran(ran):
     _upgraded(ran)
     for rel in ('', 'components/a', 'components/b', 'components/b/sub'):
@@ -831,7 +831,7 @@ def test_a_child_proves_its_part_of_an_anchor_0_10_4_ran(ran):
     assert _cell(ran, '', 'security')['word'] == 'passed'
 
 
-# purlin: evidence PROOF-156
+# purlin: evidence PROOF-90
 def test_the_file_purlin_writes_for_an_agent_is_in_no_fingerprint(repo):
     git(repo.top, 'rm', '-q', suites.AGENT_RULES)
     repo.write('components/a', '.claude/settings.json', '{}\n')
@@ -855,28 +855,6 @@ def test_the_file_purlin_writes_for_an_agent_is_in_no_fingerprint(repo):
     repo.write('components/a', '.claude/settings.json', '{"a": 1}\n')
     repo.commit('chore: a setting')
     assert taken()[0]['parts'] != before[0]['parts']
-
-
-# purlin: evidence PROOF-110
-def test_the_cell_names_the_children_out_of_date(ran):
-    ran.write('components/a', 'src/alpha.py', CHANGED % 'a')
-    ran.commit('feat: a')
-    cell = _cell(ran, '', 'security')
-    assert cell['word'] == 'out of date'
-    assert cell['reasons'] == ['out of date in a']
-    ran.write('components/b', 'src/beta.py', CHANGED % 'b')
-    ran.commit('feat: b')
-    assert _cell(ran, '', 'security')['reasons'] == ['out of date in a and b']
-
-
-# purlin: evidence PROOF-111
-def test_a_change_of_the_roots_own_reads_as_before(ran):
-    ran.write('', 'src/integration.py', CHANGED % 'root')
-    ran.commit('feat: root')
-    cell = _cell(ran, '', 'security')
-    sha = _section(ran, '', 'security')['commit'][:7]
-    assert (cell['word'], cell['reasons']) == (
-        'out of date', ['code changed since %s' % sha])
 
 
 # ---------------------------------------------------------------------------

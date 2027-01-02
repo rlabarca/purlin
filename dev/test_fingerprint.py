@@ -3,6 +3,8 @@
 Every test builds a real git repository in a temporary directory, writes the
 specs, the code and the tests it needs, and takes fingerprints over it. Nothing
 in the module under test is replaced.
+
+A test with no marker comment is a plain test.
 """
 
 import hashlib
@@ -205,19 +207,19 @@ def test_a_glob_reaches_a_matching_file_one_folder_down(tmp_path):
     assert _after_edit(p, 'src/deep/token.py', 'b = 2\n') == ['code']
 
 
-# --- RULE-5 -----------------------------------------------------------------
+# --- RULE-34: an entry that reaches nothing ----------------------------------
 
 UNMATCHED_SCOPE = 'src/login.py, src/gone.py, lib/*.rs'
 
 
-# purlin: evidence PROOF-9
+# purlin: evidence PROOF-7
 def test_entries_that_reach_nothing_are_listed_as_unmatched(project):
     assert fingerprint.expand_scope(
         project.root, ['src/login.py', 'src/gone.py', 'lib/*.rs']) == (
         ['src/login.py'], ['src/gone.py', 'lib/*.rs'])
 
 
-# purlin: evidence PROOF-41
+# purlin: evidence PROOF-7
 def test_the_fingerprint_is_taken_over_what_the_other_entries_reach(project):
     alone = project.fp('login')
     [before] = [entry for entry in fingerprint.selection(project.root)
@@ -269,7 +271,7 @@ def test_a_test_file_marked_for_another_feature_is_not_counted(project):
     assert project.fp('login') == first
 
 
-# --- RULE-8 -----------------------------------------------------------------
+# --- RULE-34 and RULE-7: a file git does not track ---------------------------
 
 @pytest.fixture
 def folder_scoped(project):
@@ -279,7 +281,7 @@ def folder_scoped(project):
     return project
 
 
-# purlin: evidence PROOF-13
+# purlin: evidence PROOF-7
 def test_an_untracked_file_in_the_scope_counts_as_a_tracked_one(folder_scoped):
     first = folder_scoped.fp('login')
     folder_scoped.write('src/new_token.py', 'NEW = 1\n')
@@ -289,7 +291,7 @@ def test_an_untracked_file_in_the_scope_counts_as_a_tracked_one(folder_scoped):
     assert folder_scoped.fp('login') == untracked
 
 
-# purlin: evidence PROOF-149
+# purlin: evidence PROOF-11
 def test_an_untracked_test_file_counts_as_a_tracked_one(folder_scoped):
     first = folder_scoped.fp('login')
     folder_scoped.write('tests/test_more.py', '# purlin: login PROOF-1\n'
@@ -300,7 +302,7 @@ def test_an_untracked_test_file_counts_as_a_tracked_one(folder_scoped):
     assert folder_scoped.fp('login') == untracked
 
 
-# purlin: evidence PROOF-46
+# purlin: evidence PROOF-7
 def test_an_untracked_file_beside_a_marker_file_is_listed(folder_scoped):
     folder_scoped.write('src/new_token.py', 'NEW = 1\n')
     folder_scoped.write('tests/helper.py', 'HELP = 1\n')
@@ -309,7 +311,7 @@ def test_an_untracked_file_beside_a_marker_file_is_listed(folder_scoped):
         'tests/helper.py']
 
 
-# purlin: evidence PROOF-47
+# purlin: evidence PROOF-7
 def test_an_ignored_file_and_a_report_change_no_part(folder_scoped):
     folder_scoped.write('.gitignore', 'src/*.log\n')
     _settings(folder_scoped, tests=[
@@ -322,7 +324,7 @@ def test_an_ignored_file_and_a_report_change_no_part(folder_scoped):
     assert folder_scoped.fp('login') == first
 
 
-# --- RULE-30 to RULE-32: an anchor's code part is the project ---------------
+# --- RULE-30: an anchor's code part is the project ---------------------------
 
 SECURITY = _spec('security', ['No eval anywhere'],
                  ['Grep every file for eval(; verify 0'], anchor=True)
@@ -404,26 +406,26 @@ def _record_leaves_the_anchor(project, rel, text):
     assert project.fp('security') == first, rel
 
 
-# purlin: evidence PROOF-80
+# purlin: evidence PROOF-90
 def test_a_new_evidence_file_leaves_an_anchor_as_it_was(anchored):
     _record_leaves_the_anchor(anchored, '.purlin/evidence/local/login.json',
                               '{"schema": "purlin-evidence/2"}\n')
 
 
-# purlin: evidence PROOF-82
+# purlin: evidence PROOF-90
 def test_a_signoff_file_leaves_an_anchor_as_it_was(anchored):
     _record_leaves_the_anchor(
         anchored, '.purlin/evidence/package/1.0.0.signoffs/jane.json',
         '{"schema": "purlin-signoff/1"}\n')
 
 
-# purlin: evidence PROOF-83
+# purlin: evidence PROOF-90
 def test_an_evidence_package_leaves_an_anchor_as_it_was(anchored):
     _record_leaves_the_anchor(anchored, '.purlin/evidence/package/1.0.0.json',
                               '{"version": "1.0.0"}\n')
 
 
-# purlin: evidence PROOF-84
+# purlin: evidence PROOF-71
 def test_an_anchors_code_part_is_the_blob_ids_the_commit_holds(anchored):
     anchored.write('.purlin/evidence/local/login.json', '{}\n')
     anchored.commit()
@@ -442,7 +444,7 @@ def test_an_anchors_code_part_is_the_blob_ids_the_commit_holds(anchored):
 
 
 
-# --- RULE-36, RULE-37: the tags of an AI proof, and the `runs` setting -------
+# --- RULE-2: the tags of an AI proof, and the `runs` setting -----------------
 
 def _tagged(project, tags):
     """The `login` spec with `tags` after its one proof, committed. The
@@ -452,28 +454,28 @@ def _tagged(project, tags):
     return project.fp('login')
 
 
-# purlin: evidence PROOF-92
+# purlin: evidence PROOF-2
 def test_another_model_in_the_ai_tag_changes_spec_alone(project):
     first = _tagged(project, '@ai(model-a)')
     project.login(proof=LOGIN_PROOF + ' @ai(model-a, model-b)')
     assert _changed(first, project.fp('login')) == ['spec']
 
 
-# purlin: evidence PROOF-93
+# purlin: evidence PROOF-2
 def test_a_runs_count_in_the_ai_tag_changes_spec_alone(project):
     first = _tagged(project, '@ai(model-a)')
     project.login(proof=LOGIN_PROOF + ' @ai(model-a, runs=5)')
     assert _changed(first, project.fp('login')) == ['spec']
 
 
-# purlin: evidence PROOF-130
+# purlin: evidence PROOF-2
 def test_another_pass_bar_changes_spec_alone(project):
     first = _tagged(project, '@ai(model-a, runs=24, pass=18)')
     project.login(proof=LOGIN_PROOF + ' @ai(model-a, runs=24, pass=17)')
     assert _changed(first, project.fp('login')) == ['spec']
 
 
-# purlin: evidence PROOF-131
+# purlin: evidence PROOF-2
 def test_a_proof_line_holds_its_bar_and_nothing_where_it_has_none(project):
     from purlin import specs
     lines = []
@@ -486,14 +488,14 @@ def test_a_proof_line_holds_its_bar_and_nothing_where_it_has_none(project):
     assert lines[1].endswith(' @slow @ai(m,runs=24)'), lines
 
 
-# purlin: evidence PROOF-94
+# purlin: evidence PROOF-2
 def test_another_grader_changes_spec_alone(project):
     first = _tagged(project, '@ai(model-a) @graded(grader-a)')
     project.login(proof=LOGIN_PROOF + ' @ai(model-a) @graded(grader-b)')
     assert _changed(first, project.fp('login')) == ['spec']
 
 
-# purlin: evidence PROOF-95
+# purlin: evidence PROOF-2
 def test_a_proof_line_ends_on_its_ai_tags(project):
     from purlin import specs
     project.login(proof=LOGIN_PROOF
@@ -510,7 +512,6 @@ def test_a_proof_line_ends_on_its_ai_tags(project):
         'specs/auth/login.md PROOF-1 RULE-1 POST /login; verify 200')
 
 
-# purlin: evidence PROOF-96
 def test_a_changed_runs_setting_changes_no_part(project):
     _settings(project, runs=3)
     project.commit()
@@ -519,7 +520,6 @@ def test_a_changed_runs_setting_changes_no_part(project):
     assert project.fp('login') == first
 
 
-# purlin: evidence PROOF-97
 def test_a_changed_runs_setting_leaves_the_section_current(project):
     from purlin import evidence
     _settings(project, runs=3)

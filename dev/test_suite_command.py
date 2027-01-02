@@ -93,7 +93,7 @@ def _started(out):
     return [line for line in out.splitlines() if line.startswith('Running ')]
 
 
-# purlin: evidence PROOF-117
+# purlin: evidence PROOF-118
 def test_a_section_holds_the_command_beside_its_fingerprint(tmp_path):
     root = _of_two(tmp_path)
     held = _section(root, 'login')
@@ -207,7 +207,7 @@ def test_another_systems_result_of_another_command_is_not_carried(tmp_path):
     assert path.read_bytes() == before
 
 
-# purlin: evidence PROOF-126
+# purlin: evidence PROOF-118
 def test_a_slow_result_of_another_command_is_not_kept(tmp_path):
     root = _pytest_project(tmp_path, body=(
         '# purlin: feat PROOF-1\ndef test_ok():\n    assert True\n\n'
@@ -280,7 +280,7 @@ def _hash_of(root, **changed):
     return purlin_fingerprint.command_hash(str(root), 'feat')
 
 
-# purlin: evidence PROOF-128
+# purlin: evidence PROOF-118
 @pytest.mark.parametrize('changed', [
     {'run': 'pytest -x {files}'}, {'cwd': 'tests'}, {'report': 's.xml'},
     {'format': 'exit'}], ids=lambda changed: list(changed)[0])
@@ -289,7 +289,7 @@ def test_each_field_that_says_how_a_test_runs_changes_the_command(settled,
     assert _hash_of(settled, **changed) != _hash_of(settled)
 
 
-# purlin: evidence PROOF-129
+# purlin: evidence PROOF-118
 def test_spaces_count_only_in_a_command_that_quotes(settled):
     assert _hash_of(settled, run=' pytest   {files} ') == _hash_of(settled)
     assert _hash_of(settled, run='pytest -k "a  b" {files}') != _hash_of(
