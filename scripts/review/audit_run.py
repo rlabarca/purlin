@@ -1,7 +1,7 @@
 """The audit's run: the spot tests, the model's request for each rule, the planted bugs.
 
 `purlin_run.py --audit` runs the tests, then calls `run`. For the rules the
-audit reads (`ai_audit.is_read`, ai_audit RULE-1) it runs, in this order:
+audit reads (`ai_audit.is_read`) it runs, in this order:
 
 1. the heuristic spot tests over each test tied to each rule's proofs
    (`plain_checks.check`), with no model;
@@ -13,12 +13,13 @@ audit reads (`ai_audit.is_read`, ai_audit RULE-1) it runs, in this order:
    (`planted_bug.plant_bug`), one at a time. No bug is asked for an
    anchor's rule, a `@manual` proof or a proof tagged for a system this
    machine is not; a proof whose `bug_key` is unchanged keeps its last
-   result (ai_audit RULE-36), and a bug that survived is planted again
-   before a new one is asked for, where its proof's tests are as they were.
+   result (ai_audit RULE-65), and a bug that survived is planted again
+   before a new one is asked for, where its proof's tests are as they were
+   (ai_audit RULE-73).
 
 A rule reads `weak` when a spot test fires on one of its tests or a planted
-bug survived, which adds the change and the model's case to its findings
-(ai_audit RULE-49), else `strong` when a planted bug was caught, else `spot-checked`
+bug survived, which adds the change and the model's case to its findings,
+else `strong` when a planted bug was caught, else `spot-checked`
 (ai_audit RULE-33). Each entry records under `no_bug` one sentence for each
 proof no bug was caught for. One `audit.rules` entry per rule read is written
 through `evidence.write_audit`, with the feature's `code` part as `code_hash`.
@@ -664,7 +665,7 @@ def planted_bugs(project_root, reading, plan, scope_files, last, answer,
 
     Each entry holds `model`: a new one the model `answer` names, and a kept
     or held one the model its entry holds, `UNKNOWN_MODEL` where it holds
-    none (ai_audit RULE-92, RULE-93).
+    none (ai_audit RULE-92).
     """
     here = here or evidence_reader.host_os()
     bugs, findings, no_bug = {}, [], []
@@ -803,7 +804,7 @@ def sound_refusals(project_root, features, feature, rules, sound):
 
 def run(project_root, features, selected, again=False, out=None, settle=None,
         sound=None):
-    """For the rules the audit reads (ai_audit RULE-1; `again` reads every passing rule):
+    """For the rules the audit reads (`again` reads every passing rule):
     the spot tests, then the model's request for each rule, then each planted bug.
     Writes one audit.rules entry per rule read, through evidence.write_audit; prints
     each rule read with its findings and, last, the share. Returns 0, or 1 when the

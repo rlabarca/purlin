@@ -39,7 +39,7 @@ reply sets no verdict.
 
 **When the model cannot be reached** (no `claude` on PATH, a non-zero exit, a
 timeout, or an answer that is empty, is not JSON or reports an error) nothing
-comes back for that rule but the reason (ai_audit RULE-39).
+comes back for that rule but the reason (ai_audit RULE-43).
 
 The command line prints what the audit reads for a rule and what the last
 audit found, from the payload, with each note after the findings. It calls no
@@ -234,7 +234,7 @@ def _shown_files(project_root, folder, wanted):
 
 
 def is_read(entry, again=False, audit=None, plant=()):
-    """True when the audit reads this rule (ai_audit RULE-1).
+    """True when the audit reads this rule.
 
     A rule is read when at least one of its proofs has a test, its passed
     cell reads `passed` or `graded`, and it has no audit entry, an entry out of date, or

@@ -5,7 +5,9 @@ reading what it read, see the source shown under each test's name. These tests
 hold that the source under a name is that test's own, whatever form of the
 name a runner records, and that the audit names a test whose source it cannot
 find. The throwaway project is `dev/sign_project.py`'s, with a
-second test marked for the same proof.
+second test marked for the same proof. A test with no `purlin:` comment above it
+is a plain test, tied to no rule, which `bash dev/run_tests.sh` and the workflow
+`tests.yml` run.
 """
 
 import io
@@ -65,7 +67,6 @@ def project():
 
 class TestEachTestShowsItsOwnSource:
 
-    # purlin: ai_audit PROOF-34
     def test_two_tests_of_one_proof_each_show_their_file_and_own_source(
             self, project):
         _two_tests(project)
@@ -116,7 +117,7 @@ class TestEachTestShowsItsOwnSource:
         assert request.count('== 200') == 1, request
         assert request.count('token.startswith("tok-")') == 1, request
 
-    # purlin: ai_audit PROOF-35
+    # purlin: plain_checks PROOF-31
     def test_a_name_the_evidence_holds_and_the_file_does_not_shows_no_source(
             self, project):
         _two_tests(project, names=NAMES + ('test_renamed_away',))
@@ -177,7 +178,6 @@ class TestANameFromARecordFindsItsSource:
         return marked_tests.source(str(tmp_path), 'demo', 'PROOF-1', path,
                                    recorded)
 
-    # purlin: ai_audit PROOF-65
     def test_a_csharp_name_with_arguments_finds_its_own_test(self, tmp_path):
         text = (
             'using Xunit;\n'

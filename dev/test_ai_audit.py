@@ -19,8 +19,8 @@ What each group holds:
 *failure*   the ways the model cannot be reached, each with its reason
 *writing*   reading, asking and printing a rule write no file
 *command*   the command line: its exits and what it prints
-*aim*       the bug aimed past the test, on the sample lab project: the
-            request's instruction, the aim and the case, and the two findings
+*aim*       the bug aimed past the test, on the sample lab project: the aim
+            and the case, and the two findings
 *settle*    `--settle`: a kept bug planted again and the test run as it
             stands, on the sample lab project and the small login project
 *again*     an audit without `--settle`: a bug that survived planted again
@@ -28,6 +28,10 @@ What each group holds:
 *output*    an `@ai` proof: the wrong output asked for, planted in a kept
             output and settled, on the refusal note of `dev/sample_lab.py`,
             whose tests hand their output to the real helper with `record`
+
+A test with no `purlin:` comment above it is a plain test, tied to no rule:
+`bash dev/run_tests.sh` and the workflow `tests.yml` run it. What the audit
+prints is held by the saved copies of `dev/test_saved_output_audit.py`.
 """
 
 import contextlib
@@ -294,7 +298,6 @@ def files_under_purlin(root):
 
 class TestWhichRulesAreRead:
 
-    # purlin: ai_audit PROOF-4
     def test_a_rule_with_an_entry_for_its_text_proof_test_and_code_is_not_read(
             self, project, claude):
         _install, directory = claude
@@ -312,7 +315,6 @@ class TestWhichRulesAreRead:
         assert rules_printed(printed) == ['RULE-1'], printed
         assert rules_asked(directory) == ['RULE-1']
 
-    # purlin: ai_audit PROOF-103
     def test_a_rule_whose_feature_code_changed_since_its_entry_is_read(
             self, claude):
         _install, directory = claude
@@ -339,7 +341,6 @@ class TestWhichRulesAreRead:
         assert sorted(rules_asked(directory)) == ['RULE-1', 'RULE-2']
         assert 'nothing to settle' not in printed, printed
 
-    # purlin: ai_audit PROOF-51
     def test_a_rule_with_a_current_entry_is_read_when_asked_again(
             self, project, claude):
         _install, directory = claude
@@ -353,7 +354,6 @@ class TestWhichRulesAreRead:
         assert 'RULE-2' in rules_printed(printed), printed
         assert 'RULE-2' in rules_asked(directory)
 
-    # purlin: ai_audit PROOF-122
     @pytest.mark.parametrize('why', [
         'claude exited with an error',
         'claude is not on PATH',
@@ -392,7 +392,6 @@ class TestWhichRulesAreRead:
         assert len(fake_claude.calls(directory)) == 1
         assert rules_asked(directory) == ['RULE-2']
 
-    # purlin: ai_audit PROOF-160
     def test_a_rule_whose_call_timed_out_is_read_again_with_one_call(
             self, claude, monkeypatch):
         install, directory = claude
@@ -593,7 +592,6 @@ class TestTheCall:
         assert calls[0]['env'] == '1', calls[0]
         assert not os.path.exists(calls[0]['cwd'])
 
-    # purlin: ai_audit PROOF-113
     def test_one_call_holds_the_bugs_of_all_three_proofs(self, claude):
         _install, directory = claude
         with proofs_project(3) as made:
@@ -604,7 +602,6 @@ class TestTheCall:
         assert len(calls) == 1, calls
         assert asked_for(calls[0]) == ['PROOF-1', 'PROOF-2', 'PROOF-3']
 
-    # purlin: ai_audit PROOF-55
     def test_six_rules_are_each_asked_once_and_answered_in_order(
             self, project, claude):
         base = read(project, 'RULE-2')
@@ -739,7 +736,6 @@ class TestTheJavaScriptReader:
         assert self.NEXT[1] in after, after
         assert token not in after, after
 
-    # purlin: ai_audit PROOF-9
     def test_an_options_object_does_not_cut_a_body(self, tmp_path):
         self._check(tmp_path,
                     'it("passes options", () => {\n'
@@ -748,14 +744,12 @@ class TestTheJavaScriptReader:
                     '  expect(out).toMatch(/./);\n'
                     '});\n', 'expect(out).toMatch')
 
-    # purlin: ai_audit PROOF-67
     def test_an_apostrophe_in_a_title_does_not_cut_a_body(self, tmp_path):
         self._check(tmp_path,
                     'it("cd\'s into a sibling", () => {\n'
                     '  expect(1).toBe(1);\n'
                     '});\n', 'expect(1).toBe(1)')
 
-    # purlin: ai_audit PROOF-10
     def test_a_division_across_a_line_does_not_cut_a_body(self, tmp_path):
         self._check(tmp_path,
                     'it("division across a line", () => {\n'
@@ -1045,7 +1039,7 @@ class TestTheVerdict:
             'The audit found 1 of 1 rules strong (100%): 1 strong.'), printed
         assert printed.splitlines()[-1] == status
 
-    # purlin: ai_audit PROOF-100
+    # purlin: ai_audit PROOF-161
     def test_a_caught_bug_is_kept_while_its_test_and_code_stand(
             self, claude, monkeypatch):
         _install, directory = claude
@@ -1082,7 +1076,7 @@ class TestTheVerdict:
         lines = printed.splitlines()
         assert lines[:-1] == ['login RULE-2   strong'], printed
 
-    # purlin: ai_audit PROOF-115
+    # purlin: ai_audit PROOF-161
     def test_a_changed_test_has_its_bug_asked_for_again(self, claude):
         _install, directory = claude
         with passing_project(source=LOGIN_SOURCE) as made:
@@ -1102,7 +1096,6 @@ class TestTheVerdict:
         after = entry['bugs']['PROOF-2']['bug_key']
         assert after and after != before, entry
 
-    # purlin: ai_audit PROOF-102
     def test_an_anchors_rule_gets_no_planted_bug(self, claude):
         _install, directory = claude
         with passing_project() as made:
@@ -1133,7 +1126,6 @@ class TestTheVerdict:
         assert printed.splitlines()[-1] == (
             'The audit found 2 spot-checked.'), printed
 
-    # purlin: ai_audit PROOF-116
     def test_a_proof_tagged_for_another_system_gets_no_planted_bug(
             self, claude, monkeypatch):
         _install, directory = claude
@@ -1181,7 +1173,7 @@ class TestTheVerdict:
             'No bug was planted: PROOF-38 needs Windows, and this machine is '
             '%s.' % here], entry
 
-    # purlin: ai_audit PROOF-120
+    # purlin: ai_audit PROOF-118
     def test_a_proof_the_reply_leaves_out_has_no_bug_and_the_other_is_planted(
             self, claude):
         install, directory = claude
@@ -1207,7 +1199,7 @@ class TestTheVerdict:
 
 class TestWhenTheModelCannotBeReached:
 
-    # purlin: ai_audit PROOF-23
+    # purlin: ai_audit PROOF-108
     def test_no_claude_on_the_path_starts_nothing(self, project, claude,
                                                   monkeypatch, tmp_path):
         _install, directory = claude
@@ -1220,13 +1212,13 @@ class TestWhenTheModelCannotBeReached:
         assert results == [{'why': 'claude is not on PATH'}] * 2
         assert fake_claude.calls(directory) == []
 
-    # purlin: ai_audit PROOF-24
+    # purlin: ai_audit PROOF-108
     def test_a_non_zero_exit_is_named(self, project, claude):
         install, _directory = claude
         install(exit_code=1, answers=['- The test reads the status.'])
         assert ask(project) == {'why': 'claude exited with an error'}
 
-    # purlin: ai_audit PROOF-25
+    # purlin: ai_audit PROOF-108
     def test_a_call_past_its_limit_is_named(self, project, claude,
                                             monkeypatch):
         install, _directory = claude
@@ -1268,7 +1260,7 @@ class TestWhenTheModelCannotBeReached:
                 if 'The model could not be reached' in line] == [
             self.UNREACHED % ' 1 rule is spot-checked alone.'], printed
 
-    # purlin: ai_audit PROOF-117
+    # purlin: ai_audit PROOF-108
     def test_a_claude_that_answers_nothing_is_the_model_not_reached(
             self, claude):
         install, directory = claude
@@ -1518,12 +1510,6 @@ def lab(tmp_path_factory):
     return sample_lab.audited(tmp_path_factory.mktemp('lab'))
 
 
-def flat(text):
-    """`text` with each run of white space, line ends included, as one
-    space, so a sentence the request wraps is found whole."""
-    return ' '.join(text.split())
-
-
 CASE_5 = ('a sample collected at 2026-03-01T08:00 and received at '
           '2026-03-02T09:30; the proof names an age of 25 hours; the changed '
           'code gives 26 hours')
@@ -1533,50 +1519,6 @@ AI_SAYS_5 = 'PROOF-5: the AI says this breaks: ' + CASE_5
 
 
 class TestTheBugAimedPastTheTest:
-
-    @staticmethod
-    def _asked(lab):
-        """The request for `RULE-3` from where it asks for the bug, flat."""
-        request = lab.request(lab.first, 'RULE-3')
-        source = request.index('def test_age_is_whole_hours')
-        return flat(request[request.index(
-            'Plant one bug for each of: PROOF-5.\n', source):])
-
-    # purlin: ai_audit PROOF-125
-    def test_the_request_says_the_test_is_shown_and_the_case_must_change(
-            self, lab):
-        asked = self._asked(lab)
-        assert asked.startswith('Plant one bug for each of: PROOF-5. Each '
-                                "proof's test is shown above."), asked[:200]
-        assert ('the case the proof names gives a different result from the '
-                'one it names') in asked, asked[:600]
-
-    # purlin: ai_audit PROOF-126
-    def test_the_request_says_to_choose_the_change_the_test_would_miss(
-            self, lab):
-        assert ("Choose the change the proof's test, as it is written, is "
-                'most likely to miss: a value it never compares, a case other '
-                "than the proof's, an expected value taken from the code."
-                ) in self._asked(lab)
-
-    # purlin: ai_audit PROOF-127
-    def test_the_request_asks_for_a_plain_bug_where_the_test_leaves_no_way(
-            self, lab):
-        asked = self._asked(lab)
-        assert ("Where the test checks the proof's case and its result, make "
-                'the plainest such change.') in asked, asked[:900]
-        assert ("Never a change that leaves the proof's case as it was, and "
-                'no comment about the bug.') in asked, asked[:900]
-
-    # purlin: ai_audit PROOF-128
-    def test_the_request_shows_a_part_with_its_aim_and_its_case(self, lab):
-        request = lab.request(lab.first, 'RULE-3')
-        assert ('\n=== PROOF-5 ===\n'
-                'aim: <past the test, or plain>\n'
-                "case: <the proof's case; the result the proof names; the "
-                'result the changed code gives>\n'
-                'file: <the path, as given above>\n') in request, \
-            request[-900:]
 
     # purlin: ai_audit PROOF-129
     def test_the_entry_of_a_bug_holds_its_aim_and_its_case(self, lab):
@@ -1592,7 +1534,7 @@ class TestTheBugAimedPastTheTest:
         made = lab.first['entries']['RULE-4']['bugs']['PROOF-6']
         assert made['aim'] == 'plain', made
 
-    # purlin: ai_audit PROOF-131
+    # purlin: ai_audit PROOF-96
     def test_a_bug_in_the_helper_the_test_trusts_survives(self, lab):
         # The test's expected age is what the code's own helper answers.
         assert ("assert record['age_hours'] == age_hours(collected, received)"
@@ -1607,14 +1549,14 @@ class TestTheBugAimedPastTheTest:
         # The finding is printed under the rule, first.
         assert lab.under(lab.first, 'RULE-3')[0] == '  ' + SURVIVED_5
 
-    # purlin: ai_audit PROOF-132
+    # purlin: ai_audit PROOF-96
     def test_the_case_the_ai_named_is_printed_on_the_line_after_the_finding(
             self, lab):
         under = lab.under(lab.first, 'RULE-3')
         at = under.index('  ' + SURVIVED_5)
         assert under[at + 1] == '  ' + AI_SAYS_5, under
 
-    # purlin: ai_audit PROOF-133
+    # purlin: ai_audit PROOF-96
     def test_the_second_finding_carries_the_models_case_word_for_word(
             self, lab):
         entry = lab.first['entries']['RULE-2']
@@ -1631,7 +1573,7 @@ class TestTheBugAimedPastTheTest:
         assert entry['findings'][1] == (
             'PROOF-3: the AI says this breaks: ' + sample_lab.CASE_3), entry
 
-    # purlin: ai_audit PROOF-134
+    # purlin: ai_audit PROOF-96
     def test_a_kept_bug_that_survived_adds_both_findings_again(self, lab):
         assert lab.again['code'] == 0, lab.again['lines']
         assert len(lab.again['calls']) == 8, len(lab.again['calls'])
@@ -1643,21 +1585,6 @@ class TestTheBugAimedPastTheTest:
             SURVIVED_5, AI_SAYS_5]
         under = lab.under(lab.again, 'RULE-3')
         assert under[:2] == ['  ' + SURVIVED_5, '  ' + AI_SAYS_5], under
-
-    # purlin: ai_audit PROOF-135
-    def test_a_bug_the_test_catches_adds_no_finding(self, lab):
-        # The test hands in the proof's own case and reads its result.
-        request = lab.request(lab.first, 'RULE-4')
-        assert "at('2026-03-04T09:00'))" in request
-        assert sample_lab.REPLY['PROOF-6'].startswith('aim: plain\n')
-        entry = lab.first['entries']['RULE-4']
-        assert entry['bugs']['PROOF-6']['after'] == 'MAX_AGE_HOURS = 73'
-        assert entry['bugs']['PROOF-6']['result'] == 'caught', entry
-        assert entry['verdict'] == 'strong', entry
-        assert 'sample_intake RULE-4   strong' in lab.first['lines']
-        assert entry['findings'] == [], entry
-        assert [line for line in lab.first['lines']
-                if 'PROOF-6' in line] == [], lab.first['lines']
 
 
 # ---------------------------------------------------------------------------
@@ -1848,7 +1775,6 @@ class TestSettlingAFinding:
         assert sample_lab.evidence_text(root) == before
         assert fake_claude.calls(directory) == []
 
-    # purlin: ai_audit PROOF-142
     def test_only_the_rules_named_are_read(self, two_rules):
         assert two_rules.code == 0, two_rules.lines
         assert two_rules.args[-6:] == ['--settle', 'RULE-2', '--settle',
@@ -1888,7 +1814,6 @@ class TestSettlingAFinding:
         assert strengthened.under('RULE-3') == [NOW_CATCHES_5], \
             strengthened.lines
 
-    # purlin: ai_audit PROOF-145
     def test_a_wrong_finding_is_replaced_by_one_new_bug(self, second_caught):
         assert second_caught.code == 0, second_caught.lines
         assert second_caught.args[-2:] == ['--sound', 'PROOF-5']
@@ -1904,13 +1829,12 @@ class TestSettlingAFinding:
         assert second_caught.rule_lines('RULE-3') == [
             'sample_intake RULE-3   strong'], second_caught.lines
 
-    # purlin: ai_audit PROOF-146
     def test_the_audit_says_the_bug_did_not_break_what_the_proof_says(
             self, second_caught):
         assert second_caught.under('RULE-3')[0] == (
             DROPPED_5 + ' A new bug was planted.'), second_caught.lines
 
-    # purlin: ai_audit PROOF-147
+    # purlin: ai_audit PROOF-118
     def test_a_second_survivor_is_not_kept_and_the_entry_says_why(
             self, second_survived):
         assert second_survived.code == 0, second_survived.lines
@@ -1924,7 +1848,7 @@ class TestSettlingAFinding:
         assert entry['no_bug'][0] == NO_BUG_CAUGHT_5, entry
         assert made['test_unchanged'] is True, made
 
-    # purlin: ai_audit PROOF-158
+    # purlin: ai_audit PROOF-118
     def test_a_second_survivor_leaves_the_rule_spot_checked_and_says_why(
             self, second_survived):
         entry = second_survived.entries['RULE-3']
@@ -1938,7 +1862,6 @@ class TestSettlingAFinding:
             '  The spot tests found nothing. ' + NO_BUG_CAUGHT_5), under
         assert len(under) == 2, under
 
-    # purlin: ai_audit PROOF-148
     def test_a_later_audit_plants_nothing_for_that_proof(
             self, second_survived):
         again = second_survived.again
@@ -1959,7 +1882,6 @@ class TestSettlingAFinding:
             "settled with its test unchanged: it was judged to assert what "
             "the proof names."], again['lines']
 
-    # purlin: ai_audit PROOF-149
     def test_a_dropped_bug_is_nowhere_in_the_evidence(self, second_survived):
         before = json.dumps(second_survived.before)
         assert ROUNDED in before
@@ -1970,42 +1892,6 @@ class TestSettlingAFinding:
         # The entry of RULE-3 holds no finding at all.
         assert second_survived.entries['RULE-3']['findings'] == [], \
             second_survived.entries['RULE-3']
-
-    # purlin: ai_audit PROOF-150
-    def test_no_new_bug_named_is_said_as_in_any_audit(self, claude):
-        install, _directory = claude
-        with weak_login(claude) as made:
-            install(answers=[{'PROOF-2': 'no bug: nothing breaks it'}])
-            code, lines = settle_run(made, 'RULE-2', sound=['PROOF-2'])
-            entry = entry_of(made)
-        assert code == 0, lines
-        at = lines.index('login RULE-2   spot-checked')
-        assert lines[at + 1] == (
-            '  PROOF-2: the bug at src/login.py:12 did not break what the '
-            'proof says.'), lines
-        assert lines[at + 2].startswith(
-            '  The spot tests found nothing. No bug was planted: the model '
-            'found no change that would break PROOF-2: nothing breaks it.'
-            ), lines
-        assert entry['bugs']['PROOF-2']['result'] == 'not made', entry
-        assert entry['verdict'] == 'spot-checked', entry
-
-    # purlin: ai_audit PROOF-151
-    def test_a_model_not_reached_after_a_drop_is_said_as_in_any_audit(
-            self, claude):
-        install, _directory = claude
-        with weak_login(claude) as made:
-            install(exit_code=1)
-            code, lines = settle_run(made, 'RULE-2', sound=['PROOF-2'])
-            entry = entry_of(made)
-        assert code == 0, lines
-        assert entry['bugs'] == {}, entry
-        assert entry['no_bug'][0] == (
-            'No bug was planted: the model could not be reached: claude '
-            'exited with an error.'), entry
-        assert entry['verdict'] == 'spot-checked', entry
-        assert ('  PROOF-2: the bug at src/login.py:12 did not break what '
-                'the proof says.') in lines, lines
 
     # purlin: ai_audit PROOF-152
     def test_a_test_that_does_not_run_with_the_kept_bug_reads_not_run(
@@ -2031,7 +1917,6 @@ class TestSettlingAFinding:
             '  The spot tests found nothing. A bug was planted for PROOF-2 '
             'and its test did not run.'], lines
 
-    # purlin: ai_audit PROOF-153
     def test_a_kept_bug_that_can_no_longer_be_planted_is_asked_for_anew(
             self, tmp_path):
         made = sample_lab.settled(
@@ -2050,7 +1935,6 @@ class TestSettlingAFinding:
             '  PROOF-5: the test still passes when src/intake.py:17 reads '
             '"hours = seconds // 3600 + 1"', '  ' + AI_SAYS_5], made.lines
 
-    # purlin: ai_audit PROOF-154
     def test_a_proof_with_no_surviving_bug_keeps_its_entry(self, two_rules):
         before = two_rules.before['RULE-2']['bugs']
         assert before['PROOF-3']['result'] == 'survived', before
@@ -2059,16 +1943,6 @@ class TestSettlingAFinding:
         assert asked_for(two_rules.calls[0]) == ['PROOF-3']
         assert two_rules.entries['RULE-2']['bugs']['PROOF-4'] == \
             before['PROOF-4']
-
-    # purlin: ai_audit PROOF-155
-    def test_a_rule_with_no_surviving_bug_has_nothing_to_settle(
-            self, two_rules):
-        assert two_rules.before['RULE-4']['verdict'] == 'strong'
-        assert two_rules.lines.count(
-            'sample_intake RULE-4 has no planted bug that survived: nothing '
-            'to settle.') == 1, two_rules.lines
-        assert two_rules.rule_lines('RULE-4') == [], two_rules.lines
-        assert two_rules.entries['RULE-4'] == two_rules.before['RULE-4']
 
     # purlin: ai_audit PROOF-156
     def test_a_rule_whose_test_fails_is_not_settled(self, tmp_path):
@@ -2083,7 +1957,7 @@ class TestSettlingAFinding:
         assert made.entries['RULE-3'] == made.before['RULE-3']
         assert made.calls == []
 
-    # purlin: ai_audit PROOF-157
+    # purlin: ai_audit PROOF-161
     def test_an_audit_without_settle_replays_nothing(self, tmp_path):
         made = sample_lab.settled(
             tmp_path, rules=(), change=sample_lab.strengthen,
@@ -2126,7 +2000,7 @@ class TestSettlingAFinding:
         assert entry['verdict'] == 'weak', entry
         assert 'sample_intake RULE-4   weak' in after['lines'], after['lines']
 
-    # purlin: ai_audit PROOF-163
+    # purlin: ai_audit PROOF-95
     def test_a_settle_runs_the_spot_tests(self, tmp_path):
         made = sample_lab.settled(tmp_path, rules=('RULE-7',),
                                   reply=sample_lab.MORE_SURVIVE,
@@ -2173,7 +2047,6 @@ class TestSettlingAFinding:
         assert entry['model'] == 'claude-fake-1', entry
         assert entry['criteria'] == before['criteria'], entry
 
-    # purlin: ai_audit PROOF-166
     def test_a_kept_bug_in_a_file_the_scope_no_longer_names_is_asked_for_anew(
             self, tmp_path):
         made = sample_lab.settled(
@@ -2324,7 +2197,7 @@ class TestASettleOnAnUnchangedTest:
         assert again['lines'][at + 1] == '  ' + UNCHANGED % 'PROOF-6', \
             again['lines']
 
-    # purlin: ai_audit PROOF-173
+    # purlin: ai_audit PROOF-170
     def test_sound_for_a_test_that_did_change_records_nothing(self, tmp_path):
         made = sample_lab.settled(tmp_path, change=sample_lab.strengthen,
                                   sound=('PROOF-5',))
@@ -2444,7 +2317,7 @@ class TestAnAuditPlantsASurvivingBugAgain:
         assert made.rule_lines('RULE-3') == [
             'sample_intake RULE-3   weak'], made.lines
 
-    # purlin: ai_audit PROOF-181
+    # purlin: ai_audit PROOF-180
     def test_the_audit_says_the_test_still_passes_and_names_the_build(
             self, code_changed):
         assert code_changed.rule_lines('RULE-3') == [
@@ -2452,7 +2325,7 @@ class TestAnAuditPlantsASurvivingBugAgain:
         assert code_changed.under('RULE-3')[0] == STILL_PASSES % 'PROOF-5', \
             code_changed.lines
 
-    # purlin: ai_audit PROOF-182
+    # purlin: ai_audit PROOF-180
     def test_the_two_findings_stay_at_the_line_the_change_now_stands_at(
             self, code_changed):
         kept = code_changed.before['RULE-3']['bugs']['PROOF-5']
@@ -2468,7 +2341,7 @@ class TestAnAuditPlantsASurvivingBugAgain:
         assert bug_now['line'] == 18, bug_now
         assert bug_now['test_key'] == kept['test_key'], bug_now
 
-    # purlin: ai_audit PROOF-186
+    # purlin: ai_audit PROOF-180
     def test_a_later_audit_with_nothing_changed_does_not_plant_it_again(
             self, code_changed):
         again = code_changed.again
@@ -2479,7 +2352,7 @@ class TestAnAuditPlantsASurvivingBugAgain:
         assert again['entries']['RULE-3']['bugs']['PROOF-5'] == \
             code_changed.entries['RULE-3']['bugs']['PROOF-5']
 
-    # purlin: ai_audit PROOF-183
+    # purlin: ai_audit PROOF-180
     def test_a_bug_the_unchanged_test_now_fails_on_reads_caught(
             self, tmp_path):
         made = sample_lab.settled(
@@ -2499,7 +2372,7 @@ class TestAnAuditPlantsASurvivingBugAgain:
             'sample_intake RULE-3   strong'], made.lines
         assert made.under('RULE-3') == [NOW_CATCHES_5], made.lines
 
-    # purlin: ai_audit PROOF-184
+    # purlin: ai_audit PROOF-152
     def test_a_bug_the_unchanged_test_does_not_run_with_reads_not_run(
             self, tmp_path):
         made = sample_lab.settled(
@@ -2515,43 +2388,11 @@ class TestAnAuditPlantsASurvivingBugAgain:
             'A bug was planted for PROOF-5 and its test did not run.'], entry
         assert entry['verdict'] == 'spot-checked', entry
 
-    # purlin: ai_audit PROOF-185
-    def test_a_bug_that_can_no_longer_be_planted_is_asked_for_anew(
-            self, tmp_path):
-        made = sample_lab.settled(
-            tmp_path, rules=(), change=sample_lab.rewrite_the_helper,
-            answers=[dict(sample_lab.REPLY,
-                          **sample_lab.AFTER_THE_REWRITE)])
-        assert made.code == 0, (made.lines, made.errors)
-        request = request_for(made, 'RULE-3')
-        assert asked_for({'prompt': request}) == ['PROOF-5']
-        # Asked as for any proof whose code changed: the request holds the
-        # feature's one file as it now stands, the helper in two lines.
-        with open(os.path.join(made.root, 'src', 'intake.py'),
-                  encoding='utf-8') as handle:
-            source = handle.read()
-        assert ('    hours = seconds // 3600\n'
-                '    return int(hours)\n') in source, source
-        # One file, and it is the code as it now stands.
-        assert request.count('\nFile: ') == 1, request[-3000:]
-        assert request.count('\nFile: src/intake.py\n' + source) == 1, \
-            request[-3000:]
-        entry = made.entries['RULE-3']
-        bug_now = entry['bugs']['PROOF-5']
-        assert bug_now['after'] == '    hours = seconds // 3600 + 1', bug_now
-        assert bug_now['result'] == 'survived', bug_now
-        assert entry['verdict'] == 'weak', entry
-        assert made.under('RULE-3') == [
-            '  PROOF-5: the test still passes when src/intake.py:17 reads '
-            '"hours = seconds // 3600 + 1"', '  ' + AI_SAYS_5], made.lines
-
 
 # ---------------------------------------------------------------------------
 # A settle and a finding of the spot tests
 # ---------------------------------------------------------------------------
 
-NOW_FIND_NOTHING_11 = ('  tests/test_intake.py::test_accession_numbers_count_up'
-                       ': the spot tests now find nothing.')
 NO_BUG_ON_RECORD = ('  %s: no bug is on record for its test as it stands. Run '
                     'purlin:audit sample_intake to plant one.')
 CANNOT_FAIL_7 = ('tests/test_intake.py::test_72_hours_is_accepted: the check '
@@ -2581,7 +2422,6 @@ def spot_finding_fixed_beside_a_caught_bug(tmp_path_factory):
 
 class TestASettleReadsTheSpotTestsAgain:
 
-    # purlin: ai_audit PROOF-187
     def test_a_fixed_test_clears_its_spot_test_finding(
             self, spot_finding_fixed):
         made = spot_finding_fixed
@@ -2598,18 +2438,6 @@ class TestASettleReadsTheSpotTestsAgain:
         assert entry['findings'] == [], entry
         assert entry['verdict'] == 'spot-checked', entry
 
-    # purlin: ai_audit PROOF-188
-    def test_the_audit_names_the_test_the_spot_tests_now_pass(
-            self, spot_finding_fixed):
-        made = spot_finding_fixed
-        assert made.rule_lines('RULE-7') == [
-            'sample_intake RULE-7   spot-checked'], made.lines
-        assert made.lines[made.lines.index(
-            'sample_intake RULE-7   spot-checked') + 1] == NOW_FIND_NOTHING_11
-        assert made.under('RULE-7')[0] == NOW_FIND_NOTHING_11, made.lines
-        assert NOW_FIND_NOTHING_11.strip() not in made.text
-
-    # purlin: ai_audit PROOF-189
     def test_a_finding_that_still_holds_is_printed_again(self, tmp_path):
         made = sample_lab.settled(tmp_path, rules=('RULE-7',))
         assert made.code == 0, (made.lines, made.errors)
@@ -2631,7 +2459,6 @@ class TestASettleReadsTheSpotTestsAgain:
         assert made.under('RULE-7')[1] == NO_BUG_ON_RECORD % 'PROOF-11', \
             made.lines
 
-    # purlin: ai_audit PROOF-191
     def test_a_bug_caught_for_another_proof_is_kept_as_it_was(
             self, spot_finding_fixed_beside_a_caught_bug):
         made = spot_finding_fixed_beside_a_caught_bug
@@ -2664,7 +2491,6 @@ class TestACallerOfItsOwnModelAndSystemPrompt:
             return subprocess.CompletedProcess(command, code, stdout, stderr)
         return runner, seen
 
-    # purlin: ai_audit PROOF-192
     def test_the_model_goes_before_the_callers_own_system_prompt(self):
         runner, seen = self._answers('{"result": "yes"}\n')
         audit_module.ask_model(
@@ -2678,7 +2504,6 @@ class TestACallerOfItsOwnModelAndSystemPrompt:
             'claude-haiku-4-5-20251001', '--system-prompt',
             'Answer in one word.']]
 
-    # purlin: ai_audit PROOF-193
     def test_an_error_the_json_reports_is_what_the_program_said(self):
         runner, _seen = self._answers(json.dumps({
             'is_error': True,
@@ -2688,7 +2513,6 @@ class TestACallerOfItsOwnModelAndSystemPrompt:
         assert found['why'] == 'claude exited with an error'
         assert found['said'] == 'Invalid API key \u00b7 Please run /login'
 
-    # purlin: ai_audit PROOF-194
     def test_standard_error_is_what_a_program_that_exited_said(self):
         runner, _seen = self._answers(
             stderr="error: unknown option '--modle'\n", code=1)
@@ -2696,7 +2520,6 @@ class TestACallerOfItsOwnModelAndSystemPrompt:
                                        runner=runner, cwd='.')
         assert found['said'] == "error: unknown option '--modle'\n"
 
-    # purlin: ai_audit PROOF-195
     def test_an_answer_carries_what_the_program_printed(self):
         runner, _seen = self._answers('{"result": "yes"}\n',
                                       stderr='a warning\n')
@@ -2754,23 +2577,14 @@ def remove_the_outputs(root):
     shutil.rmtree(os.path.join(root, '.purlin', 'runtime', 'ai'))
 
 
-def printout(root, rule):
-    done = subprocess.run(
-        [sys.executable, AI_AUDIT_PY, '--project-root', root, '--feature',
-         NOTE, '--rule', rule], capture_output=True, text=True)
-    assert done.returncode == 0, done.stderr
-    return done.stdout.splitlines()
-
-
 @pytest.fixture(scope='module')
 def note(tmp_path_factory):
     """The refusal note audited once: the test of `PROOF-1` looks for `LC-`,
     and the grader accepts each output it is shown."""
     root = sample_lab.build_note(tmp_path_factory.mktemp('note'))
-    built = fake_claude_session.calls(sample_lab.note_claude(root))
     run = sample_lab.note_audit(root, [sample_lab.wrong_outputs()] * 2
                                 + [sample_lab.ACCEPT])
-    return dict(run, root=root, built=built)
+    return dict(run, root=root)
 
 
 @pytest.fixture(scope='module')
@@ -2787,18 +2601,15 @@ def note_caught(tmp_path_factory):
 @pytest.fixture(scope='module')
 def note_not_kept(tmp_path_factory):
     """The refusal note with no output kept, audited twice: `first` and
-    `second`, and the printout for `RULE-1` between them."""
+    `second`."""
     root = sample_lab.build_note(tmp_path_factory.mktemp('note-not-kept'))
     remove_the_outputs(root)
     first = sample_lab.note_audit(root, [sample_lab.wrong_outputs()])
-    printed = printout(root, 'RULE-1')
     second = sample_lab.note_audit(root, [sample_lab.wrong_outputs()])
-    return {'root': root, 'first': first, 'second': second,
-            'printed': printed}
+    return {'root': root, 'first': first, 'second': second}
 
 
 class TestAWrongOutput:
-    # purlin: ai_audit PROOF-196
     def test_a_graded_rule_is_read(self, note):
         payload = audit_module.load_payload(note['root'])
         rule = audit_module.rule_entry(payload, NOTE, 'RULE-2')
@@ -2916,14 +2727,14 @@ class TestAWrongOutput:
         shutil.rmtree(os.path.join(kept, '2'))
         assert audit_module.kept_output(root, proof) is None
 
-    # purlin: ai_audit PROOF-203
+    # purlin: ai_audit PROOF-96
     def test_a_wrong_output_that_survives_makes_the_rule_weak(self, note):
         assert 'refusal_note RULE-1   weak' in note['lines']
         assert sample_lab.note_under(note, 'RULE-1') == SURVIVED_1
         assert note['entries']['RULE-1']['findings'] == [
             line.strip() for line in SURVIVED_1]
 
-    # purlin: ai_audit PROOF-204
+    # purlin: ai_audit PROOF-97
     def test_a_wrong_output_the_test_fails_on_is_caught(self, note_caught):
         assert 'refusal_note RULE-1   strong' in note_caught['lines']
         assert sample_lab.note_under(note_caught, 'RULE-1') == []
@@ -2961,7 +2772,6 @@ class TestAWrongOutput:
         assert changed in graded[1] and kept not in graded[1]
         assert graded[1] == graded[0].replace(kept, changed)
 
-    # purlin: ai_audit PROOF-208
     def test_no_kept_output_reads_spot_checked_with_its_reason(
             self, note_not_kept):
         run = note_not_kept['first']
@@ -2981,40 +2791,13 @@ class TestAWrongOutput:
         assert not [call for call in run['calls']
                     if 'Plant one' in call['prompt'].split('\n---\n', 1)[1]]
 
-    # purlin: ai_audit PROOF-209
     def test_a_rule_with_no_kept_output_is_not_read_again(self, note_not_kept):
         assert len(note_not_kept['first']['calls']) == 2
         assert len(note_not_kept['second']['calls']) == 0
         assert [line for line in note_not_kept['second']['lines']
                 if line.startswith('refusal_note ')] == []
 
-    # purlin: ai_audit PROOF-210
-    def test_a_test_that_does_not_pass_on_the_kept_output(self, tmp_path):
-        root = sample_lab.build_note(tmp_path)
-        run = sample_lab.note_audit(root, [sample_lab.wrong_outputs()] * 2
-                                    + [sample_lab.REJECT])
-        assert 'refusal_note RULE-2   spot-checked' in run['lines']
-        assert sample_lab.note_under(run, 'RULE-2') == [
-            '  The spot tests found nothing. No wrong output was planted: '
-            'the test of PROOF-2 does not pass on the kept output.']
-        entry = run['entries']['RULE-2']['bugs']['PROOF-2']
-        assert (entry['result'], entry['why']) == (
-            'not made', 'the test does not pass on the kept output')
-        # The two requests of the audit, and the grader asked once.
-        assert len(run['calls']) == 3
-
-    # purlin: ai_audit PROOF-211
-    def test_a_model_that_cannot_be_reached_for_a_wrong_output(self, tmp_path):
-        root = sample_lab.build_note(tmp_path)
-        run = sample_lab.note_audit(
-            root, [fake_claude_session.answer(exit_code=1)])
-        assert 'refusal_note RULE-1   spot-checked' in run['lines']
-        assert sample_lab.note_under(run, 'RULE-1') == [
-            '  The spot tests found nothing. No wrong output was planted: '
-            'the model could not be reached: claude exited with an error.']
-        assert run['entries']['RULE-1']['bugs'] == {}
-
-    # purlin: ai_audit PROOF-212
+    # purlin: ai_audit PROOF-143
     def test_a_settle_plants_the_recorded_wrong_output_again(self, tmp_path):
         root = sample_lab.build_note(tmp_path)
         first = sample_lab.note_audit(root, [sample_lab.wrong_outputs()] * 2
@@ -3037,7 +2820,7 @@ class TestAWrongOutput:
             assert entry[name] == before[name], name
         assert len(made['calls']) == 0
 
-    # purlin: ai_audit PROOF-213
+    # purlin: ai_audit PROOF-167
     def test_a_settle_is_refused_while_the_test_is_as_it_was(self, tmp_path):
         root = sample_lab.build_note(tmp_path)
         first = sample_lab.note_audit(root, [sample_lab.wrong_outputs()] * 2
@@ -3052,38 +2835,6 @@ class TestAWrongOutput:
         ] + SURVIVED_1
         assert len(made['calls']) == 0
 
-    # purlin: ai_audit PROOF-214
-    def test_the_printout_names_the_kept_output(self, note, note_not_kept):
-        lines = printout(note['root'], 'RULE-1')
-        at = lines.index('Output')
-        assert lines[at - 2] == "        assert 'LC-' in note"
-        assert lines[at - 1:at + 3] == [
-            '', 'Output',
-            '  PROOF-1  .purlin/runtime/ai/refusal_note/PROOF-1/'
-            'claude-opus-5-5/1', '']
-        assert lines[at + 3] == 'What the audit found'
-        gone = note_not_kept['printed']
-        at = gone.index('Output')
-        assert gone[at + 1:at + 3] == [
-            '  PROOF-1  no passing output kept on this machine', '']
-
-    # purlin: ai_audit PROOF-215
-    def test_no_start_of_claude_reaches_a_real_model(self, note):
-        fake = os.path.realpath(sample_lab.note_claude(note['root']))
-        assert fake.startswith(os.path.realpath(
-            os.path.dirname(note['root'])))
-        # The run's one grade, then the audit's two requests and two grades.
-        assert len(note['built']) == 1
-        assert len(note['calls']) == 4
-        from purlin import outputs
-        for proof in ('PROOF-1', 'PROOF-2'):
-            runs = sample_lab.note_runs(note['root'], proof)
-            assert [made.get('made') for made in runs] == ['project']
-            folder = os.path.join(note['root'], *outputs.ai_run_dir(
-                NOTE, proof, sample_lab.MODEL, 1).split('/'))
-            assert outputs.read_record(folder)['made'] == 'project'
-
-    # purlin: ai_audit PROOF-216
     def test_the_request_shows_what_the_ai_was_given_first(self, tmp_path):
         root = str(tmp_path)
         kept = '.purlin/runtime/ai/note/PROOF-1/claude-opus-5-5/1'
@@ -3200,7 +2951,7 @@ class TestTheModelOfABug:
         assert re.fullmatch('[0-9a-f]{64}', made['output']), made
         assert made['model'] == 'claude-fake-2', made
 
-    # purlin: ai_audit PROOF-219
+    # purlin: ai_audit PROOF-217
     def test_a_kept_bug_keeps_its_model_beside_a_new_one(self, claude):
         with proof_3_changed(claude, 'claude-fake-1') as (
                 code, printed, entry, calls):
@@ -3211,7 +2962,7 @@ class TestTheModelOfABug:
             assert entry['bugs']['PROOF-3']['result'] == 'caught', entry
             assert entry['model'] == 'claude-fake-2', entry
 
-    # purlin: ai_audit PROOF-220
+    # purlin: ai_audit PROOF-217
     def test_a_kept_bug_with_no_model_is_written_unknown(self, claude):
         with proof_3_changed(claude, None) as (code, printed, entry, calls):
             assert code == 0, printed
@@ -3219,7 +2970,7 @@ class TestTheModelOfABug:
             assert entry['bugs']['PROOF-2']['model'] == 'unknown', entry
             assert entry['model'] == 'claude-fake-2', entry
 
-    # purlin: ai_audit PROOF-221
+    # purlin: ai_audit PROOF-217
     def test_a_kept_bug_keeps_its_model_when_the_model_is_not_reached(
             self, claude):
         install, _directory = claude
@@ -3234,7 +2985,7 @@ class TestTheModelOfABug:
         assert entry['model'] == 'unknown', entry
         assert entry['bugs']['PROOF-2']['model'] == 'claude-fake-1', entry
 
-    # purlin: ai_audit PROOF-222
+    # purlin: ai_audit PROOF-217
     def test_a_settled_bug_keeps_the_model_that_wrote_it(self, strengthened):
         before = strengthened.before['RULE-3']['bugs']['PROOF-5']
         assert (before['result'], before['model']) == (

@@ -18,6 +18,8 @@ import contextlib
 import io
 import os
 import re
+import subprocess
+import sys
 
 import pytest
 
@@ -150,13 +152,21 @@ def audit_an_ai_output(folder):
 
 # --- `scripts/review/ai_audit.py`, one rule -------------------------------------
 
+def _printout(root, rule):
+    done = subprocess.run(
+        [sys.executable, audits.AI_AUDIT_PY, '--project-root', root,
+         '--feature', sample_lab.NOTE_FEATURE, '--rule', rule],
+        capture_output=True, encoding='utf-8')
+    return done.returncode, done.stdout.splitlines()
+
+
 def one_rule(folder):
     """What the audit read and found for one rule of the sample lab, and for
     one about an AI's output, with that output kept and with it gone."""
     lab = sample_lab.audited(folder / 'lab')
     root, _run = _note(folder, 'note', [sample_lab.wrong_outputs()] * 2
                        + [sample_lab.ACCEPT])
-    kept = audits.printout(root, 'RULE-1')
+    kept = _printout(root, 'RULE-1')
     audits.remove_the_outputs(root)
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
@@ -164,8 +174,8 @@ def one_rule(folder):
             ['--feature', sample_lab.FEATURE, '--rule', 'RULE-3',
              '--project-root', lab.root])
     return _runs(('a planted bug', code, out.getvalue().splitlines()),
-                 ('an AI output', 0, kept),
-                 ('its output not kept', 0, audits.printout(root, 'RULE-1')))
+                 ('an AI output', *kept),
+                 ('its output not kept', *_printout(root, 'RULE-1')))
 
 
 CASES = {'audit-twice': audit_twice,
