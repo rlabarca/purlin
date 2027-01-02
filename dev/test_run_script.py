@@ -2374,7 +2374,7 @@ CAME_IN = {
         '.purlin/evidence/ci/note.txt', True, 'work', False)}
 
 
-# purlin: evidence_writer PROOF-136
+# purlin: evidence_writer PROOF-133
 @pytest.mark.parametrize('case', sorted(CAME_IN))
 def test_a_commit_that_came_in_during_the_run_is_not_what_ran(tmp_path, case):
     path, own, named, dirty = CAME_IN[case]

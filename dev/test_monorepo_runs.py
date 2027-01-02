@@ -649,7 +649,6 @@ def _reword(repo, rel, feature, category, scope):
     repo.write(rel, 'specs/%s/%s.md' % (category, feature), text)
 
 
-# purlin: evidence_writer PROOF-111
 def test_a_childs_commits_carry_its_name(ran):
     _reword(ran, 'components/a', 'alpha', 'core', 'src/alpha.py')
     done = ran.run('components/a', '--all', '--test', '--commit')
@@ -659,7 +658,6 @@ def test_a_childs_commits_carry_its_name(ran):
     assert re.match(r'^a: purlin: evidence at [0-9a-f]{7}$', subjects[0])
 
 
-# purlin: evidence_writer PROOF-112
 def test_a_ci_commit_in_a_child_carries_its_name(ran):
     text = monorepo_project.spec('alpha', 'src/alpha.py').replace(
         'Calling alpha.one gives 1', 'Calling alpha.one gives 1 @env(%s)'
@@ -679,7 +677,6 @@ def test_a_ci_commit_in_a_child_carries_its_name(ran):
     assert re.match(r'^purlin: evidence at [0-9a-f]{7}$', subjects[0])
 
 
-# purlin: evidence_writer PROOF-113
 def test_a_project_with_a_name_and_no_parent_carries_it(tmp_path):
     solo = Monorepo(str(tmp_path / 'solo'), projects=[''])
     config = _config(solo, '')

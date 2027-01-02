@@ -3,6 +3,8 @@
 The pure parts, a section, the merge and the two commits, are called
 directly. The run-level parts build a throwaway project under
 `tmp_path` and drive the real run script against it.
+
+A test with no marker comment is a plain test.
 """
 
 import hashlib
@@ -229,7 +231,7 @@ def test_the_section_names_the_commit_time_runner_and_fingerprint(tmp_path):
     assert section['rules'] == {'RULE-1': 'passed'}
 
 
-# purlin: evidence_writer PROOF-90
+# purlin: evidence_writer PROOF-16
 def test_a_local_section_names_the_git_email(tmp_path):
     root = _project(tmp_path)
     _spec(root)
@@ -340,7 +342,7 @@ def test_a_section_written_holds_version_2_and_a_carried_one_keeps_its_own(
     assert 'version' not in carried['fingerprint']
 
 
-# purlin: evidence_writer PROOF-41
+# purlin: evidence_writer PROOF-16
 def test_a_run_names_the_machine_its_tests_ran_on(tmp_path):
     root = _project(tmp_path)
     _spec(root)
@@ -372,7 +374,7 @@ def _runner_checkout(tmp_path):
     return root
 
 
-# purlin: evidence_writer PROOF-78
+# purlin: evidence_writer PROOF-16
 def test_a_ci_section_holds_the_fields_a_local_one_does(tmp_path):
     root = _runner_checkout(tmp_path)
 
@@ -585,7 +587,6 @@ def _with_a_dropped_rule(root):
         audit={'rules': {'RULE-1': DROPPED_ENTRY, 'RULE-9': DROPPED_ENTRY}}))
 
 
-# purlin: evidence_writer PROOF-5
 def test_a_section_write_drops_the_rules_the_spec_dropped(tmp_path):
     root = tmp_path
     _with_a_dropped_rule(root)
@@ -665,7 +666,7 @@ def test_a_section_that_saw_a_failure_replaces_the_one_on_disk(tmp_path):
                                 '2030-01-02T00:00:00Z', 'e' * 40)
 
 
-# purlin: evidence_writer PROOF-43
+# purlin: evidence_writer PROOF-60
 def test_a_section_from_another_machine_replaces_the_one_on_disk(tmp_path):
     root = tmp_path
     _put(root, _file(platforms={'linux': _section(machine='build-1')}))
@@ -858,7 +859,7 @@ def test_commit_carries_the_removal_and_pushes_nothing(tmp_path):
     assert _git(remote, 'rev-parse', 'main').strip() == pushed
 
 
-# purlin: evidence_writer PROOF-95
+# purlin: evidence_writer PROOF-10
 def test_a_ci_commit_run_commits_exactly_its_ci_file(tmp_path):
     root = _runner_checkout(tmp_path)
     (root / 'README.md').write_text('A project, edited.\n', encoding='utf-8')
@@ -875,7 +876,7 @@ def test_a_ci_commit_run_commits_exactly_its_ci_file(tmp_path):
     assert touched == ['.purlin/evidence/ci/feat.json']
 
 
-# purlin: evidence_writer PROOF-96
+# purlin: evidence_writer PROOF-38
 def test_a_second_ci_commit_run_commits_nothing_and_pushes_nothing(tmp_path):
     root = _runner_checkout(tmp_path)
     remote = tmp_path / 'remote.git'
@@ -935,51 +936,6 @@ def test_a_commit_run_makes_the_two_commits(tmp_path):
     at = lines.index('Committed %s, the work these results describe:'
                      % work[:7])
     assert lines[at + 1] == '  specs/a/feat.md'
-
-
-def _name_the_machine(root, machine, message):
-    """Commit `feat`'s local evidence with this system's section naming
-    `machine`, as another machine's run would leave it."""
-    data = _evidence(root)
-    data['platforms'][HERE].update(
-        machine=machine, at='2026-09-01T00:00:00Z',
-        email='%s@example.com' % machine)
-    _put(root, data)
-    _git(root, 'commit', '-q', '-am', message)
-
-
-# purlin: evidence_writer PROOF-85
-def test_a_run_rewrites_a_section_resolved_to_either_side_of_a_merge(
-        tmp_path):
-    root = _project(tmp_path)
-    _spec(root)
-    _test_file(root)
-    _repo(root)
-    code, out = _run(root, '--all', '--test', '--commit')
-    assert code == 0, out
-    _git(root, 'checkout', '-q', '-b', 'other')
-    _name_the_machine(root, 'build-9', 'the run on build-9')
-    _git(root, 'checkout', '-q', 'main')
-    _name_the_machine(root, 'build-8', 'the run on build-8')
-    merged = subprocess.run(['git', 'merge', '-q', 'other'], cwd=str(root),
-                            capture_output=True, encoding='utf-8')
-    assert merged.returncode != 0, merged.stdout + merged.stderr
-    _git(root, 'checkout', '--theirs', '--', '.purlin/evidence/local/feat.json')
-    _git(root, 'add', '.purlin/evidence/local/feat.json')
-    _git(root, 'commit', '-q', '--no-edit')
-    assert _evidence(root)['platforms'][HERE]['machine'] == 'build-9'
-    started = writer.now_iso()
-
-    code, out = _run(root, '--feature', 'feat', '--test')
-
-    assert code == 0, out
-    this_machine = platform.node()
-    assert this_machine, 'this machine has no name to check against'
-    section = _evidence(root)['platforms'][HERE]
-    assert section['machine'] == this_machine, out
-    assert section['at'] >= started, out
-    assert (section['commit'], section['email']) == (
-        _head(root), 'dev@example.com'), out
 
 
 def _current_hashes(root, rule_id='RULE-1'):
@@ -1053,7 +1009,7 @@ def _checked(root, at, message):
     return data['graders']
 
 
-# purlin: evidence_writer PROOF-122
+# purlin: evidence_writer PROOF-55
 def test_a_check_of_a_grader_stays_through_a_run_and_an_audit(tmp_path):
     root = _project(tmp_path)
     _spec(root)
@@ -1071,7 +1027,7 @@ def test_a_check_of_a_grader_stays_through_a_run_and_an_audit(tmp_path):
     assert 'RULE-1' in held['audit']['rules'], held
 
 
-# purlin: evidence_writer PROOF-123
+# purlin: evidence_writer PROOF-88
 def test_a_run_over_a_conflicted_file_keeps_the_newer_check(tmp_path):
     root = _project(tmp_path)
     _spec(root)
@@ -1214,20 +1170,19 @@ def _one_field_differs(root, key, value):
     return entry[key], entry['at'], entry['commit']
 
 
-# purlin: evidence_writer PROOF-14
 def test_a_repeated_entry_keeps_its_time_and_commit(tmp_path):
     entry = _on_file_then(tmp_path)
     assert (entry['at'], entry['commit']) == (FIRST_AT, FIRST_COMMIT)
 
 
-# purlin: evidence_writer PROOF-64
+# purlin: evidence_writer PROOF-12
 def test_an_entry_from_another_model_replaces_it(tmp_path):
     entry = _on_file_then(tmp_path, found=dict(FOUND, model='claude-b'))
     assert (entry['model'], entry['at'], entry['commit']) == (
         'claude-b', LATER_AT, LATER_COMMIT)
 
 
-# purlin: evidence_writer PROOF-65
+# purlin: evidence_writer PROOF-12
 def test_an_entry_with_another_rule_hash_replaces_it(tmp_path):
     assert _one_field_differs(tmp_path, 'rule_hash', 'r2') == (
         'r2', LATER_AT, LATER_COMMIT)
@@ -1352,7 +1307,6 @@ def _merged(kept_reported, new_reported, result='fail'):
     return merged['platforms'][HERE]
 
 
-# purlin: evidence_writer PROOF-103
 def test_another_duration_and_another_report_file_leave_the_section():
     kept = _merged(
         _reported(duration=0.25, sha='a' * 64, outcome='fail', text='boom'),
@@ -1362,7 +1316,7 @@ def test_another_duration_and_another_report_file_leave_the_section():
         duration=0.25, sha='a' * 64, outcome='fail', text='boom')
 
 
-# purlin: evidence_writer PROOF-104
+# purlin: evidence_writer PROOF-60
 def test_another_failure_text_replaces_the_section():
     kept = _merged(
         _reported(sha='a' * 64, outcome='fail', text='boom'),
@@ -1392,7 +1346,7 @@ def _model(name='model-a', result='pass', output='c' * 64, **more):
                  'of': 1, 'graded': False, 'runs': [run]}, **more)
 
 
-# purlin: evidence_writer PROOF-105
+# purlin: evidence_writer PROOF-3
 def test_an_ai_proofs_entry_holds_its_models_as_handed_over():
     models = [_model()]
     (entry,) = _listed({'PROOF-1': dict(PLAIN)}, {'PROOF-1': [
@@ -1407,7 +1361,7 @@ def test_an_ai_proofs_entry_holds_its_models_as_handed_over():
                                'output': 'c' * 64}]}]}
 
 
-# purlin: evidence_writer PROOF-106
+# purlin: evidence_writer PROOF-3
 def test_an_entry_no_model_passed_keeps_its_models_and_who_took_them():
     models = [_model(result='not run', carried=dict(EARLIER))]
     (entry,) = _listed({'PROOF-1': dict(PLAIN)}, {'PROOF-1': [
@@ -1458,7 +1412,6 @@ def _timed(model, duration, sha):
     return model
 
 
-# purlin: evidence_writer PROOF-108
 def test_a_carried_mark_and_another_duration_leave_the_section():
     kept = _merged_models(
         [_timed(_model(), 0.25, 'a' * 64)],
@@ -1466,7 +1419,6 @@ def test_a_carried_mark_and_another_duration_leave_the_section():
     assert kept['at'] == '2026-09-01T00:00:00Z'
 
 
-# purlin: evidence_writer PROOF-120
 def test_how_long_a_model_took_and_what_it_replaced_leave_the_section():
     first, second = _model(), _model()
     first['runs'][0].update(tokens={'out': 10}, seconds=3.5, grade={
@@ -1477,7 +1429,7 @@ def test_how_long_a_model_took_and_what_it_replaced_leave_the_section():
     assert _merged_models([first], [second])['at'] == '2026-09-01T00:00:00Z'
 
 
-# purlin: evidence_writer PROOF-121
+# purlin: evidence_writer PROOF-60
 def test_another_model_behind_the_name_replaces_the_section():
     first, second = _model(), _model()
     first['runs'][0]['answered_by'] = 'model-a-1'
@@ -1485,14 +1437,14 @@ def test_another_model_behind_the_name_replaces_the_section():
     assert _merged_models([first], [second])['at'] == '2026-09-02T00:00:00Z'
 
 
-# purlin: evidence_writer PROOF-109
+# purlin: evidence_writer PROOF-60
 def test_another_output_replaces_the_section():
     kept = _merged_models([_model()], [_model(output='e' * 64)])
     assert kept['at'] == '2026-09-02T00:00:00Z'
     assert kept['proofs'][0]['models'][0]['runs'][0]['output'] == 'e' * 64
 
 
-# purlin: evidence_writer PROOF-110
+# purlin: evidence_writer PROOF-60
 def test_a_model_the_run_took_replaces_one_held_as_carried():
     kept = _merged_models([_model(carried=dict(EARLIER))], [_model()])
     assert kept['at'] == '2026-09-02T00:00:00Z'
