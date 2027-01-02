@@ -14,8 +14,8 @@
 
 ## Rules
 
-- RULE-1: A test whose body, and the helpers it calls in the same file, hold no assertion of its test framework reads `<file>::<test>: the test checks nothing.`; a test that calls a helper defined in another file, or that only expects an error, is not flagged
-- RULE-10: A marked test whose source cannot be found is named once, as `<file>::<test>: its source was not found, so the spot tests did not read it.`
+- RULE-1: A test that passes whatever the code does is flagged as `<file>::<test>: <what is wrong>.`: it asserts nothing, its check is always true, it swallows the code's error, it takes the expected value from the code under test or mocks that code, or it never checks the value its proof marks or calls the grader its proof names; a test that can fail, by an assertion in another file's helper or by expecting an error, is not flagged
+- RULE-10: What the spot tests could not read is named once: a marked test whose source cannot be found, as `<file>::<test>: its source was not found, so the spot tests did not read it.`, and a check its test's language is not read for, as `<check> is not read in <language> tests.`
 
 ## Proof
 

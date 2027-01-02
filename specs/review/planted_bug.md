@@ -21,9 +21,9 @@
 
 ## Rules
 
-- RULE-1: The bug is planted in a copy of the project made from the files git lists as tracked or untracked and not ignored, and nothing in the project itself is written
-- RULE-3: A test that runs and fails with the bug in place reads `caught`; a test that is skipped, is not collected, runs past its limit or ends in an error its tool does not report as a failure there reads `not run`, which is neither caught nor survived, an error with the reason `the test ended in an error, not a failure`
-- RULE-5: A write to a path outside the copy is refused, and the result reads `not made`
+- RULE-1: The bug is planted in a copy, of the project's files git lists as tracked or untracked and not ignored, or of the kept output for an `@ai` proof, and nothing in the project or the kept output is written
+- RULE-3: A test that still passes with the bug in place reads `survived`, and one that runs and fails reads `caught`, as its grader decides for a `@graded` proof; a test that is skipped, is not collected, runs past its limit, ends in an error its tool does not report as a failure there or gets no answer from its grader reads `not run`, which is neither caught nor survived, an error with the reason `the test ended in an error, not a failure`
+- RULE-5: A write to a path outside the copy, or for an `@ai` proof to anything but what the AI produced, is refused, and the result reads `not made`
 - RULE-6: When a file of the project changes while the audit asks the model or plants a bug, the audit stops, prints `The audit stopped: <path> changed while the audit ran. Nothing in the project was written by the audit.`, writes no audit entry and exits 1
 - RULE-10: Only the proof's own test runs against its planted bug, so a bug only another proof's test catches reads `survived`
 - RULE-12: A change that cannot be applied exactly once to a file the feature covers, a change to a file that holds one of the proof's tests, or an answer that names no change, is not applied and reads `not made` with its reason, and the proof's test is not run
